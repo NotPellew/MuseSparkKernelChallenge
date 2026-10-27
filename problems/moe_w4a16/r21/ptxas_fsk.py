@@ -8,7 +8,7 @@ inst = ""
 for k in sys.argv[3:]:
     S, D, SEGG, MAXSEG, PR = (int(v) for v in (k + ",0").split(",")[:5])
     inst += f"template __global__ void fsk::fsk_main<{S},{D},{SEGG},{MAXSEG},{PR}>(fsk::MainArgs);\n"
-    l = f"template __global__ void fsk::fsk_sum<{SEGG},{MAXSEG}>(fsk::SumArgs);\n"
+    l = ""
     inst += "" if l in inst else l
 os.makedirs("r21/build", exist_ok=True)
 fn = f"r21/build/fsk_only_{arch}.cu"

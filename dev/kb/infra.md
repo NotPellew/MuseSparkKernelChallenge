@@ -1,0 +1,138 @@
+# Knowledge Base: Infrastructure, Judge Mechanics & Operational Runbooks
+
+Engineering operations, hardware realities, judge node mechanics, noise statistics, and tooling runbooks across NotPellew's campaign.
+
+---
+
+## 1. Judge Mechanics & Noise Thresholds
+
+Empirical analysis derived from **300 H200 judge runs** analyzed between 2026-10-23 and 2026-10-27 (`dev/research/NOISE_LEDGER_2026-10-27.md`).
+
+### Headline Decision Thresholds
+Two single checks of different code must differ by more than **$X\%$** before concluding the delta is a real code win and not judge hardware noise. Set at the ~p90 of intra-group pairwise differences:
+
+| Problem | Same-Code Samples | Median $\Delta\%$ (p50) | p90 $\Delta\%$ | Max Observed $\Delta\%$ | **Believe Threshold $X$** | Recommended Samples $N$ |
+|---|---|---|---|---|---|---|
+| **`muse_attention_decode`** | 22 (8 pairs + 6-run route group) | 1.1% | 2.6% | 2.91% | **2.0%** (3.0% cross-day) | 2 (Paired lab for $\Delta < 2\%$) |
+| **`muse_bf16_proj`** | 20 (6 pairs + 8-run route group) | 0.4% | 1.0% | 1.30% | **1.0%** | 2 (3 for $\Delta < 0.8\%$) |
+| **`muse_decode_layer`** | 19 (8 pairs + 3-run route group) | 0.8% | 1.0% | 2.43% | **1.0%** (2.5% tail) | 2 (3 for $\Delta < 1.5\%$) |
+| **`muse_moe_w4a16`** | 28 (9 pairs + 2 route groups) | 0.9% | 1.8% | 3.04% | **2.0%** (3.0% tail) | 2 (3 for $\Delta < 2.0\%$) |
+| **`muse_prefill_layer`** | 14 (7 pairs) | 1.3% | 4.2% | 4.37% | **3.0%** (4.5% tail) | **3 minimum** below 4% |
+
+### Problem-Specific Noise Mechanics
+1. **`muse_attention_decode` (Ours-Side Placement Noise)**:
+   - SGLang's FlashAttention-3 baseline is deterministic across nodes (CV ~0.35%).
+   - Our C1 and WV9 kernels exhibit ~1.45% CV due to CUDA driver graph replay memory placement, L2 cache bank alignment, and SM resource allocation lotteries.
+   - **Crucial Rule**: Because SGLang does not move, noise does **not** cancel in the speedup ratio; our score moves 1:1 with kernel runtime. Case study: `fd16` ranged from 90.98 to 100.0 µs on byte-identical SASS.
+2. **`muse_bf16_proj` (Common-Mode Clock Noise)**:
+   - For GEMM shapes ($\ge 8$ µs), our runtime and SGLang runtime correlate tightly ($r = +0.71\text{--}0.96$). Variance is common-mode node clock and memory bus drift that cancels in the ratio.
+   - For short kernels ($< 8$ µs: router, unpooler $m=1$), driver launch jitter dominates (CV 3%–4%).
+3. **`muse_prefill_layer` (Extreme Workload Jitter)**:
+   - The noisiest problem in the competition. Individual shapes swing by **15.4%** in runtime and **7.9%** in speedup across identical runs.
+   - Identical-file pairs moved by over 4% overall (`cand_r6_f2` at 4.37%, `cand_r10_lab2` at 4.09%).
+   - Mechanism: Massive sequence chunks ($q = 16,384$) combined with random router logits per run seed redraw expert token loads and chunk boundary alignments.
+4. **Printed Confidence Intervals (`speedup_ci`) Reality**:
+   - The judge prints a `speedup_ci` with a median half-width of exactly **$\pm 1.50\%$** across all five problems.
+   - It captures only intra-run CUDA graph replay variance on a single fixed node allocation, **not** cross-node or cross-run variance. It severely understates noise in Prefill, Attention, and MoE, and overstates it in BF16.
+
+---
+
+## 2. Competition & Board Rules
+
+- **The Overall Leaderboard Equivalence Rule**:
+  - The overall leaderboard order equals the **`muse_decode_layer`** rank.
+  - Verified empirically: 176 of the top-200 overall ranks match the decode_layer rank exactly (our overall rank 166 = decode 166). Gaps represent teams without a valid decode submission.
+  - **Operational Rule**: Standalone wins in `muse_attention_decode`, `muse_bf16_proj`, or `muse_moe_w4a16` improve overall team standings **only once ported and integrated into `decode_layer`**.
+- **Permanent Withdrawal Rule**:
+  - `okc withdraw <job>` is permanent and irreversible.
+  - If a team withdraws a previous valid row to promote a candidate and that candidate fails post-competition review, the withdrawn row cannot be restored.
+- **Final Evaluation & Review Protocol**:
+  - All provisional leaderboard positions are subject to human review after the submission deadline.
+  - Submissions will be rerun multiple times on held-out test data with fresh random seeds; official ranks are computed from the **medians of these reruns**.
+  - Entries are tested on scored shapes and **nearby shapes**. Submissions that crash, timeout, or exhibit disproportionate slowdowns on nearby configurations face disqualification.
+- **Disqualification Constraints**:
+  - Disallowed: Timing harness tampering, performing work outside timed calls, caching/replaying outputs across requests, lower-precision computation (e.g. FP8 where BF16 is required), and runtime JIT compilation during prepare that exceeds time caps.
+
+---
+
+## 3. Local Development Machine (RTX 5070 Ti, sm_120)
+
+### Host Resource Caps
+- **Hardware**: Single NVIDIA GeForce RTX 5070 Ti (16 GB VRAM, 70 SMs, sm_12.0), 29 GB host RAM shared with the user desktop session.
+- **Systemd Slice Constraint**:
+  - On 2026-10-23, an uncapped 21.7 GB Python process OOM-killed the user session.
+  - All local jobs are constrained under `okc.slice` (`~/.config/systemd/user/okc.slice`, `MemoryMax=14G` total) so the desktop retains $\ge 15$ GB.
+  - `dev/gpurun` applies a hard process RAM cap (`MemoryMax=8G`, `MemorySwapMax=0`).
+
+### The Cross-Session GPU Lock (`dev/gpu_shared_lock.sh`)
+- Shared between OKC orchestrator/agents and concurrent Thalvi sessions (`main 29e4536b...`, `Glimmer 2d1265e9...`).
+- Atomic lock file: `/var/tmp/thalvi-gpu.lock` taken via `set -o noclobber`.
+- Write metadata: `thread`, `purpose`, `start`, `pid`.
+- Recovery: Auto-removes stale locks if the recorded PID belongs to our thread and has terminated.
+- Timeouts & Watchdogs:
+  - Hard Timeout: `OKC_GPU_MAX_S=2700s` (45 min max).
+  - Hung-Job Watchdog: `OKC_GPU_STALL_S=600s`. Kills processes that consume $< 2$ s CPU per minute while GPU utilization remains $< 5\%$.
+- **Script Modification Rule**: Always edit `dev/gpu_shared_lock.sh` by writing to a temporary file and `mv`-ing over the target. Bash parses shell scripts incrementally; in-place edits cause active lock holders to parse corrupt commands upon exit.
+
+### The Stale Torch Build-Lock Trap
+- PyTorch's `torch.utils.cpp_extension.load_inline` serializes compilation using `<build_dir>/lock`.
+- `FileBaton.wait()` only polls whether the lock file exists; it **never checks whether the holding PID is alive**.
+- If a build job is killed mid-way (by `gpurun` memory cap, timeout, or user cancel), the lock file remains permanently. Subsequent runs hang indefinitely in `hrtimer_nanosleep` at 0.3% CPU.
+- **Automated Fix**: `dev/gpurun` automatically purges dead locks older than 30 minutes next to `build.ninja`.
+- **Manual Recovery**: `rm -f /tmp/okc_*/lock /tmp/moe_w4a16_*/lock ~/.cache/torch_extensions/*/*/lock /okc_cache/torch_ext/*/lock`.
+
+---
+
+## 4. H200 Cloud Development Environment (`remote_dev.sh`)
+
+### Infrastructure Setup
+- Single rented H200 SXM node (Nebius instance `plum-chicken-instance-5`, alias `okc-h200`).
+- Driver: `h200/remote_dev.sh` running container `okc_dev` from `lmsysorg/sglang:dev-muse-spark-open`.
+- Hardware Initialization:
+  - GPU clocks locked to 1980 MHz (`nvidia-smi -lgc 1980,1980`) to eliminate thermal boost jitter.
+  - Host monitoring daemons stopped (`setup.sh --stop-agents`) to remove background CPU interrupts.
+  - Host mount `/okc_cache` preserves Triton IR caches, compiled torch extensions, and model weights across container restarts.
+
+### Queue Lanes & Execution Architecture
+To maximize expensive H200 rental time, `remote_dev.sh` implements an asynchronous VM FIFO queue:
+- **Exclusive Lane (Default)**: Timing benchmarks, NCU sweeps, and NSYS timelines. Locked exclusively via VM-side `flock` to guarantee zero interference from other processes.
+- **Shared Lane (`--shared`)**: Real hardware compute-sanitizer runs, memory checks, and correctness regression suites. Allows up to 2 concurrent jobs.
+- **CPU Lane (`--cpu`)**: Checkpoint conversion (`make_tiny.py`), weight verification, and JIT pre-compilation without acquiring the GPU run lock.
+- **Multi-GPU Configuration (`--gpus 8`)**: Splits queue into 8 independent hardware lanes with per-GPU flocks (`~/okc_dev/run-gpu<i>.lock`) and isolated `CUDA_VISIBLE_DEVICES`.
+
+### Rental History & Lessons
+- **Rental Session #1 (2026-10-25)**: Established initial profiling baselines; confirmed 4.8 TB/s memory ceiling on HBM3e.
+- **Rental Session #2 (2026-10-27)**: Refuted wide WGMMA BN=128 (B6), Stream-K at $m \ge 160$ (U2), and one-shot unpooler (U1). Identified SGLang FlashAttention-3 stability.
+- **Rental Session #3 (2026-10-27/28)**: Dedicated to MoE graph soak, decode layer o12b soak, attention W1 role profiling, BF16 E0 NCU, and Serving Stage 1 tiny-muse validation.
+
+---
+
+## 5. Automated Tooling & Pipelines
+
+### Automated Submission Pipeline (`dev/submit_pipeline.py`)
+- Idempotent script intended for periodic execution (`python3 dev/submit_pipeline.py --once`).
+- Enforces human authorization: Submits candidate files only when an existing check run passed all 16 tests, achieved speedup $\ge$ required threshold, and has a cryptographic content hash matching the local working tree (`chash`).
+- Automatic Safety Withdrawal: Monitors scored runs; automatically issues `okc withdraw` if a scored run crashes or posts a speedup below the target board row.
+
+### Compute-Sanitizer Best Practices
+- **Asynchronous Memory Blind Spots**: On SM90 Hopper architectures, `cp.async` and `mbarrier` synchronization patterns trigger known false-positive race errors in older compute-sanitizer releases. Pass `--racecheck-memcpy-async no` when testing verified warp-specialized pipelines (`dev/research/REVIEW_grok_r12b.md`).
+- **Resource Isolation**: Never run compute-sanitizer inside shared development environments or concurrently with performance timing. Sanitizer traps inflate register usage and distort warp scheduling.
+
+---
+
+## 6. Multi-Agent & Multi-Model Operational Protocols
+
+Across ~10 agents collaborating in this repository since 2026-10-23:
+
+### Model Division of Labor
+- **Claude Opus**: Deep architectural innovation, complex PTX assembler modifications, warp-specialized producer-consumer engines (WV9, MoE r20), and SASS instruction diet reduction.
+- **Grok 4.7**: High-throughput parameter sweeps, candidate freezing, rapid sanity checking, and large-scale A/B route testing.
+- **DeepSeek**: Independent analytical verification, mathematical proof checking, presubmit audits, and nearby shape risk analysis.
+- **Kimi (K2.8 / K3.1)**: Information-theoretic analysis (entropy limits, bit-packing planes), code-plane compression models, and strict pre-submit verification gates.
+
+### The Two Independent Verifiers Protocol
+To prevent premature abandonment of viable ideas or wasted effort on flawed premises:
+1. Every major idea list must be reviewed independently by **two distinct model families** (e.g. Grok 4.7 and DeepSeek).
+2. **VERIFIED**: Retained only if both verifiers keep the item.
+3. **DROPPED**: Discarded only if both verifiers independently drop the item with empirical/mathematical justification.
+4. **DISPUTED**: If models disagree, the idea cannot be dropped; it must be resolved by physical measurement on hardware (H200 session) or an OKC check run. One model alone never drops an idea.

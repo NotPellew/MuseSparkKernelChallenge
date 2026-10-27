@@ -31,7 +31,7 @@
 ## Judge checks
 | id | file / md5 | what | result |
 |---|---|---|---|
-| aa9d638b156341c2 | r21/cand_r21b_lab.py / 95ac06c0 | stream probes + B vs fsk A/B (check 1 of 3 today) | pending |
+| aa9d638b156341c2 | r21/cand_r21b_lab.py / 95ac06c0 | stream probes + B vs fsk A/B (check 1 of 3 today) | TMA 3.4-4.05 vs LDG 3.2-3.55 on touched experts; F +6-11% vs B at bs1-32 (NO-GO by rule); combine 6-11 us, consumer Fm/Pm 1.10-1.12 (1.31 at bs1); Pm 9-11 us below B_net everywhere. Full table in NOTES. |
 
 ## Decisions / rules
 - Go / no-go (NOTES r21 hypotheses H1-H5):

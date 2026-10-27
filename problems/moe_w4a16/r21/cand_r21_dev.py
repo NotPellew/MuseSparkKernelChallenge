@@ -5159,7 +5159,7 @@ WSK_VARIANTS = sorted({_wsk_norm(k) for e in WS_TABLE.values()
 # stage = one row block; partials reduced in-CTA in fixed order + SwiGLU -> inter in shared memory) and phase B:
 # W2[:, c0:c1] for all 4096 output rows (warp w = 4 row blocks of each 64-row-block batch), writing a partial y per
 # segment into a fixed slot. No cross-CTA dependency in the main kernel. Two small PDL kernels then sum each virtual
-# expert's slots in fixed order (fsk_sum: z = y (1 + w), per-chunk sum of z^2) and normalize + combine (fsk_fin).
+# expert's slots in fixed order per (token, column chunk); the last CTA of a token normalizes + combines (fsk_comb).
 # Weights: two lossless permutations of the board's L13 repack (FA: [e][rb][super-step][2048 B codes | 256 B
 # scales]; FB: [e][batch][k32 chunk][warp][1024 B codes | 128 B scales]).
 _FSK_CUDA = r"""
@@ -5387,6 +5387,7 @@ struct MainArgs {
   int* vinfo;            // [0] = V; [1 + 3 v] = e, tok offset, count; [1 + 3 VMAX + 2 v] = v's slot run [s0, s1)
   int vmax;
   int* vmap;             // [bs * 8] = v * NT + local token, or -1
+  int* cnt;              // [bs] the combine's per-token arrival counters (zeroed here; the combine runs after)
   int bs, lstart, lcount, pdl;
 };
 
@@ -5440,8 +5441,8 @@ __global__ void __launch_bounds__(NTHR, 1) fsk_main(MainArgs a) {
       mbar_init(b_empty + 8 * s, (uint32_t)NCW);
     }
     for (int d = 0; d < D; d++) {
-      mbar_init(b_redf + 8 * d, (uint32_t)(NCW * 32));
-      mbar_init(b_rede + 8 * d, 32u);
+      mbar_init(b_redf + 8 * d, (uint32_t)NCW);   // one arrival per consumer warp (after __syncwarp)
+      mbar_init(b_rede + 8 * d, 1u);              // the reducer warp's lane 0 (after __syncwarp)
     }
     asm volatile("fence.mbarrier_init.release.cluster;" ::: "memory");
   }
@@ -5450,6 +5451,7 @@ __global__ void __launch_bounds__(NTHR, 1) fsk_main(MainArgs a) {
   const int nseg = min(s_hdr[1], MAXSEG);
   if (blockIdx.x == 0) {   // the combine's maps: virtual experts and pair -> (v, local token)
     if (tid == 0) a.vinfo[0] = V;
+    for (int t = tid; t < bs; t += NTHR) a.cnt[t] = 0;
     for (int i = tid; i < 3 * V; i += NTHR) a.vinfo[1 + i] = s_v[i];
     for (int p = tid; p < bs * 8; p += NTHR) {
       const int e = s_ids8[p];
@@ -5577,7 +5579,8 @@ __global__ void __launch_bounds__(NTHR, 1) fsk_main(MainArgs a) {
       if (ra >= (uint32_t)D) mbar_wait(b_rede + 8 * d, ((ra / D) - 1) & 1);
       sts128f(s_red + d * RED_SLOT + w * 512 + lane * 16, acc0[0] + acc1[0], acc0[1] + acc1[1], acc0[2] + acc1[2],
               acc0[3] + acc1[3]);
-      mbar_arrive(b_redf + 8 * d);
+      __syncwarp();   // every lane's partial store before lane 0's (release) arrive
+      if (lane == 0) mbar_arrive(b_redf + 8 * d);
       // lagged reduction: warp (ra' mod 16) reduces row block ra' = ra - 1 now (its successor is written), and the
       // segment's last row block right away
       for (int k = (r >= 1 ? 1 : 0); k >= 0; k--) {
@@ -5592,7 +5595,8 @@ __global__ void __launch_bounds__(NTHR, 1) fsk_main(MainArgs a) {
           const float4 t = lds128f(s_red + dx * RED_SLOT + w2 * 512 + lane * 16);
           s.x += t.x; s.y += t.y; s.z += t.z; s.w += t.w;
         }
-        mbar_arrive(b_rede + 8 * dx);
+        __syncwarp();   // every lane's partial loads done before the slot is handed back
+        if (lane == 0) mbar_arrive(b_rede + 8 * dx);
         const float gt0 = s.x * gs13, gt1 = s.y * gs13, up0 = s.z * gs13, up1 = s.w * gs13;
         const float v0 = gt0 / (1.f + __expf(-gt0)) * up0, v1 = gt1 / (1.f + __expf(-gt1)) * up1;
         const int col = (R0 + r - k) * 8 + g;           // inter column inside the expert
@@ -5671,88 +5675,97 @@ __global__ void __launch_bounds__(NTHR, 1) fsk_main(MainArgs a) {
   }
 }
 
-// ------------------------------------------------------------------ combine 1: per (virtual expert, 32 columns)
-// 8 warps = 8 slot groups (warp k sums slots k, k + 8, ... of the expert, every token at once: independent loads in
-// flight), then warp lt merges the 8 group sums of token lt in fixed order: z = y (1 + w), per-32-column sum of z^2.
-struct SumArgs {
+// ------------------------------------------------------------------ combine: one kernel, CTA = (token, column chunk)
+// Each CTA sums, for each of the token's pairs, its virtual expert's slot run over CW = HD / NCH columns (GRP = 256 / CW
+// slot groups; each group issues 4-slot batches of loads, groups merged in fixed order), stores z = y (1 + w) and the
+// chunk's sum of z^2. The last-arriving CTA of the token (int counter, zeroed by the main kernel) normalizes and
+// combines all 4096 columns in fixed order. Deterministic; one kernel boundary after the main kernel.
+struct CombArgs {
   const float* ypart;
   const int* vinfo;
-  const __nv_bfloat16* nw;   // post_norm_w (bf16 as given)
-  float* yfull;              // [VMAX * NT][HD]: z = y (1 + w)
-  float* ssp;                // [VMAX * NT][128]: per 32-column chunk sum of z^2
-  int vmax;
+  const int* vmap;
+  const float* topw;
+  const __nv_bfloat16* nw;
+  float* zbuf;        // [bs * 8][HD]
+  float* sspart;      // [bs * 8][NCH]
+  int* cnt;           // [bs]
+  __nv_bfloat16* out;
+  int vmax, nch;
 };
-template <int SEGG, int MAXSEG>
-__global__ void __launch_bounds__(256) fsk_sum(SumArgs a) {
-  __shared__ float s_part[8][NT][32];
-  griddep_launch();
+__global__ void __launch_bounds__(256) fsk_comb(CombArgs a) {
+  __shared__ float s_part[8][256];
+  __shared__ float s_red[8];
+  __shared__ int s_last;
   griddep_wait();
-  const int tid = threadIdx.x, cl = tid & 31, grp = tid >> 5;
-  const int V = a.vinfo[0];
-  if (V == 0) return;
-  for (int item = blockIdx.x; item < V * 128; item += gridDim.x) {
-    const int v = item >> 7, ch = item & 127;
-    const int cv = a.vinfo[1 + 3 * v + 2];
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  const int nch = a.nch, cw = HD / nch, grp_n = 256 / cw;
+  const int t = blockIdx.x / nch, ch = blockIdx.x % nch;
+  const int grp = tid / cw, cl = tid % cw, col = ch * cw + cl;
+  const float wv = 1.f + __bfloat162float(a.nw[col]);
+  for (int s = 0; s < 8; s++) {
+    const int m = a.vmap[t * 8 + s];
+    if (m < 0) continue;   // CTA-uniform
+    const int v = m / NT, lt = m % NT;
     const int s0 = a.vinfo[1 + 3 * a.vmax + 2 * v], s1 = a.vinfo[1 + 3 * a.vmax + 2 * v + 1];
-    const int col = ch * 32 + cl;
-    __syncthreads();   // s_part reuse
-    float acc[NT];
-#pragma unroll
-    for (int lt = 0; lt < NT; lt++) acc[lt] = 0.f;
-    // 4 slots per batch, every load of the batch issued before the adds (slots summed in increasing order)
-    for (int i0 = s0 + grp; i0 < s1; i0 += 32) {
-      float ld[4][NT];
+    float y = 0.f;
+    for (int i0 = s0 + grp; i0 < s1; i0 += 4 * grp_n) {
+      float ld[4];
 #pragma unroll
       for (int k = 0; k < 4; k++) {
-        const int i = i0 + 8 * k;
-        const float* p = a.ypart + (size_t)i * NT * HD + col;
-#pragma unroll
-        for (int lt = 0; lt < NT; lt++) ld[k][lt] = (i < s1 && lt < cv) ? __ldcg(p + (size_t)lt * HD) : 0.f;
+        const int i = i0 + k * grp_n;
+        ld[k] = i < s1 ? __ldcg(a.ypart + ((size_t)i * NT + lt) * HD + col) : 0.f;
       }
 #pragma unroll
-      for (int k = 0; k < 4; k++)
-#pragma unroll
-        for (int lt = 0; lt < NT; lt++) acc[lt] += ld[k][lt];
+      for (int k = 0; k < 4; k++) y += ld[k];
+    }
+    s_part[grp][cl] = y;
+    __syncthreads();
+    float ss = 0.f;
+    if (grp == 0) {
+      float yy = 0.f;
+      for (int k = 0; k < grp_n; k++) yy += s_part[k][cl];
+      const float z = yy * wv;
+      a.zbuf[((size_t)t * 8 + s) * HD + col] = z;
+      ss = z * z;
     }
 #pragma unroll
-    for (int lt = 0; lt < NT; lt++) s_part[grp][lt][cl] = acc[lt];
+    for (int o = 16; o > 0; o >>= 1) ss += __shfl_xor_sync(0xffffffffu, ss, o);
+    if (lane == 0) s_red[warp] = ss;
     __syncthreads();
-    if (grp < cv) {
-      const int lt = grp;
-      float y = 0.f;
+    if (tid == 0) {
+      float tot = 0.f;
 #pragma unroll
-      for (int k = 0; k < 8; k++) y += s_part[k][lt][cl];
-      const float z = y * (1.f + __bfloat162float(a.nw[col]));
-      a.yfull[((size_t)v * NT + lt) * HD + col] = z;
-      float ss = z * z;
-#pragma unroll
-      for (int o = 16; o > 0; o >>= 1) ss += __shfl_xor_sync(0xffffffffu, ss, o);
-      if (cl == 0) a.ssp[((size_t)v * NT + lt) * 128 + ch] = ss;
+      for (int k = 0; k < 8; k++) tot += s_red[k];
+      a.sspart[((size_t)t * 8 + s) * nch + ch] = tot;
     }
   }
-}
-
-// ------------------------------------------------------------------ combine 2: per (token, 256 columns)
-__global__ void __launch_bounds__(256) fsk_fin(const int* __restrict__ vmap, const float* __restrict__ topw,
-                                               const float* __restrict__ yfull, const float* __restrict__ ssp,
-                                               __nv_bfloat16* __restrict__ out) {
-  griddep_wait();
-  const int t = blockIdx.x >> 4, ch = blockIdx.x & 15, lane = threadIdx.x & 31;
-  const int col = ch * 256 + threadIdx.x;
-  float acc = 0.f;
+  __syncthreads();
+  if (tid == 0) {
+    __threadfence();
+    s_last = atomicAdd(a.cnt + t, 1) == nch - 1;
+  }
+  __syncthreads();
+  if (!s_last) return;
+  __threadfence();
+  float rstd[8];
 #pragma unroll
   for (int s = 0; s < 8; s++) {
-    const int m = vmap[t * 8 + s];
-    if (m >= 0) {   // warp-uniform: every warp sums the pair's 128 chunk sums in the same fixed order
-      const float4 q = __ldcg(reinterpret_cast<const float4*>(ssp + (size_t)m * 128) + lane);
-      float ss = (q.x + q.y) + (q.z + q.w);
+    rstd[s] = 0.f;
+    if (a.vmap[t * 8 + s] >= 0) {   // every warp sums the chunk sums in the same fixed order
+      float q = 0.f;
+      for (int k = lane; k < nch; k += 32) q += __ldcg(a.sspart + ((size_t)t * 8 + s) * nch + k);
 #pragma unroll
-      for (int o = 16; o > 0; o >>= 1) ss += __shfl_xor_sync(0xffffffffu, ss, o);
-      const float rstd = rsqrtf(ss * (1.f / HD) + 1e-8f);
-      acc += topw[t * 8 + s] * (__ldcg(yfull + (size_t)m * HD + col) * rstd);
+      for (int o = 16; o > 0; o >>= 1) q += __shfl_xor_sync(0xffffffffu, q, o);
+      rstd[s] = rsqrtf(q * (1.f / HD) + 1e-8f);
     }
   }
-  out[(size_t)t * HD + col] = __float2bfloat16_rn(acc);
+  for (int c = tid; c < HD; c += 256) {
+    float acc = 0.f;
+#pragma unroll
+    for (int s = 0; s < 8; s++)
+      if (a.vmap[t * 8 + s] >= 0) acc += a.topw[t * 8 + s] * (__ldcg(a.zbuf + ((size_t)t * 8 + s) * HD + c) * rstd[s]);
+    a.out[(size_t)t * HD + c] = __float2bfloat16_rn(acc);
+  }
 }
 }  // namespace fsk
 
@@ -5762,10 +5775,9 @@ __global__ void __launch_bounds__(256) fsk_fin(const int* __restrict__ vmap, con
 
 struct FskVariant {
   void (*main)(fsk::MainArgs);
-  void (*sum)(fsk::SumArgs);
   int S, D, SEGG, MAXSEG, PR;
 };
-#define FSK_V(S, D, SEGG, MAXSEG, PR) {fsk::fsk_main<S, D, SEGG, MAXSEG, PR>, fsk::fsk_sum<SEGG, MAXSEG>, S, D, SEGG, MAXSEG, PR}
+#define FSK_V(S, D, SEGG, MAXSEG, PR) {fsk::fsk_main<S, D, SEGG, MAXSEG, PR>, S, D, SEGG, MAXSEG, PR}
 static const FskVariant FSK_TABLE[] = {
 %(variants)s
 };
@@ -5795,7 +5807,7 @@ static int64_t fsk_occ(int64_t vi, int64_t bs) {
 
 static void fsk_run(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor x, torch::Tensor fa, torch::Tensor fb,
                     torch::Tensor gs13, torch::Tensor gs2, torch::Tensor ypart, torch::Tensor vinfo, torch::Tensor vmap,
-                    torch::Tensor topw, torch::Tensor nw, torch::Tensor yfull, torch::Tensor ssp, torch::Tensor out,
+                    torch::Tensor topw, torch::Tensor nw, torch::Tensor yfull, torch::Tensor ssp, torch::Tensor cnt, torch::Tensor out,
                     int64_t lstart, int64_t lcount, int64_t pdl, int64_t sum_grid, int64_t parts) {
   const FskVariant& v = FSK_TABLE[vi];
   const int bs = (int)x.size(0);
@@ -5811,6 +5823,7 @@ static void fsk_run(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor x
   m.ypart = ypart.data_ptr<float>();
   m.vinfo = vinfo.data_ptr<int>();
   m.vmap = vmap.data_ptr<int>();
+  m.cnt = cnt.data_ptr<int>();
   m.vmax = (int)((vinfo.size(0) - 1) / 5);
   m.bs = bs;
   m.lstart = (int)lstart;
@@ -5828,30 +5841,25 @@ static void fsk_run(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor x
   c1.numAttrs = pdl ? 1 : 0;
   TORCH_CHECK(cudaLaunchKernelEx(&c1, v.main, m) == cudaSuccess, "fsk: main launch");
   if (!(parts & 2)) return;   // lab: main kernel alone
-  fsk::SumArgs sa;
-  sa.ypart = m.ypart;
-  sa.vinfo = m.vinfo;
-  sa.nw = reinterpret_cast<const __nv_bfloat16*>(nw.data_ptr());
-  sa.yfull = yfull.data_ptr<float>();
-  sa.ssp = ssp.data_ptr<float>();
-  sa.vmax = m.vmax;
+  fsk::CombArgs ca;
+  ca.ypart = m.ypart;
+  ca.vinfo = m.vinfo;
+  ca.vmap = m.vmap;
+  ca.topw = topw.data_ptr<float>();
+  ca.nw = reinterpret_cast<const __nv_bfloat16*>(nw.data_ptr());
+  ca.zbuf = yfull.data_ptr<float>();
+  ca.sspart = ssp.data_ptr<float>();
+  ca.cnt = m.cnt;
+  ca.out = reinterpret_cast<__nv_bfloat16*>(out.data_ptr());
+  ca.vmax = m.vmax;
+  ca.nch = (int)sum_grid;
   cudaLaunchConfig_t c2 = {};
-  c2.gridDim = dim3((unsigned)sum_grid);
+  c2.gridDim = dim3((unsigned)(bs * sum_grid));
   c2.blockDim = dim3(256);
   c2.stream = stream;
   c2.attrs = at1;
   c2.numAttrs = 1;
-  TORCH_CHECK(cudaLaunchKernelEx(&c2, v.sum, sa) == cudaSuccess, "fsk: sum launch");
-  if (!(parts & 4)) return;
-  cudaLaunchConfig_t c3 = {};
-  c3.gridDim = dim3((unsigned)(bs * 16));
-  c3.blockDim = dim3(256);
-  c3.stream = stream;
-  c3.attrs = at1;
-  c3.numAttrs = 1;
-  TORCH_CHECK(cudaLaunchKernelEx(&c3, fsk::fsk_fin, (const int*)m.vmap, (const float*)topw.data_ptr<float>(),
-                                 (const float*)sa.yfull, (const float*)sa.ssp,
-                                 reinterpret_cast<__nv_bfloat16*>(out.data_ptr())) == cudaSuccess, "fsk: fin launch");
+  TORCH_CHECK(cudaLaunchKernelEx(&c2, fsk::fsk_comb, ca) == cudaSuccess, "fsk: comb launch");
 }
 """
 
@@ -5872,6 +5880,11 @@ FSK_MAXBS = {}               # bucket -> the largest bs it runs (shape-only guar
 FSK_ALWAYS_BUILD = False     # lab: build + repack even with an empty table
 FSK_DEFINES = ""
 _FSK = {}
+
+
+def FSK_NCH(bs):
+    """Column chunks per token in the combine (CTAs = bs x NCH; >= ~128 CTAs where possible)."""
+    return 128 if bs <= 1 else 64 if bs <= 2 else 32 if bs <= 8 else 16
 
 
 def _fsk_twin(key):
@@ -5972,11 +5985,13 @@ def _fsk_run(x, ids, topw, state, key, lstart, lcount, pdl=0, parts=7):
     ypart = torch.empty((G * MAXSEG * 8 * HD,), dtype=torch.float32, device=dev)
     vinfo = torch.empty((1 + 5 * vmax,), dtype=torch.int32, device=dev)
     vmap = torch.empty((bs * 8,), dtype=torch.int32, device=dev)
-    yfull = torch.empty((vmax * 8 * HD,), dtype=torch.float32, device=dev)
-    ssp = torch.empty((vmax * 8 * 128,), dtype=torch.float32, device=dev)
+    nch = FSK_NCH(bs)
+    zbuf = torch.empty((bs * 8 * HD,), dtype=torch.float32, device=dev)
+    ssp = torch.empty((bs * 8 * nch,), dtype=torch.float32, device=dev)
+    cnt = torch.empty((bs,), dtype=torch.int32, device=dev)
     out = torch.empty((bs, HD), dtype=torch.bfloat16, device=dev)
     ext.fsk_run(vi, G, ids, x, state["fsk_fa"], state["fsk_fb"], state["w13_gs"], state["w2_gs"], ypart, vinfo, vmap,
-                topw, state["norm_w"], yfull, ssp, out, lstart, lcount, int(pdl), min(vmax * 128, 4 * G), int(parts))
+                topw, state["norm_w"], zbuf, ssp, cnt, out, lstart, lcount, int(pdl), nch, int(parts))
     return out
 
 

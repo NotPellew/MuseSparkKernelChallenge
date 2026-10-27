@@ -1,0 +1,137 @@
+# Knowledge Base: Serving Track (`sglang`)
+
+End-to-end serving track knowledge base. Tracks rules, constraints, architectural preparations, execution gates, open operational risks, and kernel port strategies for NotPellew.
+
+---
+
+## 1. Track Overview & Economics
+
+- **Competition Dates**: Opens November 5, 2026 (12:00 PT); closes November 18/19, 2026 (23:59 PT) (`serving/RULES.md`, `serving/RECON_2026-10-27.md:38`).
+- **Prize Pool**: **$100,000** total cash purse awarded exclusively on this board:
+  - 1st: $50,000 | 2nd: $30,000 | 3rd: $10,000 | 4th: $3,000 | 5th: $2,000 | 6th–10th: $1,000 each.
+  - Kernel problem boards carry no cash prizes; all optimization work on kernel boards culminates here.
+- **Execution Target**: Patch against LMSYS SGLang checkout `sglang/` at commit `a55ab7d5` running in image `lmsysorg/sglang:dev-muse-spark-open`.
+- **Hardware & Workload**: Evaluated on an entire dedicated **8×H200 SXM** node (up to 90 minutes per scored run). Serves multi-turn agentic coding conversations across four concurrency rungs ($c = 1, 4, 16, 32$).
+
+---
+
+## 2. Rules, Constraints & Hard Gates
+
+### Submission & Execution Limits
+- **Run Quotas**: 1 scored run per day (`okc serve submit patch.diff`); 3 check runs per day (`okc serve check patch.diff`).
+- **Check Run Parameters**: Runs concurrency $c = 16$ only, 1 repetition, 2 conversations per slot, 8 rescore conversations, 35-minute deadline (`serving/RECON_2026-10-27.md:43`).
+- **Scored Run Parameters**: Runs all 4 rungs ($c = 1, 4, 16, 32$), up to 90 minutes on 8×H200.
+
+### Hard Correctness Gates
+1. **Exact Token Count**: Every single request must return **exactly 220 tokens** per turn.
+2. **Output Matching Gate**: Answers must match stock SGLang's outputs *"nearly as well as stock agrees with itself"*. If stock is bit-deterministic on the node, this requires near bit-exact alignment.
+3. **Interactivity / TTFT Constraint**: Time to first token (TTFT) can be at most **2× stock SGLang's TTFT** at each concurrency rung. Throughput gained by sacrificing interactivity is disqualified.
+
+### Patch Rules (Enforced by `serving/tools/check_patch.py`)
+- **Format**: Unified git diff (`git diff`) against base commit `a55ab7d5`.
+- **Allowed Scope**: Must modify only files under `python/sglang/`.
+- **Forbidden Directories**: Cannot touch weight loading code (`python/sglang/srt/model_loader/`).
+- **Size Bounds**: Maximum total patch size of **720 KB** (737,280 bytes); no added line may exceed **400 characters**.
+- **Purity Constraints**: No file renames, mode changes, or binary hunks.
+- **Allowed Extensions**: `.py`, `.cu`, `.cuh`, `.h`, `.hpp`, `.c`, `.cc`, `.cpp`, `.json`.
+- **Model Invariants**: 8 routed experts per token, 2,048-token sliding window, all RMSNorms preserved, no precision downgrades (activations stay BF16; FP8 KV cache stays FP8).
+
+---
+
+## 3. Workload Reality: Speculative Verify Shapes
+
+A critical finding from architectural reconnaissance (`serving/RECON_2026-10-27.md:12-25`):
+- Serving **always runs speculative verify steps, never plain single-token decode steps**.
+- Stock serves with DFLASH speculative decoding configured for 8 draft tokens (`--speculative-num-draft-tokens 8`).
+- The drafter produces 8 candidate tokens per request, so the target model verifies blocks of size $T = 8 \times c$:
+  - $c = 1 \implies T = 8$
+  - $c = 4 \implies T = 32$
+  - $c = 16 \implies T = 128$
+  - $c = 32 \implies T = 256$
+- **Implication**: Standalone kernel board results for decode shapes ($m=1, 16, 32$) are irrelevant to serving throughput. The serving track depends strictly on performance at the **verify buckets** ($T = 8, 32, 128, 256$).
+- **Component Breakdown at Verify Shapes**:
+  - Routed Experts (MoE): **53%–72%** of layer execution time.
+  - Dense Projections: **14%–21%** of execution time.
+  - Attention Decode: **3% (sliding)** to **29% (full)** of execution time.
+
+---
+
+## 4. Current Prepared Artifacts
+
+| Deliverable | Location | Status | Validation Evidence |
+|---|---|---|---|
+| Patch Rule Validator | `serving/tools/check_patch.py` | **Complete** | `--selftest` 13/13 PASS. Validated clean on synthetic diff and real `cand_r19_fc.py` port payload (175,695 B, 23.8% of budget). |
+| Tiny Model Checkpoint | `serving/tools/tiny_muse/` | **Complete** | Built `/home/yannic/tiny-muse` (3.00 GiB `model.safetensors`, 51 tensors). Verified by `verify_tiny.py` against Marlin and loader rules. |
+| Test Driver & Client | `serving/tools/tiny_muse/client.py` | **Complete** | Drives multi-turn 220-token requests over `/generate` with `input_ids`. |
+| Launch Scripts | `serving/tools/tiny_muse/launch_tiny.sh` | **Complete** | Judge flags at TP1/EP1, `--moe-runner-backend marlin`. |
+| MoE Port Plan | `serving/PORT_PLAN_moe.md` | **Complete** | 3 integration sites, EP8 contract, CUDA graph safety, memory footprint bounds. |
+| H200 VM Runbook | `serving/tools/tiny_muse/H200_COMMANDS.md` | **Complete** | Exact sequence of commands for the 1×H200 VM. |
+
+---
+
+## 5. Execution Plan & Stage Gates
+
+```mermaid
+flowchart TD
+    S1["Stage 1: Tooling & Tiny Model (Complete)"] --> G1{"Gate: Tonight's H200 VM Session"}
+    G1 -->|"Pass Steps 1, 2, 4"| S2["Stage 2: MoE Kernel Integration & Port"]
+    G1 -->|"Fail"| F1["Debug Loader / Runtime Invariants"]
+    S2 --> S3["Stage 3: Full Patch Assembly & Rehearsal (Step 5)"]
+    S3 --> S4["Stage 4: Serving Opening (Nov 5) & Calibration"]
+```
+
+### The Stage 2 Gate: Tonight's H200 VM Steps 1, 2, and 4
+Stage 2 development starts **only after** these three steps pass on the `okc-h200` VM (`serving/tools/tiny_muse/H200_COMMANDS.md`):
+
+1. **Step 1 (Loader Validation)**:
+   - Command: `python serving/tools/tiny_muse/make_tiny.py --out /okc_cache/tiny-muse && python serving/tools/tiny_muse/verify_tiny.py /okc_cache/tiny-muse`.
+   - Gate Condition: Checkpoint builds and verifies with 0 shape/dtype errors; SGLang's `MuseSpark1xForCausalLM` loads it without throwing `ValueError`.
+2. **Step 2 (Stock Server Rehearsal)**:
+   - Command: Launch `launch_tiny.sh` with stock SGLang and drive it with `client.py` at $c=1$ and $c=4$ (3 turns, 220 tokens).
+   - Gate Condition: Health check `/health_generate` returns 200; client receives 220 tokens per turn; logs confirm CUDA graph capture and sliding-window attention operation.
+3. **Step 4 (Environment & Kernel Stack Probe)**:
+   - Command: `python serving/tools/tiny_muse/local_probe.py` inside the container.
+   - Gate Condition: Confirms SM90 architecture, `sgl_kernel` wheel presence, and Triton operator compatibility at serving shapes.
+
+---
+
+## 6. Porting Strategy from Kernel Boards
+
+### Priority 1: Routed Experts (`muse_moe_w4a16` $\to$ `sglang/srt/layers/moe`)
+- **Impact**: Accounts for over 60% of step latency. Eliminates stock Marlin W4A16 GEMM and deletes two runtime ops: `moe_align_block_size` and the separate Triton finalize kernel.
+- **Candidate Body**: `problems/moe_w4a16/cand_r19_fc.py` (board 1.930×, L13 in-place layout).
+- **Integration Points** (`serving/PORT_PLAN_moe.md:65-95`):
+  1. `layers/quantization/muse_spark_nvfp4_moe.py:128` (`_process_weights_for_marlin`): Hooks weight preparation; aliases native tensors and drops parameters.
+  2. `layers/moe/fused_moe_triton/fused_marlin_moe.py:125` (`_forward_marlin`): Directs call to fast kernel when layer is initialized.
+  3. `layers/moe/muse_spark_fast_moe.py`: New file housing the kernel.
+- **Savings per 62 Layers**:
+  - $T=8$ ($c=1$): 4.2 ms saved.
+  - $T=32$ ($c=4$): 4.4 ms saved.
+  - $T=128$ ($c=16$): 15.4 ms saved.
+  - $T=256$ ($c=32$): 20.2 ms saved.
+
+### Priority 2: Gated Attention (`muse_attention_decode` $\to$ `sglang/srt/layers/attention`)
+- **Impact**: Provides 1.8×–2.1× speedups on verify shapes ($T=8, 32, 128, 256$).
+- **Candidate Body**: WV9 WGMMA verify kernels from `problems/attention_decode/cand_r12_frozen_c.py`.
+- **Integration**: Plugs into `flashattention_backend.py` for FP8 KV cache decode/verify.
+
+### Priority 3: Dense Projections (`muse_bf16_proj`)
+- **Impact**: Modest (projections are only 14%–21% of layer time).
+- **Candidate Body**: cuBLASLt descriptors from `dev/r12/cand_r12_a.py` frozen for $m=128$ and $m=256$.
+
+---
+
+## 7. Open Risks & Mitigation Plans
+
+1. **Output Matching Gate Disqualification**:
+   - *Risk*: Floating point re-association in custom GEMM reductions causes small numeric divergence from stock Marlin.
+   - *Mitigation*: The first check run (`okc serve check`) on Nov 5 will submit a candidate with non-trivial divergence to measure tolerance. A bit-exact fallback patch (retaining stock GEMMs but streamlining CUDA graphs and scheduling) is maintained as insurance.
+2. **Weight Memory Blowup (No Duplicate Weight Copies)**:
+   - *Risk*: 62 layers $\times$ 32 local experts = **52.3 GiB** per rank. H200 has 141 GiB total memory. SGLang sets `--mem-fraction-static 0.85` (~120 GiB), leaving the rest for KV cache and activations. Any kernel requiring duplicate weight storage (e.g. `r20 wsk`) will trigger Out-Of-Memory.
+   - *Mitigation*: Strict enforcement of Contract Rule 2: weight transformations must be in-place permutations of the checkpoint bytes (`serving/PORT_PLAN_moe.md:35`).
+3. **EP8 Multi-Node Communication**:
+   - *Risk*: Single-H200 VM cannot test NCCL cross-rank communication across 8 physical GPUs.
+   - *Mitigation*: Rigorous emulation of `local_expert_offset` in `local_moe_probe.py` using synthetic EP8 routing masks before submission.
+4. **TTFT 2× Bound Exceeded**:
+   - *Risk*: Complex graph replay overhead or custom initialization logic delays initial prompt processing.
+   - *Mitigation*: Keep prefill paths standard cuBLASLt; avoid expensive online JIT compilation during warmup.

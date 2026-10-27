@@ -38,6 +38,43 @@
       - Continue fsk (NT16, combine, freeze) only if H5 holds at bs1 or bs8 by >= 5%, or if H1 + H4 both hold.
       - Otherwise write it up, keep the engine as a component, and move to the narrower bs1-8 levers (tails / combine)
         on the board path.
+- **Check r21b aa9d638b156341c2 (judge H200, 10-27 ~21:05 UTC; md5 95ac06c0 = 77b92636 + batched slot loads in
+  fsk_sum).**
+  - [smb] stream probes, TB/s net of the empty graph; 2 routings per size:
+    | bytes | T37c TMA contig | T64c | T37i TMA interleaved | Lc LDG contig | Li LDG interleaved |
+    |---|---|---|---|---|---|
+    | 512 MB calibration | 4.04 | 4.05 | 4.09 | 3.61 | 3.93 |
+    | bs1 (57-85 MB) | 3.44-3.57 | 3.41-3.55 | 3.64-3.78 | 3.17 | 3.36-3.43 |
+    | bs8 (170-255 MB) | 3.77-3.78 | 3.72-3.79 | 3.89-3.92 | 3.39-3.45 | 3.52-3.64 |
+    | bs16 (198-396 MB) | 3.70-3.90 | 3.74-3.89 | 3.84-4.00 | 3.41-3.42 | 3.57-3.62 |
+    | bs32 (368-566 MB) | 3.87-4.00 | 3.84-3.97 | 3.98-4.05 | 3.47-3.55 | 3.51-3.57 |
+  - FULL paired (5 routings x 3 rounds x 2 orders), B = r19 board; mean / median us:
+    | size | B | F | F3 (S3) | Fm main alone (TB/s) | Pm loads-only (TB/s) |
+    |---|---|---|---|---|---|
+    | bs1 | 36.2 | +3.9 / +3.9 (+10.7%) | +3.2 (+8.7%) | 28.2 (2.38) | 21.6 (3.12) |
+    | bs4 | 59.5 | +4.3 (+7.2%) | +3.0 (+5.1%) | 51.2 (2.97) | 44.1 (3.45) |
+    | bs8 | 84.7 | +5.0 / +5.4 (+5.9%) | +3.5 (+4.1%) | 76.2 (3.24) | 67.9 (3.65) |
+    | bs12 | 100.6 | +1.7 (+1.7%) | +0.6 (+0.6%) | 88.5 (3.38) | 80.2 (3.73) |
+    | bs16 | 113.9 | +8.1 (+7.2%) | +6.2 (+5.4%) | 106.9 (3.30) | 96.6 (3.65) |
+    | bs24 | 131.9 | +12.1 (+9.2%) | +9.3 (+7.1%) | 127.8 (3.31) | 116.1 (3.64) |
+    | bs32 | 141.9 | +12.4 (+8.7%) | +10.1 (+7.1%) | 137.5 (3.23) | 125.2 (3.55) |
+    | bs48 | 149.9 | +26.2 (+17.5%) | +23.3 (+15.5%) | 158.0 (2.84) | 141.1 (3.17) |
+    | bs16 skewed | 65.4 | +7.8 (+11.9%) | +3.6 (+5.4%) | 60.0 | 45.4 |
+  - H1 (TMA >= 3.9 at bs16 / 32): **holds**, 3.84-4.05 interleaved, against LDG 3.4-3.55. TMA beats LDG by ~10-15% on
+    the touched experts.
+  - H2: the calibration reached 4.05, not >= 4.2 (node-dependent; r20b had 4.4).
+  - H3 (Pm >= 0.9 x stream): **holds**, 0.92-0.96.
+  - H4 (Fm <= 1.10 Pm): **fails narrowly**, 1.10-1.12 at bs8 / 16 / 32 and 1.31 at bs1.
+  - H5: **fails**, F is slower everywhere.
+  - **Rule: NO-GO for fsk as built.**
+  - Loss accounting (net = time - empty 5.6 us):
+    - **combine (fsk_sum + fsk_fin, two PDL boundaries) = F_net - Fm = 6.3 (bs1), 7.9 (bs8), 9.5 (bs16), 11.2 (bs32)
+      us.** The budget was ~2.
+    - consumer = Fm - Pm = 6.6 (bs1), 8.3 (bs8), 10.3 (bs16), 12.3 (bs32) us.
+    - The board's whole path (B_net) is 30.6 / 79.1 / 108.3 / 136.3. fsk's loads-only path (Pm, incl. routing and
+      launch) is 21.6 / 67.9 / 96.6 / 125.2.
+    - So a single persistent TMA kernel *can* move the bytes 9-11 us faster than the board at every size; fsk's
+      consumer and combine give it all back.
 - H200 requests: r21/H200_REQUESTS.md (Q1 the same lab on real sm_90, Q2 ncu incl. the K2 inter L2 hit rate).
 - Scale compression (orchestrator 10-27): FA / FB keep scales as separate 256-B / 128-B blocks with one scale2x per
   chunk, so a compressed-scale index + LUT can replace that path alone if it verifies.

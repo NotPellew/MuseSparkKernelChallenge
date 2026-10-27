@@ -152,10 +152,10 @@ Scale-index compression (M10) is a separate verifying pair (DeepSeek + Grok), no
 |---|---|---|---|---|---|---|---|---|
 | M-K3BUG | K3 y loads hoisted above `griddepcontrol.wait` on sm_90 | r5a / r6c8 / r6_c3t | self-test failed → Marlin, ~1.00× | fixed in r8; lab **1.642×** | REJECTED until fixed; then ADOPTED | silent fallback | any new K3 must keep loads below the wait; SASS-check it | `:1388`, `:1568` |
 | M-SINK | K2 W2 prologue sunk below gdc.wait | r14 FM | judge `3c73ea2804d64be1` | **1.694×** after the fix | ADOPTED | ptxas on sm_90 | — | `:1384` |
-| M-DUP | Duplicate local expert gate credited to first slot | r4/r5 | local PASS, eager and graph | ADOPTED | REVIEW_EARLY finding 1 | — | `:1528-1529` |
+| M-DUP | Duplicate local expert gate credited to first slot | r4/r5 K3 | local eager and graph | PASS on duplicate-expert routings | ADOPTED | REVIEW_EARLY finding 1 | — | `:1528-1529` |
 | M-SOAKBUG | Local soak "75% mismatches" | `r20/rev/soak_graph.py` first run | rerun **0 / 2,000** at 6 scored shapes, twice, plus nearby | script bug, not a kernel bug | REFUTED as a kernel fault | pool held dead input dicts | keep inputs alive; H200 soak still required | `:190-195` |
 
-Row count in the tables above: **62**.
+Row count in the tables above: **70**.
 
 ## Do not retry
 
