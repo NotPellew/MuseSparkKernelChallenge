@@ -163,3 +163,7 @@ Grouped by architectural theme.
 
 ## Correction note (21:56 UTC 2026-10-27, DeepSeek DeepInfer study)
 - Any past 'DeepGEMM lost' / 'deep_gemm bf16_gemm_nt: no wins' result (e.g. dev/h200_lab/RESULTS.md:26) is SUSPECT: on SM90 a bare `deep_gemm.bf16_gemm_nt` call dispatches to cuBLASLt (IdentityEpilogue alpha=1.0 early-out); DeepGEMM's own wgmma kernel runs only after `deep_gemm.set_num_sms(n)` with n ≠ device SMs, or in deterministic mode (DeepGEMM apis/gemm.hpp:517-521, runtime.hpp:78-91). Status: REVISIT / NEEDS-MEASUREMENT (ceiling ≤ 0.4 % board).
+
+
+## H200 #3 measurement (22:32 UTC 2026-10-27, dev/r13_tma_probe on our 12-bit packed bytes)
+- Best LDG stream ≈ best TMA bulk stream (within ~1–3 %): TMA is NOT the missing piece for bf16 small-m. Our lzk kernel sits 10–23 % above the pure-stream floor (pooler m=1 ×0.90, m=32 ×0.77 headroom); TMA feed + 12-bit decode ≈ our kernel → the gap is kernel structure / decode placement (what v18 / vjeux sk2 split-K do). Verdict for 'TMA-fed lzk2': DROP as stated; REVISIT only as part of a restructured consumer.
