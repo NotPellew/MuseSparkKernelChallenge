@@ -1,0 +1,14 @@
+# Speculative H200 dev-box experiments, consumed top-down by h200/devbox_fill.sh when the queue is EMPTY and the VM
+# is RUNNING (never starts it), within the vmctl daily cap. Format: LABEL|TIMEOUT|COMMAND (runs in the repo root in
+# okc_dev). Keep each job <= ~20 min. Nothing that games the judge (no cross-call caching, no L2 persistence tricks,
+# no lower precision, no harness tampering). Taken lines get '#TAKEN <job id> <time>' prepended.
+#
+# --- seeded 2026-10-28 by the orchestrator (already-built tools) ---
+vj-decode-ncu|30m|bash h200/vjeux_cmp/cmp_ncu.sh --problem decode --shapes 4 --top 3
+vj-moe-ncu-i0|12m|bash h200/ncu.sh --cand h200/vjeux_cmp/vjeux/muse_moe_w4a16.py --problem moe --index 0 --kernel moe_fused --set both --out h200/results/spec --name vjeux_moe_i0
+vj-moe-ncu-i3|12m|bash h200/ncu.sh --cand h200/vjeux_cmp/vjeux/muse_moe_w4a16.py --problem moe --index 3 --kernel moe_fused --set both --out h200/results/spec --name vjeux_moe_i3
+vj-moe-ncu-i2|12m|bash h200/ncu.sh --cand h200/vjeux_cmp/vjeux/muse_moe_w4a16.py --problem moe --index 2 --kernel moe_fused --set both --out h200/results/spec --name vjeux_moe_i2
+vj-moe-ncu-i5|12m|bash h200/ncu.sh --cand h200/vjeux_cmp/vjeux/muse_moe_w4a16.py --problem moe --index 5 --kernel moe_fused --set both --out h200/results/spec --name vjeux_moe_i5
+r20-moe-ncu-i0|12m|bash h200/ncu.sh --cand problems/moe_w4a16/r20/cand_r20_fc.py --problem moe --index 0 --kernel moe_gemm --set both --out h200/results/spec --name r20_moe_i0
+r20-moe-ncu-i3|12m|bash h200/ncu.sh --cand problems/moe_w4a16/r20/cand_r20_fc.py --problem moe --index 3 --kernel moe_gemm --set both --out h200/results/spec --name r20_moe_i3
+srv-marlin-vs-ours|40m|python problems/moe_w4a16/h200_battery.py --cand problems/moe_w4a16/r20/cand_r20_fc.py --sections paired --reps 30
