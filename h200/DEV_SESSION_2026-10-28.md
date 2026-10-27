@@ -93,6 +93,7 @@ Goal shift (Yannic): first UNDERSTAND what vjeux/okc-2026 (Apache-2.0) does diff
 | A | 4 + 4c | bf16 E0 ncu + TMA-vs-LDG probe on our 12-bit bytes | 15 | bf16 hybrid round |
 | A | 3 | attention W1 step 1 (Yannic's must) | 15 | attention |
 | A | 5b | M10 scale-payload probe | 3 | M10 go / drop |
+| A | S | `bash h200/remote_dev.sh run okc-h200 --cpu --timeout 2m -- bash dev/tools/setmaxnreg_check.sh` (judge-image ptxas keeps setmaxnreg with launch bounds?) | 1 | every TMA producer/consumer engine (DeepGEMM-style, vjeux) |
 | A | 7 | serving steps 1 (cpu lane, start at order 0) / 2 / 4 | 15–20 | gate for serving stage 2 |
 | B | 2b | decode scored A/B o12b vs o11a | 20–25 | only matters if we submit o12b before the rebase lands |
 | B | 1, 2 | MoE r20_fc soak; decode o12b soak + sanitizers | 40–55 | submit gates for the pre-rebase candidates |
