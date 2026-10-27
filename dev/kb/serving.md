@@ -136,3 +136,11 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
 4. **TTFT 2× Bound Exceeded**:
    - *Risk*: Complex graph replay overhead or custom initialization logic delays initial prompt processing.
    - *Mitigation*: Keep prefill paths standard cuBLASLt; avoid expensive online JIT compilation during warmup.
+
+
+## Real-weight facts (21:52 UTC 2026-10-27; serving/REAL_WEIGHTS_2026-10-27.md)
+- MoE `sf_fast` holds on real weights (0 failing bytes of 2.42e9; all 60 layers) → the fast scale path is used; add an env-gated `assert state['sf_fast']` in the port.
+- **Gate/up global scales differ on real weights (up to 7.1× at layer 59): the port must collapse w13_gs to the gate column exactly like stock**, or outputs diverge from stock; test on late layers, not only early ones.
+- Real 4-bit codes: entropy 3.966–3.968 bits (incompressible). Real E4M3 scales: 6-bit table exact everywhere; 5-bit fails in late layers.
+- 12-bit lossless BF16: fits numerically, but post_expert_proj exceeds LSKC_CAP_MAX → needs a K split; kept off the serving path.
+- Source caveat: two ungated HF mirrors (matching sha256), not verified against the gated official repo.
