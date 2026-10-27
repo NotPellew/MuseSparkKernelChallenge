@@ -1,4 +1,4 @@
-# H100 development box (Yannic approved 2026-10-27, ~22:45 UTC)
+# Preemptible Hopper dev box (Yannic approved 2026-10-27, ~22:45 UTC) — chosen: **H200 preemptible** (gpu-h200-sxm, eu-north1, policy okc-h200-dev max $2.50/GPU-h, static IP, 500 GiB SSD), SSH alias **okc-h200p**
 
 Why: our local card (RTX 5070 Ti, sm_120) can't run WGMMA, TMA multicast or Hopper clusters, so every Hopper-native
 kernel has been developed blind: judge labs take ~12 min per sample and are rationed, and H200 rentals come in 1–2 h
@@ -48,3 +48,9 @@ Same as the judge: 132 SMs, ~1.98 GHz max clock, 50 MB L2, 228 KB smem/SM, sm_90
 
 Agents request jobs in their folder's H200_REQUESTS.md (the same file works for the H100; note "H100 OK" when the job
 doesn't depend on H200 bandwidth).
+
+
+## Created 2026-10-27 ~23:30 UTC
+- Platform: H200 preemptible (judge hardware, so no 80 GB limit and real bandwidth), not the H100 — the H100-specific limits above don't apply.
+- Nebius disables the console's 'Username and SSH key' profile when custom cloud-init is on → h200/h100_cloud_init.yaml creates user okc + key itself.
+- No T3 Connect (Yannic) → detection = SSH watcher on the static IP (alias okc-h200p).
