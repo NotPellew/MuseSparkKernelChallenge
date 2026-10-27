@@ -36,6 +36,7 @@ Same as the judge: 132 SMs, ~1.98 GHz max clock, 50 MB L2, 228 KB smem/SM, sm_90
 2. MoE small-batch (Kimi r21k ptx lane, and the next engine round): the TMA-fed consumer; ncu of consumer latency
    (fsk lesson: IPC ~0.39 under a 96-reg cap).
 3. Sanitizers + soak for every candidate before its submit.
+2b. (moved from H200 #3, Yannic 2026-10-27) ncu of vjeux's `moe_fused` at scored indices 0/3/2/5 and our r20 `moe_gemm` at 0/3: problems/moe_w4a16/VJEUX_H200_REQUESTS.md §1 (use `--cand h200/vjeux_cmp/vjeux/muse_moe_w4a16.py`; register allocation, stalls, SASS — compute-side behaviour transfers to the H100).
 4. Decode ports of whatever wins in 1–2 (shapes that fit in 80 GB).
 
 Agents request jobs in their folder's H200_REQUESTS.md (the same file works for the H100; note "H100 OK" when the job
