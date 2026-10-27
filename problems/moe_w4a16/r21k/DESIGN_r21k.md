@@ -94,3 +94,25 @@ Fallback is exact r20_fc per bucket, including its wsk routes at bs >= 91. The g
 First lab: B = exact r20_fc route, Z = zgc with identical K1/K2 variants and DFL settings. Paired alternating-order CUDA-graph replays, cold L2, five synthetic routings, at bs 1, 4, 8, 16, 32 plus nearby 12, 24, 48, 64; skewed 16, 32, 64. Check output error, rdy/counter/barrier reset, and register/local-memory usage. No TMA ceiling probe is needed because the design makes no >3.6 TB/s assumption.
 
 Before freezing: harness tests and scored shapes under graph replay, nearby sizes, normal/skewed/adversarial routes, and several hundred queued replays compared bitwise with a synced replay for every adopted bucket. Freeze only adopted buckets with TUNE/LAB off, regenerate twice and compare bytes, then run one exact-file `okc check`.
+
+## 7. First judge result and the K3-only fallback
+
+Check `6356224d0e744ec0` (5/5, timed r20_fc = 1.9716x) rejected zgc everywhere. Mean Z/B ratios were bs1 1.166, bs8 1.234, bs16 1.132, bs32 1.205, rising to 1.35 on skew. The z-producing K2 epilogue/finalization is therefore not adoptable; the separate flat-K3 control (zsf) is retained only to isolate its cost.
+
+The cheaper fallback is **zcc**: leave K1/K2 and y untouched, and replace only K3 with CL=2 or CL=4 CTAs per token in one cluster. Each CTA computes its own 2048- or 1024-column slice and one norm partial per local pair. After `cluster.sync`, warp 0 sums the CL partials in rank order through DSMEM. All output math and y traffic are the same as the old K3; only the norm reduction layout changes. PDL `griddepcontrol.wait` still precedes every y read. Cluster co-residency is a launch property, so no cooperative grid barrier or cross-grid polling exists.
+
+The second lab compares exact r20 (B), zgc (Z), zsf (F), and zcc with CL2/CL4. A C route is adopted only with paired ratio <= 0.97, numerics passing, and deterministic replay. If all routes fail, this lane stops rather than spending more checks on the rejected K2-epilogue family.
+
+## 8. Combine lane closed; stage-packed TMA feed (ptx)
+
+The actual second lab (reduced to B/C2/C4 plus K3 isolation) gave C4/B FULL ratios bs1 0.9931, bs8 0.9952, bs16 0.9972, bs32 0.9984. These do not meet the 0.97 adoption threshold, and the lab later failed at bs64 on both the local GPU and judge (`f038c6832d794f45`, setup failure). K3-isolated C4 was 5-7% faster but too small a component to matter. The cluster route is rejected, not frozen.
+
+Opus's `aa9d638b` measurement changes the next lever: large 1D TMA copies beat LDG by 10-15% on the judge, while fsk loses that gain in cross-CTA y reductions and combine. **ptx** therefore keeps the board's tasking, full-row K2, K3, and all reductions, and changes only the existing PT feed:
+
+- A lossless repack groups every (expert, row-group, super-step) into one contiguous stage. With RB2 the stage is `8 * 2 * 2304 = 36,864 B`; with RB1 it is 18,432 B. The producer issues one `cp.async.bulk` per stage instead of up to eight smaller copies.
+- Empty barriers use one arrival per consumer warp after every lane's `fence.proxy.async.shared::cta` and `__syncwarp`, rather than 256 per-thread arrivals.
+- Two stages and the existing register-x path (no shared-memory x ring) keep two CTAs/SM at every targeted size. A one-stage local twin is for correctness only.
+- Route K changes only K2 and retains the board K1's DFL releases and the new K2's existing acquire polls. Route A changes both GEMMs with DF off, explicitly measuring the value of DFL overlap against the feed gain.
+- K3 is the original `moe_combine`, and y rows remain whole; there is no fsk split-K partial reduction, no grid-wide combine, and no cross-CTA wait.
+
+The ptx lab reports FULL B/K/A and K1/K2-isolated B/PTX ratios. Adoption still requires <= 0.97 paired mean and median, clean numerics, and deterministic stress. If K wins, K1's baseline DFL path remains untouched; if A wins, the DF-off cost is included in the measurement.
