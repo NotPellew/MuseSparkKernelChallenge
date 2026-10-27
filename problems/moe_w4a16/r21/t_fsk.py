@@ -8,7 +8,8 @@ import harness_local as hl
 import reference
 mod = hl.load_module(sys.argv[1])
 quick = len(sys.argv) > 2 and sys.argv[2] == "quick"
-KEY = tuple(mod.FSK_VARIANTS[0])
+KEY = tuple(int(v) for v in os.environ["FSK_KEY"].split(",")) if os.environ.get("FSK_KEY") else tuple(mod.FSK_VARIANTS[0])
+mod.FSK_VARIANTS = [KEY]
 mod.FSK_TABLE = {1: KEY, 4: KEY, 8: KEY, 16: KEY, 32: KEY}
 mod.WS_TABLE = {}
 mod.KW_TABLE = {}

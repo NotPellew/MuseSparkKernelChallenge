@@ -6,8 +6,8 @@ cuda = cuda.split("#include <torch/extension.h>", 1)[0]
 arch = sys.argv[2]
 inst = ""
 for k in sys.argv[3:]:
-    S, D, SEGG, MAXSEG, PR = (int(v) for v in (k + ",0").split(",")[:5])
-    inst += f"template __global__ void fsk::fsk_main<{S},{D},{SEGG},{MAXSEG},{PR}>(fsk::MainArgs);\n"
+    S, D, SEGG, MAXSEG, PR, NP = (int(v) for v in (k + ",0,0").split(",")[:6])
+    inst += f"template __global__ void fsk::fsk_main<{S},{D},{SEGG},{MAXSEG},{PR},{NP}>(fsk::MainArgs);\n"
     l = ""
     inst += "" if l in inst else l
 os.makedirs("r21/build", exist_ok=True)

@@ -304,3 +304,75 @@ All work lives in r21/. Nothing here is checked yet.
 
 **Scale path.** It stays modular (separate scale blocks, one scale2x per chunk), so the verified compressed-scale
 index + LUT idea can replace it alone.
+
+## 11. Outcome (10-27 ~21:00 UTC): stopped by the pre-registered rule after judge labs aa9d638b and f0f80812
+
+| bs | B_net (board, whole path) | fsk main alone (F3m) | fsk loads-only (P3m) | best fsk FULL_net |
+|---|---|---|---|---|
+| 1 | 31.3 | 27.6 | 22.3 | 34 (r21b) |
+| 8 | 79.5 | 74.7 | 68.4 | 84 |
+| 16 | 109.1 | 104.5 | 97.4 | 116 |
+| 32 | 136.6 | 134.1 | 125.1 | 149 |
+
+- The feed and structure predictions held: TMA beats LDG by 10-15% on the judge, and the loads-only path is 9-11 us
+  under the board.
+- Two things did not:
+  - section 4's ~2 us combine. Measured 6.3-11.2 us with two PDL kernels, and 15.5-19.8 us with the one-kernel
+    last-arriver rewrite.
+  - section 3's consumer (IPC 0.48 at 16.4 instr / word): measured IPC ~0.39, latency-bound under the 96-register cap.
+    Main alone runs 1.1-1.24x loads-only.
+- **Lesson:** split-K over the inter dimension turns y into a cross-CTA sum. On the judge, a separate reduction kernel
+  costs more than the fixed costs the persistent kernel saves at bs1-8.
+- Running context and untested levers: r21/HANDOFF.md.
+
+## 12. Proposal (not built; for the orchestrator / Yannic): "fsk feed, DFL layout" (fdl)
+
+**Idea.** Keep what fsk proved and drop the split-K over inter:
+- one persistent cooperative CTA per SM with the balanced contiguous TMA stage feed (36.9 KB stages, 1 bulk copy each);
+- K1 = fsk phase A unchanged (W13 row blocks, k-split over 16 warps, in-CTA reduction + SwiGLU). It writes final
+  bf16 inter rows to global and releases per-expert counters.
+- K2 = **the same phase-A machinery applied to W2**:
+  - W2 re-blocked like FA, 36.9 KB per 16-row block over all 4096 K;
+  - inter is the B operand, each warp holding its 256-col k-slice in registers, loaded once per K2 segment after an
+    acquire of the expert's counter;
+  - in-CTA reduction, then final fp32 y rows.
+  - No partial slots and no cross-CTA y sum: K2 owns full y rows, as in the board's DFL.
+- Then the board's moe_combine (one PDL kernel, reads y once, resets the counters).
+- Balance: K1 has 512 row blocks per expert and K2 has 256, both split contiguously over the CTAs. That is the same
+  <= 3% granularity as fsk. R3m ~= F3m shows the in-CTA reductions are free.
+
+**Expected judge times (estimate, built from measured f0f80812 / aa9d638b numbers).**
+- Model: T ~= P3m (feed + routing + launch) + consumer gap + ~1.5 us K1->K2 skew (producer prefetches W2 meanwhile) +
+  ~3.5 us combine - ~0.5 us (no partial flush or boundary chunks).
+
+| bs | B_net | consumer gap as in fsk (5.3-9.0 us) | gap halved | gap hidden (~1 us) |
+|---|---|---|---|---|
+| 1 | 31.3 | ~32.1 (+3%) | ~29.4 (-6%) | ~26.8 (-14%) |
+| 8 | 79.5 | ~79.2 (0%) | ~76.0 (-4%) | ~72.9 (-8%) |
+| 16 | 109.1 | ~109 (0%) | ~105.5 (-3%) | ~101.9 (-7%) |
+| 32 | 136.6 | ~138.6 (+1.5%) | ~134 (-2%) | ~129.6 (-5%) |
+| MoE score | | ~0 | ~+2.6% | ~+6% |
+
+- The decode port would carry roughly the same per-T fractions on its MoE share (~55-58%).
+- **The whole gain hinges on the consumer gap, not on the combine.**
+
+**Main risks.**
+1. The fsk consumer gap (main 1.1-1.24x loads-only; latency-bound at IPC ~0.39 under 96 regs) is unexplained. fdl
+   inherits it.
+2. The in-grid K1->K2 wait needs a cooperative launch and costs consumer idle time at the transition. Small at bs1-8
+   only if CTAs finish K1 within ~1 us of each other.
+3. The combine stays a PDL kernel (~3-4 us). It cannot be cheaper than the board's.
+4. Skew at bs >= 16: NT8 re-decodes hot experts. NT16 needs 64 x-fragment registers, i.e. the 128-reg (NP 1) budget.
+   At bs <= 8 it is safe (c <= bs).
+5. Counter-reset and replay hazards (the DFL lessons): reset in the combine on every path, plus a poison test.
+
+**First paired labs.**
+- **Gate lab first (zero build effort): r21/cand_r21d_lab.py** (r21d_post.py, built, locally green, unchecked).
+  - Rows: B vs F3 / N3 / N4 FULL; main-alone F3m / N3m / N4m; loads-only P3m / PN3m at bs 1 / 4 / 8 / 12 / 16 / 24 / 32.
+  - Question: does NP 1 (16 warps, 116 regs) cut the consumer gap (main - loads-only) by >= 40% at bs1 / 8?
+  - If not, fdl's expected gain is ~0: do not build it.
+- **Then the fdl lab, only if the gate passes.**
+  - Rows: B vs S (fdl + board combine); S main alone; S loads-only probe (same stage sequence and DFL waits, no
+    compute), to separate feed / transition / consumer; NP 0 vs NP 1.
+  - Sizes: bs 1 / 4 / 8 / 12 / 16, plus 32 and 16-skewed as controls.
+  - Rule: S must beat B by >= 3% at bs1 AND bs8.

@@ -2,16 +2,10 @@
 
 Sync first: `bash h200/remote_dev.sh sync okc-h200 problems/moe_w4a16`. From the repo root, `R=problems/moe_w4a16/r21`.
 
-## Q1 (10 min): r21b lab on real sm_90 (the same file as the judge check)
-`bash h200/remote_dev.sh run okc-h200 --timeout 12m -- python3 problems/moe_w4a16/r20/run_lab.py $R/cand_r21b_lab.py 2>&1 | tee $R/logs/h200_r21b.log`
-- Prints:
-  - `[smb]` stream probes over the touched experts' bytes, TMA vs LDG, contiguous vs interleaved, 36 vs 64 KB ops, plus a
-    512 MB calibration;
-  - `FULL` (B = r19 board vs fsk) and `MAIN` (fsk main alone, loads-only probe) rows per size.
-- Only needed if the judge check of the same file has not answered H1-H5 (NOTES r21 section), or for a second node
-  sample of H1.
+## Q1: DROPPED (answered by judge check aa9d638b156341c2)
 
-## Q2 (8 min): ncu of fsk main + the board's K1 / K2 at bs1 / 8 (eager driver, one process)
+## Q2 (8 min, LOW PRIORITY since fsk stopped 10-27 21:00 UTC): ncu of fsk main + the board's K1 / K2 at bs1 / 8
+- Only worth running for (b), the board K2's inter L2 hit rate (the bundling list's question); the fsk part is moot now.
 Lock clocks first (`nvidia-smi -lgc 1980,1980`, as h200/ncu.sh assumes), then:
 `bash h200/remote_dev.sh run okc-h200 --timeout 10m -- ncu --clock-control none --cache-control all -k regex:"fsk_main|moe_gemm" -c 8 --metrics lts__t_sector_hit_rate.pct,lts__t_sector_op_read_hit_rate.pct,dram__bytes_read.sum,gpu__time_duration.sum,smsp__issue_active.avg.pct_of_peak_sustained_active,smsp__average_warp_latency_issue_stalled_barrier,smsp__average_warp_latency_issue_stalled_long_scoreboard --csv python3 problems/moe_w4a16/r21/prof_fsk.py problems/moe_w4a16/r21/cand_r21_dev.py 1 8 2>&1 | tee problems/moe_w4a16/r21/logs/h200_ncu_fsk.log`
 - Answers:

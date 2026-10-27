@@ -8,6 +8,8 @@ import reference
 from torch.profiler import ProfilerActivity, profile
 mod = hl.load_module(sys.argv[1])
 mod.FSK_ALWAYS_BUILD = True
+if os.environ.get('FSK_LOCAL'):
+    mod.FSK_LOCAL = tuple(int(v) for v in os.environ['FSK_LOCAL'].split(','))
 mod.FSK_TABLE = {}
 mod.WS_TABLE = {}
 mod.KW_TABLE = {}
@@ -25,7 +27,7 @@ for bs in [int(b) for b in sys.argv[2:]] or [8]:
     with profile(activities=[ProfilerActivity.CUDA]) as prof:
         for _ in range(5):
             flush.neg_()
-            mod._fsk_run(x, ids, tw, st, key, 0, 32)
+            mod._fsk_run(x, ids, tw, st, key, 0, 32, parts=15)
             flush.neg_()
             mod._fused(x, ids, tw, st, mod._pick(st, bs), 0, 32)
         torch.cuda.synchronize()

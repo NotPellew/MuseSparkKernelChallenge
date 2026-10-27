@@ -1,4 +1,7 @@
-**HANDOFF round 14 (r21 fsk; Opus small-batch agent, started 10-27 ~19:10 UTC). Design: DESIGN_r21.md. Files in r21/.**
+**HANDOFF round 14 (r21 fsk; Opus small-batch agent, 10-27 ~19:10-21:00 UTC). Design: DESIGN_r21.md. Files in r21/.
+OUTCOME: fsk STOPPED by its pre-registered rule after 2 judge labs (aa9d638b, f0f80812). Kept findings: TMA bulk beats LDG
+by 10-15% on the judge (feed lesson below); fsk's main kernel alone beats the board's whole path by 2.5-4.8 us at
+bs1-32, but the cross-CTA combine costs >= 6 us on the judge. Details below; running context in r21/HANDOFF.md.**
 - **fsk** = fused split-K column-strip engine for bs <= 64:
   - one persistent CTA/SM, 16 mma.sync consumer warps + 1 TMA producer, 36,864-B stages;
   - each CTA streams one contiguous, balanced range of the touched experts' inter columns;
@@ -75,6 +78,55 @@
       launch) is 21.6 / 67.9 / 96.6 / 125.2.
     - So a single persistent TMA kernel *can* move the bytes 9-11 us faster than the board at every size; fsk's
       consumer and combine give it all back.
+- **Board-path feed lesson (judge aa9d638b, valid beyond fsk):**
+  - On judge H200 nodes, 1D cp.async.bulk (TMA) of 36-64 KB contiguous ops into a 3-4 stage smem ring (1 CTA/SM, one
+    issuing lane, mbarrier) streams the touched experts at **3.7-4.05 TB/s** (bs8-32) and 3.44-3.78 (bs1).
+  - ld.global.nc.v4 (4 CTA/SM x 256 thr, unroll 8) gets **3.17-3.55**.
+  - Block-interleaved order (block k -> CTA k mod G) adds 2-6% over contiguous-per-CTA for both.
+  - A node's 512 MB calibration was TMA 4.05 / LDG 3.61; r20b's node was 4.4 / 4.35.
+  - => A board / decode MoE feed moved from LDG register rings to TMA bulk stages has ~10-15% steady-state feed
+    headroom, if its consumer keeps up.
+  - Probe code: r21/r21b_post.py (_SMB_CUDA).
+- **Check r21c f0f80812fb394fef (launched 20:29 UTC; md5 c289bdbc).**
+  - Changes: per-warp arrivals on the phase-A reduction mbarriers (16 per row block, was 512); one combine kernel
+    fsk_comb in place of fsk_sum + fsk_fin; entries F (S4), F3 (S3); main-alone Fm / F3m; loads-only P3m;
+    no-reduction R3m.
+  - Hypotheses: F3 beats B by >= 3% at bs1 and bs8; combine (F_net - Fm) <= 3.5 us; F3m / P3m <= 1.06.
+  - **Stop rule (agreed with the orchestrator): F3 not >= 3% faster than B at bs1 AND bs8 -> stop fsk, write up.**
+  - SASS: the consumer core is ~13-14 instr / code word, ~17.5 with ring and reduction (board ~21.6). The consumer
+    loss is latency (IPC ~0.39 / SMSP under the 96-reg cap of 17 warps), not issue count.
+- **Check r21c f0f80812fb394fef RESULT (judge H200, 5/5 timed = r20_fc minus wsk / mkw): STOP RULE TRIGGERED -> fsk
+  stopped.** Paired FULL, mean us (B = r19 board) and main-alone / probes:
+  | bs | B | F3 | F | F3m (main alone) | P3m (loads-only) | R3m (no phase-A reduction) | combine = F3_net - F3m |
+  |---|---|---|---|---|---|---|---|
+  | 1 | 36.1 | +11.8 (+32.8%) | +13.6 | 27.6 | 22.3 | 27.2 | 15.5 |
+  | 4 | 59.5 | +12.6 (+21.3%) | +13.7 | 50.1 | 44.9 | 50.5 | 17.2 |
+  | 8 | 84.3 | +13.3 (+15.7%) | +14.5 | 74.7 | 68.4 | 74.8 | 18.1 |
+  | 12 | 100.3 | +8.6 (+8.5%) | +9.6 | 86.9 | 81.0 | 86.9 | 17.2 |
+  | 16 | 113.9 | +13.1 (+11.5%) | +14.6 | 104.5 | 97.4 | 104.8 | 17.7 |
+  | 24 | 131.4 | +14.0 (+10.7%) | +16.1 | 124.1 | 116.8 | 124.3 | 16.5 |
+  | 32 | 141.4 | +17.3 (+12.2%) | +18.5 | 134.1 | 125.1 | 133.2 | 19.8 |
+  - The single-kernel combine fsk_comb **regressed** to 15.5-19.8 us, against 6.3-11.2 for r21b's sum + fin. It is my
+    rewrite's fault, not inherent:
+    - per-pair slot-run recomputation on 8 threads (local arrays, 64-bit division);
+    - __threadfence + a per-token global atomic over 16-128 CTAs;
+    - the serial last-arriver.
+  - Per-warp reduction arrivals did nothing: F3m 74.7 (r21b 74.6). R3m ~= F3m, so the phase-A reduction is not the
+    consumer cost.
+  - The consumer loss F3m - P3m = 5.3 / 6.3 / 7.1 / 9.0 us at bs1 / 8 / 16 / 32.
+  - **What fsk proves:** a single persistent TMA-fed kernel's main part (F3m) beats the board's ENTIRE path at every
+    size:
+    | bs | F3m | B_net |
+    |---|---|---|
+    | 1 | 27.6 | 31.3 |
+    | 8 | 74.7 | 79.5 |
+    | 16 | 104.5 | 109.1 |
+    | 32 | 134.1 | 136.6 |
+    Its loads-only form is 9-11 us faster. But split-K over inter forces a cross-CTA y reduction, and on the judge that
+    costs >= 6 us as a separate kernel (best measured: r21b's 6.3-11.2). That eats the gain.
+  - The untested levers are written up in r21/HANDOFF.md:
+    - NP 1, the 16-warp producer-less ring at 116 regs, built and locally green;
+    - a combine fused into the main kernel's tail with cooperative in-grid waits (no kernel boundary).
 - H200 requests: r21/H200_REQUESTS.md (Q1 the same lab on real sm_90, Q2 ncu incl. the K2 inter L2 hit rate).
 - Scale compression (orchestrator 10-27): FA / FB keep scales as separate 256-B / 128-B blocks with one scale2x per
   chunk, so a compressed-scale index + LUT can replace that path alone if it verifies.
