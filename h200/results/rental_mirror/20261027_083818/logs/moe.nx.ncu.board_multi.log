@@ -1,0 +1,44 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/moe_w4a16/round11/05_r18_fb.py --problem moe --indices 0,1,2,5 --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.ncu.board_multi --name r18fb_multi
+ncu_multi: /opt/nvidia/nsight-compute/2025.3.1/ncu; shapes 0,1,2,5; log /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.ncu.board_multi/r18fb_multi.fast.log
+ncu_multi: ncu rc=0 in 70s
+  [ncu_multi] NVIDIA H200 05_r18_fb.py: import 0.0s prepare 60.1s (weights+import+prepare 60.5s)
+  [ncu_multi] 4 ranges (4 shapes x 1) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.ncu.board_multi/r18fb_multi.order.json
+shape   n kernel                                       us   rdMB  TB/s dram%   sm% tens%  occ%   grid regs noinst  ni%  top stalls
+bs_1_load_decode_1_shard 0 void moe::moe_gemm<8, 8, 2, 1, 2049, 1,   18.43   36.1  2.05  43.9  38.7  10.8  22.5    264  125   0.25    3  wait:1.47 long_scoreboard:1.23 barrier:1.05
+bs_1_load_decode_1_shard 1 void moe::moe_gemm<8, 4, 1, 1, 18945, 0,  13.60   18.1  1.39  29.0  34.5   8.6  28.3    396   79   0.44    5  wait:1.95 barrier:1.57 long_scoreboard:1.50
+bs_1_load_decode_1_shard 2 void moe::moe_combine<1>(const int *, co   5.12    0.1  0.01   0.2   0.2   0.0  23.3      1   99   1.47   12  long_scoreboard:2.74 no_instruction:1.47 wait:1.36
+bs_16_load_decode_16_sha 0 void moe::moe_gemm<8, 4, 2, 1, 67110913,  77.98  234.2  3.15  66.1  57.7  16.3  23.1    264  127   0.10    2  wait:1.29 selected:1.00 not_selected:0.92
+bs_16_load_decode_16_sha 1 void moe::moe_gemm<8, 2, 2, 1, 67127809,  46.21  117.3  2.66  56.4  46.0  14.9  21.3    264  128   0.12    2  wait:1.27 selected:1.00 long_scoreboard:0.89
+bs_16_load_decode_16_sha 2 void moe::moe_combine<1>(const int *, co   5.60    0.5  0.09   1.9   2.4   0.0  24.0     16   99   1.29   11  long_scoreboard:3.13 wait:1.30 no_instruction:1.29
+bs_32_load_decode_32_sha 0 void moe::moe_gemm<8, 2, 2, 2, 67110913, 105.06  342.3  3.42  71.7  56.4  18.4  24.4    264  128   0.10    2  wait:1.07 barrier:1.06 selected:1.00
+bs_32_load_decode_32_sha 1 void moe::moe_gemm<8, 2, 2, 2, 67127809,  64.19  171.5  2.80  59.3  46.2  16.2  23.4    264  128   0.13    2  long_scoreboard:1.39 wait:1.16 selected:1.00
+bs_32_load_decode_32_sha 2 void moe::moe_combine<1>(const int *, co   5.60    0.8  0.15   3.2   4.8   0.0  25.3     32   99   1.35   11  long_scoreboard:3.45 no_instruction:1.35 wait:1.29
+bs_256_load_verify_32_sh 0 void moe::moe_gemm<8, 2, 2, 4, 67110913, 200.06  415.7  2.18  45.6  46.2  29.0  12.4    132  221   0.12    3  wait:1.12 selected:1.00 barrier:0.39
+bs_256_load_verify_32_sh 1 void moe::moe_gemm<8, 2, 2, 2, 67127809, 122.78  210.4  1.80  38.0  50.9  29.9  23.9    264  128   0.09    1  wait:1.52 selected:1.00 not_selected:0.99
+bs_256_load_verify_32_sh 2 void moe::moe_combine<1>(const int *, co   9.63    5.4  0.59  12.3  21.5   0.0  24.3    256   99   1.12   10  long_scoreboard:3.14 barrier:1.34 wait:1.26
+METRIC ncu_multi_shapes=4 ncu_multi_kernels=12
+METRIC ncu_bs_1_load_decode_1_shard_us=37.15 ncu_bs_1_load_decode_1_shard_tbps=2.05 ncu_bs_1_load_decode_1_shard_noinst_pct=3.2
+METRIC ncu_bs_16_load_decode_16_sha_us=129.79 ncu_bs_16_load_decode_16_sha_tbps=3.15 ncu_bs_16_load_decode_16_sha_noinst_pct=1.7
+METRIC ncu_bs_32_load_decode_32_sha_us=174.85 ncu_bs_32_load_decode_32_sha_tbps=3.42 ncu_bs_32_load_decode_32_sha_noinst_pct=1.6
+METRIC ncu_bs_256_load_verify_32_sh_us=332.48 ncu_bs_256_load_verify_32_sh_tbps=2.18 ncu_bs_256_load_verify_32_sh_noinst_pct=3.0
+
+# h200/ncu_summary.py (all kernel results, incl. markers; SASS sizes from the warm caches)
+kernel                                            us    rdMB  TB/s dram%   sm%  occ% regs sassKB noinst  top stalls
+at::<unnamed>::spin_kernel(long)                1.79    0.00  0.00   0.1   0.0   0.7   16    0.0   9.54  short_scoreboard:9.77 no_instruction:9.54 wait:4.62
+void moe::moe_gemm<8, 8, 2, 1, 2049, 1, 2, 0   18.43   36.05  2.05  43.9  38.7  22.5  125    0.0   0.25  wait:1.47 long_scoreboard:1.23 barrier:1.05
+void moe::moe_gemm<8, 4, 1, 1, 18945, 0, 3,    13.60   18.05  1.39  29.0  34.5  28.3   79    0.0   0.44  wait:1.95 barrier:1.57 long_scoreboard:1.50
+void moe::moe_combine<1>(const int *, const     5.12    0.06  0.01   0.2   0.2  23.3   99    0.0   1.47  long_scoreboard:2.74 no_instruction:1.47 wait:1.36
+at::<unnamed>::spin_kernel(long)                1.66    0.00  0.00   0.0   0.0   2.9   16    0.0   8.69  no_instruction:8.69 short_scoreboard:6.92 wait:4.62
+void moe::moe_gemm<8, 4, 2, 1, 67110913, 1,    77.98  234.17  3.15  66.1  57.7  23.1  127    0.0   0.10  wait:1.29 selected:1.00 not_selected:0.92
+void moe::moe_gemm<8, 2, 2, 1, 67127809, 0,    46.21  117.28  2.66  56.4  46.0  21.3  128    0.0   0.12  wait:1.27 selected:1.00 long_scoreboard:0.89
+void moe::moe_combine<1>(const int *, const     5.60    0.49  0.09   1.9   2.4  24.0   99    0.0   1.29  long_scoreboard:3.13 wait:1.30 no_instruction:1.29
+at::<unnamed>::spin_kernel(long)                1.86    0.00  0.00   0.0   0.0   0.8   16    0.0   8.00  no_instruction:8.00 short_scoreboard:6.92 wait:4.62
+void moe::moe_gemm<8, 2, 2, 2, 67110913, 1,   105.06  342.31  3.42  71.7  56.4  24.4  128    0.0   0.10  wait:1.07 barrier:1.06 selected:1.00
+void moe::moe_gemm<8, 2, 2, 2, 67127809, 0,    64.19  171.47  2.80  59.3  46.2  23.4  128    0.0   0.13  long_scoreboard:1.39 wait:1.16 selected:1.00
+void moe::moe_combine<1>(const int *, const     5.60    0.82  0.15   3.2   4.8  25.3   99    0.0   1.35  long_scoreboard:3.45 no_instruction:1.35 wait:1.29
+at::<unnamed>::spin_kernel(long)                1.60    0.00  0.00   0.1   0.0   1.8   16    0.0   9.23  no_instruction:9.23 short_scoreboard:9.23 wait:4.62
+void moe::moe_gemm<8, 2, 2, 4, 67110913, 1,   200.06  415.72  2.18  45.6  46.2  12.4  221    0.0   0.12  wait:1.12 selected:1.00 barrier:0.39
+void moe::moe_gemm<8, 2, 2, 2, 67127809, 0,   122.78  210.41  1.80  38.0  50.9  23.9  128    0.0   0.09  wait:1.52 selected:1.00 not_selected:0.99
+void moe::moe_combine<1>(const int *, const     9.63    5.40  0.59  12.3  21.5  24.3   99    0.0   1.12  long_scoreboard:3.14 barrier:1.34 wait:1.26
+METRIC ncu_kernels=16
+METRIC ncu_total_us=681.18

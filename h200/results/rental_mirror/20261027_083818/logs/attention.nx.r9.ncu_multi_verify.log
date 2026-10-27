@@ -1,0 +1,43 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py --problem attention --indices 7,9,11,0,5 --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.ncu_multi_verify --name r10e_multi
+ncu_multi: /opt/nvidia/nsight-compute/2025.3.1/ncu; shapes 7,9,11,0,5; log /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.ncu_multi_verify/r10e_multi.fast.log
+ncu_multi: ncu rc=0 in 12s
+  [ncu_multi] NVIDIA H200 cand_r10_frozen_fp.py: import 1.9s prepare 0.0s (weights+import+prepare 1.9s)
+  [ncu_multi] 5 ranges (5 shapes x 1) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.ncu_multi_verify/r10e_multi.order.json
+shape   n kernel                                       us   rdMB  TB/s dram%   sm% tens%  occ%   grid regs noinst  ni%  top stalls
+batch_1_ctx_80000_dist_c 0 _pre_kernel_r                              2.88    0.0  0.01   0.2   0.3   0.0   5.5      8   40   1.06   14  long_scoreboard:3.88 no_instruction:1.06 selected:1.00
+batch_1_ctx_80000_dist_c 1 void wv9::wv9_kernel<64, 6, 2, 1, 0>(wv9  14.34   19.9  1.45  30.3  34.1  11.6  17.0    132  168   0.37    5  long_scoreboard:1.96 wait:1.21 selected:1.00
+batch_1_ctx_80000_dist_c 2 wv9::wv_merge(wv9::Params)                 5.82    4.2  0.76  15.8   7.1   0.1   8.1    128   80   0.63    5  long_scoreboard:5.51 imc_miss:1.71 wait:1.39
+batch_16_ctx_80000_dist_ 0 _pre_kernel_r                              2.78    0.3  0.12   2.5   5.1   0.0   6.3    128   40   0.79   10  long_scoreboard:4.30 selected:1.00 no_instruction:0.79
+batch_16_ctx_80000_dist_ 1 void wv9::wv9_kernel<128, 4, 2, 1, 32>(w 113.82  318.8  2.94  61.6  57.1  20.8  18.5    132  168   0.07    1  wait:1.04 selected:1.00 not_selected:0.76
+batch_16_ctx_80000_dist_ 2 void wv9t::merge_tu<8>(wv9t::MParams)      6.37    4.9  0.81  16.9  25.2   0.3  23.8    256   64   0.34    3  long_scoreboard:4.74 wait:1.37 selected:1.00
+batch_32_ctx_80000_dist_ 0 _pre_kernel_r                              2.91    0.6  0.23   4.8   9.8   0.0  11.8    256   40   0.88   12  long_scoreboard:3.02 selected:1.00 no_instruction:0.88
+batch_32_ctx_80000_dist_ 1 void wv9::wv9_kernel<128, 4, 2, 1, 32>(w 213.50  631.9  3.10  64.8  60.1  21.6  18.6    132  168   0.06    1  wait:1.04 selected:1.00 not_selected:0.76
+batch_32_ctx_80000_dist_ 2 void wv9t::merge_tu<8>(wv9t::MParams)      6.18    5.7  0.96  20.1  36.8   0.4  42.0    512   64   0.33    3  long_scoreboard:4.57 not_selected:1.69 wait:1.68
+batch_1_ctx_80000_dist_s 0 void sl::sl_kernel<0, 8, 0>(sl::Params)    8.13    0.5  0.07   1.5   1.9   3.3  10.7     16  128   0.63    7  barrier:1.60 wait:1.33 short_scoreboard:1.26
+batch_32_ctx_80000_dist_ 0 void c1::dec_kernel<4, 3, 0>(c1::Params) 183.01  631.3  3.62  75.6  40.2  19.4  11.8  17x32  164   0.07    2  long_scoreboard:1.07 wait:1.07 selected:1.00
+METRIC ncu_multi_shapes=4 ncu_multi_kernels=11
+METRIC ncu_batch_1_ctx_80000_dist_c_us=23.04 ncu_batch_1_ctx_80000_dist_c_tbps=1.45 ncu_batch_1_ctx_80000_dist_c_noinst_pct=5.4
+METRIC ncu_batch_16_ctx_80000_dist__us=122.98 ncu_batch_16_ctx_80000_dist__tbps=2.94 ncu_batch_16_ctx_80000_dist__noinst_pct=1.4
+METRIC ncu_batch_32_ctx_80000_dist__us=405.60 ncu_batch_32_ctx_80000_dist__tbps=3.10 ncu_batch_32_ctx_80000_dist__noinst_pct=1.2
+METRIC ncu_batch_1_ctx_80000_dist_s_us=8.13 ncu_batch_1_ctx_80000_dist_s_tbps=0.07 ncu_batch_1_ctx_80000_dist_s_noinst_pct=7.4
+
+# h200/ncu_summary.py (all kernel results, incl. markers; SASS sizes from the warm caches)
+kernel                                            us    rdMB  TB/s dram%   sm%  occ% regs sassKB noinst  top stalls
+at::<unnamed>::spin_kernel(long)                1.70    0.00  0.00   0.0   0.0   1.3   16    0.0   9.00  no_instruction:9.00 short_scoreboard:6.92 wait:4.62
+_pre_kernel_r                                   2.88    0.03  0.01   0.2   0.3   5.5   40   45.4   1.06  long_scoreboard:3.88 no_instruction:1.06 selected:1.00
+void wv9::wv9_kernel<64, 6, 2, 1, 0>(wv9::Pa   14.34   19.88  1.45  30.3  34.1  17.0  168    0.0   0.37  long_scoreboard:1.96 wait:1.21 selected:1.00
+wv9::wv_merge(wv9::Params)                      5.82    4.22  0.76  15.8   7.1   8.1   80    0.0   0.63  long_scoreboard:5.51 imc_miss:1.71 wait:1.39
+at::<unnamed>::spin_kernel(long)                1.66    0.00  0.00   0.0   0.0   2.6   16    0.0  38.62  no_instruction:38.62 short_scoreboard:12.46 wait:4.62
+_pre_kernel_r                                   2.78    0.32  0.12   2.5   5.1   6.3   40   45.4   0.79  long_scoreboard:4.30 selected:1.00 no_instruction:0.79
+void wv9::wv9_kernel<128, 4, 2, 1, 32>(wv9::  113.82  318.81  2.94  61.6  57.1  18.5  168    0.0   0.07  wait:1.04 selected:1.00 not_selected:0.76
+void wv9t::merge_tu<8>(wv9t::MParams)           6.37    4.93  0.81  16.9  25.2  23.8   64    0.0   0.34  long_scoreboard:4.74 wait:1.37 selected:1.00
+at::<unnamed>::spin_kernel(long)                1.63    0.00  0.00   0.0   0.0   2.5   16    0.0   7.31  short_scoreboard:11.38 no_instruction:7.31 wait:4.62
+_pre_kernel_r                                   2.91    0.63  0.23   4.8   9.8  11.8   40   45.4   0.88  long_scoreboard:3.02 selected:1.00 no_instruction:0.88
+void wv9::wv9_kernel<128, 4, 2, 1, 32>(wv9::  213.50  631.95  3.10  64.8  60.1  18.6  168    0.0   0.06  wait:1.04 selected:1.00 not_selected:0.76
+void wv9t::merge_tu<8>(wv9t::MParams)           6.18    5.66  0.96  20.1  36.8  42.0   64    0.0   0.33  long_scoreboard:4.57 not_selected:1.69 wait:1.68
+at::<unnamed>::spin_kernel(long)                1.63    0.00  0.00   0.0   0.0   4.2   16    0.0  10.15  no_instruction:10.15 short_scoreboard:6.92 wait:4.62
+void sl::sl_kernel<0, 8, 0>(sl::Params)         8.13    0.55  0.07   1.5   1.9  10.7  128    0.0   0.63  barrier:1.60 wait:1.33 short_scoreboard:1.26
+at::<unnamed>::spin_kernel(long)                1.63    0.00  0.00   0.0   0.0   1.8   16    0.0  10.23  no_instruction:10.23 short_scoreboard:6.92 wait:4.62
+void c1::dec_kernel<4, 3, 0>(c1::Params)      183.01  631.29  3.62  75.6  40.2  11.8  164    0.0   0.07  long_scoreboard:1.07 wait:1.07 selected:1.00
+METRIC ncu_kernels=16
+METRIC ncu_total_us=568.00

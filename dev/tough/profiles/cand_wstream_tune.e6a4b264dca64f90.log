@@ -1,0 +1,67 @@
+[ws] built in 23.5s for sm_90a
+[dev] NVIDIA H200 SMs=132 L2=60MB torch 2.14.1+cu130 triton 3.8.0 hpc=True
+[imports] deep_gemm:0.2.1.post1+muse.cbe1727 flashinfer:0.7.0.post1 cutlass:4.8.0 sgl_kernel:0.4.9 hpc.gemm*=gemm,gemm_bf16xfp32,gemm_bf16xfp32_fake,get_gemm_bf16xfp32_workspace,group_gemm,group_gemm_blockwise_fp8,group_gemm_blockwise_fp8_fake,group_gemm_fp8,group_gemm_fp8_fake,group_gemm_pertensor_fp8,group
+[cal] empty=4.90 sum(8.4MB)=12.77 sum(16.8MB)=14.85 sum(37.7MB)=19.90 sum(67.1MB)=26.27
+[occ] max active clusters smem118K S2:66 S4:30 S6:17 S7:15 S8:15 S16:7 | smem64K S2:198 S4:92 S6:62 S7:47 S8:45 S16:21
+[tune] 35.4s since prepare start
+router m1 inc=10.05 n=7 | 10.05:T32/16/128/s16/st4a 13.54:W16x6k8n11w8e 13.57:W16x6k8n11w8 14.91:fp32
+  pairs 16x6:13.73k8n11w8
+router m8 inc=10.05 n=7 | 10.05:T32/16/128/s33/st4a 15.33:W16x6k8n11w8e 15.49:W16x6k8n11w8 19.65:two_mm
+  pairs 16x6:15.52k8n11w8e
+router m16 inc=10.40 n=12 | 10.40:T32/16/128/s32/st4ea 12.42:hpc 13.09:W16x6k8n11w8ep 16.26:W16x6k4n22w4ep
+  pairs 16x6:13.47k8n11w8ep
+router m32 inc=10.78 n=12 | 10.78:T32/32/128/s16/st4ea 12.54:hpc 15.01:W16x6k8n11w8ep 18.05:W16x6k4n22w4ep
+  pairs 16x6:15.58k8n11w8ep
+router m64 inc=10.75 n=12 | 10.75:T64/64/64/s32/st4ea 13.38:hpc 17.76:W16x6k8n6w8ep 20.35:W16x6k4n12w4ep
+  pairs 16x6:18.08k8n6w8ep
+router m128 inc=12.22 n=18 | 12.22:T64/128/64/s33/st4ea 17.63:hpc 20.16:W32x6k8n2w4ep 21.09:two_mm
+  pairs 32x6:20.70k8n2w4ep 16x3:51.17k8n8w8el
+router m256 inc=14.43 n=23 | 14.43:T64/128/64/s16/st3ea 22.14:two_mm 26.59:hpc 28.22:W64x6k4n2w2ep
+  pairs 64x6:28.38k4n2w2ep 32x3:54.78k8n6w4el 16x2:71.84k8n8w8el
+qkv_gate m1 inc=16.99 n=31 | 16.99:T64/16/256/s2/st4 17.54:W144x6k8n5w1e 17.73:W144x6k8n5w1 17.98:W192x8k8n4w1
+  pairs 144x6:18.05k8n5w1e 192x8:18.11k8n4w1 96x4:18.85k8n8w1e 384x16:19.01k8n2w1e 64x3:21.70k8n12w2 48x2:25.50k8n16w2
+qkv_gate m8 inc=17.12 n=31 | 17.12:T64/16/256/s2/st4 17.73:W192x8k8n4w1e 17.76:W192x8k8n4w1 18.21:cublas
+  pairs 192x8:18.11k8n4w1e 144x6:19.10k8n5w1e 384x16:19.23k8n2w1e 96x4:21.63k8n8w1e 64x3:25.09k8n12w2e 48x2:31.46k8n15w2e
+qkv_gate m16 inc=17.57 n=59 | 17.57:T64/16/256/s2/st4 18.30:cublas 19.26:W192x8k8n3w1ep 20.13:W144x6k8n4w1ep
+  pairs 192x8:19.65k8n3w1ep 144x6:20.35k8n4w1ep 384x16:21.38k8n2w1e 64x3:23.65k8n8w2ep 96x4:23.97k8n6w1ep 48x2:27.26k8n7w2ep
+qkv_gate m32 inc=18.05 n=54 | 18.05:T64/32/256/s2/st4e 18.18:cublas 22.24:W192x8k8n2w1ep 23.17:W144x6k8n3w1ep
+  pairs 192x8:22.56k8n2w1ep 144x6:23.71k8n3w1ep 384x16:25.41k4n3w1ep 96x4:26.27k8n3w1ep 64x3:28.45k8n2w2ep 48x2:61.31k8n10w2
+qkv_gate m64 inc=19.07 n=3 | 18.72:cublas_t 18.98:addmm 19.07:cublas
+qkv_gate m128 inc=20.93 n=3 | 20.26:addmm 20.74:cublas_t 20.93:cublas
+qkv_gate m256 inc=22.91 n=3 | 22.91:cublas 24.00:cublas_t 27.01:addmm
+unpooler m1 inc=9.92 n=16 | 9.92:T64/16/256/s4/st4 10.94:cublas 11.46:W64x6k8n6w2e 11.52:W64x6k8n6w2
+  pairs 64x6:11.78k8n6w2 32x3:13.89k8n11w4 16x2:15.78k8n16w8e
+unpooler m8 inc=10.02 n=16 | 10.02:T64/16/256/s8/st4 11.10:cublas 12.10:W64x6k8n6w2e 12.13:W64x6k8n6w2
+  pairs 64x6:12.54k8n6w2 32x3:15.68k8n11w4e 16x2:18.91k8n16w8e
+unpooler m16 inc=21.95 n=36 | 21.95:T64/16/256/s1/st4 22.05:cublas 27.90:W128x2k8n6w1e 28.13:W128x2k8n6w1
+  pairs 128x2:28.38k8n6w1e 256x3:28.90k8n3w1e 64x1:32.70k8n6w2ep 32x1:41.12k8n8w4ed
+unpooler m32 inc=22.18 n=33 | 22.14:cublas 22.18:T64/32/256/s1/st4 31.65:W128x2k8n2w1ep 36.10:W128x2k4n5w1ep
+  pairs 128x2:32.16k8n2w1ep 256x3:36.99k4n3w1ep 32x1:60.29k8n6w4ed 64x1:63.55k8n9w2e
+unpooler m64 inc=23.68 n=3 | 22.24:cublas_t 23.68:cublas 24.13:addmm
+unpooler m128 inc=23.36 n=3 | 22.14:cublas_t 23.36:cublas 23.68:addmm
+unpooler m256 inc=27.90 n=3 | 27.90:cublas 27.94:cublas_t 28.42:addmm
+pooler m1 inc=23.04 n=25 | 23.04:T64/16/256/s2/st4e 24.54:cublas 25.12:W128x3k8n6w1 25.15:W128x3k8n6w1e
+  pairs 128x3:25.44k8n6w1e 256x6:26.11k8n3w1 64x2:28.42k8n12w2e 32x1:42.21k8n22w4e 16x1:44.48k8n17w8d
+pooler m8 inc=23.42 n=25 | 23.42:T64/16/256/s2/st4 25.09:cublas 25.76:W256x6k8n3w1e 26.62:W256x6k8n3w1
+  pairs 256x6:26.72k8n3w1e 128x3:29.15k8n6w1e 64x2:33.82k8n12w2e 32x1:54.50k8n22w4e 16x1:56.26k8n17w8ed
+pooler m16 inc=23.01 n=44 | 23.01:T64/16/128/s4/st3 25.02:cublas 27.62:W256x6k8n3w1e 27.97:W256x6k8n3w1
+  pairs 256x6:28.10k8n3w1e 128x3:29.12k8n4w1ep 64x2:31.10k8n5w2ep 16x1:70.56k8n13w8ed 32x1:74.05k8n18w4
+pooler m32 inc=24.06 n=40 | 24.06:T64/32/256/s2/st4e 25.34:cublas 36.13:W256x6k4n3w1ep 37.34:W256x6k8n2w1e
+  pairs 256x6:36.35k4n3w1ep 128x3:45.70k4n2w1ep 64x2:65.57k8n8w2e 16x1:108.19k8n8w8d 32x1:114.24k8n13w4e
+pooler m64 inc=25.47 n=4 | 23.30:addmm 25.47:T64/64/128/s2/st4e 25.47:cublas_t 26.91:cublas
+pooler m128 inc=28.61 n=3 | 26.66:cublas_t 28.61:cublas 29.02:addmm
+pooler m256 inc=33.41 n=3 | 32.42:cublas_t 33.41:cublas 33.70:addmm
+o m1 inc=9.89 n=20 | 9.89:T64/16/256/s1/st4e 10.50:cublas 12.32:W32x1k8n8w4ed 12.42:W32x1k8n8w4d
+  pairs 32x1:12.48k8n8w4d 64x1:12.67k8n8w2 128x2:12.70k8n4w1e 256x3:13.34k8n3w1
+o m8 inc=10.02 n=20 | 10.02:T64/16/256/s1/st4e 10.37:cublas 13.47:W128x2k8n4w1 13.57:W128x2k8n4w1e
+  pairs 128x2:13.73k8n4w1e 256x3:14.08k8n3w1 64x1:14.27k8n8w2 32x1:15.78k8n8w4ed
+o m16 inc=10.08 n=38 | 10.08:T64/16/256/s1/st4 10.43:cublas 14.05:W128x2k8n4w1e 14.43:W128x2k8n4w1el
+  pairs 128x2:14.21k8n4w1e 256x3:14.94k8n3w1el 64x1:15.84k8n8w2e 32x1:18.21k8n8w4eld
+o m32 inc=10.37 n=38 | 10.37:T64/32/128/s1/st4 10.62:cublas 16.42:W128x2k8n4w1e 16.77:W128x2k8n4w1
+  pairs 128x2:16.93k8n4w1e 256x3:17.09k8n2w1ep 64x1:19.68k8n8w2ep 32x1:23.26k8n5w4epd
+o m64 inc=10.75 n=4 | 10.75:T64/64/128/s1/st4 10.88:cublas 10.91:cublas_t 11.46:addmm
+o m128 inc=11.04 n=3 | 11.01:cublas_t 11.04:cublas 11.46:addmm
+o m256 inc=12.93 n=3 | 12.83:cublas_t 12.93:cublas 13.22:addmm
+[tune] 524 rejected: OCC router m1 W16x7k4n19w4e (15, 16) | OCC router m1 W16x7k4n19w4 (15, 16) | OCC router m1 W16x7k8n10w8e (15, 16) | OCC router m1 W16x7k8n10w8 (15, 16) | OCC router m1 W16x8k4n16w4e (15, 16) | OCC router m1 W16x8k4n16w4 (15, 16) | OCC router m1 W16x8k8n8w8e (15, 16) | OCC router m1 W16x8k8n8w8 (15, 16) | OCC router m1 W32x16k4n8w4e (7, 8) | OCC router m1 W32x16k4n8w4 (7, 8) | OCC router m1 W32x16k8n4w4e (7, 8) | OCC router m1 W32x16k8n4w4 (7, 8)
+[table] o1:T64/16/256/s1/st4e; o8:T64/16/256/s1/st4e; o16:T64/16/256/s1/st4; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st4e; poo8:T64/16/256/s2/st4; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st4e; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st4; qkv8:T64/16/256/s2/st4; qkv16:T64/16/256/s2/st4; qkv32:T64/32/256/s2/st4e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/128/64/s33/st4ea; rou256:T64/128/64/s16/st3ea; unp1:T64/16/256/s4/st4; unp8:T64/16/256/s8/st4; unp16:T64/16/256/s1/st4; unp32:T64/32/256/s1/st4; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 35.4s

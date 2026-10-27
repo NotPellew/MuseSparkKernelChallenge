@@ -1,0 +1,70 @@
+=== G1 eager + graph (3 fresh inputs) + vs board, FC twin, normal + skewed
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 4.53e-04, sf_fast=True, 2.6s
+[mkw] build 28.2s sm_120 variants=2
+[mkw] #0(2, 1, 128, 8, 0, 1):204r0L/92KB@256/occ1 #1(2, 1, 128, 8, 1, 1):204r0L/92KB@256/occ1
+[mkw] repack 28.6s
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[mkw] prepare 29.2s buckets [256] worst rel err 4.83e-04
+prepare 31.8s kw=[256] mx={256: 484}
+ALL OK
+=== G2 judge-like replays (fresh inputs, cold L2, reference every replay, rdy 0 after each)
+prepare 3.6s mode=fused table_pdl={1: 1, 4: 163, 8: 163, 16: 163, 32: 163, 128: 227, 256: 227, 512: 227, 1024: 227} table==DEFAULTS-derived: True
+bs1 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs8 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs16 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs32 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs33 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs64 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs128 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs129 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs256 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs257 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs384 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs512 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs700 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs1024 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs1100 normal: 6/6 pass, rdy!=0 after 0 replays 
+bs1 skewed: 6/6 pass, rdy!=0 after 0 replays 
+bs16 skewed: 6/6 pass, rdy!=0 after 0 replays 
+bs32 skewed: 6/6 pass, rdy!=0 after 0 replays 
+bs128 skewed: 6/6 pass, rdy!=0 after 0 replays 
+bs256 skewed: 6/6 pass, rdy!=0 after 0 replays 
+bs1024 skewed: 6/6 pass, rdy!=0 after 0 replays 
+bs8 all8: 6/6 pass, rdy!=0 after 0 replays 
+bs33 dup: 6/6 pass, rdy!=0 after 0 replays 
+bs128 hot1: 6/6 pass, rdy!=0 after 0 replays 
+bs257 nolocal: 6/6 pass, rdy!=0 after 0 replays 
+bs700 all8: 6/6 pass, rdy!=0 after 0 replays 
+ALL OK
+=== G3 late failures (prepare must finish on the board path)
+[mkw] unavailable (RuntimeError): simulated late nvcc failure
+build: prepare 47.6s mode=fused kw=[] rdy=0
+1 (True, 'relative L2 error 2.575e-03 (worst row 2.575e-03)')
+33 (True, 'relative L2 error 2.559e-03 (worst row 2.665e-03)')
+257 (True, 'relative L2 error 2.554e-03 (worst row 2.775e-03)')
+1100 (True, 'relative L2 error 2.552e-03 (worst row 2.758e-03)')
+[mkw] build 0.0s sm_120 variants=2
+[mkw] #0(2, 1, 128, 8, 0, 1):204r0L/92KB@256/occ1 #1(2, 1, 128, 8, 1, 1):204r0L/92KB@256/occ1
+[mkw] unavailable (RuntimeError): simulated repack failure
+repack: prepare 2.6s mode=fused kw=[] rdy=0
+1 (True, 'relative L2 error 2.575e-03 (worst row 2.575e-03)')
+33 (True, 'relative L2 error 2.559e-03 (worst row 2.665e-03)')
+257 (True, 'relative L2 error 2.554e-03 (worst row 2.775e-03)')
+1100 (True, 'relative L2 error 2.552e-03 (worst row 2.758e-03)')
+[mkw] build 0.0s sm_120 variants=2
+[mkw] #0(2, 1, 128, 8, 0, 1):204r0L/92KB@256/occ1 #1(2, 1, 128, 8, 1, 1):204r0L/92KB@256/occ1
+[mkw] repack 0.5s
+[mkw] bucket 256 keeps the board path (RuntimeError: simulated self-test launch failure)
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[mkw] prepare 0.6s buckets [] worst rel err 0.00e+00
+selftest: prepare 3.2s mode=fused kw=[] rdy=0
+1 (True, 'relative L2 error 2.575e-03 (worst row 2.575e-03)')
+33 (True, 'relative L2 error 2.559e-03 (worst row 2.665e-03)')
+257 (True, 'relative L2 error 2.554e-03 (worst row 2.775e-03)')
+1100 (True, 'relative L2 error 2.552e-03 (worst row 2.758e-03)')
+GATE_FB_DONE

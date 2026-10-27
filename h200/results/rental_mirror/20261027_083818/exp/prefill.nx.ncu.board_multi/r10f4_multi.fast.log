@@ -1,0 +1,104 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 8535 (/usr/bin/python3.12)
+[fx] build 0.2s sm_90 variants=18
+[fx] regs K1#0:239r0L K1#1:80r0L K1#2:124r0L K1#3:128r16L K1#4:128r16L K1#5:80r0L K1#6:79r0L K1#7:127r0L K1#8:128r16L K2#9:96r0L K2#10:128r8L K2#11:128r32L K2#12:128r16L K2#13:128r16L K2#14:80r0L K2#15:79r0L K2#16:239r0L K2#17:128r16L
+[fx] self-test ok, worst rel err 4.76e-03, sf_fast=True
+[fx] occupancy table 0.2s
+[fx] prepare 1.7s ok=True
+[ck] build 0.2s sm_90 #0(8, 2, 16, 8, 1, 0, 1, 1):255r16L/occ1 #1(8, 2, 16, 8, 0, 0, 1, 1):255r16L/occ1
+[ckw] sm_90a #0(2, 1, 128, 8, 1):199r0L/169KB/occ1 #1(2, 1, 128, 8, 0):199r0L/169KB/occ1
+[ck] self-test ok, worst rel err 4.96e-03
+[ckw] self-test ok [('w', 0, 1)], worst rel err 4.96e-03; ckw_ok=True ckw2_ok=False
+[ckw] prepare 0.9s ok=True
+[ck] prepare 2.2s ok=True
+[validate] moe T16384 hf/128/(128, 256, 2, 0)/(128, 256, 1, 0)/b1024: 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 | layer replay vs default 4.6e-03 4.6e-03 4.4e-03 ids_equal=True -> ok
+[validate] moe T3012 hf/128/(128, 192, 2, 1, 1, 1)/(128, 208, 2, 1, 0, 1)/b1024/0/132: 5.0e-03 4.9e-03 5.0e-03 5.0e-03 4.9e-03 5.0e-03 | layer replay vs default 4.4e-03 4.5e-03 4.2e-03 ids_equal=True -> ok
+[validate] moe T753 hf/128/(128, 256, 2, 0, 1)/(128, 192, 2, 0)/b256/512/132: 4.7e-03 4.7e-03 4.8e-03 4.8e-03 4.7e-03 4.8e-03 4.7e-03 4.8e-03 4.7e-03 | layer replay vs default 4.4e-03 4.4e-03 4.2e-03 ids_equal=True -> ok
+[plan] ('attn', 'full', 16384, 32768):('fa3c', 0, True); ('attn', 'full', 16384, 65536):('fa3c', 0, None); ('attn', 'full', 3012, 80000):('fa3c', 0, None); ('ck', 16384):(0, 1); ('ck', 3012):('w', 0, 1, 256); ('ck', 753):('w', 0, 1, 1048576); ('ck_nw', 3012):(0, 1, 256); ('deq_cfg',):(16, 512, 4, 16); ('moe', 16384):('hf', 128, (128, 256, 2, 0), (128, 256, 1, 0), 'b1024'); ('moe', 3012):('hf', 128, (128, 192, 2, 1, 1, 1), (128, 208, 2, 1, 0, 1), 'b1024', 0, 132); ('moe', 753):('hf', 128, (128, 256, 2, 0, 1), (128, 192, 2, 0), 'b256', 512, 132); ('nw', 16384):{'rownorm': 4, 'qkpost': 2}; ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat
+[ncu_multi] NVIDIA H200 10_cand_r10_f4.py: import 8.8s prepare 8.2s (weights+import+prepare 17.3s)
+==PROF== Profiling "at::cuda::<unnamed>::spin_kernel(long)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at4cuda40_GLOBAL__N__b51f33dc_8_Sleep_cu_088d913f11spin_kernelEl": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "void flash::prepare_varlen_num_blocks_kernel<(int)1, (bool)0>(int, int, int, const int *, const int *, const int *, const int *, const int *, const int *, int, int, int, int, int, cutlass::FastDivmod, cutlass::FastDivmod, int *, int *, int *, int *, int *, bool, bool, bool, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<(int)2, cute::tuple<cute::C<(int)1>, cute::C<(int)1>, cute::C<(int)1>>, cute::tuple<cute::C<(int)192>, cute::C<(int)160>, cute::C<(int)64>>, (int)64, cutlass::float_e4m3_t, float, cutlass::arch::Sm90, (bool)0, (bool)1, (bool)0, (bool)1, (bool)1, (bool)0, (bool)0, (bool)0, (bool)1, (bool)1, (bool)1, (bool)1, (bool)0, cutlass::bfloat16_t, (bool)0, (int)1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<(int)192>, cute::C<(int)64>, cute::C<(int)160>>, cute::tuple<cute::C<(int)1>, cute::C<(int)1>, cute::C<(int)1>>, cutlass::bfloat16_t, cutlass::arch::Sm90, (int)384, (bool)1, (bool)1, (bool)1, (bool)1>, flash::VarlenDynamicPersistentTileScheduler<(int)192, (int)160, (int)384, (int)128, (bool)1, (bool)1, (bool)1, (bool)1, (bool)0, (bool)1>>>>(T1::Params)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<(int)16>, cute::C<(int)64>>, (int)4, (int)256, (int)1, (bool)0, (bool)1, cutlass::bfloat16_t, float, cutlass::arch::Sm90>>(T1::Params)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN7cutlass13device_kernelIN5flash19FlashAttnFwdCombineIN4cute5tupleIJNS3_1CILi16EEENS5_ILi64EEEEEELi4ELi256ELi1ELb0ELb1ENS_10bfloat16_tEfNS_4arch4Sm90EEEEEvNT_6ParamsE": 0%....50%....100% - 15 passes
+==PROF== Profiling "_onorm_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIiEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, float, float, float, (bool)0, float, float, float, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN8cublasLt19splitKreduce_kernelILi32ELi16EiffffLb0EfffLb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS2_SF_PKT9_S6_PSG_PvlPS2_PiSL_SL_SF_SF_SF_SF_SF_": 0%....50%....100% - 15 passes
+==PROF== Profiling "_routing_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "ck::ck_setup(const int *, int, int *, int *, int *, int *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "ck::ck_scatter(const int *, int, const int *, int *, int *, int *, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void ckw::ckw_gemm<(int)2, (int)1, (int)128, (int)8, (bool)1>(ckw::Args)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void ckw::ckw_gemm<(int)2, (int)1, (int)128, (int)8, (bool)0>(ckw::Args)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN3ckw8ckw_gemmILi2ELi1ELi128ELi8ELb0EEEvNS_4ArgsE": 0%....50%....100% - 15 passes
+==PROF== Profiling "_wsum_hc_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "at::cuda::<unnamed>::spin_kernel(long)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at4cuda40_GLOBAL__N__b51f33dc_8_Sleep_cu_088d913f11spin_kernelEl": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "void flash::prepare_varlen_num_blocks_kernel<(int)1, (bool)0>(int, int, int, const int *, const int *, const int *, const int *, const int *, const int *, int, int, int, int, int, cutlass::FastDivmod, cutlass::FastDivmod, int *, int *, int *, int *, int *, bool, bool, bool, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<(int)2, cute::tuple<cute::C<(int)1>, cute::C<(int)1>, cute::C<(int)1>>, cute::tuple<cute::C<(int)192>, cute::C<(int)160>, cute::C<(int)64>>, (int)64, cutlass::float_e4m3_t, float, cutlass::arch::Sm90, (bool)0, (bool)1, (bool)0, (bool)1, (bool)1, (bool)0, (bool)0, (bool)0, (bool)1, (bool)1, (bool)1, (bool)0, (bool)0, cutlass::bfloat16_t, (bool)0, (int)1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<(int)192>, cute::C<(int)64>, cute::C<(int)160>>, cute::tuple<cute::C<(int)1>, cute::C<(int)1>, cute::C<(int)1>>, cutlass::bfloat16_t, cutlass::arch::Sm90, (int)384, (bool)1, (bool)1, (bool)0, (bool)1>, flash::VarlenDynamicPersistentTileScheduler<(int)192, (int)160, (int)384, (int)128, (bool)0, (bool)1, (bool)1, (bool)1, (bool)0, (bool)1>>>>(T1::Params)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN7cutlass13device_kernelIN5flash20enable_sm90_or_laterINS1_16FlashAttnFwdSm90INS1_25CollectiveMainloopFwdSm90ILi2EN4cute5tupleIJNS5_1CILi1EEES8_S8_EEENS6_IJNS7_ILi192EEENS7_ILi160EEENS7_ILi64EEEEEELi64ENS_12float_e4m3_tEfNS_4arch4Sm90ELb0ELb1ELb0ELb1ELb1ELb0ELb0ELb0ELb1ELb1ELb1ELb0ELb0ENS_10bfloat16_tELb0ELi1EEENS1_21CollectiveEpilogueFwdINS6_IJSA_SC_SB_EEES9_SH_SG_Li384ELb1ELb1ELb0ELb1EEENS1_36VarlenDynamicPersistentTileSchedulerILi192ELi160ELi384ELi128ELb0ELb1ELb1ELb1ELb0ELb1EEEEEEEEEvNT_6ParamsE": 0%....50%....100% - 15 passes
+==PROF== Profiling "_onorm_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIiEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tss_128x104_64x7_4x2_h_bz_NNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "_routing_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "_rownorm_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_hsplit_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "ck::ck_setup(const int *, int, int *, int *, int *, int *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "ck::ck_scatter(const int *, int, const int *, int *, int *, int *, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void ckw::ckw_gemm<(int)2, (int)1, (int)128, (int)8, (bool)1>(ckw::Args)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void ckw::ckw_gemm<(int)2, (int)1, (int)128, (int)8, (bool)0>(ckw::Args)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIiEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "_qalign_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_qscatter_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_dequant_p_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_dequant_p_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIiEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIiEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm90_object_at__TiledMMA_ThrLayoutVMNK1281111000_PermutationMNK____MMAAtom_ThrID1281_ShapeMNK6420816_TVLayoutA12864160164_TVLayoutB12_0": 0%....50%....100% - 15 passes
+==PROF== Profiling "_wsum_hc_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "at::cuda::<unnamed>::spin_kernel(long)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at4cuda40_GLOBAL__N__b51f33dc_8_Sleep_cu_088d913f11spin_kernelEl": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "void flash::prepare_varlen_num_blocks_kernel<(int)1, (bool)0>(int, int, int, const int *, const int *, const int *, const int *, const int *, const int *, int, int, int, int, int, cutlass::FastDivmod, cutlass::FastDivmod, int *, int *, int *, int *, int *, bool, bool, bool, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<(int)2, cute::tuple<cute::C<(int)1>, cute::C<(int)1>, cute::C<(int)1>>, cute::tuple<cute::C<(int)192>, cute::C<(int)160>, cute::C<(int)64>>, (int)64, cutlass::float_e4m3_t, float, cutlass::arch::Sm90, (bool)0, (bool)1, (bool)0, (bool)1, (bool)1, (bool)0, (bool)0, (bool)0, (bool)1, (bool)1, (bool)1, (bool)0, (bool)0, cutlass::bfloat16_t, (bool)0, (int)1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<(int)192>, cute::C<(int)64>, cute::C<(int)160>>, cute::tuple<cute::C<(int)1>, cute::C<(int)1>, cute::C<(int)1>>, cutlass::bfloat16_t, cutlass::arch::Sm90, (int)384, (bool)1, (bool)1, (bool)0, (bool)1>, flash::VarlenDynamicPersistentTileScheduler<(int)192, (int)160, (int)384, (int)128, (bool)0, (bool)1, (bool)1, (bool)1, (bool)0, (bool)1>>>>(T1::Params)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN7cutlass13device_kernelIN5flash20enable_sm90_or_laterINS1_16FlashAttnFwdSm90INS1_25CollectiveMainloopFwdSm90ILi2EN4cute5tupleIJNS5_1CILi1EEES8_S8_EEENS6_IJNS7_ILi192EEENS7_ILi160EEENS7_ILi64EEEEEELi64ENS_12float_e4m3_tEfNS_4arch4Sm90ELb0ELb1ELb0ELb1ELb1ELb0ELb0ELb0ELb1ELb1ELb1ELb0ELb0ENS_10bfloat16_tELb0ELi1EEENS1_21CollectiveEpilogueFwdINS6_IJSA_SC_SB_EEES9_SH_SG_Li384ELb1ELb1ELb0ELb1EEENS1_36VarlenDynamicPersistentTileSchedulerILi192ELi160ELi384ELi128ELb0ELb1ELb1ELb1ELb0ELb1EEEEEEEEEvNT_6ParamsE": 0%....50%....100% - 15 passes
+==PROF== Profiling "_onorm_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIiEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "_routing_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "_rownorm_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_hsplit_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIiEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "_qalign_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_qscatter_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_dequant_p_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_dequant_p_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_epi_9bd4acdb011739c6_g_col_sm9_object_at__TiledMMA_ThrLayoutVMNK128211112800_PermutationMNK____MMAAtom_ThrID1281_ShapeMNK6425616_T_0": 0%....50%....100% - 15 passes
+==PROF== Profiling "ck::ck_setup(const int *, int, int *, int *, int *, int *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "ck::ck_scatter(const int *, int, const int *, int *, int *, int *, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void ck::ck_gemm<(int)8, (int)2, (int)16, (int)8, (bool)1, (int)0, (int)1, (bool)1>(ck::Args)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void ck::ck_gemm<(int)8, (int)2, (int)16, (int)8, (bool)0, (int)0, (int)1, (bool)1>(ck::Args)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2ck7ck_gemmILi8ELi2ELi16ELi8ELb0ELi0ELi1ELb1EEEvNS_4ArgsE": 0%....50%....100% - 15 passes
+==PROF== Profiling "_wsum_hc_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN": 0%....50%....100% - 15 passes
+[ncu_multi] 3 ranges (3 shapes x 1) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.ncu.board_multi/r10f4_multi.order.json
+==PROF== Disconnected from process 8535
+==PROF== Report: /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.ncu.board_multi/r10f4_multi.fast.ncu-rep

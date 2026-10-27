@@ -1,0 +1,9 @@
+===== 0077-moe-P5N-memcheck-b128 lane=x timeout=600 start 2026-10-27T16:44:09Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: env -u PYTORCH_NO_CUDA_MEMORY_CACHING compute-sanitizer --tool memcheck --kernel-name regex=wsk python3 problems/moe_w4a16/r20/rev/san_lean.py problems/moe_w4a16/r20/cand_r20_fa.py 
+========= COMPUTE-SANITIZER
+SAN_FUSED entries=[('F', (4, 1, 4, 4, 32, 1, 0, 2))] bs=[128, 181]
+bs128 normal ent=('F', (4, 1, 4, 4, 32, 1, 0, 2)): ok=True msg=finite only (SAN_NOREF) rdy=0
+bs181 normal ent=('F', (4, 1, 4, 4, 32, 1, 0, 2)): ok=True msg=finite only (SAN_NOREF) rdy=0
+SAN_FUSED_SUMMARY entries=1 items=2 wrong=0 rdy_nonzero=0
+========= ERROR SUMMARY: 0 errors
+===== 0077-moe-P5N-memcheck-b128 end 2026-10-27T16:44:37Z rc=0

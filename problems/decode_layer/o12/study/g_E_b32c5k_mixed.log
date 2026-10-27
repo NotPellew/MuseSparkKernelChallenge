@@ -1,0 +1,54 @@
+[budget] ms (mandatory) at 0.0s: +74.2 +147.8 reserve (c1+lsk+sl, warm x7) -> 222.1 <= 250: BUILD f1.35
+[build] 0.0s arch=sm_120 variants=13
+[ms] dfl check: T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 0.9s, 13 variants, sf_fast=True (r17 DFL)
+[budget] lsk (mandatory) at 0.9s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 148.7 <= 250: BUILD f1.35
+[lsk] built in 0.0s for sm_120a
+[budget] csl2 at 0.9s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 131.7 <= 250; late failure + c1 alone -> 179.8 <= 290: ADMIT f1.35
+[csl2] C1 + SL2 built as one module in 0.0s
+[budget] swv at 0.9s: +55.4 +18.1 reserve (-, a9 x8, warm x7) -> 74.4 <= 250; late failure + sl alone -> 117.0 <= 290: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 0.0s (emulation)
+[budget] a9 T1f at 0.9s: +1.1 +9.5 warm -> 11.5 <= 250: ADMIT
+[budget] a9 T8s at 1.3s: +1.1 +9.5 warm -> 11.8 <= 250: ADMIT
+[budget] a9 T8f at 1.3s: +1.1 +9.5 warm -> 11.8 <= 250: ADMIT
+[budget] a9 T32s at 1.4s: +1.1 +9.5 warm -> 11.9 <= 250: ADMIT
+[budget] a9 T128s at 1.4s: +1.1 +9.5 warm -> 11.9 <= 250: ADMIT
+[budget] a9 T128f at 1.4s: +1.1 +9.5 warm -> 11.9 <= 250: ADMIT
+[budget] a9 T256s at 1.5s: +1.1 +9.5 warm -> 12.0 <= 250: ADMIT
+[budget] a9 T256f at 1.5s: +1.1 +9.5 warm -> 12.0 <= 250: ADMIT
+[a9] T1f sl2(2, 0, 8, 132): ok k0e+00 v0e+00 h4e-02 ids1.00 out4e-02 st4e-02
+[a9] T8s wv8(33, 3): ok k0e+00 v0e+00 h3e-02 ids0.62 out4e-02 st4e-02
+[a9] T8f wv9(132, (64, 6, 2, 1, 0)): ok k0e+00 v0e+00 h2e-03 ids1.00 out4e-03 st3e-03
+[a9] T32s sl2(7, 0, 8, 1, 1): ok k0e+00 v0e+00 h5e-04 ids1.00 out2e-03 st2e-03
+[a9] T128s sl2(6, 0, 16): ok k0e+00 v0e+00 h0e+00 ids1.00 out8e-05 st6e-05
+[a9] T128f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h3e-03 ids0.95 out5e-03 st4e-03
+[a9] T256s wv9(4, (64, 6, 2, 1, 0), 't'): ok k0e+00 v0e+00 h4e-03 ids0.95 out4e-03 st4e-03
+[a9] T256f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st5e-03
+[budget] warm T1 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T8 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T16 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T32 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T64 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T128 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T256 at 1.6s: -> 3.0 <= 290: ADMIT
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st2/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st2/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st2 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st2/ef o=F64/32/128/s1/w4/st2 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st2 pool=64/64/128/s2/w4/st2/ef unp=cublas rt=64/64/64/s32/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st2/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 1.7s (deadline 250, failsafe 290; builds at x0.01 of the slow-node estimates, factor 1.35)
+seed 74000 T32 c1 [0s] e4:h0.0398/k0.0032 cr_e4:h0.0386/k0.0032 bq_e4:h0.0386/k0.0032 bq_sg:h0.0393/k0.0040 fa3emu:h0.0396/k0.0040 bq_bf:h0.0041/k0.0000 bq_hl:h0.0037/k0.0000 c1emu:h0.0038/k0.0000 c1a:h0.0038/k0.0000 lay:h0.0047/k0.0000
+seed 74050 T32 c1 [19s] e4:h0.0391/k0.0045 cr_e4:h0.0398/k0.0033 bq_e4:h0.0398/k0.0033 bq_sg:h0.0395/k0.0017 fa3emu:h0.0397/k0.0017 bq_bf:h0.0043/k0.0000 bq_hl:h0.0036/k0.0000 c1emu:h0.0037/k0.0000 c1a:h0.0037/k0.0000 lay:h0.0046/k0.0000
+seed 74100 T32 c1 [37s] e4:h0.0403/k0.0067 cr_e4:h0.0405/k0.0067 bq_e4:h0.0405/k0.0067 bq_sg:h0.0405/k0.0067 fa3emu:h0.0409/k0.0067 bq_bf:h0.0042/k0.0000 bq_hl:h0.0036/k0.0000 c1emu:h0.0037/k0.0000 c1a:h0.0037/k0.0000 lay:h0.0046/k0.0000
+seed 74113 T32 c1 [42s] e4:h0.0389/k0.0236 cr_e4:h0.0389/k0.0236 bq_e4:h0.0389/k0.0236 bq_sg:h0.0402/k0.0057 fa3emu:h0.0405/k0.0057 bq_bf:h0.0042/k0.0000 bq_hl:h0.0038/k0.0000 c1emu:h0.0039/k0.0000 c1a:h0.0039/k0.0000 lay:h0.0047/k0.0000
+seed 74150 T32 c1 [55s] e4:h0.0406/k0.0000 cr_e4:h0.0405/k0.0007 bq_e4:h0.0405/k0.0007 bq_sg:h0.0418/k0.0016 fa3emu:h0.0423/k0.0016 bq_bf:h0.0042/k0.0000 bq_hl:h0.0037/k0.0000 c1emu:h0.0038/k0.0000 c1a:h0.0038/k0.0000 lay:h0.0047/k0.0000
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/o12/route_num.py:226: RuntimeWarning: Mean of empty slice
+  print(f"  {v:6s} oerr {np.nanmean(r['oerr']):.4f} herr {np.mean(r['herr']):.4f} drms {np.mean(r['drms']):.5f} | "
+[done] batch 32, ctx 5000, layer full, spread mixed, page 1 seeds 74000..74199 routes ['c1'] sanity max 2.62e-07; C1 vs c1emu attn rel L2 mean 4.87e-04 max 5.59e-04 [72s]
+  layer check_routing failures: 0 of 200
+  e4     oerr nan herr 0.0396 drms 0.00611 | D_t p50 0.0183 p99 0.0380 p99.9 0.0461 max 0.0579 n>0.02 2297 n>0.03 335 of 5885 | KEEP>0.015 5 >0.02 1 >0.025 0 >0.03 0 of 200
+  cr_e4  oerr 0.0811 herr 0.0396 drms 0.00612 | D_t p50 0.0183 p99 0.0381 p99.9 0.0466 max 0.0536 n>0.02 2316 n>0.03 314 of 5885 | KEEP>0.015 5 >0.02 1 >0.025 0 >0.03 0 of 200
+  bq_e4  oerr 0.0811 herr 0.0396 drms 0.00612 | D_t p50 0.0183 p99 0.0381 p99.9 0.0466 max 0.0536 n>0.02 2314 n>0.03 314 of 5885 | KEEP>0.015 5 >0.02 1 >0.025 0 >0.03 0 of 200
+  bq_sg  oerr 0.0815 herr 0.0399 drms 0.00615 | D_t p50 0.0184 p99 0.0377 p99.9 0.0456 max 0.0553 n>0.02 2365 n>0.03 332 of 5885 | KEEP>0.015 2 >0.02 0 >0.025 0 >0.03 0 of 200
+  fa3emu oerr 0.0823 herr 0.0402 drms 0.00621 | D_t p50 0.0186 p99 0.0384 p99.9 0.0460 max 0.0542 n>0.02 2440 n>0.03 366 of 5885 | KEEP>0.015 2 >0.02 0 >0.025 0 >0.03 0 of 200
+  bq_bf  oerr 0.0086 herr 0.0042 drms 0.00065 | D_t p50 0.0019 p99 0.0040 p99.9 0.0055 max 0.0067 n>0.02 0 n>0.03 0 of 5885 | KEEP>0.015 0 >0.02 0 >0.025 0 >0.03 0 of 200
+  bq_hl  oerr 0.0075 herr 0.0037 drms 0.00057 | D_t p50 0.0017 p99 0.0035 p99.9 0.0048 max 0.0063 n>0.02 0 n>0.03 0 of 5885 | KEEP>0.015 0 >0.02 0 >0.025 0 >0.03 0 of 200
+  c1emu  oerr 0.0077 herr 0.0038 drms 0.00058 | D_t p50 0.0017 p99 0.0035 p99.9 0.0048 max 0.0063 n>0.02 0 n>0.03 0 of 5885 | KEEP>0.015 0 >0.02 0 >0.025 0 >0.03 0 of 200
+  c1a    oerr 0.0077 herr 0.0038 drms 0.00058 | D_t p50 0.0017 p99 0.0035 p99.9 0.0048 max 0.0063 n>0.02 0 n>0.03 0 of 5885 | KEEP>0.015 0 >0.02 0 >0.025 0 >0.03 0 of 200
+  lay    oerr nan herr 0.0046 drms 0.00072 | D_t p50 0.0022 p99 0.0040 p99.9 0.0053 max 0.0063 n>0.02 0 n>0.03 0 of 5885 | KEEP>0.015 0 >0.02 0 >0.025 0 >0.03 0 of 200

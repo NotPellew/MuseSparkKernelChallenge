@@ -1,0 +1,39 @@
+2026-10-23 20:51:58,810 - INFO - core.py:564 - flashinfer.jit: Building JIT module tinygemm2; this can take several minutes on first use.
+[table] o1:T64/16/256/s1/st4e; o8:T64/16/256/s1/st4e; o16:T64/16/256/s1/st4; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st4e; poo8:T64/16/256/s2/st4; poo16:T64/16/128/s4/st3; poo32:addmm; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st4; qkv8:T64/16/256/s2/st4; qkv16:T64/16/256/s2/st4; qkv32:T64/32/256/s2/st4e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st4ea; rou256:T64/64/128/s8/st4ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=2.1e-04 (F.linear<=1.6e-04) bad 0; poo64:addmm m33-64 err<=2.1e-04 (F.linear<=1.6e-04) bad 0; poo128:cublas_t m65-128 err<=2.1e-04 (F.linear<=2.1e-04) bad 0; poo256:cublas_t m129-256 err<=2.1e-04 (F.linear<=2.1e-04) bad 0; qkv64:cublas_t m33-64 err<=1.2e-04 (F.linear<=1.2e-04) bad 0; qkv128:addmm m65-128 err<=2.2e-04 (F.linear<=1.5e-04) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=1.3e-04 (F.linear<=1.3e-04) bad 0; unp16:cublas_t m9-16 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp32:cublas_t m17-32 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp64:cublas_t m33-64 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp128:cublas_t m65-128 err<=1.6e-04 (F.linear<=1.6e-04) bad 0
+[lsk] built in 19.2s for sm_90a
+LSK qkv32 inc=17.82:T64/32/256/s2/st4e n=33 bad=0 | 17.82:T64/32/256/s2/st4e 17.98:L8:32x2d1 18.08:L8:32x2d1e 19.20:L15:64x2d1e -> T64/32/256/s2/st4e
+LSK poo32 inc=22.82:addmm n=37 bad=0 | 22.66:L5:16x1d1e 22.69:L5:16x1d1 22.82:addmm 23.07:L8:32x2d1e -> L5:16x1d1e
+LSK rou32 inc=9.95:L13:16x8d1e n=30 bad=0 | 9.95:L13:16x8d1e 9.95:L13:16x8d1 10.43:L14:16x4d1e 10.59:L18:32x8d1e -> L13:16x8d1e
+  ERR o m32 L15:64x1d1eP RuntimeError: lsk_launch (15, 1, 1, 120832) m=32 n=8192: cuda error 1
+  ERR o m32 L15:64x1d1P RuntimeError: lsk_launch (15, 1, 0, 120832) m=32 n=8192: cuda error 1
+LSK o32 inc=9.98:T64/32/128/s1/st4 n=17 bad=2 | 9.98:T64/32/128/s1/st4 10.72:L8:32x1d1e 10.91:L8:32x1d1 11.17:L15:64x1d1e -> T64/32/128/s1/st4
+  ERR unpooler m32 L15:64x1d1eP RuntimeError: lsk_launch (15, 1, 1, 120832) m=32 n=8192: cuda error 1
+  ERR unpooler m32 L15:64x1d1P RuntimeError: lsk_launch (15, 1, 0, 120832) m=32 n=8192: cuda error 1
+LSK unp32 inc=21.34:cublas_t n=17 bad=2 | 21.34:cublas_t 22.24:L8:32x1d1e 22.27:L8:32x1d1 22.75:L15:64x1d1 -> cublas_t
+  ERR qkv_gate m16 L16:64x2d1eP RuntimeError: lsk_launch (16, 2, 1, 120832) m=16 n=2304: cuda error 1
+  ERR qkv_gate m16 L16:64x2d1P RuntimeError: lsk_launch (16, 2, 0, 120832) m=16 n=2304: cuda error 1
+LSK qkv16 inc=16.16:L4:32x2d2 n=24 bad=2 | 16.16:L4:32x2d2 16.22:L4:32x2d2e 16.54:L16:64x4d1e 16.96:L16:64x4d1 -> L4:32x2d2
+  ERR pooler m16 L16:64x1d1eP RuntimeError: lsk_launch (16, 1, 1, 120832) m=16 n=4096: cuda error 1
+  ERR pooler m16 L16:64x1d1P RuntimeError: lsk_launch (16, 1, 0, 120832) m=16 n=4096: cuda error 1
+  ERR pooler m16 L16:64x2d1eP RuntimeError: lsk_launch (16, 2, 1, 120832) m=16 n=4096: cuda error 1
+  ERR pooler m16 L16:64x2d1P RuntimeError: lsk_launch (16, 2, 0, 120832) m=16 n=4096: cuda error 1
+LSK poo16 inc=21.98:L4:32x2d2e n=24 bad=4 | 21.98:L4:32x2d2e 22.05:L3:16x1d2e 22.08:L3:16x1d2 22.59:L17:32x1d4eP -> L4:32x2d2e
+LSK rou16 inc=8.99:L12:16x8d2e n=22 bad=0 | 8.99:L12:16x8d2e 9.12:L12:16x8d2 9.15:L14:16x8d1e 9.18:L14:16x8d1 -> L12:16x8d2e
+LSK o16 inc=9.89:T64/16/256/s1/st4 n=17 bad=0 | 9.89:T64/16/256/s1/st4 10.21:L4:32x1d2e 10.24:L4:32x1d2 10.40:L16:64x1d1 -> T64/16/256/s1/st4
+LSK o8 inc=9.66:T64/16/256/s1/st4e n=7 bad=0 | 9.60:L0:16x1d2e 9.63:L2:32x1d2e 9.66:T64/16/256/s1/st4e 9.73:L0:16x1d2 -> T64/16/256/s1/st4e
+LSK unp16 inc=21.12:cublas_t n=17 bad=0 | 21.12:cublas_t 21.28:L4:32x1d2e 21.70:L16:64x1d1e 21.76:L4:32x1d2 -> cublas_t
+SK rou128 inc=11.84:T64/64/128/s16/st4ea n=4 bad=0 | 11.84:T64/64/128/s16/st4ea 12.77:K64/64/128/s16/w4/st4eA 13.92:K64/64/64/s8/w4/st4eA -> T64/64/128/s16/st4ea | 17.5:K32/64/128/s4/w4/st3eA
+SK rou256 inc=13.28:T64/64/128/s8/st4ea n=4 bad=0 | 13.28:T64/64/128/s8/st4ea 14.08:K64/64/128/s8/w4/st4eA 14.53:K64/64/64/s8/w4/st4eA -> T64/64/128/s8/st4ea | 17.9:K32/64/128/s4/w4/st3eA
+SK qkv32 inc=18.24:T64/32/256/s2/st4e n=6 bad=0 | 16.83:K64/32/256/s3/w4/st4eR 17.92:K64/32/256/G132/w4/st4eA 18.24:T64/32/256/s2/st4e -> K64/32/256/s3/w4/st4eR | 18.8:K64/32/256/s2/w4/st4eR 20.6:K64/32/256/s6/w4/st4eR 22.1:K64/32/256/s4/w4/st4eR
+SK poo32 inc=22.82:L5:16x1d1e n=3 bad=0 | 22.82:L5:16x1d1e 24.19:K64/32/256/G132/w4/st4eA 25.86:K64/32/256/s3/w4/st4eR -> L5:16x1d1e
+SK rou64 inc=10.34:T64/64/64/s32/st4ea n=4 bad=0 | 10.34:T64/64/64/s32/st4ea 11.30:K64/64/64/s32/w4/st4eA 14.02:K64/64/64/s8/w4/st4eA -> T64/64/64/s32/st4ea | 17.3:K32/64/128/s4/w4/st3eA
+[table+sk] qkv32:K64/32/256/s3/w4/st4eR
+[table+] o1:L0:16x1d2e; poo1:L0:16x2d2e; poo8:L1:16x1d4e; poo16:L4:32x2d2e; poo32:L5:16x1d1e; qkv1:L0:16x2d2; qkv8:L0:16x2d2e; qkv16:L4:32x2d2; qkv32:K64/32/256/s3/w4/st4eR; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:L13:16x8d1e; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st4ea; rou256:T64/64/128/s8/st4ea; unp1:L0:16x4d2; unp8:L0:16x4d2e
+LAB lskrows rou64 inc 10.56:T64/64/64/s32/st4ea L13s2 14.24 L13s4 12.10 L13s8 14.69 L11s2 16.42 L11s4 12.51 L11s8 15.65
+LAB lskrows rou128 inc 12.00:T64/64/128/s16/st4ea L13s2 14.78 L13s4 18.21 L13s8 20.42 L11s2 16.96 L11s4 19.14 L11s8 21.63
+LAB lskrows rou256 inc 13.34:T64/64/128/s8/st4ea L13s2 18.62 L13s4 26.30 L13s8 31.94 L11s2 17.86 L11s4 27.26 L11s8 33.28
+LAB lskrows qkv64 inc 18.46:cublas_t L8s2 32.03 L8s4 31.81 L8s8 39.78 L15s2 31.26 L15s4 33.50 L15s8 41.89
+LAB lskrows qkv128 inc 19.90:addmm L8s2 47.74 L8s4 52.77 L8s8 69.63 L15s2 47.20 L15s4 55.97 L15s8 74.72
+LAB lskrows poo128 inc 26.82:cublas_t L8s2 75.52 L8s4 86.94 L8s8 115.30 L15s2 77.02 L15s4 91.78 L15s8 123.26
+[prepare] 35.1s

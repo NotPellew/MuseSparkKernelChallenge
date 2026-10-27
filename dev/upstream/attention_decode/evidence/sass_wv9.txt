@@ -1,0 +1,31 @@
+# sass_compare wv9  2026-10-26T13:15:47Z  (nvcc Build cuda_13.4.r13.4/compiler.38855100_0, -O3 -gencode=arch=compute_90a,code=sm_90a)
+[board] 8 kernels:
+      2440 lines  void wv9::wv9_kernel<128, 4, 2, 0, 0>(wv9::Params)
+      3632 lines  void wv9::wv9_kernel<128, 4, 2, 1, 32>(wv9::Params)
+      2056 lines  void wv9::wv9_kernel<64, 6, 2, 1, 0>(wv9::Params)
+       584 lines  void wv9t::merge_t<16>(wv9t::MParams)
+       288 lines  void wv9t::merge_t<4>(wv9t::MParams)
+       384 lines  void wv9t::merge_t<8>(wv9t::MParams)
+       720 lines  void wv9t::merge_tu<8>(wv9t::MParams)
+       864 lines  wv9::wv_merge(wv9::Params)
+[clean] 7 kernels:
+      2440 lines  void wv9::wv9_kernel<128, 4, 0, false>(wv9::Params)
+      3632 lines  void wv9::wv9_kernel<128, 4, 1, true>(wv9::Params)
+      2056 lines  void wv9::wv9_kernel<64, 6, 1, false>(wv9::Params)
+       288 lines  void wv9t::merge_t<4>(wv9t::MParams)
+       384 lines  void wv9t::merge_t<8>(wv9t::MParams)
+       720 lines  void wv9t::merge_tu<8>(wv9t::MParams)
+       616 lines  wv9::wv_merge(wv9::Params)
+IDENTICAL(strict)              2056/  2056 lines  void wv9::wv9_kernel<64, 6, 2, 1, 0>(wv9::Params)  =>  void wv9::wv9_kernel<64, 6, 1, false>(wv9::Params)
+IDENTICAL(strict)              2440/  2440 lines  void wv9::wv9_kernel<128, 4, 2, 0, 0>(wv9::Params)  =>  void wv9::wv9_kernel<128, 4, 0, false>(wv9::Params)
+IDENTICAL(strict)              3632/  3632 lines  void wv9::wv9_kernel<128, 4, 2, 1, 32>(wv9::Params)  =>  void wv9::wv9_kernel<128, 4, 1, true>(wv9::Params)
+DIFFERENT                       864/   616 lines  wv9::wv_merge(wv9::Params)  =>  wv9::wv_merge(wv9::Params)
+     line 1: board: LDC R11, P(L+0)
+              clean: LDC R17, P(L+0)
+     line 2: board: S2R R0, SR_CTAID.X
+              clean: S2R R13, SR_CTAID.X
+     line 5: board: LDC R15, P(tu_bn+0)
+              clean: IABS R15, R17
+IDENTICAL(strict)               288/   288 lines  void wv9t::merge_t<4>(wv9t::MParams)  =>  void wv9t::merge_t<4>(wv9t::MParams)
+IDENTICAL(strict)               384/   384 lines  void wv9t::merge_t<8>(wv9t::MParams)  =>  void wv9t::merge_t<8>(wv9t::MParams)
+IDENTICAL(strict)               720/   720 lines  void wv9t::merge_tu<8>(wv9t::MParams)  =>  void wv9t::merge_tu<8>(wv9t::MParams)

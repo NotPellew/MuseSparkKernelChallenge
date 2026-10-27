@@ -1,0 +1,95 @@
+[c1] built in 35.0s
+[sl] built in 31.0s
+[build] 43.1s arch=sm_90 variants=19
+[ms] ready in 43.4s, 19 variants, sf_fast=True (r15)
+[lsk] built in 18.1s for sm_90a
+[tune9] 7.1s NVIDIA H200
+[o8c] T32s m14=190.4(190.1-191.3) r1=190.3(190.1-190.9) r1k1mk2=190.8(190.8-191.5) mk1r1k2=189.7(189.1-190.0)
+[o8c] T32f m14=372.4(372.1-372.8) r1=372.1(371.7-372.4) r1k1mk2=371.8(371.2-372.2) mk1r1k2=373.6(373.1-373.8)
+[o8c] T32 score m14=2.0000 r1=1.9987 r1k1mk2=2.0007 mk1r1k2=1.9992 -> m14
+[o8c] T16s r1=147.6(147.0-148.0) m14=150.3(150.2-150.8) mk1r1k2=149.7(149.4-150.5) r1k1mk2=148.5(148.4-148.9)
+[o8c] T16f r1=232.5(232.4-233.7) m14=235.8(235.6-236.0) mk1r1k2=235.2(234.8-235.3) r1k1mk2=233.8(233.6-234.0)
+[o8c] T16 score r1=2.0000 m14=2.0322 mk1r1k2=2.0255 r1k1mk2=2.0114 -> r1
+[o8c] T256s r1=455.6(454.9-455.7) a4=433.9(433.2-434.0) a4k1=452.0(451.3-452.3) a4k2=447.8(447.5-449.3)
+[o8c] T256f r1=659.0(655.7-681.0) a4=682.4(673.2-694.6) a4k1=685.3(679.0-687.4) a4k2=665.1(662.7-670.2)
+[o8c] T256 score r1=2.0000 a4=1.9878 a4k1=2.0319 a4k2=1.9921 -> a4
+[o8c] T256 replay check (24 fresh inputs x 2 layers, one graph each): ok(8.1e-05)
+[o8c] T8s (loc 11) r1=127.0(126.9-127.3) m14=132.0(131.4-132.4) mk1r1k2=129.8(129.6-130.0) r1k1mk2=131.4(131.1-131.7)
+[o8c] T8f (loc 15) r1=142.5(141.9-142.7) m14=146.4(146.2-146.8) mk1r1k2=146.5(146.3-146.7) r1k1mk2=142.4(142.0-142.6)
+[o8c] T8 score r1=2.0000 m14=2.0664 mk1r1k2=2.0502 r1k1mk2=2.0333 -> r1
+[plans_o8c] {1: {'qkv': ('lsk', (0, 2, 0, 0, 2), ('skinny', (64, 16, 128, 4, 4, 4, 0, 0))), 'o': ('skinny', (64, 16, 256, 1, 4, 4, 1, 0)), 'pooler': ('lsk', (0, 2, 1, 0, 0), ('skinny', (64, 16, 256, 2, 4, 4, 1, 0))), 'unpooler': ('lsk', (0, 4, 0, 0, 2), ('skinny', (64, 16, 256, 4, 4, 4, 0, 0))), 'router': ('lsk', (10, 8, 0, 0, 0), ('skinny', (32, 16, 128, 16, 4, 4, 0, 1))), 'pdl': True, 'align': 'sglang', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 8: {'qkv': ('lsk', (0, 2, 1, 0, 2), ('skinny', (64, 16, 256, 2, 4, 4, 0, 0))), 'o': ('skinny_fused', (64, 16, 256, 1, 4, 4, 1, 0)), 'pooler': ('lsk', (1, 1, 1, 0, 0), ('skinny', (64, 16, 256, 2, 4, 4, 0, 0))), 'unpooler': ('lsk', (0, 4, 1, 0, 2), ('skinny', (64, 16, 256, 8, 4, 4, 0, 0))), 'router': ('lsk', (10, 8, 1, 0, 0), ('skinny', (32, 16, 128, 33, 4, 4, 0, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': True, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 16: {'qkv': ('lsk', (4, 2, 0, 0, 2), ('skinny', (64, 16, 128, 4, 4, 4, 0, 0))), 'o': ('skinny_fused', (64, 16, 256, 1, 4, 4, 0, 0)), 'pooler': ('lsk', (4, 2, 1, 0, 0), ('skinny', (64, 16, 128, 4, 4, 3, 0, 0))), 'unpooler': ('lsk', (4, 1, 1, 0, 0), ('skinny', (64, 16, 256, 1, 4, 4, 0, 0))), 'router': ('lsk', (12, 8, 1, 0, 0), ('skinny', (32, 16, 128, 32, 4, 4, 1, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 32: {'qkv': ('skinnyR', (64, 32, 256, 3, 4, 4, 1, 0)), 'o': ('skinny_fused', (64, 32, 128, 1, 4, 4, 0, 0)), 'pooler': ('lsk', (5, 1, 1, 0, 0), ('skinny', (64, 32, 128, 4, 4, 3, 0, 0))), 'unpooler': ('lsk', (8, 1, 1, 0, 0), ('skinny', (64, 32, 256, 1, 4, 4, 0, 0))), 'router': ('lsk', (13, 8, 1, 0, 0), ('skinny', (32, 32, 128, 16, 4, 4, 1, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': ((8, 2, 1, 1, 65, 0, 3), 3), 'mk2': ((8, 1, 1, 1, 25218, 0, 2), 2), 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 128: {'qkv': ('cublas',), 'o': ('cublas',), 'pooler': ('cublasT',), 'unpooler': ('cublasT',), 'router': ('skinny', (64, 128, 64, 33, 4, 4, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 0, 'h128_f': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'sl': 1}, 256: {'qkv': ('cublas',), 'o': ('cublas',), 'pooler': ('cublas',), 'unpooler': ('cublas',), 'router': ('skinny', (64, 128, 64, 16, 4, 3, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 0, 'h128_f': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': ((8, 2, 2, 4, 2049, 1, 1), 1), 'mk2': ((8, 2, 2, 4, 18945, 1, 1), 1), 'h128_s': 0, 'sl': 0}}
+[warm] T1 sliding kv1.0: ok k3e-02 v0e+00 h2e-02 ids0.00 (inconclusive)
+[warm] T1 full kv1.0: ok k2e-02 v0e+00 h1e-02 ids1.00 out2e-02 st2e-02
+[warm] T1 sliding kv0.5: ok k3e-02 v0e+00 h2e-02 ids1.00 out2e-02 st2e-02
+[warm] T8 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.50 out4e-02 st4e-02
+[warm] T8 full kv1.0: ok k2e-02 v0e+00 h3e-02 ids0.62 out3e-02 st3e-02
+[warm] T8 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.88 out3e-02 st3e-02
+[warm] T16 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T16 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.94 out2e-02 st2e-02
+[warm] T16 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.75 out3e-02 st3e-02
+[warm] T32 sliding kv1.0: ok k2e-02 v0e+00 h3e-02 ids0.75 out4e-02 st4e-02
+[warm] T32 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.84 out2e-02 st2e-02
+[warm] T32 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.59 out3e-02 st3e-02
+[warm] T64 sliding kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.83 out2e-02 st2e-02
+[warm] T64 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.83 out2e-02 st2e-02
+[warm] T64 sliding kv0.5: ok k2e-02 v0e+00 h2e-02 ids0.84 out2e-02 st2e-02
+[warm] T128 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.67 out4e-02 st4e-02
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.98 out5e-03 st5e-03
+[warm] T128 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.74 out3e-02 st3e-02
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st2e-03
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.95 out5e-03 st5e-03
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st2e-03
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st4/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st4/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st4 pool=L4:s2e unp=L4:s1e rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st4/ef o=F64/32/128/s1/w4/st4 pool=L5:s1e unp=L8:s1e rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=82116503c3/81112521802c2 h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st4/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=8224204911c1/82241894511c1 h128=01 cb=000 sl=0
+[lab] start at 141.6s of prepare
+[lab-cz] build 17.9s (sm_90a, 5 variants)
+[lab-cz] packed in 17.9s: qkv_gate: Q=54 exc 2526 (0.0134%); pooler: Q=54 exc 4544 (0.0135%); unpooler: Q=54 exc 3215 (0.0096%)
+[lab-cz] checks poo1n4096:C132s2:ok(1.7e-03) poo8n4096:C102s2:ok(1.7e-03) poo16n4096:C138s2:ok(1.6e-03) poo32n4096:C108s2:ok(1.7e-03) qkv1n2304:C132s3:ok(1.6e-03) qkv8n1280:C132s3:ok(1.6e-03) qkv16n2304:C138s4:ok(1.7e-03) unp16n8192:C104s1:ok(1.7e-03)
+[lab-cz] 21.2s
+[cz] T1s (loc 3) base=93.3(93.1-93.6) cz_pool=92.3(92.2-92.4) cz_all=92.4(92.1-92.5) cz_qkv=94.2(94.0-94.3)
+[cz] T1f (loc 1) base=94.1(93.7-94.2) cz_pool=92.6(92.3-92.7) cz_all=91.8(91.6-91.9) cz_qkv=94.0(93.9-94.3)
+[cz] T1 LAB score base=2.0000 cz_pool=1.9734 cz_all=1.9656 cz_qkv=2.0089 (best cz_all)
+[cz] T1s cz_pool vs base: hidden rel 0.0e+00 stream rel 0.0e+00 ids 1.000
+[cz] T1s cz_all vs base: hidden rel 2.8e-03 stream rel 2.5e-03 ids 1.000
+[cz] T1s cz_qkv vs base: hidden rel 2.8e-03 stream rel 2.5e-03 ids 1.000
+[cz] T16s base=148.0(146.8-148.3) cz_pool=149.3(148.7-149.4) cz_pu=147.5(147.1-148.2) cz_all=147.5(147.0-147.8) cz_qkv=148.7(148.4-149.6)
+[cz] T16f base=233.5(232.8-233.6) cz_pool=234.3(234.0-234.7) cz_pu=232.1(231.7-232.9) cz_all=230.8(230.3-231.3) cz_qkv=232.8(232.2-233.1)
+[cz] T16 LAB score base=2.0000 cz_pool=2.0123 cz_pu=1.9906 cz_all=1.9847 cz_qkv=2.0014 (best cz_all)
+[cz] T16s cz_pool vs base: hidden rel 3.4e-04 stream rel 2.6e-04 ids 1.000
+[cz] T16s cz_pu vs base: hidden rel 3.4e-04 stream rel 2.6e-04 ids 1.000
+[cz] T16s cz_all vs base: hidden rel 1.1e-03 stream rel 8.9e-04 ids 1.000
+[cz] T16s cz_qkv vs base: hidden rel 1.0e-03 stream rel 8.5e-04 ids 1.000
+[cz] T8s (loc 11) base=128.5(128.5-128.8) cz_pool=127.3(126.9-127.3) cz_all=127.6(127.6-127.9) cz_qkv=128.8(128.5-129.0)
+[cz] T8f (loc 15) base=143.3(142.8-143.4) cz_pool=140.6(140.1-140.9) cz_all=141.2(141.0-141.5) cz_qkv=143.1(143.0-143.5)
+[cz] T8 LAB score base=2.0000 cz_pool=1.9715 cz_all=1.9785 cz_qkv=2.0004 (best cz_pool)
+[cz] T8s cz_pool vs base: hidden rel 1.1e-03 stream rel 9.2e-04 ids 1.000
+[cz] T8s cz_all vs base: hidden rel 1.1e-03 stream rel 9.2e-04 ids 1.000
+[cz] T8s cz_qkv vs base: hidden rel 0.0e+00 stream rel 0.0e+00 ids 1.000
+[cz] T32s base=188.6(188.6-188.8) cz_pool=188.9(188.8-189.6)
+[cz] T32f base=371.9(371.4-372.2) cz_pool=372.1(371.7-372.5)
+[cz] T32 LAB score base=2.0000 cz_pool=2.0016 (best base)
+[cz] T32s cz_pool vs base: hidden rel 9.5e-04 stream rel 7.4e-04 ids 1.000
+[lab] done at 162.8s of prepare
+USDT:2026-10-24 19:59:44 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:44 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:44 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:44 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:44 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:44 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:59:45 76:76 SyncActivityProfilerHandler.cpp:46] profiler_stop

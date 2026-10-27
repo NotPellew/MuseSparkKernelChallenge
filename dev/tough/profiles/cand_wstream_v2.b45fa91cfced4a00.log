@@ -1,0 +1,49 @@
+[ws] built in 24.2s for sm_90a
+[dev] NVIDIA H200 SMs=132 L2=60MB torch 2.14.1+cu130 triton 3.8.0 hpc=True
+[imports] deep_gemm:0.2.1.post1+muse.cbe1727 flashinfer:0.7.0.post1 cutlass:4.8.0 sgl_kernel:0.4.9 deep_gemm*bf16*=bf16_gemm_nn,bf16_gemm_nt,bf16_gemm_tn,bf16_gemm_tt,bf16_m_grouped_gemm_nt_masked,bf16_mega_gate,bf16_mega_moe,get_bf16_mega_gate_config,k_grouped_bf16_gemm_tn_ flashinfer.gemm*bf16*=bmm_bf16,gemm_bf16_fp4,mm_M1_16_K7168_N256_bf16,mm_M1_16_K7168_N384_bf16,mm_M1_16_K7168_N896_bf16,mm_bf16,mm_bf16_fp4,prepare_bf16_fp4_weights,tinygemm_bf16
+[cal] empty=4.93 sum(8.4MB)=12.67 sum(16.8MB)=14.69 sum(37.7MB)=19.62 sum(67.1MB)=26.34
+[occ] max active clusters smem118K S2:66 S4:30 S6:17 S7:15 S8:15 S16:7 | smem64K S2:198 S4:92 S6:62 S7:47 S8:45 S16:21
+[harvest] 33.1s since prepare start
+router m1 inc=9.98 n=7 | 9.98:T32/16/128/s16/st4a 10.46:T32/16/128/s16/st4aM 13.41:W16x6k8n11w8e 14.75:W16x6k8n11w8eg8
+  pairs 16x6/tma:13.86 16x6/g8:15.23 16x6/g4:16.13
+router m8 inc=10.30 n=7 | 10.30:T32/16/128/s33/st4a 10.40:T32/16/128/s33/st4aM 14.56:W16x6k8n11w8eg8 15.23:W16x6k8n11w8e
+  pairs 16x6/g8:15.01 16x6/tma:15.71 16x6/g4:15.97
+router m16 inc=10.14 n=7 | 10.14:T32/16/128/s32/st4ea 10.30:T32/16/128/s32/st4eaM 14.91:W16x6k8n11w8eg8 16.61:W16x6k8n11w8eg4
+  pairs 16x6/g8:15.49 16x6/g4:17.02 16x6/tma:21.60
+router m32 inc=10.98 n=7 | 10.91:T32/32/128/s16/st4eaM 10.98:T32/32/128/s16/st4ea 16.58:W16x6k8n11w8eg8 19.10:W16x6k8n11w8eg4
+  pairs 16x6/g8:16.80 16x6/g4:19.26 16x6/tma:27.97
+qkv_gate m1 inc=17.34 n=31 | 17.34:T64/16/256/s2/st4 18.34:W192x8k8n4w1e 18.43:W384x16k8n2w1e 18.53:W96x4k8n8w1e
+  pairs 192x8/tma:18.75 96x4/tma:19.04 384x16/tma:19.04 144x6/tma:19.49 64x3/tma:21.63 384x16/g8:22.50 192x8/g8:23.78 48x2/tma:25.47 144x6/g8:26.08 96x4/g8:26.11
+qkv_gate m8 inc=17.31 n=31 | 17.31:T64/16/256/s2/st4 17.92:W192x8k8n4w1e 18.78:W144x6k8n5w1e 19.07:W384x16k8n2w1e
+  pairs 192x8/tma:18.24 144x6/tma:19.14 384x16/tma:19.39 96x4/tma:21.63 384x16/g8:22.72 192x8/g8:23.14 64x3/tma:25.25 144x6/g8:25.47 96x4/g8:25.50 64x3/g8:26.05
+qkv_gate m16 inc=17.31 n=31 | 17.31:T64/16/256/s2/st4 20.06:W192x8k8n4w1el 20.13:W384x16k8n2w1el 21.66:W144x6k8n5w1el
+  pairs 192x8/tma:20.58 384x16/tma:20.58 144x6/tma:22.11 96x4/tma:24.77 384x16/g8:24.86 192x8/g8:25.06 144x6/g8:27.07 64x3/g8:27.26 96x4/g8:27.26 384x16/g4:29.25
+qkv_gate m32 inc=18.08 n=28 | 18.08:T64/32/256/s2/st4e 27.94:W192x8k8n3w1eg8 29.25:W192x8k8n3w1el 30.05:W192x8k4n7w1eg8
+  pairs 192x8/g8:28.35 192x8/tma:29.60 144x6/g8:30.66 96x4/g8:31.01 64x3/g8:31.68 384x16/g8:31.68 192x8/g4:33.15 144x6/tma:33.73 384x16/g4:36.48 144x6/g4:36.70
+unpooler m1 inc=10.11 n=16 | 10.11:T64/16/256/s4/st4 11.42:W64x6k8n6w2e 12.45:W64x6k8n6w2eg8 13.47:W32x3k8n11w4e
+  pairs 64x6/tma:11.97 64x6/g8:12.83 32x3/tma:14.14 64x6/g4:14.21 32x3/g8:15.01 32x3/g4:15.97 16x2/tma:16.19 16x2/g8:16.29 16x2/g4:16.90
+unpooler m8 inc=10.08 n=16 | 10.08:T64/16/256/s8/st4 12.03:W64x6k8n6w2e 12.26:W64x6k8n6w2eg8 13.44:W64x6k8n6w2eg4
+  pairs 64x6/tma:12.61 64x6/g8:12.74 64x6/g4:14.08 32x3/g8:14.46 32x3/g4:15.46 32x3/tma:15.68 16x2/g8:15.94 16x2/g4:16.29 16x2/tma:18.69
+unpooler m16 inc=21.73 n=21 | 21.73:T64/16/256/s1/st4 27.10:W256x3k8n3w1el 27.14:W128x2k8n6w1el 30.18:W128x2k8n6w1eg8
+  pairs 128x2/tma:27.49 256x3/tma:27.62 128x2/g8:30.27 64x1/g8:35.68 256x3/g8:36.67 128x2/g4:39.17 32x1/tma:39.23 32x1/g8:41.73 64x1/tma:41.82 32x1/g4:41.92
+unpooler m32 inc=21.98 n=21 | 21.98:T64/32/256/s1/st4 34.02:W128x2k8n5w1eg8 39.23:W128x2k4n10w1eg8 39.90:W256x3k8n2w1el
+  pairs 128x2/g8:34.59 256x3/tma:40.35 64x1/g8:41.12 256x3/g8:41.73 128x2/g4:43.81 128x2/tma:44.35 256x3/g4:50.05 32x1/g8:50.14 32x1/g4:51.46 64x1/g4:54.21
+pooler m1 inc=22.66 n=26 | 22.66:T64/16/256/s2/st4e 24.77:W128x3k8n6w1e 25.76:W256x6k8n3w1e 27.58:W64x2k8n12w2e
+  pairs 128x3/tma:25.25 256x6/tma:25.92 64x2/tma:28.10 256x6/g8:34.18 64x2/g8:35.42 128x3/g8:37.47 32x1/tma:41.41 256x6/g4:42.02 64x2/g4:42.85 16x1/tma:43.17
+pooler m8 inc=23.10 n=26 | 23.10:T64/16/256/s2/st4 26.14:W256x6k8n3w1e 28.74:W128x3k8n6w1e 33.28:W64x2k8n12w2e
+  pairs 256x6/tma:26.85 128x3/tma:29.02 64x2/tma:33.57 256x6/g8:34.05 64x2/g8:34.43 128x3/g8:37.22 256x6/g4:42.18 64x2/g4:42.82 32x1/g8:46.53 128x3/g4:46.75
+pooler m16 inc=23.01 n=26 | 23.01:T64/16/128/s4/st3 27.42:W256x6k8n3w1el 34.30:W128x3k8n6w1el 36.48:W64x2k8n11w2eg8
+  pairs 256x6/tma:27.78 128x3/tma:34.50 64x2/g8:36.90 256x6/g8:37.02 128x3/g8:38.85 64x2/tma:42.30 256x6/g4:45.18 64x2/g4:47.33 32x1/g8:49.57 128x3/g4:49.73
+pooler m32 inc=24.00 n=26 | 24.00:T64/32/256/s2/st4e 40.35:W256x6k8n2w1el 41.73:W256x6k8n2w1eg8 42.08:W64x2k8n8w2eg8
+  pairs 256x6/tma:40.83 256x6/g8:42.05 64x2/g8:42.46 128x3/g8:44.00 256x6/g4:50.53 64x2/g4:55.33 128x3/g4:55.42 128x3/tma:56.48 32x1/g8:58.02 64x2/tma:71.78
+o m1 inc=10.02 n=21 | 10.02:T64/16/256/s1/st4e 12.16:W32x1k8n8w4ed 12.29:W64x1k8n8w2e 12.42:W128x2k8n4w1e
+  pairs 64x1/tma:12.42 32x1/tma:12.58 128x2/tma:12.77 128x2/g8:13.22 256x3/tma:13.82 64x1/g8:14.05 32x1/g4:15.20 128x2/g4:15.33 256x3/g8:15.33 32x1/g8:15.42
+o m8 inc=9.92 n=21 | 9.92:T64/16/256/s1/st4e 13.06:W128x2k8n4w1eg8 13.47:W64x1k8n8w2eg8 13.50:W128x2k8n4w1e
+  pairs 128x2/g8:13.50 64x1/g8:13.73 128x2/tma:14.14 64x1/tma:14.18 256x3/tma:14.18 32x1/g4:14.88 256x3/g8:15.17 128x2/g4:15.20 32x1/g8:15.33 64x1/g4:15.74
+o m16 inc=10.11 n=21 | 10.11:T64/16/256/s1/st4 13.57:W128x2k8n4w1el 13.82:W128x2k8n4w1eg8 14.24:W256x3k8n3w1el
+  pairs 128x2/tma:13.92 128x2/g8:14.14 256x3/tma:14.56 64x1/g8:14.82 32x1/tma:15.42 64x1/tma:15.94 32x1/g4:16.06 128x2/g4:16.06 32x1/g8:16.13 256x3/g8:16.26
+o m32 inc=10.56 n=21 | 10.56:T64/32/128/s1/st4 15.04:W128x2k8n4w1eg8 16.06:W128x2k4n8w1eg8 16.10:W64x1k8n8w2eg8
+  pairs 128x2/g8:15.49 64x1/g8:16.19 128x2/g4:17.47 128x2/tma:17.89 256x3/g8:18.05 256x3/tma:18.14 32x1/g4:18.88 32x1/g8:19.07 64x1/g4:19.23 256x3/g4:20.51
+[harvest] 310 rejected (+310 OCC): 
+[table] o1:T64/16/256/s1/st4e; o8:T64/16/256/s1/st4e; o16:T64/16/256/s1/st4; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st4e; poo8:T64/16/256/s2/st4; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st4e; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st4; qkv8:T64/16/256/s2/st4; qkv16:T64/16/256/s2/st4; qkv32:T64/32/256/s2/st4e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/128/64/s33/st4ea; rou256:T64/128/64/s16/st3ea; unp1:T64/16/256/s4/st4; unp8:T64/16/256/s8/st4; unp16:T64/16/256/s1/st4; unp32:T64/32/256/s1/st4; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 33.1s

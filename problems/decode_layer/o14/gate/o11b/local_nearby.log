@@ -1,0 +1,89 @@
+[budget] ms (mandatory) at 0.0s: +79.7 +147.8 reserve (c1+lsk+sl, warm x7) -> 227.5 <= 265: BUILD f1.35
+[build] 0.0s arch=sm_120 variants=14
+[ms] dfl check: T4 dfl bs3 e0e+00 g0e+00 bs4 e0e+00 g0e+00; T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 0.9s, 14 variants, sf_fast=True (r18 FB)
+[budget] lsk (mandatory) at 0.9s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 148.7 <= 265: BUILD f1.35
+[lsk] built in 0.0s for sm_120a
+[budget] csl2 at 0.9s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 131.7 <= 265; late failure + c1 alone -> 179.8 <= 290: ADMIT f1.35
+[csl2] C1 + SL2 built as one module in 0.0s
+[budget] swv at 0.9s: +62.1 +18.1 reserve (-, a9 x8, warm x7) -> 81.1 <= 265; late failure + sl alone -> 123.8 <= 290: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 0.0s (emulation)
+[budget] mkw at 1.0s: +74.2 +18.1 reserve (-, a9 x8, warm x7) -> 93.3 <= 265: ADMIT f1.35
+[mkw] build 0.0s sm_120 variants=2
+[mkw] #0(2, 1, 128, 4, 1, 1):204r0L #1(2, 1, 128, 4, 0, 1):204r0L
+[mkw] repack 0.5s
+[mkw] prepare 0.5s buckets [256] worst rel 3.39e-04
+[budget] a9 T1f at 1.5s: +1.1 +9.5 warm -> 12.0 <= 265: ADMIT
+[budget] a9 T8s at 1.8s: +1.1 +9.5 warm -> 12.4 <= 265: ADMIT
+[budget] a9 T8f at 1.8s: +1.1 +9.5 warm -> 12.4 <= 265: ADMIT
+[budget] a9 T32s at 2.0s: +1.1 +9.5 warm -> 12.5 <= 265: ADMIT
+[budget] a9 T128s at 2.0s: +1.1 +9.5 warm -> 12.5 <= 265: ADMIT
+[budget] a9 T128f at 2.0s: +1.1 +9.5 warm -> 12.5 <= 265: ADMIT
+[budget] a9 T256s at 2.1s: +1.1 +9.5 warm -> 12.6 <= 265: ADMIT
+[budget] a9 T256f at 2.1s: +1.1 +9.5 warm -> 12.6 <= 265: ADMIT
+[a9] T1f sl2(2, 0, 8, 132): ok k0e+00 v0e+00 h4e-02 ids1.00 out4e-02 st4e-02
+[a9] T8s wv8(33, 3): ok k0e+00 v0e+00 h3e-02 ids0.62 out4e-02 st4e-02
+[a9] T8f wv9(132, (64, 6, 2, 1, 0)): ok k0e+00 v0e+00 h2e-03 ids1.00 out4e-03 st3e-03
+[a9] T32s sl2(7, 0, 8, 1, 1): ok k0e+00 v0e+00 h5e-04 ids1.00 out2e-03 st2e-03
+[a9] T128s sl2(6, 0, 16): ok k0e+00 v0e+00 h0e+00 ids1.00 out6e-05 st4e-05
+[a9] T128f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h3e-03 ids0.95 out5e-03 st4e-03
+[a9] T256s wv9(4, (64, 6, 2, 1, 0), 't'): ok k0e+00 v0e+00 h4e-03 ids0.95 out4e-03 st4e-03
+[a9] T256f wv9(132, (128, 4, 2, 1, 15136), 't'): ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st5e-03
+[budget] warm T1 at 2.2s: -> 3.6 <= 290: ADMIT
+[budget] warm T8 at 2.2s: -> 3.6 <= 290: ADMIT
+[budget] warm T16 at 2.2s: -> 3.6 <= 290: ADMIT
+[budget] warm T32 at 2.2s: -> 3.6 <= 290: ADMIT
+[budget] warm T64 at 2.2s: -> 3.6 <= 290: ADMIT
+[budget] warm T128 at 2.2s: -> 3.6 <= 290: ADMIT
+[budget] warm T256 at 2.2s: -> 3.6 <= 290: ADMIT
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st2/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st2/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st2 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st2/ef o=F64/32/128/s1/w4/st2 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st2 pool=64/64/128/s2/w4/st2/ef unp=cublas rt=64/64/64/s32/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st2/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 2.3s (deadline 265, failsafe 290; builds at x0.01 of the slow-node estimates, factor 1.35)
+[budget] cz at 2.3s: +50.0 +0.0 reserve (-, a9 x0, warm x0) -> 52.2 <= 265: ADMIT f1.35
+[cz] built in 0.0s (sm_120a, 5 variants)
+[cz] setup 0.1s: o: Q=54 exc 964 (0.0115%); pooler: Q=54 exc 4602 (0.0137%); qkv: Q=54 exc 2577 (0.0137%); unpooler: Q=54 exc 3353 (0.0100%); T1 o C132: checks passed, A/B pending; T1 pooler C132: kept plain (clusters not co-resident m1 n4096); T1 qkv C132: kept plain (clusters not co-resident m1 n2304); T8 o C102: checks passed, A/B pending; T8 pooler C102: kept plain (clusters not co-resident m2 n4096); T8 qkv C132: kept plain (clusters not co-resident m2 n1280); T16 o C104: checks passed, A/B pending; T16 pooler C138: kept plain (clusters not co-resident m9 n4096); T16 qkv C138: kept plain (clusters not co-resident m9 n2304); T32 o C108: checks passed, A/B pending; T32 pooler C108: kept plain (clusters not co-resident m17 n4096); T32 qkv C108: kept plain (clusters not co-resident m17 n2304); T32 unpooler C108: checks passed, A/B pending | adopted T16:unpooler=C104s1p0
+[o11b] T1 os: B1 L1 sliding
+[o11b] RATIO T1 os 0.9838 base 260.2 cand 256.0 out 0.00e+00 st 9.53e-07
+[o11b] T1 of: B1 L1 full
+[o11b] RATIO T1 of 0.9828 base 262.1 cand 257.6 out 0.00e+00 st 9.64e-06
+[o11b] REJECT T1 o s 0.983768012867382 f 0.9828491467745963
+[o11b] T8 os: B1 L8 sliding
+[o11b] RATIO T8 os 0.9897 base 401.4 cand 397.3 out 1.62e-03 st 1.49e-03
+[o11b] T8 of: B1 L8 full
+[o11b] RATIO T8 of 0.9903 base 426.0 cand 421.9 out 1.15e-03 st 1.05e-03
+[o11b] REJECT T8 o s 0.9897162502653312 f 0.9903098406255912
+[o11b] T16 os: B16 L1 sliding
+[o11b] RATIO T16 os 0.9966 base 606.2 cand 604.2 out 1.36e-03 st 1.11e-03
+[o11b] T16 of: B16 L1 full
+[o11b] RATIO T16 of 0.9978 base 886.8 cand 884.9 out 1.41e-03 st 1.13e-03
+[o11b] REJECT T16 o s 0.9965951961180212 f 0.9978348565345861
+[o11b] T32 os: B32 L1 sliding
+[o11b] RATIO T32 os 0.9991 base 592.4 cand 591.9 out 1.24e-03 st 1.02e-03
+[o11b] T32 of: B32 L1 full
+[o11b] RATIO T32 of 0.9996 base 1481.3 cand 1480.2 out 1.12e-03 st 9.28e-04
+[o11b] REJECT T32 o s 0.9991364355437098 f 0.9996436592491615
+[o11b] T32 qkv: checks did not pass; plain kept
+[o11b] T32 pooler: checks did not pass; plain kept
+[o11b] T32 unpoolers: B32 L1 sliding
+[o11b] RATIO T32 unpoolers 0.9812 base 727.6 cand 714.5 out 1.90e-06 st 2.06e-06
+[o11b] T32 unpoolerf: B32 L1 full
+[o11b] RATIO T32 unpoolerf 0.9901 base 1449.4 cand 1435.1 out 3.80e-06 st 5.58e-06
+[o11b] REJECT T32 unpooler s 0.9811528870063473 f 0.9901201721143473
+[o11b] ADOPT none
+[budget] warm T1 at 4.3s: -> 5.6 <= 290: ADMIT
+[budget] warm T8 at 4.3s: -> 5.6 <= 290: ADMIT
+[budget] warm T16 at 4.3s: -> 5.6 <= 290: ADMIT
+[budget] warm T32 at 4.3s: -> 5.7 <= 290: ADMIT
+[budget] warm T64 at 4.3s: -> 5.7 <= 290: ADMIT
+[budget] warm T128 at 4.3s: -> 5.7 <= 290: ADMIT
+[budget] warm T256 at 4.3s: -> 5.7 <= 290: ADMIT
+[plans_cz] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st2/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st2/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st2 pool=L4:s2e unp=C104:s1e rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st2/ef o=F64/32/128/s1/w4/st2 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p
+[budget] prepare (cz) done at 4.3s
+prepare 4.3s
+PASS [  0.1s] batch 2, ctx 80000, layer sliding, page 1, dist soft: update relative L2 error 8.161e-03 (worst row 8.881e-03) [bound 0.125]; attention input relative L2 error 6.102e-03 (worst row 6.671e-03) [bound 0.080] | graph PASS
+PASS [  0.1s] batch 7, ctx 30000, layer full, page 1, spread agentic, dist soft: update relative L2 error 9.272e-03 (worst row 1.107e-02) [bound 0.150]; attention input relative L2 error 6.980e-03 (worst row 8.809e-03) [bound 0.103] | graph PASS
+PASS [  0.2s] batch 24, ctx 40000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 1.099e-02 (worst row 3.067e-02) [bound 0.138]; attention input relative L2 error 7.358e-03 (worst row 1.943e-02) [bound 0.086] | graph PASS
+PASS [  0.4s] batch 2, ctx 50000, layer full, page 1, q_len 8, dist soft: update relative L2 error 6.659e-02 (worst row 8.884e-02) [bound 0.150]; attention input relative L2 error 4.329e-02 (worst row 5.557e-02) [bound 0.103] | graph PASS
+PASS [  0.1s] batch 12, ctx 9000, layer sliding, page 64, q_len 8, spread agentic: update relative L2 error 1.146e-02 (worst row 1.692e-02) [bound 0.150]; attention input relative L2 error 8.039e-03 (worst row 1.158e-02) [bound 0.114] | graph PASS
+PASS [  0.1s] batch 40, ctx 4000, layer full, page 1, spread agentic, kv_scale 0.015625: update relative L2 error 1.403e-02 (worst row 1.968e-02) [bound 0.150]; attention input relative L2 error 9.655e-03 (worst row 1.298e-02) [bound 0.118] | graph PASS
+PASS [  0.2s] batch 20, ctx 3000, layer sliding, page 16, q_len 8, spread mixed: update relative L2 error 7.077e-02 (worst row 1.239e-01) [bound 0.150]; attention input relative L2 error 4.734e-02 (worst row 8.982e-02) [bound 0.115] | graph PASS
+ALL OK

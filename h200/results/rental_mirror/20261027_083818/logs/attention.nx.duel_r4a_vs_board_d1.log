@@ -1,0 +1,23 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/judge_replica.py h200/candidates/attention_decode/round4/21_r4_frozen_a.py --problem attention --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.duel_r4a_vs_board_d1 --vs h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py --shapes 0,1 --no-tests --check all --label r4a_vs_board_d1
+[replica] muse_attention_decode  candidate=/home/okc/MuseSparkKernelChallenge/h200/candidates/attention_decode/round4/21_r4_frozen_a.py  gpu=NVIDIA H200 (132 SMs, 60.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[c1] built in 0.0s
+[sl] built in 39.3s
+[wv] built in 38.0s (wgmma)
+[table] fB1L1:sl/n2/c132; fB1L8:wv/s132; fB16L1:c1/c5120/st3/g32/k0; fB16L8:h128/ns16/pNone; fB32L1:c1/c5120/st3/g32/k0; fB32L8:h128/ns8/pNone; sB1L1:sl/n16; sB1L8:sl/n16/w16; sB16L1:sl/n6; sB16L8:sl/n6/w16; sB32L1:sl/n6; sB32L8:sl/n7
+[replica] candidate import 78.6s prepare 0.0s
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[replica] reference side = incumbent h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py (speedups are incumbent / candidate)
+[replica] timer: read flush 512 MB, gate 300 us (1809 cycles/us), order gate_flush
+  [1/2] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1: ours 6.37 us  sglang 6.85 us  x1.074 (paired)  ov 2.62  [0.7s]
+  [2/2] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1: ours 16.29 us  sglang 16.58 us  x1.021 (paired)  ov 2.30  [0.9s]
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol
+batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=dec       6.85       6.37   1.074x      0.10
+batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=de      16.58      16.24   1.021x      4.30
+
+speedup 1.0492  ci [1.0334 1.0649]  ci_raw [1.0440 1.0536]  score_us~553.0  baseline=paired  vs=h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py
+  load decode 1     sglang     580.2 us  ours     553.0 us  x1.049
+REPLICA_SUMMARY {"candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/attention_decode/round4/21_r4_frozen_a.py", "label": "r4a_vs_board_d1", "status": "ok", "candidate_sha256": "805c403d0fb109a456672c5bbfb9359dba5c7e7037536e20bb618d1ce919a43a", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "all", "fields": "per input, cached", "problem": "muse_attention_decode", "track": "attention", "small_weights": false, "weights_s": 0.1, "router": "default", "import_s": 78.6, "prepare_s": 0.0, "vs": "/home/okc/MuseSparkKernelChallenge/h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py", "vs_sha256": "11d7955a64fedf2458027947db5b07e15a94b977ec1ac8e5dc7195279d133523", "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_attention_decode__NVIDIA_H200__37f51207.json", "n_shapes": 2, "n_cases": 2, "total_s": 82.4, "speedup": 1.049166055104714, "speedup_ci": [1.0334285642781431, 1.0649035459312846], "speedup_ci_raw": [1.0440140952747947, 1.0536008038978715], "score_us_approx": 553.0335472065062, "loads": {"decode 1": {"sglang_us": 580.2240250632167, "ours_us": 553.0335472065061, "speedup": 1.049166055104714}}, "baseline_mode": "paired", "nearby": {}, "compare": {}, "failed_shapes": [], "scored_complete": false, "json": "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.duel_r4a_vs_board_d1/replica.json"}

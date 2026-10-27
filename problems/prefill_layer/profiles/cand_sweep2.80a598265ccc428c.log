@@ -1,0 +1,47 @@
+[tune] 57.4s
+[env] torch 2.14.1+cu130 triton 3.8.0 NVIDIA H200 have=['fa3', 'marlin'] grouped_mm=True
+moe T16384 loc=1.80/tok
+  ra64=78 ra128=70 wsum=126 deq=1525
+  g1: d128x128x64Nw8s3p=3350 d128x128x64Sw8s4p=3365 d128x128x64Nw8s4p=3416 t128x64x64Sw4s5=6540 t128x64x64Sw4s4=6587 t128x64x64Sw4s3=6617 t128x128x128Sw8s3=7147
+  g2: d128x256x64Nw8s3p=1566 d128x256x64Sw8s3p=1648 d128x128x64Nw8s4p=2002 t128x64x128Sw4s3=3000 t128x128x64Sw4s4=3310 t128x256x64Sw8s4=3611 t128x256x64Sw8s3=3611
+  total: deq/128x128x64Nw8s3p/128x256x64Nw8s3p=6637 gmm/128=6768 tri/128x64x64Sw4s5/128x64x128Sw4s3=9736 marlin=11319 tri/64x128x64Sw8s3/64x128x128Sw4s3=14797
+  persist g1: o0=3413 o1=3378 o2=3814 o3=3854 o4=3822
+  persist g2: o0=1776 o1=1737 o2=1753 o3=1753 o4=1760
+  -> deq/128x128x64Nw8s3p/128x256x64Nw8s3p np=(132, 132)
+moe T3012 loc=1.80/tok
+  ra64=26 ra128=26 wsum=35 deq=1525
+  g1: d128x128x64Nw8s4p=897 d128x128x64Sw8s4p=909 d128x128x64Nw8s3p=936 t128x64x64Sw4s4=1607 t128x64x64Sw4s3=1610 t128x64x64Sw4s5=1623 t128x128x128Sw8s3=1846
+  g2: d128x256x64Nw8s3p=476 d128x256x64Sw8s3p=503 d128x128x64Nw8s4p=546 t128x64x128Sw4s3=742 t128x128x64Sw4s4=848 t128x64x128Sw4s4=902 t128x128x128Sw8s3=947
+  total: marlin=2340 tri/128x64x64Sw4s4/128x64x128Sw4s3=2410 deq/128x128x64Nw8s4p/128x256x64Nw8s3p=2959 gmm/128=3132 tri/64x128x64Sw8s3/64x128x128Sw4s3=3152
+  -> marlin np=
+moe T753 loc=1.80/tok
+  ra16=23 ra32=23 ra64=23 wsum=14 deq=1525
+  g1: t64x64x128Sw4s3=1000 t64x64x128Sw4s4=1013 t64x128x128Sw8s3=1075 t32x128x64Sw4s4=1085 t32x64x64Sw4s6=1154 t32x256x64Sw8s3=1219 t64x128x64Sw8s4=1241
+  g2: t64x128x128Sw4s3=462 t64x64x128Sw4s4=462 t32x128x128Sw4s3=485 t32x64x128Sw4s4=503 t64x256x64Sw8s3=515 t32x128x64Sw4s6=525 t32x128x64Sw4s4=530
+  total: marlin=986 tri/64x64x128Sw4s3/64x128x128Sw4s3=1499 tri/32x128x64Sw4s4/32x128x128Sw4s3=1606 tri/16x128x128Sw4s4/16x128x128Sw4s4=2881
+  -> marlin np=
+[moe 50s]
+attn B1 ctx80000 s L753: p0=34 p1=37 p0F=34 p0T=33 -> ('fa3', 0, None)
+attn B1 ctx80000 f L753: p0=425 p1=823 p0F=428 p0T=427 c0=422 c0F=421 -> ('fa3', 0, None)
+attn B4 ctx80000 s L753: p0=65 p1=65 p0F=65 p0T=65 -> ('fa3', 0, None)
+attn B4 ctx80000 f L753: p0=1630 p1=1630 p0F=1630 p0T=1633 c0=1590 c0F=1590 -> ('fa3c', 0, True)
+attn B1 ctx0 f L16384: p0=905 p1=905 p0F=905 p0T=905 -> ('fa3', 0, None)
+attn B1 ctx32768 s L16384: p0=308 p1=308 p0F=307 p0T=308 -> ('fa3', 0, None)
+attn B1 ctx32768 f L16384: p0=4502 p1=4506 p0F=4482 p0T=4467 c0=4273 c0F=4275 -> ('fa3c', 0, None)
+attn B1 ctx65536 f L16384: p0=8078 p1=8020 p0F=8019 p0T=8038 c0=7626 c0F=7621 -> ('fa3c', 0, True)
+[attn 1s]
+misc T753: qkv=45 o=25 pool=70 unpool=72 bound=27 prenorm=9 router two=27 cat=22
+misc T3012: qkv=150 o=77 pool=259 unpool=258 bound=89 prenorm=19 router two=56 cat=42
+misc T16384: qkv=770 o=377 pool=1389 unpool=1403 bound=462 prenorm=73 router two=196 cat=191
+[misc 0s]
+e2e B1 ctx80000 s L753 [marlin ('fa3', 0, None)]: base=1210 tuned=1205 x1.005
+e2e B1 ctx80000 f L753 [marlin ('fa3', 0, None)]: base=1571 tuned=1567 x1.002
+e2e B4 ctx80000 s L753 [marlin ('fa3', 0, None)]: base=3408 tuned=3400 x1.002
+e2e B4 ctx80000 f L753 [marlin ('fa3c', 0, True)]: base=4940 tuned=4884 dattn=4930 x1.012
+e2e B1 ctx0 f L16384 [deq ('fa3', 0, None)]: base=17367 tuned=12877 dmoe=18427 x1.349
+e2e B1 ctx32768 s L16384 [deq ('fa3', 0, None)]: base=17984 tuned=12512 dmoe=17541 x1.437
+e2e B1 ctx32768 f L16384 [deq ('fa3c', 0, None)]: base=21931 tuned=16049 dmoe=21875 dattn=16396 x1.366
+e2e B1 ctx65536 f L16384 [deq ('fa3c', 0, True)]: base=25672 tuned=19468 dmoe=24883 dattn=19890 x1.319
+[e2e 5s]
+[tune] 0 rejected: 
+[plan] ('attn', 'full', 16384, 0):('fa3', 0, None); ('attn', 'full', 16384, 32768):('fa3c', 0, None); ('attn', 'full', 16384, 65536):('fa3c', 0, True); ('attn', 'full', 3012, 80000):('fa3c', 0, True); ('attn', 'full', 753, 80000):('fa3', 0, None); ('attn', 'sliding', 16384, 32768):('fa3', 0, None); ('attn', 'sliding', 3012, 80000):('fa3', 0, None); ('attn', 'sliding', 753, 80000):('fa3', 0, None); ('moe', 16384):('deq', (128, 128, 64, 0, 8, 3, 0), (128, 256, 64, 0, 8, 3, 0), 132, 132); ('moe', 3012):('marlin',); ('moe', 753):('marlin',); ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat

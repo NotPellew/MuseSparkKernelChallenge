@@ -1,0 +1,50 @@
+[fx] build 43.0s sm_90 variants=18
+[fx] regs K1#0:239r0L K1#1:80r0L K1#2:124r0L K1#3:128r16L K1#4:128r16L K1#5:80r0L K1#6:79r0L K1#7:127r0L K1#8:128r16L K2#9:96r0L K2#10:128r8L K2#11:128r32L K2#12:128r16L K2#13:128r16L K2#14:80r0L K2#15:79r0L K2#16:239r0L K2#17:128r16L
+[fx] self-test ok, worst rel err 4.73e-03, sf_fast=True
+[fx] occupancy table 0.1s
+[fx] prepare 43.7s ok=True
+[ck] build 44.9s sm_90 #0(8, 2, 16, 8, 1, 0, 1, 1):255r16L/occ1 #1(8, 2, 16, 8, 0, 0, 1, 1):255r16L/occ1
+[ckw] sm_90a #0(2, 2, 128, 6, 1):216r0L/151KB/occ1 #1(2, 2, 128, 6, 0):211r0L/151KB/occ1 #2(2, 1, 128, 8, 1):199r0L/169KB/occ1 #3(2, 1, 128, 8, 0):199r0L/169KB/occ1 #4(2, 1, 256, 5, 1):255r104L/186KB/occ1 #5(2, 1, 256, 5, 0):255r104L/186KB/occ1
+[ck] self-test ok, worst rel err 4.92e-03
+[ckw] self-test ok [('w', 0, 1), ('w', 2, 3), ('w', 4, 5)], worst rel err 4.92e-03; ckw_ok=True ckw2_ok=False
+[ckw] prepare 0.5s ok=True
+[ck] prepare 48.7s ok=True
+[validate] moe T16384 hf/128/(128, 256, 2, 0)/(128, 256, 1, 0)/b1024: 4.9e-03 5.0e-03 4.9e-03 4.9e-03 5.0e-03 4.9e-03 | layer replay vs default 4.5e-03 4.7e-03 4.3e-03 ids_equal=True -> ok
+[validate] moe T3012 hf/128/(128, 192, 2, 1, 1, 1)/(128, 208, 2, 1, 0, 1)/b1024/0/132: 4.9e-03 4.8e-03 4.9e-03 4.9e-03 4.8e-03 4.9e-03 | layer replay vs default 4.4e-03 4.6e-03 4.1e-03 ids_equal=True -> ok
+[validate] moe T753 hf/128/(128, 256, 2, 0, 1)/(128, 192, 2, 0)/b256/512/132: 4.9e-03 4.8e-03 4.9e-03 4.9e-03 4.8e-03 4.9e-03 4.7e-03 4.7e-03 4.7e-03 | layer replay vs default 4.4e-03 4.5e-03 4.1e-03 ids_equal=True -> ok
+[plan] ('attn', 'full', 16384, 32768):('fa3c', 0, True); ('attn', 'full', 16384, 65536):('fa3c', 0, None); ('attn', 'full', 3012, 80000):('fa3c', 0, None); ('ck', 16384):(0, 1); ('ck', 3012):(0, 1, 256); ('deq_cfg',):(16, 512, 4, 16); ('moe', 16384):('hf', 128, (128, 256, 2, 0), (128, 256, 1, 0), 'b1024'); ('moe', 3012):('hf', 128, (128, 192, 2, 1, 1, 1), (128, 208, 2, 1, 0, 1), 'b1024', 0, 132); ('moe', 753):('hf', 128, (128, 256, 2, 0, 1), (128, 192, 2, 0), 'b256', 512, 132); ('nw', 16384):{'rownorm': 4, 'qkpost': 2}; ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat
+LAB start: prepare elapsed 104.1s ck_ok=True ckw_ok=True
+LAB diag ckw K1 v0 (2, 2, 128, 6, 1) expert 7 routes 40: rel 2.95e-03 | by warp 2.9e-03 3.0e-03 2.9e-03 2.9e-03 | by token%8 3.0e-03 2.9e-03 3.0e-03 2.9e-03 2.9e-03 3.0e-03 3.0e-03 2.9e-03 | ref norm 1.733e+01 got norm 1.733e+01
+LAB diag ckw K1 v2 (2, 1, 128, 8, 1) expert 7 routes 40: rel 2.95e-03 | by warp 2.9e-03 3.0e-03 2.9e-03 2.9e-03 | by token%8 2.9e-03 2.9e-03 3.0e-03 3.0e-03 3.0e-03 3.0e-03 2.9e-03 2.9e-03 | ref norm 1.733e+01 got norm 1.733e+01
+LAB diag ckw K1 v4 (2, 1, 256, 5, 1) expert 7 routes 40: rel 2.95e-03 | by warp 2.9e-03 3.0e-03 2.9e-03 2.9e-03 | by token%8 3.0e-03 3.0e-03 2.9e-03 3.0e-03 2.9e-03 2.9e-03 3.0e-03 2.9e-03 | ref norm 1.733e+01 got norm 1.733e+01
+LAB cold T=753#0 cold 235 routes on 9 | fx b256 199.0 | ck01 234.8 | ckw0,1 (2, 2, 128, 6) 246.9 d1e-04 | ckw2,3 (2, 1, 128, 8) 201.3 d1e-04 | ckw4,5 (2, 1, 256, 5) 233.2 d1e-04
+LAB T=753#0 MoE | tbl 510.1 e5e-03 | w01 cold 497.6 e5e-03 | w01 t256 443.3 e5e-03 | w01 all 492.6 e5e-03 | w23 cold 462.4 e5e-03 | w23 t256 447.3 e5e-03 | w23 all 447.5 e5e-03 | w45 cold 515.6 e5e-03 | w45 t256 519.9 e5e-03 | w45 all 494.5 e5e-03
+LAB cold T=753#1 cold 447 routes on 15 | fx b256 324.1 | ck01 334.1 | ckw0,1 (2, 2, 128, 6) 336.1 d7e-05 | ckw2,3 (2, 1, 128, 8) 312.9 d7e-05 | ckw4,5 (2, 1, 256, 5) 362.8 d7e-05
+LAB T=753#1 MoE | tbl 638.5 e5e-03 | w01 cold 561.8 e5e-03 | w01 t256 538.3 e5e-03 | w01 all 561.2 e5e-03 | w23 cold 573.0 e5e-03 | w23 t256 520.3 e5e-03 | w23 all 516.1 e5e-03 | w45 cold 638.6 e5e-03 | w45 t256 598.0 e5e-03 | w45 all 569.2 e5e-03
+LAB cold T=3012#2 cold 436 routes on 9 | fx b256 345.6 | ck01 262.1 | ckw0,1 (2, 2, 128, 6) 258.3 d5e-05 | ckw2,3 (2, 1, 128, 8) 223.6 d5e-05 | ckw4,5 (2, 1, 256, 5) 255.7 d5e-05
+LAB T=3012#2 MoE | tbl 1233.6 e5e-03 | w01 cold 1187.7 e5e-03 | w01 t256 1148.8 e5e-03 | w01 all 1445.9 e5e-03 | w23 cold 1188.3 e5e-03 | w23 t256 1141.4 e5e-03 | w23 all 1277.5 e5e-03 | w45 cold 1251.0 e5e-03 | w45 t256 1220.2 e5e-03 | w45 all 1338.7 e5e-03
+LAB cold T=3012#3 cold 326 routes on 12 | fx b256 312.9 | ck01 279.9 | ckw0,1 (2, 2, 128, 6) 263.4 d6e-05 | ckw2,3 (2, 1, 128, 8) 239.1 d6e-05 | ckw4,5 (2, 1, 256, 5) 279.8 d6e-05
+LAB T=3012#3 MoE | tbl 1306.7 e5e-03 | w01 cold 1284.6 e5e-03 | w01 t256 1179.3 e5e-03 | w01 all 1438.4 e5e-03 | w23 cold 1288.9 e5e-03 | w23 t256 1191.1 e5e-03 | w23 all 1303.1 e5e-03 | w45 cold 1366.2 e5e-03 | w45 t256 1287.6 e5e-03 | w45 all 1371.7 e5e-03
+LAB layer B=1 T=753 #0 counts [602, 339, 266, 70, 27, 23, 17, 7, 6, 3, 3, 0] sum 1363 | tbl 839us [841 837 838 839] d0e+00 | w cold 815us [816 812 812 815] d3e-04 | w t256 816us [817 812 813 816] d3e-04 | w all 791us [792 789 791 790] d2e-03 | wb all 780us [780 782 780 780] d2e-03
+LAB layer B=1 T=753 #1 counts [597, 304, 278, 69, 32, 29, 13, 8, 7, 4, 3, 3] sum 1347 | tbl 840us [840 840 840 840] d0e+00 | w cold 827us [824 826 827 827] d3e-04 | w t256 827us [826 827 828 826] d3e-04 | w all 786us [786 788 786 785] d2e-03 | wb all 779us [779 779 777 779] d2e-03
+LAB layer B=1 T=753 #2 counts [596, 319, 297, 59, 40, 31, 17, 10, 6, 3, 2, 1] sum 1382 | tbl 858us [858 857 856 858] d0e+00 | w cold 831us [831 829 830 831] d3e-04 | w t256 831us [831 829 828 831] d3e-04 | w all 815us [814 814 815 816] d2e-03 | wb all 817us [817 816 817 817] d2e-03
+LAB layer B=4 T=3012 #0 counts [2333, 1354, 1127, 278, 130, 116, 55, 47, 26, 19, 12, 8] sum 5506 | tbl 2157us [2153 2156 2189 2157] d0e+00 | w cold 2169us [2190 2167 2169 2152] d5e-04 | w t256 2117us [2128 2097 2111 2117] d1e-04
+LAB layer B=4 T=3012 #1 counts [2376, 1263, 1115, 281, 138, 103, 73, 40, 23, 20, 13, 12] sum 5458 | tbl 2149us [2133 2187 2149 2134] d0e+00 | w cold 2105us [2105 2100 2106 2105] d5e-04 | w t256 2096us [2088 2088 2096 2102] d1e-04
+LAB layer B=1 T=16384 #0 counts [12663, 6930, 6216, 1459, 706, 633, 314, 234, 118, 116, 83, 71] sum 29547 | tbl 10494us [10240 10508 10494 10152] d0e+00 | w cold 10473us [10119 10520 10473 10366] d4e-05
+LAB done 3.8s
+USDT:2026-10-25 04:00:35 78:78 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-25 04:00:35 78:78 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-25 04:00:35 78:78 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-25 04:00:35 78:78 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-25 04:00:35 78:78 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-25 04:00:35 78:78 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-25 04:00:35 78:78 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-25 04:00:35 78:78 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-25 04:00:36 78:78 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-25 04:00:36 78:78 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-25 04:00:36 78:78 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-25 04:00:36 78:78 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-25 04:00:36 78:78 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-25 04:00:36 78:78 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-25 04:00:36 78:78 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-25 04:00:36 78:78 SyncActivityProfilerHandler.cpp:46] profiler_stop

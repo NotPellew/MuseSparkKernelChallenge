@@ -1,0 +1,41 @@
+{
+ "pinned_utc": "2026-10-23 23:55:37",
+ "files": {
+  "10_f1.py": {
+   "source": "problems/prefill_layer/cand_f1.py",
+   "source_sha256": "6467449a7886b1c5ef5962e8c0534bbc2ff40ed6a07f584171773b4d3448b969",
+   "pinned_sha256": "6467449a7886b1c5ef5962e8c0534bbc2ff40ed6a07f584171773b4d3448b969",
+   "what": "FROZEN submission candidate #1: deq scratch + Triton bf16 grouped GEMMs at T=3012/16384, Marlin at 753, fa3c on full-with-context, align-race fix, prepare() replay-validates (Marlin fallback per bucket). okc check e15271ba5102415e queued (launched 20:47 UTC Oct 23)."
+  },
+  "20_r2e_fix.py": {
+   "source": "problems/prefill_layer/cand_r2e.py",
+   "source_sha256": "d715c5f380dd97a4bc98d2b40b88c3b21ffd0fd413b71fe9be9218c6fd04c2dd",
+   "pinned_sha256": "d715c5f380dd97a4bc98d2b40b88c3b21ffd0fd413b71fe9be9218c6fd04c2dd",
+   "what": "TUNE=True: r2d + TMA deq GEMM variants (cfg[8]=1), pre-gathered TMA GEMM1 (cfg[8]=2), Marlin block-size sweep; local file HAS the align fix (edited 20:46 UTC), the queued check 9268a22a ran the version WITHOUT it."
+  },
+  "30_r2f_dg.py": {
+   "source": "problems/prefill_layer/cand_r2f.py",
+   "source_sha256": "8f581bad9abffdd4841f54e3dd9239d48307cebef1bc4749922d9dc6575b3e20",
+   "pinned_sha256": "8f581bad9abffdd4841f54e3dd9239d48307cebef1bc4749922d9dc6575b3e20",
+   "what": "TUNE=True: r2e + DeepGEMM m_grouped_bf16_gemm_nt_contiguous path ('dg'); never checked."
+  },
+  "tools/battery.py": {
+   "source": "problems/prefill_layer/h200_battery.py",
+   "source_sha256": "aadd7a4b7613e735965f9c21c2549c78755c0b7164052765025f700d11e7f6bf",
+   "pinned_sha256": "70e60aee886e1d08547e87ceec31b1af60a129a1fa4824cd60b9397b0a141315",
+   "what": "MODIFIED copy (paths, default --cand 10_f1.py, METRIC line for --what replay); not byte-identical to the source."
+  }
+ },
+ "incumbent": {
+  "file": "h200/calib/prefill/cand_sweep1.f41c1f67.py",
+  "source": "problems/prefill_layer/submission.py (= cand_sweep1.py)",
+  "sha256": "258d495fa5db4652cf1ecffbbc0fdd908e807e000a51cd9526a99b661cfe379b",
+  "judge": "check f41c1f6729464776 1.013x"
+ },
+ "not_pinned": {
+  "cand_f0.py": "align race (queued 6114f0df)",
+  "cand_r2b.py / cand_r2b_fz.py": "superseded by cand_f1 (same kernels + fix + frozen table)",
+  "cand_r2c.py / cand_r2d.py": "subsets of r2e (r2e = r2d + TMA + pre-gather + Marlin bsm)",
+  "cand_sweep2-4.py": "round 1, superseded"
+ }
+}

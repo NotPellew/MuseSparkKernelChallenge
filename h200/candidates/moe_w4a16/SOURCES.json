@@ -1,0 +1,66 @@
+{
+ "_note": "Pinned MoE files for the H200 rental (moe_w4a16 track agent, 2026-10-24 ~00:00 UTC). Track dir files are never edited; candidates here are generated with the track's own tools (cwd problems/moe_w4a16), then line 2 (# h200: ...) was inserted. sha256 = the file as it sits here.",
+ "h200/candidates/moe_w4a16/sunday/r7c8_lab.py": {
+  "sha256": "8d9738ad5bf713ef9917970c7369dee4072b74997f8354ac8b02b424df3b0e11",
+  "built_with": "python3 make_r2.py <out> --src moe_cuda_src_r7.py --drv driver_r7.py TUNE=True --post c8_post.py --lab lab_moe.py --labexps nearby,icache",
+  "inputs": {
+   "problems/moe_w4a16/make_r2.py": "9acb933a6025935ce525f6de0fc67b78ed746da383b8fad30a977f124224115f",
+   "problems/moe_w4a16/moe_cuda_src_r7.py": "367238da5ff0e934a0e9411fc25a47776b9d0afbc44f037b7f3519592130ef31",
+   "problems/moe_w4a16/driver_r7.py": "fd5f6c8205c9b295c0285fea5714d3e202c5f654b10e4e29dc53a5a4b65bf3f1",
+   "problems/moe_w4a16/c8_post.py": "470e0f5cebd5a3965780e5f524b00215941694ea51a63c8bd4369626d4a92ed3",
+   "problems/moe_w4a16/lab_moe.py": "b76b35026cd38307fa9dd6336e0c0769419e5f55ff64886160cda5c4c985c7e5"
+  },
+  "okc_job": null,
+  "note": "LAB file (TUNE=True), never a submit candidate; = cand_r6c8_lab.py (check f868e0f2, queued) with the r7 CUDA source; sm_90 build OK 36 s"
+ },
+ "incumbent": {
+  "path": "problems/moe_w4a16/cand_tune3_frozen_bf16nw.py",
+  "pinned": "h200/calib/moe/cand_tune3_frozen_bf16nw.296cb762.py",
+  "sha256": "153b25752b29eb0fb399f0ac35dc6033aaaa5fd81427f58f3b44152aa0d542f7",
+  "okc_jobs": {
+   "296cb7621caf47f3": "check 1.578x",
+   "516a7e8d32e5412a": "scored submit run, queued"
+  }
+ },
+ "h200/candidates/moe_w4a16/lab/bulkring_probe.py": {
+  "sha256": "ed30b1e73e39b177cd9f9a2bbf1b34a89bede436ca27fc189c9aeda8faa19a84",
+  "note": "new lab probe (this agent); nvcc -arch=sm_90a -c OK; local sm_120 run OK"
+ },
+ "h200/candidates/moe_w4a16/lab/import_probe.py": {
+  "sha256": "1880405b6c43dbc9b147896fa0f8bb4043df906271cc558f545aa969f16174cc",
+  "note": "new import probe (this agent)"
+ },
+ "related_pending_okc_jobs": {
+  "3166ada878b8490c": "cand_r6_c3t.py (lean r6, F1 table) = the hybrids' bs1/8/32 entries on the same build",
+  "25c3397341174986": "cand_r5a_lab.py (compact CPA sweep, icache+warmcold)",
+  "f868e0f2c7214bee": "cand_r6c8_lab.py (lean reg vs CPA sweep, nearby+icache)"
+ },
+ "status_checked_utc": "2026-10-23 23:55",
+ "h200/candidates/moe_w4a16/buggy_k3pdl/10_hyb_r6_c6big.py": {
+  "sha256": "594431cdb3dcde0ccb2260927607d40291554d44aaada58ee25275efb679593a",
+  "built_with": "python3 freeze_r6.py profiles/cand_tune3.304f643c1aef4ac6.log <out> --noknobs --strip --override '16=((8, 4, 1, 1, 1, 0, 3), 3, (8, 2, 1, 1, 2, 0, 2), 2, 1)' --override '128=((8, 2, 2, 2, 18, 0, 2), 2, (8, 2, 2, 2, 18, 0, 2), 2, 1)' --override '256=((8, 2, 2, 2, 18, 0, 2), 2, (8, 2, 2, 2, 18, 0, 2), 2, 1)'",
+  "inputs": {
+   "problems/moe_w4a16/freeze_r6.py": "cd8763f64d551d00619c460be74ab865d84fd78693be8e3b0e6b490d29dc5156",
+   "problems/moe_w4a16/profiles/cand_tune3.304f643c1aef4ac6.log": "3d6d190176af51b475c2ef970e53b423e63484c8f62aff451404f0ed371e25b9",
+   "problems/moe_w4a16/moe_cuda_src_r6.py": "dc457549d01f3cc6270f628e1ebcc71e8ad4048c280a1cabdcd5418ca91615c4",
+   "problems/moe_w4a16/driver_r6.py": "fd5f6c8205c9b295c0285fea5714d3e202c5f654b10e4e29dc53a5a4b65bf3f1"
+  },
+  "table_source": "F1/C3 304f643c table for bs1/8/32; C6 r4a_lab 1ec77642 [table] for bs16/128/256 (knobs dropped)",
+  "okc_job": null,
+  "local_gate": "harness_local all x2 46/46, dev_graphcheck all x2 46/46, dup-expert ALL OK, bs 1100/1024/640-skewed/48 PASS, sm_90 build 24 s; SASS gemm 25-40 KB (bs256 K1 37.6 KB vs incumbent 75 KB)",
+  "DEMOTED": "2026-10-24 07:50 UTC: moved to buggy_k3pdl/ (K3 PDL load-hoisting bug: self-test fails on the H200 -> SGLang Marlin fallback; notes/moe_w4a16_round3.md). Fixed twins: round3/20_r8_hyb_c6big.py, round3/40_r8x_hyb_c6big.py. Kept only as the subject of moe.lab.sat_selftest_diag (tail item)."
+ },
+ "h200/candidates/moe_w4a16/buggy_k3pdl/20_hyb_r7_c6big.py": {
+  "sha256": "146bcb70350c32d1eab6d7996a6ef494b4b4d2bc946434e160924cf969766705",
+  "built_with": "python3 freeze_r6.py profiles/cand_tune3.304f643c1aef4ac6.log <out> --src moe_cuda_src_r7.py --drv driver_r7.py --noknobs --strip (same 3 overrides)",
+  "inputs": {
+   "problems/moe_w4a16/freeze_r6.py": "cd8763f64d551d00619c460be74ab865d84fd78693be8e3b0e6b490d29dc5156",
+   "problems/moe_w4a16/profiles/cand_tune3.304f643c1aef4ac6.log": "3d6d190176af51b475c2ef970e53b423e63484c8f62aff451404f0ed371e25b9",
+   "problems/moe_w4a16/moe_cuda_src_r7.py": "367238da5ff0e934a0e9411fc25a47776b9d0afbc44f037b7f3519592130ef31",
+   "problems/moe_w4a16/driver_r7.py": "fd5f6c8205c9b295c0285fea5714d3e202c5f654b10e4e29dc53a5a4b65bf3f1"
+  },
+  "okc_job": null,
+  "local_gate": "same as 10_hyb (46/46 eager, 46/46 graph, dup OK, big bs PASS, sm_90 build 24 s; SASS 25-38 KB)",
+  "DEMOTED": "2026-10-24 07:50 UTC: moved to buggy_k3pdl/ (K3 PDL load-hoisting bug: self-test fails on the H200 -> SGLang Marlin fallback; notes/moe_w4a16_round3.md). Fixed twins: round3/20_r8_hyb_c6big.py, round3/40_r8x_hyb_c6big.py. Kept only as the subject of moe.lab.sat_selftest_diag (tail item)."
+ }
+}

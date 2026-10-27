@@ -1,0 +1,136 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/judge_replica.py h200/candidates/decode_layer/round12/cand_o10h_cz_frozen.py --problem decode --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/decode.nx.calib.board --no-tests --check ends --compare 'problems/decode_layer/profiles/cand_o10h_cz_frozen.f4197fef878c4253.json;problems/decode_layer/profiles/cand_o10h_cz_frozen.d30c85243acd40b6.json' --label o10h
+[replica] muse_decode_layer  candidate=/home/okc/MuseSparkKernelChallenge/h200/candidates/decode_layer/round12/cand_o10h_cz_frozen.py  gpu=NVIDIA H200 (132 SMs, 60.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[replica] comparing with okc profile /home/okc/MuseSparkKernelChallenge/problems/decode_layer/profiles/cand_o10h_cz_frozen.f4197fef878c4253.json (judge speedup 1.7343638104724606)
+[budget] ms (mandatory) at 0.1s: +74.2 +147.8 reserve (c1+lsk+sl, warm x7) -> 222.2 <= 250: BUILD f1.35
+[build] 0.0s arch=sm_90 variants=13
+[ms] dfl check: T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 0.4s, 13 variants, sf_fast=True (r17 DFL)
+[budget] lsk (mandatory) at 0.6s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 148.4 <= 250: BUILD f1.35
+[lsk] built in 0.0s for sm_90a
+[budget] csl2 at 0.6s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 131.4 <= 250; late failure + c1 alone -> 179.5 <= 290: ADMIT f1.35
+[csl2] C1 + SL2 built as one module in 0.0s
+[budget] swv at 0.6s: +55.4 +18.1 reserve (-, a9 x8, warm x7) -> 74.1 <= 250; late failure + sl alone -> 116.7 <= 290: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 0.0s (wgmma)
+[budget] lt at 0.6s: +20.2 +18.1 reserve (-, a9 x8, warm x7) -> 39.0 <= 250: ADMIT f1.35
+[lt] built in 0.0s
+[lt] T256 o: lt; T256 pooler: lt; T256 qkv: lt
+[budget] a9 T1f at 0.7s: +1.1 +9.5 warm -> 11.2 <= 250: ADMIT
+[budget] a9 T8s at 1.2s: +1.1 +9.5 warm -> 11.7 <= 250: ADMIT
+[budget] a9 T8f at 1.2s: +1.1 +9.5 warm -> 11.7 <= 250: ADMIT
+[budget] a9 T32s at 1.2s: +1.1 +9.5 warm -> 11.8 <= 250: ADMIT
+[budget] a9 T128s at 1.2s: +1.1 +9.5 warm -> 11.8 <= 250: ADMIT
+[budget] a9 T128f at 1.3s: +1.1 +9.5 warm -> 11.8 <= 250: ADMIT
+[budget] a9 T256s at 1.3s: +1.1 +9.5 warm -> 11.8 <= 250: ADMIT
+[budget] a9 T256f at 1.3s: +1.1 +9.5 warm -> 11.8 <= 250: ADMIT
+[a9] T1f sl2(2, 0, 8, 132): ok k0e+00 v0e+00 h3e-02 ids0.00 (inconclusive)
+[a9] T8s wv8(33, 3): ok k0e+00 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[a9] T8f wv9(132, (64, 6, 2, 1, 0)): ok k0e+00 v0e+00 h3e-03 ids1.00 out4e-03 st3e-03
+[a9] T32s sl2(7, 0, 8, 1, 1): ok k0e+00 v0e+00 h4e-04 ids1.00 out2e-03 st2e-03
+[a9] T128s sl2(6, 0, 16): ok k0e+00 v0e+00 h5e-04 ids0.99 out2e-03 st2e-03
+[a9] T128f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h4e-03 ids0.95 out5e-03 st5e-03
+[a9] T256s wv9(4, (64, 6, 2, 1, 0), 't'): ok k0e+00 v0e+00 h5e-03 ids0.94 out6e-03 st6e-03
+[a9] T256f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h4e-03 ids0.96 out6e-03 st5e-03
+[budget] warm T1 at 1.3s: -> 2.6 <= 290: ADMIT
+[budget] warm T8 at 1.3s: -> 2.7 <= 290: ADMIT
+[budget] warm T16 at 1.4s: -> 2.7 <= 290: ADMIT
+[budget] warm T32 at 1.4s: -> 2.7 <= 290: ADMIT
+[budget] warm T64 at 1.4s: -> 2.8 <= 290: ADMIT
+[budget] warm T128 at 1.4s: -> 2.8 <= 290: ADMIT
+[budget] warm T256 at 1.4s: -> 2.8 <= 290: ADMIT
+[warm] T1 sliding kv1.0: ok k6e-03 v0e+00 h3e-02 ids1.00 out4e-02 st4e-02
+[warm] T1 full kv1.0: ok k1e-02 v0e+00 h4e-02 ids0.00 (inconclusive)
+[warm] T1 sliding kv0.5: ok k6e-03 v0e+00 h2e-02 ids1.00 out3e-02 st3e-02
+[warm] T8 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T8 full kv1.0: ok k1e-02 v1e-04 h4e-02 ids0.50 out4e-02 st4e-02
+[warm] T8 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.88 out3e-02 st3e-02
+[warm] T16 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.94 out4e-02 st4e-02
+[warm] T16 full kv1.0: ok k1e-02 v0e+00 h3e-02 ids0.69 out4e-02 st4e-02
+[warm] T16 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.75 out3e-02 st3e-02
+[warm] T32 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.78 out4e-02 st4e-02
+[warm] T32 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T32 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.84 out3e-02 st3e-02
+[warm] T64 sliding kv1.0: ok k2e-02 v0e+00 h3e-02 ids0.83 out4e-02 st4e-02
+[warm] T64 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.73 out4e-02 st4e-02
+[warm] T64 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.78 out3e-02 st3e-02
+[warm] T128 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.98 out5e-03 st5e-03
+[warm] T128 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.83 out3e-02 st3e-02
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st4e-03
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st4/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st4/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st4 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st4/ef o=F64/32/128/s1/w4/st4 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st4/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=LT0 o=LT0 pool=LT0 unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 1.5s (deadline 250, failsafe 290; builds at x0.00 of the slow-node estimates, factor 1.35)
+[budget] cz at 1.5s: +39.8 +0.0 reserve (-, a9 x0, warm x0) -> 41.3 <= 250: ADMIT f1.35
+[cz] built in 0.0s (sm_90a, 5 variants)
+[cz] setup 0.2s: pooler: Q=54 exc 4676 (0.0139%); qkv: Q=54 exc 2561 (0.0136%); unpooler: Q=54 exc 3202 (0.0095%) | adopted T1:pooler=C132s2p0 T1:qkv=C132s3p2 T8:pooler=C102s2p0 T8:qkv=C132s3p2 T16:pooler=C138s2p0 T16:qkv=C138s4p2 T16:unpooler=C104s1p0
+[budget] warm T1 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T8 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T16 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T32 at 1.6s: -> 3.0 <= 290: ADMIT
+[budget] warm T64 at 1.7s: -> 3.0 <= 290: ADMIT
+[budget] warm T128 at 1.7s: -> 3.0 <= 290: ADMIT
+[budget] warm T256 at 1.7s: -> 3.0 <= 290: ADMIT
+[warm] T1 sliding kv1.0: ok k6e-03 v0e+00 h3e-02 ids1.00 out4e-02 st4e-02
+[warm] T1 full kv1.0: ok k1e-02 v0e+00 h4e-02 ids0.00 (inconclusive)
+[warm] T1 sliding kv0.5: ok k6e-03 v0e+00 h2e-02 ids1.00 out3e-02 st3e-02
+[warm] T8 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T8 full kv1.0: ok k1e-02 v1e-04 h4e-02 ids0.50 out4e-02 st4e-02
+[warm] T8 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.88 out3e-02 st3e-02
+[warm] T16 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.94 out4e-02 st4e-02
+[warm] T16 full kv1.0: ok k1e-02 v0e+00 h3e-02 ids0.69 out4e-02 st4e-02
+[warm] T16 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.75 out3e-02 st3e-02
+[warm] T32 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.78 out4e-02 st4e-02
+[warm] T32 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T32 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.84 out3e-02 st3e-02
+[warm] T64 sliding kv1.0: ok k2e-02 v0e+00 h3e-02 ids0.83 out4e-02 st4e-02
+[warm] T64 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.73 out4e-02 st4e-02
+[warm] T64 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.78 out3e-02 st3e-02
+[warm] T128 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.98 out5e-03 st5e-03
+[warm] T128 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.83 out3e-02 st3e-02
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st4e-03
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[plans_cz] 1: qkv=C132:s3p2 o=64/16/256/s1/w4/st4/ef pool=C132:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=C132:s3p2 o=F64/16/256/s1/w4/st4/ef pool=C102:s2e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=C138:s4p2 o=F64/16/256/s1/w4/st4 pool=C138:s2e unp=C104:s1e rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p
+[budget] prepare (cz) done at 1.7s
+[replica] candidate import 8.5s prepare 1.7s
+[replica] SGLang baseline import 0.0s prepare 0.0s
+[replica] timer: read flush 512 MB, gate 300 us (1806 cycles/us), order gate_flush
+  [1/12] batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1: ours 81.84 us  sglang 186.46 us  x2.242 (paired)  ov 2.05  [0.6s]
+  [2/12] batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1: ours 94.27 us  sglang 196.34 us  x2.062 (paired)  ov 2.05  [0.6s]
+  [3/12] batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic: ours 143.42 us  sglang 273.07 us  x1.870 (paired)  ov 2.05  [0.6s]
+  [4/12] batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic: ours 229.07 us  sglang 445.01 us  x1.921 (paired)  ov 2.05  [1.5s]
+  [5/12] batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic: ours 181.89 us  sglang 273.01 us  x1.493 (paired)  ov 2.05  [0.6s]
+  [6/12] batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic: ours 352.66 us  sglang 620.83 us  x1.758 (paired)  ov 2.05  [2.9s]
+  [7/12] batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8: ours 126.16 us  sglang 279.78 us  x2.216 (paired)  ov 2.05  [0.2s]
+  [8/12] batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8: ours 134.46 us  sglang 290.03 us  x2.172 (paired)  ov 2.18  [0.2s]
+  [9/12] batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic: ours 318.00 us  sglang 521.22 us  x1.629 (paired)  ov 2.05  [0.6s]
+  [10/12] batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic: ours 408.86 us  sglang 689.31 us  x1.684 (paired)  ov 2.05  [1.1s]
+  [11/12] batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic: ours 430.90 us  sglang 710.67 us  x1.656 (paired)  ov 2.05  [1.0s]
+  [12/12] batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic: ours 622.18 us  sglang 1074.88 us  x1.731 (paired)  ov 2.05  [3.3s]
+[replica] cached SGLang timings for 12 shapes -> /home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_decode_layer__NVIDIA_H200__87d95a0c.json
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol | judge_sgl judge_you  judge_x  d_you%  d_sgl%
+batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page     186.46      83.15   2.242x     40.00 |    172.90     84.54   2.063x    -3.2    +7.8
+batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1      196.34      95.22   2.062x     44.20 |    180.83     94.03   1.896x    +0.3    +8.6
+batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 pa     273.07     146.04   1.870x     76.70 |    262.11    148.05   1.763x    -3.1    +4.2
+batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=     445.01     231.70   1.921x    137.50 |    431.10    228.51   1.879x    +0.2    +3.2
+batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 pa     273.01     182.83   1.493x     84.50 |    260.53    188.80   1.359x    -3.7    +4.8
+batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=     620.83     353.23   1.758x    208.10 |    611.92    356.93   1.698x    -1.2    +1.5
+batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page     279.78     126.27   2.216x     62.30 |    271.22    133.28   2.011x    -5.3    +3.2
+batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1      290.03     133.56   2.172x     66.40 |    266.43    131.79   2.049x    +2.0    +8.9
+batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 pa     521.22     319.93   1.629x    126.60 |    521.23    327.34   1.551x    -2.9    -0.0
+batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=     689.31     409.29   1.684x    188.70 |    682.48    424.74   1.606x    -3.7    +1.0
+batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 pa     710.67     429.14   1.656x    143.80 |    698.27    455.20   1.557x    -5.3    +1.8
+batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=    1074.88     620.85   1.731x    267.20 |   1066.19    647.10   1.635x    -3.9    +0.8
+
+speedup 1.8520  ci [1.8242 1.8798]  ci_raw [1.8418 1.8627]  score_us~12562.8  baseline=paired
+  load decode 1     sglang   11718.7 us  ours    5348.5 us  x2.191
+  load decode 16    sglang   19681.4 us  ours   10425.1 us  x1.888
+  load decode 32    sglang   22491.7 us  ours   14061.9 us  x1.599
+  load verify 1     sglang   17510.2 us  ours    7945.3 us  x2.204
+  load verify 16    sglang   35004.9 us  ours   21265.1 us  x1.646
+  load verify 32    sglang   49889.0 us  ours   29674.1 us  x1.681
+vs judge: judge speedup 1.7343638104724606, replica 1.8520166282493484; our times median -3.16% (mean |d| 2.9%), SGLang times median 3.19% over 12 shapes
+REPLICA_SUMMARY {"candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/decode_layer/round12/cand_o10h_cz_frozen.py", "label": "o10h", "status": "ok", "candidate_sha256": "9cf2d3184269e17c7d2ee8d88631187937b0a3491c91020504534fd59e03b5b8", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "ends", "fields": "per input, cached", "problem": "muse_decode_layer", "track": "decode", "small_weights": false, "compare_profile": "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/profiles/cand_o10h_cz_frozen.f4197fef878c4253.json", "weights_s": 0.2, "router": "default", "import_s": 8.5, "prepare_s": 1.7, "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_decode_layer__NVIDIA_H200__87d95a0c.json", "n_shapes": 12, "n_cases": 12, "total_s": 28.4, "fields_cache": {"path": "/home/okc/MuseSparkKernelChallenge/h200/results/fields_cache/muse_decode_layer__23e177b87a__default.json", "hits": 49, "misses": 271}, "speedup": 1.8520166282493484, "speedup_ci": [1.8242363788256082, 1.8797968776730885], "speedup_ci_raw": [1.8417980392023987, 1.8627251584802962], "score_us_approx": 12562.781673040336, "loads": {"decode 1": {"sglang_us": 11718.719898723066, "ours_us": 5348.487352066899, "speedup": 2.1910344228811574}, "decode 16": {"sglang_us": 19681.43969681114, "ours_us": 10425.12039556807, "speedup": 1.887886081889099}, "decode 32": {"sglang_us": 22491.68038275093, "ours_us": 14061.924111004115, "speedup": 1.599473884598064}, "verify 1": {"sglang_us": 17510.208352468908, "ours_us": 7945.3468049150015, "speedup": 2.203831850566557}, "verify 16": {"sglang_us": 35004.92751505226, "ours_us": 21265.127673382496, "speedup": 1.64611885019942}, "verify 32": {"sglang_us": 49888.9916529879, "ours_us": 29674.076961296956, "speedup": 1.681231457276891}}, "baseline_mode": "paired", "nearby": {}, "compare": {"profile": "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/profiles/cand_o10h_cz_frozen.f4197fef878c4253.json", "judge_speedup": 1.7343638104724606, "matched_shapes": 12, "ours_time_median_dpct": -3.16, "ours_time_mean_abs_dpct": 2.9, "sglang_time_median_dpct": 3.19, "sglang_time_mean_abs_dpct": 3.81, "shape_speedup_median_dpct": 6.0}, "failed_shapes": [], "scored_complete": true, "json": "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/decode.nx.calib.board/replica.json"}

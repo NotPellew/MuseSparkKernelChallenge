@@ -1,0 +1,89 @@
+========= COMPUTE-SANITIZER
+[o11s-local] test-only prepare budget raised under sanitizer; kernels and frozen plans unchanged
+[budget] ms (mandatory) at 0.1s: +79.7 +147.8 reserve (c1+lsk+sl, warm x7) -> 227.6 <= 10000: BUILD f1.35
+[build] 0.1s arch=sm_120 variants=14
+[ms] dfl check: T4 dfl bs3 e0e+00 g0e+00 bs4 e0e+00 g0e+00; T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 9.1s, 14 variants, sf_fast=True (r18 FB)
+[budget] lsk (mandatory) at 9.2s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 157.0 <= 10000: BUILD f1.35
+[lsk] built in 0.1s for sm_120a
+[budget] csl2 at 9.3s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 140.1 <= 10000; late failure + c1 alone -> 188.2 <= 10000: ADMIT f1.35
+[csl2] C1 + SL2 built as one module in 0.1s
+[budget] swv at 9.3s: +62.1 +18.1 reserve (-, a9 x8, warm x7) -> 89.5 <= 10000; late failure + sl alone -> 132.2 <= 10000: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 0.1s (emulation)
+[budget] mkw at 9.4s: +74.2 +18.1 reserve (-, a9 x8, warm x7) -> 101.8 <= 10000: ADMIT f1.35
+[mkw] build 0.1s sm_120 variants=2
+[mkw] #0(2, 1, 128, 4, 1, 1):204r0L #1(2, 1, 128, 4, 0, 1):204r0L
+[mkw] repack 6.4s
+[mkw] prepare 6.8s buckets [256] worst rel 3.39e-04
+[budget] a9 T1f at 16.3s: +1.1 +9.5 warm -> 26.8 <= 10000: ADMIT
+[budget] a9 T8s at 17.0s: +1.1 +9.5 warm -> 27.5 <= 10000: ADMIT
+[budget] a9 T8f at 17.0s: +1.1 +9.5 warm -> 27.6 <= 10000: ADMIT
+========= CUDA API Error: Invalid CUfunction_attribute value 17
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame: cfunction_call [0x142bb9c] in python
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1416add] in python
+=========         Host Frame: method_vectorcall.llvm.16594251629052281811 [0x1410b9d] in python
+=========         Host Frame: _PyEval_EvalFrameDefault [0x141efff] in python
+=========         Host Frame: method_vectorcall.llvm.16594251629052281811 [0x1410c23] in python
+=========         Host Frame: _PyEval_EvalFrameDefault [0x141ec26] in python
+=========         Host Frame: PyEval_EvalCode [0x14a64b9] in python
+=========         Host Frame: run_mod.llvm.12299203502527506867 [0x14a6c9c] in python
+=========         Host Frame: pyrun_file [0x15ea604] in python
+=========         Host Frame: _PyRun_SimpleFileObject [0x15ea3c5] in python
+=========         Host Frame: _PyRun_AnyFileObject [0x15ea149] in python
+=========         Host Frame: pymain_run_file_obj [0x15ea0cf] in python
+=========         Host Frame: pymain_run_file [0x15e9fdc] in python
+=========         Host Frame: Py_RunMain.warm [0x16da762] in python
+=========         Host Frame: pymain_main.llvm.6346866814124365623 [0x158061e] in python
+=========         Host Frame: main [0x158042b] in python
+========= 
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame: cfunction_call [0x142bb9c] in python
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1416add] in python
+=========         Host Frame: method_vectorcall.llvm.16594251629052281811 [0x1410b9d] in python
+=========         Host Frame: _PyEval_EvalFrameDefault [0x141efff] in python
+=========         Host Frame: method_vectorcall.llvm.16594251629052281811 [0x1410c23] in python
+=========         Host Frame: _PyEval_EvalFrameDefault [0x141ec26] in python
+=========         Host Frame: PyEval_EvalCode [0x14a64b9] in python
+=========         Host Frame: run_mod.llvm.12299203502527506867 [0x14a6c9c] in python
+=========         Host Frame: pyrun_file [0x15ea604] in python
+=========         Host Frame: _PyRun_SimpleFileObject [0x15ea3c5] in python
+=========         Host Frame: _PyRun_AnyFileObject [0x15ea149] in python
+=========         Host Frame: pymain_run_file_obj [0x15ea0cf] in python
+=========         Host Frame: pymain_run_file [0x15e9fdc] in python
+=========         Host Frame: Py_RunMain.warm [0x16da762] in python
+=========         Host Frame: pymain_main.llvm.6346866814124365623 [0x158061e] in python
+=========         Host Frame: main [0x158042b] in python
+========= 
+[budget] a9 T32s at 17.8s: +1.1 +9.5 warm -> 28.4 <= 10000: ADMIT
+[budget] a9 T128s at 17.9s: +1.1 +9.5 warm -> 28.4 <= 10000: ADMIT
+[budget] a9 T128f at 18.0s: +1.1 +9.5 warm -> 28.6 <= 10000: ADMIT
+[budget] a9 T256s at 22.1s: +1.3 +9.5 warm -> 32.9 <= 10000: ADMIT
+[budget] a9 T256f at 22.7s: +1.2 +9.5 warm -> 33.4 <= 10000: ADMIT
+[a9] T1f sl2(2, 0, 8, 132): ok k0e+00 v0e+00 h4e-02 ids1.00 out4e-02 st4e-02
+[a9] T8s wv8(33, 3): ok k0e+00 v0e+00 h3e-02 ids0.62 out4e-02 st4e-02
+[a9] T8f wv9(132, (64, 6, 2, 1, 0)): ok k0e+00 v0e+00 h2e-03 ids1.00 out4e-03 st3e-03
+[a9] T32s sl2(7, 0, 8, 1, 1): ok k0e+00 v0e+00 h5e-04 ids1.00 out2e-03 st2e-03
+[a9] T128s sl2(6, 0, 16): ok k0e+00 v0e+00 h0e+00 ids1.00 out5e-05 st4e-05
+[a9] T128f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h3e-03 ids0.95 out5e-03 st4e-03
+[a9] T256s wv9(4, (64, 6, 2, 1, 0), 't'): ok k0e+00 v0e+00 h4e-03 ids0.95 out4e-03 st4e-03
+[a9] T256f wv9(132, (128, 4, 2, 1, 15136), 't'): ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st5e-03
+[budget] warm T1 at 30.9s: -> 32.3 <= 10000: ADMIT
+[budget] warm T8 at 31.0s: -> 32.3 <= 10000: ADMIT
+[budget] warm T16 at 31.0s: -> 32.4 <= 10000: ADMIT
+[budget] warm T32 at 31.1s: -> 32.4 <= 10000: ADMIT
+[budget] warm T64 at 31.2s: -> 32.5 <= 10000: ADMIT
+[budget] warm T128 at 31.3s: -> 32.6 <= 10000: ADMIT
+[budget] warm T256 at 31.5s: -> 32.8 <= 10000: ADMIT
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st2/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st2/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st2 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st2/ef o=F64/32/128/s1/w4/st2 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st2 pool=64/64/128/s2/w4/st2/ef unp=cublas rt=64/64/64/s32/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st2/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 31.9s (deadline 10000, failsafe 10000; builds at x0.07 of the slow-node estimates, factor 1.35)
+[o11s] cand /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_frozen.py
+[o11s] kw [256] mkw256 1 T256f 15136 mkw128 None T128f 32 k1p 0
+[o11s] PASS T256f-k1pdl rdy 0 | update relative L2 error 6.085e-02 (worst row 9.638e-02) [bound 0.147]; attention input relative L2 error 4.012e-02 (worst row 6.622e-02) [bound 0.097] | graph PASS
+[o11s] PASS T256f rdy 0 | update relative L2 error 6.004e-02 (worst row 9.339e-02) [bound 0.148]; attention input relative L2 error 3.919e-02 (worst row 6.623e-02) [bound 0.096] | graph PASS
+[o11s] PASS T256s rdy 0 | update relative L2 error 6.080e-02 (worst row 9.392e-02) [bound 0.144]; attention input relative L2 error 3.965e-02 (worst row 6.730e-02) [bound 0.094] | graph PASS
+[o11s] ALL OK
+========= ERROR SUMMARY: 2 errors

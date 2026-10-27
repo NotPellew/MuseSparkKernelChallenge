@@ -1,0 +1,47 @@
+[c1] built in 36.3s
+[sl] built in 31.7s
+[build] 40.8s arch=sm_90 variants=10
+[ms] ready in 41.1s, 10 variants, sf_fast=True (r8)
+[lsk] built in 18.6s for sm_90a
+[tune5] 10.4s NVIDIA H200
+[r5] T1s base=65.7(65.4-65.9) slp=65.6(65.4-65.9) slp_q2=63.6(63.5-63.9) q2=65.4(65.1-65.7) olsk=66.5(66.1-66.9)
+[r5] T1f base=94.7(94.5-94.8) slp=94.7(94.3-94.8) slp_q2=95.1(95.0-95.2) q2=94.4(94.0-94.5) olsk=95.4(95.1-95.5)
+[r5] T1 score base=2.0000 slp=1.9990 slp_q2=1.9735 q2=1.9932 olsk=2.0203 -> slp_q2
+[r5] T8s base=136.6(136.5-136.7) slp=136.0(135.8-136.2) slp_q2=134.7(134.5-135.1) q2=136.3(136.2-136.5)
+[r5] T8f base=152.1(151.8-152.3) slp=152.3(152.0-152.6) slp_q2=152.3(152.0-152.7) q2=151.9(151.8-152.1)
+[r5] T8 score base=2.0000 slp=1.9968 slp_q2=1.9874 q2=1.9966 -> slp_q2
+[r5] T16s base=188.6(188.4-189.1) slp=188.3(188.0-188.3) slp_q2=186.8(186.5-187.0) q2=188.2(187.6-188.7)
+[r5] T16f base=324.6(324.4-324.8) slp=324.7(324.4-324.9) slp_q2=324.5(324.5-324.8) q2=324.6(324.4-325.0)
+[r5] T16 score base=2.0000 slp=1.9985 slp_q2=1.9903 q2=1.9975 -> slp_q2
+[r5] T32s base=199.0(198.9-199.6) slp=196.1(196.1-196.7)
+[r5] T32f base=383.6(383.6-383.9) slp=385.6(385.0-385.7)
+[r5] T32 score base=2.0000 slp=1.9908 -> slp
+[r5] T128s base=314.1(312.9-314.8) slp=314.3(313.2-314.5)
+[r5] T128f base=471.9(471.3-472.6) slp=471.4(470.3-472.6)
+[r5] T128 score base=2.0000 slp=1.9996 -> base
+[r5] T256s base=510.8(509.6-517.5) pdl=503.8(503.0-507.5) pdl_sl8p=533.9(533.0-547.3)
+[r5] T256f base=745.4(740.6-747.0) pdl=746.5(739.6-748.7) pdl_sl8p=747.6(742.0-752.7)
+[r5] T256 score base=2.0000 pdl=1.9878 pdl_sl8p=2.0480 -> pdl
+[plans_r5] {1: {'qkv': ('lsk', (0, 2, 0, 0, 2), ('skinny', (64, 16, 128, 4, 4, 4, 0, 0))), 'o': ('skinny', (64, 16, 256, 1, 4, 4, 1, 0)), 'pooler': ('lsk', (0, 2, 1, 0, 0), ('skinny', (64, 16, 256, 2, 4, 4, 1, 0))), 'unpooler': ('lsk', (0, 4, 0, 0, 2), ('skinny', (64, 16, 256, 4, 4, 4, 0, 0))), 'router': ('lsk', (10, 8, 0, 0, 0), ('skinny', (32, 16, 128, 16, 4, 4, 0, 1))), 'pdl': True, 'align': 'sglang', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 8: {'qkv': ('lsk', (0, 2, 1, 0, 2), ('skinny', (64, 16, 256, 2, 4, 4, 0, 0))), 'o': ('skinny_fused', (64, 16, 256, 1, 4, 4, 1, 0)), 'pooler': ('lsk', (1, 1, 1, 0, 0), ('skinny', (64, 16, 256, 2, 4, 4, 0, 0))), 'unpooler': ('lsk', (0, 4, 1, 0, 2), ('skinny', (64, 16, 256, 8, 4, 4, 0, 0))), 'router': ('lsk', (10, 8, 1, 0, 0), ('skinny', (32, 16, 128, 33, 4, 4, 0, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': True, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 16: {'qkv': ('lsk', (4, 2, 0, 0, 2), ('skinny', (64, 16, 128, 4, 4, 4, 0, 0))), 'o': ('skinny_fused', (64, 16, 256, 1, 4, 4, 0, 0)), 'pooler': ('lsk', (4, 2, 1, 0, 0), ('skinny', (64, 16, 128, 4, 4, 3, 0, 0))), 'unpooler': ('lsk', (4, 1, 1, 0, 0), ('skinny', (64, 16, 256, 1, 4, 4, 0, 0))), 'router': ('lsk', (12, 8, 1, 0, 0), ('skinny', (32, 16, 128, 32, 4, 4, 1, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 32: {'qkv': ('skinnyR', (64, 32, 256, 3, 4, 4, 1, 0)), 'o': ('skinny_fused', (64, 32, 128, 1, 4, 4, 0, 0)), 'pooler': ('lsk', (5, 1, 1, 0, 0), ('skinny', (64, 32, 128, 4, 4, 3, 0, 0))), 'unpooler': ('lsk', (8, 1, 1, 0, 0), ('skinny', (64, 32, 256, 1, 4, 4, 0, 0))), 'router': ('lsk', (13, 8, 1, 0, 0), ('skinny', (32, 32, 128, 16, 4, 4, 1, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 128: {'qkv': ('cublas',), 'o': ('cublas',), 'pooler': ('cublasT',), 'unpooler': ('cublasT',), 'router': ('skinny', (64, 128, 64, 33, 4, 4, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'h128_f': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'sl': 1}, 256: {'qkv': ('cublas',), 'o': ('cublas',), 'pooler': ('cublas',), 'unpooler': ('cublas',), 'router': ('skinny', (64, 128, 64, 16, 4, 3, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'h128_f': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'sl': 0}}
+[warm] T1 sliding kv1.0: ok k1e-02 v0e+00 h3e-02 ids1.00 out4e-02 st4e-02
+[warm] T1 full kv1.0: ok k2e-02 v0e+00 h3e-02 ids1.00 out4e-02 st4e-02
+[warm] T1 sliding kv0.5: ok k1e-02 v0e+00 h3e-02 ids1.00 out3e-02 st3e-02
+[warm] T8 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.25 (inconclusive)
+[warm] T8 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.88 out2e-02 st2e-02
+[warm] T8 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.62 out3e-02 st3e-02
+[warm] T16 sliding kv1.0: ok k2e-02 v7e-04 h3e-02 ids0.81 out4e-02 st4e-02
+[warm] T16 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.94 out3e-02 st3e-02
+[warm] T16 sliding kv0.5: ok k2e-02 v7e-04 h3e-02 ids0.75 out3e-02 st3e-02
+[warm] T32 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.81 out4e-02 st4e-02
+[warm] T32 full kv1.0: ok k1e-02 v0e+00 h2e-02 ids0.75 out2e-02 st2e-02
+[warm] T32 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.91 out3e-02 st3e-02
+[warm] T64 sliding kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.89 out3e-02 st3e-02
+[warm] T64 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.83 out2e-02 st2e-02
+[warm] T64 sliding kv0.5: ok k2e-02 v0e+00 h2e-02 ids0.86 out2e-02 st2e-02
+[warm] T128 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.70 out4e-02 st4e-02
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st5e-03
+[warm] T128 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.80 out3e-02 st3e-02
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st5e-03
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st4/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st4/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st4 pool=L4:s2e unp=L4:s1e rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st4/ef o=F64/32/128/s1/w4/st4 pool=L5:s1e unp=L8:s1e rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st4/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=01 cb=000 sl=1; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=01 cb=000 sl=0

@@ -1,0 +1,178 @@
+[table] o1:T64/16/256/s1/st3e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:T64/16/256/s2/st3; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st3e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st3ea; rou256:T64/64/128/s8/st3ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=3.7e-03 (F.linear<=2.3e-04) bad 16; poo64:addmm m33-64 err<=3.7e-03 (F.linear<=2.2e-04) bad 32; poo128:cublas_t m65-128 err<=3.7e-03 (F.linear<=2.6e-03) bad 13 -> cublas at m 65..77; poo256:cublas_t m129-256 err<=3.3e-03 (F.linear<=3.3e-03) bad 64 -> cublas at m 193..256; qkv64:cublas_t m33-64 err<=2.7e-03 (F.linear<=4.7e-03) bad 0; qkv128:addmm m65-128 err<=4.5e-03 (F.linear<=3.7e-03) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=2.6e-03 (F.linear<=2.6e-03) bad 0; unp16:cublas_t m9-16 err<=1.8e-04 (F.linear<=1.8e-04) bad 0; unp32:cublas_t m17-32 err<=3.2e-03 (F.linear<=3.3e-03) bad 0; unp64:cublas_t m33-64 err<=1.7e-04 (F.linear<=1.7e-04) bad 0; unp128:cublas_t m65-128 err<=1.6e-04 (F.linear<=1.6e-04) bad 0
+[lsk] built in 0.0s for sm_120a (with lskc)
+[table+sk] 
+[table+] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[review] simulated late build failure okc_rk after 20.0s
+[rk] BUILD FAILED after 20.0s: RuntimeError: simulated late nvcc failure in okc_rk
+[cz] packed in 0.1s: qkv_gate: Q=54 window 2^-19..2^-4 exc 2599 (0.0138%); pooler: Q=54 window 2^-19..2^-4 exc 4604 (0.0137%); unpooler: Q=54 window 2^-19..2^-4 exc 3242 (0.0097%)
+[cz] frozen ('pooler', 1) C132:16x2d2e cannot run here; keeping T64/16/256/s2/st3e
+[cz] frozen ('pooler', 8) C102:32x2d2e cannot run here; keeping L1:16x1d4e
+[cz] frozen ('pooler', 16) C138:32x2d1e cannot run here; keeping T64/16/128/s4/st3
+[cz] frozen ('pooler', 32) C108:32x2d1 cannot run here; keeping L5:16x1d1e
+[cz] frozen ('qkv_gate', 1) C132:16x3d2 cannot run here; keeping T64/16/256/s2/st3
+[cz] frozen ('qkv_gate', 8) C132:16x3d2 cannot run here; keeping T64/16/256/s2/st3
+[cz] frozen ('qkv_gate', 16) C138:32x4d1 cannot run here; keeping T64/16/256/s2/st3
+[cz-table] {('unpooler', 16): ('lskc', (104, 1, 1, 0))}
+[table+cz] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:C104:32x1d2e; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lzk] built in 0.0s for sm_120a
+[lzk] poo:q54 exc 4604 (0.0137%) max/blk 31 48.0MB 0.02s; qkv:q54 exc 2599 (0.0138%) max/blk 30 27.0MB 0.01s; unp:q54 exc 3242 (0.0097%) max/blk 15 48.0MB 0.02s
+[lzk] frozen ('pooler', 32) Z39:32x2d1ie: clusters not co-resident here; keeping L5:16x1d1e
+[lzk] frozen ('qkv_gate', 1) Z17:16x3d2: clusters not co-resident here; keeping T64/16/256/s2/st3
+[lzk] frozen ('qkv_gate', 8) Z17:16x3d2: clusters not co-resident here; keeping T64/16/256/s2/st3
+[lzk-table] {('pooler', 1): ('lzk', (2, 1, 0, 0)), ('pooler', 8): ('lzk', (0, 1, 0, 0)), ('pooler', 16): ('lzk', (5, 1, 0, 0)), ('unpooler', 16): ('lzk', (36, 1, 1, 0)), ('unpooler', 32): ('lzk', (39, 1, 1, 0))}
+[table+lzk] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lt] built in 0.0s
+[lt] poo128: rejected here; poo256: rejected here; qkv128: rejected here
+[lt-table] {}
+[table+lt] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 21.0s
+[review] prepare=20.990s peak_allocated=1953.396MiB
+[review] qkv_gate  m=1   scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=8   scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=16  scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=32  scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=128 scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=256 scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=2   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=3   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=7   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=9   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=15  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=17  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=31  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=33  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=47  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=48  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=64  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=65  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=96  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=112 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=127 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=129 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=192 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=240 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=255 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=257 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=300 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] qkv_gate  m=512 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=1   scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=8   scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=16  scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=32  scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=128 scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=256 scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=2   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=3   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=7   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=9   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=15  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=17  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=31  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=33  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=47  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=48  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=64  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=65  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=96  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=112 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=127 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=129 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=192 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=240 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=255 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=257 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=300 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] o         m=512 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=1   scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=8   scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=16  scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=32  scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=128 scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=256 scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=2   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=3   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=7   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=9   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=15  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=17  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=31  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=33  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=47  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=48  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=64  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=65  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=96  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=112 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=127 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=129 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=192 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=240 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=255 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=257 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=300 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] pooler    m=512 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=1   scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=8   scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=16  scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=32  scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=128 scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=256 scored          reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=2   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=3   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=7   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=9   ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=15  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=17  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=31  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=33  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=47  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=48  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=64  ours            reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=65  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=96  F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=112 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=127 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=129 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=192 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=240 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=255 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=257 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=300 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] unpooler  m=512 F.linear        reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=1   router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=8   router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=16  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=32  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=128 router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=256 router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=2   router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=3   router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=7   router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=9   router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=15  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=17  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=31  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=33  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=47  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=48  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=64  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=65  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=96  router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=112 router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=127 router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=129 router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=192 router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=240 router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=255 router_old      reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=257 baseline_router reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=300 baseline_router reps=1 bad=0 bitbad=0 grapherr=
+[review] router    m=512 baseline_router reps=1 bad=0 bitbad=0 grapherr=
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/cuda/graphs.py:630: UserWarning: The CUDA Graph is empty. This usually means that the graph was attempted to be captured on wrong device or stream. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/cuda/CUDAGraph.cpp:249.)
+  super().capture_end_pre()
+[review] m=0 qkv_gate  bit_identical=True eager_error= graph_error=
+[review] m=0 o         bit_identical=True eager_error= graph_error=
+[review] m=0 pooler    bit_identical=True eager_error= graph_error=
+[review] m=0 unpooler  bit_identical=True eager_error= graph_error=
+[review] m=0 router    bit_identical=False eager_error=RuntimeError: lsk_launch (10, 8, 0, 0) m=0 n=256: cuda error 1 graph_error=
+[review] FINAL ok=False checks=140 bad=0 routebad=0 bitbad=0 graphbad=0 m0bad=1 elapsed=1.4s

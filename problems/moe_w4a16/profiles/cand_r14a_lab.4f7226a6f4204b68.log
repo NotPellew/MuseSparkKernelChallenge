@@ -1,0 +1,42 @@
+[build] 49.5s arch=sm_90 variants=38
+[regs] K1k1r2a4d1m1:239r0L1o K1k1r2a4d1m1u2:255r24L1o K1k2r1n1d1m3x2:80r0L3o K1k2r1n1d2m2xs:127r0L2o K1k2r1n1d1m3x2u2:80r16L3o K1k2r1n1d2m2xsu2:124r0L2o K1k2r2n2s2m2x4:128r16L1o K1k2r2n2d1m2xs:128r16L2o K1k2r2n2d1m2xsu2:128r32L2o K1k4r1n1d1m3:80r0L3o K1k4r1n1d1m3xs:79r0L3o K1k4r1n1d2m2xs:127r0L2o K1k4r1n1d1m3xsu2:80r0L3o K1k4r1n1d2m2xsu2:123r0L2o K1k2r1n2d2m2g:128r16L2o K2k1r1n1d1m2x4ca:96r0L2o K2k1r1n1d2m2x4ca:128r8L2o K2k1r1n1d1m2x4cau2:128r0L2o K2k1r1n1d2m2x4cau2:128r8L2o K2k1r1n1d1m2x4capw:96r0L2o K2k1r1n1d2m2x4capw:128r8L2o K2k1r1n1d1m2x4cau2pw:128r0L2o K2k1r1n1d2m2x4cau2pw:128r8L2o K2k2r2n2d1m2ca:128r32L2o K2k2r2n2s2m2x4ca:128r16L1o K2k2r2n2d1m2caxs:128r16L2o K2k2r2n2d1m2cau2:128r72L2o K2k2r2n2d1m2caxsu2:128r32L2o K2k2r2n2d1m2capw:128r32L2o K2k2r2n2d1m2caxspw:128r16L2o K2k2r2n2d1m2cau2pw:128r72L2o K2k2r2n2d1m2caxsu2pw:128r32L2o K2k4r1n1d1m3ca:80r0L3o K2k4r1n1d1m3caxs:79r0L3o K2k4r1n1d1m3caxsu2:80r0L3o K2k4r1n1d1m3caxspw:79r0L3o K2k4r1n1d1m3caxsu2pw:80r0L3o K2k2r1n2d2m2cag:128r16L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 4.85e-04, sf_fast=True, 50.6s
+[tune] 3.5s NVIDIA H200 torch 2.14.1+cu130
+[cal] empty=5.25
+bs16 K1 alone F3=77.28 U2=76.62 d=-0.66 (k2r1n1d2m2xs -> k2r1n1d2m2xsu2)
+bs16 K2 alone F3=44.76 U2=44.62 d=-0.14 (k1r1n1d1m2x4ca -> k1r1n1d1m2x4cau2)
+bs16 experts=[7, 14, 14] FULL F3=115.81 d=+0.00 med_d=+0.00 | U2=114.27 d=-1.54 med_d=-1.28 | PW=115.57 d=-0.24 med_d=-0.29 | U2PW=113.93 d=-1.89 med_d=-1.65
+bs16 best=U2PW k2r1n1d2m2xsu2c2+k1r1n1d1m2x4cau2pwc2
+bs32 K1 alone F3=103.95 U2=105.12 d=+1.18 (k2r1n1d1m3x2 -> k2r1n1d1m3x2u2)
+bs32 K2 alone F3=62.00 U2=60.53 d=-1.47 (k1r1n1d2m2x4ca -> k1r1n1d2m2x4cau2)
+bs32 experts=[13, 20, 12] FULL F3=160.15 d=+0.00 med_d=+0.00 | U2=156.32 d=-3.83 med_d=-3.92 | PW=160.02 d=-0.13 med_d=-0.51 | U2PW=155.76 d=-4.39 med_d=-4.13
+bs32 best=U2PW k2r1n1d1m3x2u2c3+k1r1n1d2m2x4cau2pwc2
+bs1 K1 alone F3=24.36 U2=24.80 d=+0.44 (k4r1n1d2m2xs -> k4r1n1d2m2xsu2)
+bs1 K2 alone F3=17.60 U2=17.82 d=+0.21 (k4r1n1d1m3caxs -> k4r1n1d1m3caxsu2)
+bs1 experts=[3, 2, 2] FULL F3=37.56 d=+0.00 med_d=+0.00 | U2=38.35 d=+0.79 med_d=+0.80 | PW=37.14 d=-0.42 med_d=-0.22 | U2PW=38.33 d=+0.77 med_d=+0.66
+bs1 best=PW k4r1n1d2m2xsc2+k4r1n1d1m3caxspwc3
+bs8 K1 alone F3=58.20 U2=58.66 d=+0.47 (k4r1n1d1m3xs -> k4r1n1d1m3xsu2)
+bs8 K2 alone F3=34.85 U2=35.30 d=+0.45 (k4r1n1d1m3caxs -> k4r1n1d1m3caxsu2)
+bs8 experts=[6, 9, 10] FULL F3=88.09 d=+0.00 med_d=+0.00 | U2=88.90 d=+0.81 med_d=+0.59 | PW=87.63 d=-0.46 med_d=-0.38 | U2PW=88.56 d=+0.47 med_d=+0.29
+bs8 best=PW k4r1n1d1m3xsc3+k4r1n1d1m3caxspwc3
+bs128 K1 alone F3=177.46 U2=178.69 d=+1.22 (k2r2n2d1m2xs -> k2r2n2d1m2xsu2)
+bs128 K2 alone F3=101.43 U2=102.84 d=+1.41 (k2r2n2d1m2caxs -> k2r2n2d1m2caxsu2)
+bs128 experts=[25, 27, 27] FULL F3=270.84 d=+0.00 med_d=+0.00 | U2=273.58 d=+2.74 med_d=+2.72 | PW=269.01 d=-1.83 med_d=-1.89 | U2PW=273.29 d=+2.45 med_d=+2.38
+bs128 best=PW k2r2n2d1m2xsc2+k2r2n2d1m2caxspwc2
+bs256 K1 alone F3=223.55 U2=224.95 d=+1.40 (k2r2n2d1m2xs -> k2r2n2d1m2xsu2)
+bs256 K2 alone F3=121.59 U2=122.77 d=+1.18 (k2r2n2d1m2caxs -> k2r2n2d1m2caxsu2)
+bs256 experts=[27, 23, 26] FULL F3=335.20 d=+0.00 med_d=+0.00 | U2=338.33 d=+3.13 med_d=+3.14 | PW=334.86 d=-0.34 med_d=-0.26 | U2PW=338.01 d=+2.81 med_d=+2.75
+bs256 best=PW k2r2n2d1m2xsc2+k2r2n2d1m2caxspwc2
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 14:13:19 74:74 SyncActivityProfilerHandler.cpp:46] profiler_stop

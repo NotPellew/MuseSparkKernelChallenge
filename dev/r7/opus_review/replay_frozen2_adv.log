@@ -1,0 +1,142 @@
+[table] o1:T64/16/256/s1/st3e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:T64/16/256/s2/st3; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st3e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st3ea; rou256:T64/64/128/s8/st3ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=3.8e-03 (F.linear<=2.0e-04) bad 16; poo64:addmm m33-64 err<=3.8e-03 (F.linear<=2.0e-04) bad 32; poo128:cublas_t m65-128 err<=3.7e-03 (F.linear<=2.7e-03) bad 13 -> cublas at m 65..77; poo256:cublas_t m129-256 err<=3.3e-03 (F.linear<=3.3e-03) bad 64 -> cublas at m 193..256; qkv64:cublas_t m33-64 err<=1.3e-03 (F.linear<=1.3e-03) bad 15 -> cublas at m 33..47; qkv128:addmm m65-128 err<=1.0e-03 (F.linear<=1.0e-03) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=2.6e-03 (F.linear<=2.6e-03) bad 0; unp16:cublas_t m9-16 err<=1.8e-04 (F.linear<=1.8e-04) bad 0; unp32:cublas_t m17-32 err<=3.3e-03 (F.linear<=3.3e-03) bad 0; unp64:cublas_t m33-64 err<=1.7e-04 (F.linear<=1.7e-04) bad 0; unp128:cublas_t m65-128 err<=1.6e-04 (F.linear<=1.6e-04) bad 0
+[lsk] built in 0.1s for sm_120a
+[table+sk] 
+[table+] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[rk] built in 0.0s for sm_120a
+[rk] frozen ('router', 32) PD32/64/128/s16/w4/st5Sa does not run here; keeping T32/32/128/s16/st4ea
+[rk-table] {('router', 64): ('tmap', (64, 64, 64, 33, 4, 4, 0, 1)), ('router', 128): ('tmap', (128, 64, 64, 33, 4, 4, 0, 1)), ('router', 256): ('tmap', (128, 64, 64, 16, 4, 4, 0, 1))}
+[table+r3] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lzk] built in 0.0s for sm_120a
+[lzk] qkv:q54 exc 2820 (0.0149%) max/blk 64 27.0MB 0.01s; o:q54 exc 962 (0.0115%) max/blk 8 12.0MB 0.00s; poo: PLAIN (65 exceptions in one 16-row block); unp:q54 exc 3278 (0.0098%) max/blk 14 48.0MB 0.02s
+[lzk] frozen ('pooler', 1): pooler not compressed here; keeping T64/16/256/s2/st3e
+[lzk] frozen ('pooler', 8): pooler not compressed here; keeping L1:16x1d4e
+[lzk] frozen ('pooler', 16): pooler not compressed here; keeping T64/16/128/s4/st3
+[lzk] frozen ('pooler', 32): pooler not compressed here; keeping L5:16x1d1e
+[lzk] frozen ('qkv_gate', 1) Z0:16x2d2: clusters not co-resident here; keeping T64/16/256/s2/st3
+[lzk] frozen ('qkv_gate', 8) Z17:16x2d2e: clusters not co-resident here; keeping T64/16/256/s2/st3
+[lzk-table] {('unpooler', 16): ('lzk', (36, 1, 1, 0)), ('unpooler', 32): ('lzk', (39, 1, 1, 0))}
+[table+lzk] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 0.9s
+[opus] prepare 0.9s
+[opus] lzk layers kept after prepare: ['unpooler']
+[opus] ('pooler', 1): not compressible here (65 exceptions in one 16-row block) -> stays T64/16/256/s2/st3e
+[opus] ('pooler', 8): not compressible here (65 exceptions in one 16-row block) -> stays L1:16x1d4e
+[opus] ('pooler', 16): not compressible here (65 exceptions in one 16-row block) -> stays T64/16/128/s4/st3
+[opus] ('pooler', 32): not compressible here (65 exceptions in one 16-row block) -> stays L5:16x1d1e
+[opus] adopted for co-residency only: ['qkv1', 'qkv8']
+[opus] lzk entries in use: ['qkv1:Z0:16x2d2', 'qkv8:Z17:16x2d2e', 'unp16:Z36:32x1d2ie', 'unp32:Z39:32x1d1ie']
+[opus] ADV pooler lzk entries (must be none): []; pooler in state['lz']: False
+[replay] pooler    m=1    T64/16/256/s2/st3e         lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=2    L1:16x1d4e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=3    L1:16x1d4e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=4    L1:16x1d4e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=5    L1:16x1d4e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=7    L1:16x1d4e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=8    L1:16x1d4e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=9    T64/16/128/s4/st3          lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=12   T64/16/128/s4/st3          lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=15   T64/16/128/s4/st3          lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=16   T64/16/128/s4/st3          lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=17   L5:16x1d1e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=24   L5:16x1d1e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=31   L5:16x1d1e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=32   L5:16x1d1e                 lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=33   T64/64/128/s2/st4e         lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=48   T64/64/128/s2/st4e         lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=64   T64/64/128/s2/st4e         lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=96   cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=128  cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=130  cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=192  cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=256  cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] pooler    m=300  -                          lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=1    Z0:16x2d2                  lzk_calls=1 30 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] qkv_gate  m=2    Z17:16x2d2e                lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] qkv_gate  m=3    Z17:16x2d2e                lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] qkv_gate  m=4    Z17:16x2d2e                lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] qkv_gate  m=5    Z17:16x2d2e                lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] qkv_gate  m=7    Z17:16x2d2e                lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] qkv_gate  m=8    Z17:16x2d2e                lzk_calls=1 30 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] qkv_gate  m=9    T64/16/256/s2/st3          lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=12   T64/16/256/s2/st3          lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=15   T64/16/256/s2/st3          lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=16   T64/16/256/s2/st3          lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=17   T64/32/256/s2/st3e         lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=24   T64/32/256/s2/st3e         lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=31   T64/32/256/s2/st3e         lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=32   T64/32/256/s2/st3e         lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=33   cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=48   cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=64   cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=96   addmm                      lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=128  addmm                      lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=130  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=192  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=256  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=300  -                          lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=1    tg                         lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=2    tg                         lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=3    tg                         lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=4    tg                         lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=5    tg                         lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=7    tg                         lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=8    tg                         lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=9    Z36:32x1d2ie               lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] unpooler  m=12   Z36:32x1d2ie               lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] unpooler  m=15   Z36:32x1d2ie               lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] unpooler  m=16   Z36:32x1d2ie               lzk_calls=1 30 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] unpooler  m=17   Z39:32x1d1ie               lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] unpooler  m=24   Z39:32x1d1ie               lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] unpooler  m=31   Z39:32x1d1ie               lzk_calls=1 40 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] unpooler  m=32   Z39:32x1d1ie               lzk_calls=1 30 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] unpooler  m=33   cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=48   cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=64   cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=96   cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=128  cublas_t                   lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=130  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=192  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=256  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=300  -                          lzk_calls=0 10 replays 0 bad
+[replay] o         m=1    L0:16x1d2e                 lzk_calls=0 10 replays 0 bad
+[replay] o         m=2    T64/16/256/s1/st3e         lzk_calls=0 10 replays 0 bad
+[replay] o         m=3    T64/16/256/s1/st3e         lzk_calls=0 10 replays 0 bad
+[replay] o         m=4    T64/16/256/s1/st3e         lzk_calls=0 10 replays 0 bad
+[replay] o         m=5    T64/16/256/s1/st3e         lzk_calls=0 10 replays 0 bad
+[replay] o         m=7    T64/16/256/s1/st3e         lzk_calls=0 10 replays 0 bad
+[replay] o         m=8    T64/16/256/s1/st3e         lzk_calls=0 10 replays 0 bad
+[replay] o         m=9    T64/16/256/s1/st3          lzk_calls=0 10 replays 0 bad
+[replay] o         m=12   T64/16/256/s1/st3          lzk_calls=0 10 replays 0 bad
+[replay] o         m=15   T64/16/256/s1/st3          lzk_calls=0 10 replays 0 bad
+[replay] o         m=16   T64/16/256/s1/st3          lzk_calls=0 10 replays 0 bad
+[replay] o         m=17   T64/32/128/s1/st4          lzk_calls=0 10 replays 0 bad
+[replay] o         m=24   T64/32/128/s1/st4          lzk_calls=0 10 replays 0 bad
+[replay] o         m=31   T64/32/128/s1/st4          lzk_calls=0 10 replays 0 bad
+[replay] o         m=32   T64/32/128/s1/st4          lzk_calls=0 10 replays 0 bad
+[replay] o         m=33   D64/64/128/s1/w4/st4       lzk_calls=0 10 replays 0 bad
+[replay] o         m=48   D64/64/128/s1/w4/st4       lzk_calls=0 10 replays 0 bad
+[replay] o         m=64   D64/64/128/s1/w4/st4       lzk_calls=0 10 replays 0 bad
+[replay] o         m=96   cublas                     lzk_calls=0 10 replays 0 bad
+[replay] o         m=128  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] o         m=130  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] o         m=192  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] o         m=256  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] o         m=300  -                          lzk_calls=0 10 replays 0 bad
+[replay] router    m=1    L10:16x8d2                 lzk_calls=0 10 replays 0 bad
+[replay] router    m=8    L10:16x8d2e                lzk_calls=0 10 replays 0 bad
+[replay] router    m=9    L12:16x8d2e                lzk_calls=0 10 replays 0 bad
+[replay] router    m=16   L12:16x8d2e                lzk_calls=0 10 replays 0 bad
+[replay] router    m=32   T32/32/128/s16/st4ea       lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=1    Z0:16x2d2                  lzk_calls=1 30 replays 0 bad | exc-col probes 20 replays 0 bad
+[replay] pooler    m=7    L1:16x1d4e                 lzk_calls=0 10 replays 0 bad
+[replay] o         m=33   D64/64/128/s1/w4/st4       lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=130  cublas                     lzk_calls=0 10 replays 0 bad
+[replay] unpooler  m=5    tg                         lzk_calls=0 10 replays 0 bad
+[replay] router    m=8    L10:16x8d2e                lzk_calls=0 10 replays 0 bad
+[replay] router    m=9    L12:16x8d2e                lzk_calls=0 10 replays 0 bad
+[replay] qkv_gate  m=512  -                          lzk_calls=0 3 replays 0 bad
+[replay] unpooler  m=1000 -                          lzk_calls=0 3 replays 0 bad
+[replay] signed-zero-only differences (x*(-0) -> +0 after the patch; numerically equal): 20
+[replay] ALL OK (9s)
+exit 0

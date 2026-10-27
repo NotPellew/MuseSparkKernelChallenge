@@ -1,0 +1,112 @@
+[table] o1:T64/16/256/s1/st3e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:T64/16/256/s2/st3; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st3e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st3ea; rou256:T64/64/128/s8/st3ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=3.7e-03 (F.linear<=1.9e-04) bad 16; poo64:addmm m33-64 err<=3.7e-03 (F.linear<=2.0e-04) bad 32; poo128:cublas_t m65-128 err<=3.7e-03 (F.linear<=2.6e-03) bad 13 -> cublas at m 65..77; poo256:cublas_t m129-256 err<=3.3e-03 (F.linear<=3.3e-03) bad 64 -> cublas at m 193..256; qkv64:cublas_t m33-64 err<=2.8e-03 (F.linear<=4.3e-03) bad 0; qkv128:addmm m65-128 err<=4.0e-03 (F.linear<=3.5e-03) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=2.7e-03 (F.linear<=2.7e-03) bad 0; unp16:cublas_t m9-16 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp32:cublas_t m17-32 err<=3.3e-03 (F.linear<=3.3e-03) bad 0; unp64:cublas_t m33-64 err<=1.5e-04 (F.linear<=1.5e-04) bad 0; unp128:cublas_t m65-128 err<=1.5e-04 (F.linear<=1.5e-04) bad 0
+[table+sk] 
+[table+] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[rk-table] {('router', 64): ('tmap', (64, 64, 64, 33, 4, 4, 0, 1)), ('router', 128): ('tmap', (128, 64, 64, 33, 4, 4, 0, 1)), ('router', 256): ('tmap', (128, 64, 64, 16, 4, 4, 0, 1))}
+[table+r3] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[cz] packed in 0.1s: qkv_gate: Q=54 window 2^-19..2^-4 exc 2614 (0.0138%); pooler: Q=54 window 2^-19..2^-4 exc 4540 (0.0135%); unpooler: Q=54 window 2^-19..2^-4 exc 3343 (0.0100%)
+[cz-table] {('pooler', 1): ('lskc', (132, 2, 1, 0)), ('pooler', 8): ('lskc', (102, 2, 1, 0)), ('pooler', 16): ('lskc', (138, 2, 1, 0)), ('pooler', 32): ('lskc', (108, 2, 0, 0)), ('qkv_gate', 1): ('lskc', (132, 3, 0, 0)), ('qkv_gate', 8): ('lskc', (132, 3, 0, 0)), ('qkv_gate', 16): ('lskc', (138, 4, 0, 0)), ('unpooler', 16): ('lskc', (104, 1, 1, 0))}
+[table+cz] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:C132:16x2d2e; poo8:C102:32x2d2e; poo16:C138:32x2d1e; poo32:C108:32x2d1; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:C132:16x3d2; qkv8:C132:16x3d2; qkv16:C138:32x4d1; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:C104:32x1d2e; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 1.0s
+[opus] prepare 1.0s, _graph_time calls during prepare: 0
+[opus] lskc entries in use: [('poo1', 'C132:16x2d2e'), ('poo8', 'C102:32x2d2e'), ('poo16', 'C138:32x2d1e'), ('poo32', 'C108:32x2d1'), ('qkv1', 'C132:16x3d2'), ('qkv8', 'C132:16x3d2'), ('qkv16', 'C138:32x4d1'), ('unp16', 'C104:32x1d2e')]
+[opus] lskc layers in state: ['pooler', 'qkv_gate', 'unpooler']; prec_alt keys on lskc entries: []
+    state['router']                                              float32   (256, 8192) 8.00 MiB
+    state['ws']                                                  float32   (16777216,) 64.00 MiB
+    state['cnt']                                                 int32     (65536,) 0.25 MiB
+    state['slots'][('pooler', 1, ('skinny', (64, 16, 256, 2, 4, 3, 1, 0)))][0] float32   (131072,) 0.50 MiB
+    state['slots'][('pooler', 1, ('skinny', (64, 16, 256, 2, 4, 3, 1, 0)))][1] int32     (64,) 0.00 MiB
+    state['slots'][('pooler', 16, ('skinny', (64, 16, 128, 4, 4, 3, 0, 0)))][0] float32   (262144,) 1.00 MiB
+    state['slots'][('pooler', 16, ('skinny', (64, 16, 128, 4, 4, 3, 0, 0)))][1] int32     (64,) 0.00 MiB
+    state['slots'][('pooler', 64, ('skinny', (64, 64, 128, 2, 4, 4, 1, 0)))][0] float32   (524288,) 2.00 MiB
+    state['slots'][('pooler', 64, ('skinny', (64, 64, 128, 2, 4, 4, 1, 0)))][1] int32     (64,) 0.00 MiB
+    state['slots'][('qkv_gate', 1, ('skinny', (64, 16, 256, 2, 4, 3, 0, 0)))][0] float32   (73728,) 0.28 MiB
+    state['slots'][('qkv_gate', 1, ('skinny', (64, 16, 256, 2, 4, 3, 0, 0)))][1] int32     (36,) 0.00 MiB
+    state['slots'][('qkv_gate', 16, ('skinny', (64, 16, 256, 2, 4, 3, 0, 0)))][0] float32   (73728,) 0.28 MiB
+    state['slots'][('qkv_gate', 16, ('skinny', (64, 16, 256, 2, 4, 3, 0, 0)))][1] int32     (36,) 0.00 MiB
+    state['slots'][('qkv_gate', 32, ('skinny', (64, 32, 256, 2, 4, 3, 1, 0)))][0] float32   (147456,) 0.56 MiB
+    state['slots'][('qkv_gate', 32, ('skinny', (64, 32, 256, 2, 4, 3, 1, 0)))][1] int32     (36,) 0.00 MiB
+    state['slots'][('qkv_gate', 8, ('skinny', (64, 16, 256, 2, 4, 3, 0, 0)))][0] float32   (73728,) 0.28 MiB
+    state['slots'][('qkv_gate', 8, ('skinny', (64, 16, 256, 2, 4, 3, 0, 0)))][1] int32     (36,) 0.00 MiB
+    state['lc']['qkv_gate']['planes']                            uint8     (144, 128, 3, 32, 16) 27.00 MiB
+    state['lc']['qkv_gate']['rows']                              int64     (2614,) 0.02 MiB
+    state['lc']['qkv_gate']['cols']                              int64     (2614,) 0.02 MiB
+    state['lc']['qkv_gate']['vals']                              bfloat16  (2614,) 0.00 MiB
+    state['lc']['qkv_gate']['exc'][(16, 3)][0]                   int32     (432, 14) 0.02 MiB
+    state['lc']['qkv_gate']['exc'][(16, 3)][1]                   int32     (432, 17) 0.03 MiB
+    state['lc']['qkv_gate']['exc'][(32, 4)][0]                   int32     (288, 19) 0.02 MiB
+    state['lc']['qkv_gate']['exc'][(32, 4)][1]                   int32     (288, 33) 0.04 MiB
+    state['lc']['pooler']['planes']                              uint8     (256, 128, 3, 32, 16) 48.00 MiB
+    state['lc']['pooler']['rows']                                int64     (4540,) 0.03 MiB
+    state['lc']['pooler']['cols']                                int64     (4540,) 0.03 MiB
+    state['lc']['pooler']['vals']                                bfloat16  (4540,) 0.01 MiB
+    state['lc']['pooler']['exc'][(16, 2)][0]                     int32     (512, 24) 0.05 MiB
+    state['lc']['pooler']['exc'][(16, 2)][1]                     int32     (512, 17) 0.03 MiB
+    state['lc']['pooler']['exc'][(32, 2)][0]                     int32     (256, 33) 0.03 MiB
+    state['lc']['pooler']['exc'][(32, 2)][1]                     int32     (256, 33) 0.03 MiB
+    state['lc']['unpooler']['planes']                            uint8     (512, 64, 3, 32, 16) 48.00 MiB
+    state['lc']['unpooler']['rows']                              int64     (3343,) 0.03 MiB
+    state['lc']['unpooler']['cols']                              int64     (3343,) 0.03 MiB
+    state['lc']['unpooler']['vals']                              bfloat16  (3343,) 0.01 MiB
+    state['lc']['unpooler']['exc'][(32, 1)][0]                   int32     (256, 23) 0.02 MiB
+    state['lc']['unpooler']['exc'][(32, 1)][1]                   int32     (256, 33) 0.03 MiB
+[replay] pooler    m=1    C132:16x2d2e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=2    C102:32x2d2e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=4    C102:32x2d2e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=8    C102:32x2d2e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=12   C138:32x2d1e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=16   C138:32x2d1e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=24   C108:32x2d1              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=32   C108:32x2d1              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=48   T64/64/128/s2/st4e       lskc_calls=0 100 replays 0 bad
+[replay] pooler    m=64   T64/64/128/s2/st4e       lskc_calls=0 100 replays 0 bad
+[replay] qkv_gate  m=1    C132:16x3d2              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] qkv_gate  m=2    C132:16x3d2              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] qkv_gate  m=4    C132:16x3d2              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] qkv_gate  m=8    C132:16x3d2              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] qkv_gate  m=12   C138:32x4d1              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] qkv_gate  m=16   C138:32x4d1              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] qkv_gate  m=24   T64/32/256/s2/st3e       lskc_calls=0 100 replays 0 bad
+[replay] qkv_gate  m=32   T64/32/256/s2/st3e       lskc_calls=0 100 replays 0 bad
+[replay] qkv_gate  m=48   cublas_t                 lskc_calls=0 100 replays 0 bad
+[replay] qkv_gate  m=64   cublas_t                 lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=1    tg                       lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=2    tg                       lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=4    tg                       lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=8    tg                       lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=12   C104:32x1d2e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] unpooler  m=16   C104:32x1d2e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] unpooler  m=24   cublas_t                 lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=32   cublas_t                 lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=48   cublas_t                 lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=64   cublas_t                 lskc_calls=0 100 replays 0 bad
+[replay] o         m=1    L0:16x1d2e               lskc_calls=0 100 replays 0 bad
+[replay] o         m=2    T64/16/256/s1/st3e       lskc_calls=0 100 replays 0 bad
+[replay] o         m=4    T64/16/256/s1/st3e       lskc_calls=0 100 replays 0 bad
+[replay] o         m=8    T64/16/256/s1/st3e       lskc_calls=0 100 replays 0 bad
+[replay] o         m=12   T64/16/256/s1/st3        lskc_calls=0 100 replays 0 bad
+[replay] o         m=16   T64/16/256/s1/st3        lskc_calls=0 100 replays 0 bad
+[replay] o         m=24   T64/32/128/s1/st4        lskc_calls=0 100 replays 0 bad
+[replay] o         m=32   T64/32/128/s1/st4        lskc_calls=0 100 replays 0 bad
+[replay] o         m=48   D64/64/128/s1/w4/st4     lskc_calls=0 100 replays 0 bad
+[replay] o         m=64   D64/64/128/s1/w4/st4     lskc_calls=0 100 replays 0 bad
+[replay] router    m=1    L10:16x8d2               lskc_calls=0 100 replays 0 bad
+[replay] router    m=2    L10:16x8d2e              lskc_calls=0 100 replays 0 bad
+[replay] router    m=4    L10:16x8d2e              lskc_calls=0 100 replays 0 bad
+[replay] router    m=8    L10:16x8d2e              lskc_calls=0 100 replays 0 bad
+[replay] router    m=12   L12:16x8d2e              lskc_calls=0 100 replays 0 bad
+[replay] router    m=16   L12:16x8d2e              lskc_calls=0 100 replays 0 bad
+[replay] router    m=24   T32/32/128/s16/st4ea     lskc_calls=0 100 replays 0 bad
+[replay] router    m=32   T32/32/128/s16/st4ea     lskc_calls=0 100 replays 0 bad
+[replay] router    m=48   PD64/64/64/s33/w4/st4a   lskc_calls=0 100 replays 0 bad
+[replay] router    m=64   PD64/64/64/s33/w4/st4a   lskc_calls=0 100 replays 0 bad
+[replay] qkv_gate  m=1    C132:16x3d2              lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] pooler    m=7    C102:32x2d2e             lskc_calls=1 100 replays 0 bad | exc-col probes 20 replays 0 bad (0 signed-zero-only)
+[replay] o         m=33   D64/64/128/s1/w4/st4     lskc_calls=0 100 replays 0 bad
+[replay] unpooler  m=130  cublas                   lskc_calls=0 10 replays 0 bad
+[replay] unpooler  m=5    tg                       lskc_calls=0 100 replays 0 bad
+[replay] router    m=8    L10:16x8d2e              lskc_calls=0 100 replays 0 bad
+[replay] router    m=9    L12:16x8d2e              lskc_calls=0 100 replays 0 bad
+[replay] qkv_gate  m=512  -                        lskc_calls=0 3 replays 0 bad
+[replay] unpooler  m=1000 -                        lskc_calls=0 3 replays 0 bad
+[replay] ALL OK (15s)

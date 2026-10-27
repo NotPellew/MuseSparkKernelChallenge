@@ -1,0 +1,36 @@
+[fx] build 42.6s sm_90 variants=18
+[fx] regs K1#0:239r0L K1#1:80r0L K1#2:124r0L K1#3:128r16L K1#4:128r16L K1#5:80r0L K1#6:79r0L K1#7:127r0L K1#8:128r16L K2#9:96r0L K2#10:128r8L K2#11:128r32L K2#12:128r16L K2#13:128r16L K2#14:80r0L K2#15:79r0L K2#16:239r0L K2#17:128r16L
+[fx] self-test ok, worst rel err 4.77e-03, sf_fast=True
+[fx] prepare 43.1s ok=True
+[validate] moe T16384 qk/(128, 256, 2, 0)/(128, 256, 1, 0): 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 | layer replay vs default 4.5e-03 4.5e-03 4.1e-03 ids_equal=True -> ok
+[validate] moe T3012 hf/128/(128, 256, 2, 0)/(128, 256, 1, 0)/b1024: 5.0e-03 4.9e-03 5.0e-03 5.0e-03 4.9e-03 5.0e-03 | layer replay vs default 4.5e-03 4.4e-03 4.0e-03 ids_equal=True -> ok
+[validate] moe T753 hf/128/(128, 256, 2, 0)/(128, 256, 1, 0)/b1024: 5.0e-03 4.8e-03 5.0e-03 5.0e-03 4.8e-03 5.0e-03 | layer replay vs default 4.4e-03 4.3e-03 3.9e-03 ids_equal=True -> ok
+[plan] ('attn', 'full', 16384, 32768):('fa3c', 0, True); ('attn', 'full', 16384, 65536):('fa3c', 0, None); ('attn', 'full', 3012, 80000):('fa3c', 0, None); ('deq_cfg',):(32, 256, 4); ('moe', 16384):('qk', (128, 256, 2, 0), (128, 256, 1, 0)); ('moe', 3012):('hf', 128, (128, 256, 2, 0), (128, 256, 1, 0), 'b1024'); ('moe', 753):('hf', 128, (128, 256, 2, 0), (128, 256, 1, 0), 'b1024'); ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat
+LAB moe T=753#0: routes 1098 touched 14 | marlin 699us err 5.7e-03 | hy128 634us err 5.0e-03 | fu b1024 646us err 4.7e-03 | fu b1024n4 604us err 4.7e-03 | fu b512 658us err 4.7e-03 | fu b256 674us err 4.7e-03 | fu auto 643us err 4.7e-03 | hf128 b1024 516us err 4.9e-03 | hf128 b256 509us err 4.9e-03 | hf64 b1024 602us err 4.9e-03 | hf256 b1024 654us err 4.8e-03 | hf256 b256 656us err 4.8e-03 | hf256 b1024n4 644us err 4.8e-03
+LAB moe T=753#1: routes 1347 touched 14 | marlin 742us err 5.7e-03 | hy128 737us err 5.0e-03 | fu b1024 777us err 4.7e-03 | fu b1024n4 741us err 4.7e-03 | fu b512 769us err 4.7e-03 | fu b256 788us err 4.7e-03 | fu auto 775us err 4.7e-03 | hf128 b1024 655us err 4.9e-03 | hf128 b256 627us err 4.9e-03 | hf64 b1024 694us err 4.9e-03 | hf256 b1024 759us err 4.8e-03 | hf256 b256 777us err 4.8e-03 | hf256 b1024n4 739us err 4.8e-03
+LAB moe T=3012#0: routes 4641 touched 16 | hy128 1372us err 5.0e-03 | marlin 2015us err 5.6e-03 | hf128 b1024 1222us err 4.9e-03 | hf128 b256 1202us err 4.9e-03 | hf64 b1024 1248us err 4.9e-03 | hf64 b256 1242us err 4.9e-03 | hf256 b1024 1226us err 4.9e-03 | hf128 b1024n4 1215us err 4.9e-03 | hf32 b256 1323us err 4.9e-03 | fu b1024 2384us err 4.7e-03
+LAB moe T=1506#0: routes 2196 touched 14 | marlin 1079us err 5.7e-03 | hy128 910us err 5.0e-03 | fu b1024 1144us err 4.8e-03 | fu b1024n4 1067us err 4.8e-03 | fu b512 1532us err 4.8e-03 | fu b256 1248us err 4.8e-03 | fu auto 1143us err 4.8e-03 | hf128 b1024 777us err 4.9e-03 | hf128 b256 781us err 4.9e-03 | hf64 b1024 833us err 5.0e-03 | hf256 b1024 753us err 4.9e-03 | hf256 b256 741us err 4.9e-03 | hf256 b1024n4 758us err 4.9e-03
+LAB moe T=300#0: routes 334 touched 11 | marlin 339us err 5.5e-03 | hy128 508us err 5.0e-03 | fu b1024 271us err 4.7e-03 | fu b256 259us err 4.7e-03 | fu auto 257us err 4.7e-03 | hf128 b1024 422us err 4.8e-03
+LAB layer boost skew 0.2: routes/token 1.80 top share 0.66
+LAB layer skew 0.2 B=1 T=753 counts [525, 419, 184, 133, 43, 34, 24, 11, 5, 4, 2, 1, 1, 0] sum 1386 | marlin 1056us [1056 1055 1056 1056] d0.0e+00 | hf128 b1024 936us [936 933 937 934] d4.8e-03 | hf256 b1024 1004us [1006 1004 999 997] d4.8e-03 | fu b1024 1068us [1068 1068 1064 1062] d4.6e-03 | hy128 1033us [1035 1033 1027 1029] d4.7e-03
+LAB layer skew 0.2 B=4 T=3012 counts [2001, 1741, 790, 528, 169, 111, 86, 44, 24, 7, 5, 5, 2, 0] sum 5513 | hy128 2437us [2425 2437 2443 2427] d0.0e+00 | hf128 b1024 2299us [2283 2299 2301 2291] d1.1e-03 | hf128 b256 2322us [2315 2322 2309 2326] d1.1e-03 | hf64 b1024 2393us [2393 2396 2347 2336] d1.2e-03
+LAB layer boost skew 0.43: routes/token 1.80 top share 1.00
+LAB layer skew 0.43 B=1 T=753 counts [351, 178, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] sum 529 | marlin 573us [573 573 572 574] d0.0e+00 | hf128 b1024 616us [616 614 618 613] d4.3e-03 | hf256 b1024 688us [687 686 688 689] d4.3e-03 | fu b1024 624us [625 623 623 624] d4.1e-03 | hy128 631us [630 631 632 631] d4.3e-03
+LAB layer skew 0.43 B=4 T=3012 counts [1450, 716, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] sum 2166 | hy128 1607us [1607 1602 1602 1607] d0.0e+00 | hf128 b1024 1554us [1556 1552 1547 1554] d0.0e+00 | hf128 b256 1553us [1555 1553 1550 1552] d0.0e+00 | hf64 b1024 1553us [1553 1553 1554 1552] d0.0e+00
+LAB total 3.0s
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 16:51:27 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 16:51:28 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 16:51:28 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 16:51:28 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 16:51:28 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop

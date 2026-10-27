@@ -1,0 +1,12 @@
+===== 0043-att-n1-memcheck lane=s timeout=900 start 2026-10-27T16:11:14Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: bash -c cd\ problems/attention_decode\ \&\&\ /usr/local/cuda/bin/compute-sanitizer\ --tool\ memcheck\ --print-limit\ 3\ --kernel-name\ regex=sl_kernel\ python3\ r12/san_sl.py\ cand_r12_frozen_c.py\ \"batch\ 1\,\ ctx\ 9000\,\ heads\ tp8\,\ layer\ full\,\ page\ 1\|sl=1\,0\,8\,132\,1\,1\,1\,0\;batch\ 1\,\ ctx\ 9000\,\ heads\ tp8\,\ layer\ full\,\ page\ 1\|sl=1\,0\,8\,132\,0\,1\,0\,0\"\ 2\>\&1\ \|\ grep\ -E\ \"PASS\|FAIL\|SUMMARY\|Cluster\|Invalid\"\ \|\ head\ -12 
+========= Invalid __shared__ write of size 16 bytes
+=========     Cluster needs to have at least 2 blocks
+========= Invalid __shared__ write of size 16 bytes
+=========     Cluster needs to have at least 2 blocks
+========= Invalid __shared__ write of size 16 bytes
+=========     Cluster needs to have at least 2 blocks
+Returning 719 (CUDA_ERROR_LAUNCH_FAILED) from cuLaunchKernelEx
+========= ERROR SUMMARY: 16578 errors
+========= ERROR SUMMARY: 16575 errors were not printed. Use --print-limit option to adjust the number of printed errors
+===== 0043-att-n1-memcheck end 2026-10-27T16:11:22Z rc=0

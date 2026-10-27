@@ -1,0 +1,50 @@
+{
+ "_note": "round3 pins (moe track agent 2026-10-24 ~05:20 UTC); line 2 '# h200: ...' inserted; sha256 of the file here and of the track source",
+ "files": {
+  "10_r8_f1cpa.py": {
+   "source": "problems/moe_w4a16/cand_r8_f1cpa.py",
+   "source_sha256": "bb13fcc661be5ded739c2501a82d3997624fa78f2e86b902b82de1de414d44a7",
+   "sha256": "963f018aebab5bccd2ff4445cd4ea2b8b53b0ae766923f795bf9032da21cef8a",
+   "built_with": "python3 freeze_r8.py r8/tables/f1_cpa128_256.log cand_r8_f1cpa.py --noknobs --strip",
+   "okc_job": "22f682fdee9147f0 (pending at 06:10 UTC); same table in lab a4e2cc35372e4944 = 1.642x"
+  },
+  "20_r8_hyb_c6big.py": {
+   "source": "problems/moe_w4a16/r8/cand_r8_hyb_c6big.py",
+   "source_sha256": "570ce7860c44c890f3ca3d29dbfc9d4cd44c6915a5c8397b2bc9959283f7ebb7",
+   "sha256": "7919622b5422b88d69f80635d2859b1666b37bee9c24df94e05602eb87c11f82",
+   "built_with": "python3 freeze_r8.py profiles/cand_tune3.304f643c1aef4ac6.log <out> --noknobs --strip --override 16/128/256 as ../10_hyb_r6_c6big.py"
+  },
+  "30_r8x_f1cpa.py": {
+   "source": "problems/moe_w4a16/r8/cand_r8x_f1cpa.py",
+   "source_sha256": "2a55d9455986c6d4778228159b1cb53934fce184f2056e7b92015778f76e0634",
+   "sha256": "09abbc93a5136f98bb7f7394419dbab20577cfad5b3fc8c16a1648b72130a2bf",
+   "built_with": "python3 freeze_r8.py r8/tables/f1_cpa128_256.log <out> --src moe_cuda_src_r8x.py --noknobs --strip"
+  },
+  "40_r8x_hyb_c6big.py": {
+   "source": "problems/moe_w4a16/r8/cand_r8x_hyb_c6big.py",
+   "source_sha256": "f5eefa224315dc399e162890e354f74dc1f61dbda2b798fe7cbebe899d2a18bc",
+   "sha256": "62d293f8aa5600d9bee1b2a5a3001c26ee558ea9a60406dde27a03a67757bb02",
+   "built_with": "as 20 with --src moe_cuda_src_r8x.py"
+  },
+  "lab/r8a_lab.py": {
+   "source": "problems/moe_w4a16/cand_r8a_lab.py",
+   "source_sha256": "f7b900193c1d3be7b25c8e283dbd5331e2645aa0de8af5d10b5bcd431fa37e80",
+   "sha256": "f36befccad717bb28b409f2f9e3bd3d4a46cc98ecaf4fa09558e5df7096535e9",
+   "built_with": "python3 make_r2.py cand_r8a_lab.py --src moe_cuda_src_r8.py --drv driver_r8.py TUNE=True TUNE_KEEP_DEFAULTS=True --post c8_post.py --post r8/r8a_post.py",
+   "okc_job": "a4e2cc35372e4944: 1.642x [1.618, 1.667], passed"
+  },
+  "lab/r9b_xd_lab.py": {
+   "source": "problems/moe_w4a16/cand_r9b_lab.py",
+   "source_sha256": "320b9bd3f12f36acdd2f7de35f9ee1a514e9e603109689c301ed05195fc454bc",
+   "sha256": "efa1575957f33571d50a7e3a7d999298266a2e6ff49adcbe4372faae97ed6d08",
+   "built_with": "python3 make_r2.py cand_r9b_lab.py --src moe_cuda_src_r9.py --drv driver_r9.py TUNE=True TUNE_KEEP_DEFAULTS=True --post r8/r9b_defaults_post.py --post r8/r9_xd_post.py (XD_CANDS = A's top-2 shapes)",
+   "note": "driver_r9 has the per-bucket self-test fallback (a failing bucket choice -> fallback3 for that bucket, logged as WARNING) instead of abandoning the fused path"
+  },
+  "50_r8_sweepA.py": {
+   "source": "problems/moe_w4a16/r8/cand_r8_sweepA.py",
+   "built_with": "python3 freeze_r8.py profiles/cand_r8a_lab.a4e2cc35372e4944.log r8/cand_r8_sweepA.py --noknobs --strip",
+   "sha256": "2dbf054d1b970efc5edc524c7cba6080bca49c541a88fcaf48794841e43f8362",
+   "source_sha256": "508c5b76b82cb4a031e4d7ea7f5d73f3419ce01a44f0dba146befde6548e9a72"
+  }
+ }
+}

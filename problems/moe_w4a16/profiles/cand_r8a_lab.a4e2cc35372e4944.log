@@ -1,0 +1,31 @@
+[build] 57.0s arch=sm_90 variants=68
+[regs] K1k1r1a2d2m2:128r32L2o K1k1r1a4d1m2:128r32L2o K1k1r1n1d2m2:125r0L2o K1k1r2a2d1m2:128r24L2o K1k1r2a4d1m1:239r0L1o K1k1r2n2d1m2:128r72L2o K1k2r1a4d1m2:128r16L2o K1k2r1n1d1m3:80r0L3o K1k2r1n1d2m2:128r0L2o K1k2r2n2d1m2:128r72L2o K1k4r1n1d1m3:80r0L3o K1k4r1n1d2m2:128r0L2o K1k8r1n1d1m3:80r0L3o K1w4k2r1n1d1m6:80r0L6o K1w4k2r1n1d2m4:128r0L4o K1w4k4r1n1d1m6:80r0L6o K1k4r1n1s2m3:80r8L3o K1k4r1n1s4m2:94r0L2o K1k2r1n1s2m3:80r8L3o K1k2r1n1s4m2:94r0L2o K1k1r1n1s4m2:92r0L2o K1k2r1a4s2m2:128r32L2o K1k1r2a4s2m1:212r0L1o K1k2r2n2s2m2:128r16L1o K1k2r1n1s8m2:94r0L1o K1k1r1n1s8m2:92r0L1o K1w4k4r1n1s4m4:94r0L3o K1w4k2r1n1s8m4:94r0L2o K1w4k2r1n1s4m4:92r0L3o K1k8r1n1s2m3:80r0L3o K1k2r1a2s4m2:128r0L2o K1k1r1a4s4m2:128r32L2o K1k2r2n2s4m2:128r0L1o K1k2r1n2d2m2g:128r16L2o K2k1r1a2d2m2:128r16L2o K2k1r1a4d1m2:128r32L2o K2k1r1n1d2m2:125r0L2o K2k1r2a2d1m2:128r24L2o K2k1r2a4d1m1:239r0L1o K2k2r1a4d1m2:128r24L2o K2k2r1n1d2m2:128r0L2o K2k2r1n2d2m2:128r16L2o K2k2r2n2d1m2:128r32L2o K2k4r1n1d1m3:80r0L3o K2k4r1n1d2m2:128r0L2o K2k8r1n1d1m3:80r0L3o K2k8r1n1d2m2:128r8L2o K2w4k2r1n1d2m4:128r0L4o K2w4k4r1n1d1m6:80r0L6o K2w4k4r1n1d2m4:125r0L4o K2k4r1n1s2m3:80r8L3o K2k4r1n1s4m2:94r0L2o K2k2r1n1s2m3:80r8L3o K2k2r1n1s4m2:94r0L2o K2k1r1n1s4m2:92r0L2o K2k2r1a4s2m2:128r24L2o K2k1r2a4s2m1:212r0L1o K2k2r2n2s2m2:128r16L1o K2k2r1n1s8m2:94r0L1o K2k1r1n1s8m2:92r0L1o K2w4k4r1n1s4m4:94r0L3o K2w4k2r1n1s8m4:94r0L2o K2w4k2r1n1s4m4:92r0L3o K2k8r1n1s2m3:80r0L3o K2k2r1a2s4m2:128r0L2o K2k1r1a4s4m2:128r32L2o K2k2r2n2s4m2:128r0L1o K2k2r1n2d2m2g:128r16L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 3.43e-04, sf_fast=True, 57.9s
+[tune] 2.0s NVIDIA H200 torch 2.14.1+cu130
+[cal] empty=4.96
+bs1 K1 44MB reg=25.2:k4r1n1d2m2c2 cpa=27.8:k8r1n1s2m3c3 base=25.2:k4r1n1d2m2 | 25.2:k4r1n1d2m2c2(1.75) 25.5:k8r1n1d1m3c3(1.73)
+bs1 K2 22MB reg=18.2:k8r1n1d1m3c3 cpa=19.8:k8r1n1s2m3c3 base=18.1:k8r1n1d1m3 | 18.1:k8r1n1d1m3c3(1.22) 18.2:k4r1n1d1m3c3(1.21)
+bs1 experts=[3, 2, 2] FULL dflt=38.6 | 38.2:k8r1n1d1m3c3+k8r1n1d1m3c3 | 38.7:k8r1n1d1m3c3+k4r1n1d1m3c3 | 38.7:k4r1n1d2m2c2+k4r1n1d1m3c3 | 39.8:k4r1n1d2m2c2+k8r1n1d1m3c3
+bs1 W2pf best-by-option | 0@0:38.2
+bs8 K1 157MB reg=58.8:w4k4r1n1d1m6c6 cpa=63.3:k4r1n1s2m3c3 base=59.0:k4r1n1d1m3 | 59.0:k4r1n1d1m3c3(2.67) 59.1:w4k4r1n1d1m6c6(2.66)
+bs8 K2 79MB reg=36.9:w4k4r1n1d1m6c6 cpa=40.3:k8r1n1s2m3c3 base=36.3:w4k4r1n1d1m6 | 36.3:w4k4r1n1d1m6c6(2.16) 36.9:k4r1n1d1m3c3(2.13)
+bs8 experts=[6, 9, 10] FULL dflt=89.9 | 88.4:w4k4r1n1d1m6c6+k4r1n1d1m3c3 | 89.2:k4r1n1d1m3c3+k4r1n1d1m3c3 | 89.5:w4k4r1n1d1m6c6+w4k4r1n1d1m6c6 | 89.5:k4r1n1d1m3c3+w4k4r1n1d1m6c6
+bs8 W2pf best-by-option | 0@0:88.4
+bs16 K1 220MB reg=80.8:k4r1n1d1m3c3 cpa=86.3:w4k2r1n1s4m4c5 base=81.1:k4r1n1d1m3 | 81.1:k4r1n1d1m3c3(2.71) 82.7:k2r1n1d2m2c2(2.66)
+bs16 K2 110MB reg=48.9:k1r1n1d2m2c2 cpa=53.7:k1r1n1s4m2c2 base=48.9:k1r1n1d2m2 | 48.9:k1r1n1d2m2c2(2.25) 50.5:k4r1n1d1m3c3(2.18)
+bs16 experts=[7, 14, 14] FULL dflt=123.6 | 121.8:k4r1n1d1m3c3+k4r1n1d1m3c3 | 122.7:k4r1n1d1m3c3+k1r1n1d2m2c2 | 123.6:k2r1n1d2m2c2+k1r1n1d2m2c2 | 123.6:k2r1n1d2m2c2+k4r1n1d1m3c3
+bs16 W2pf best-by-option | 0@0:121.8
+bs32 K1 283MB reg=107.1:k2r1n1d1m3c3 cpa=114.0:k2r1n1s2m3c3 base=107.5:k2r1n1d1m3 | 107.5:k2r1n1d1m3c3(2.63) 112.5:k1r1n1d2m2c2(2.52)
+bs32 K2 142MB reg=64.6:k1r1n1d2m2c2 cpa=69.0:k1r1n1s4m2c2 base=64.6:k1r1n1d2m2 | 64.6:k1r1n1d2m2c2(2.19) 65.7:k4r1n1d1m3c3(2.15)
+bs32 experts=[13, 20, 12] FULL dflt=163.9 | 163.4:k2r1n1d1m3c3+k1r1n1d2m2c2 | 165.5:k2r1n1d1m3c3+k4r1n1d1m3c3 | 168.9:k1r1n1d2m2c2+k1r1n1d2m2c2 | 173.0:k1r1n1d2m2c2+k4r1n1d1m3c3
+bs32 W2pf best-by-option | 0@0:163.4
+bs128 K1 497MB reg=187.5:k1r1a4d1m2c2 cpa=183.9:k2r2n2s2m2c2 base=183.4:k2r2n2s2m2 | 183.4:k2r2n2s2m2c2(2.71) 187.5:k1r1a4d1m2c2(2.65)
+bs128 K2 249MB reg=107.2:k2r1a4d1m2c2 cpa=107.5:k2r2n2s2m2c2 base=107.7:k2r2n2s2m2 | 107.7:k2r2n2s2m2c2(2.31) 107.8:k2r1a4d1m2c2(2.31)
+bs128 experts=[25, 27, 27] FULL dflt=276.5 | 276.7:k2r2n2s2m2c2+k2r2n2s2m2c2 | 280.9:k2r2n2s2m2c2+k2r1a4d1m2c2 | 284.4:k1r1a4d1m2c2+k2r1a4d1m2c2 | 285.1:k1r1a4d1m2c2+k2r2n2s2m2c2
+bs128 W2pf best-by-option | 0@0:276.7
+bs256 K1 478MB reg=241.8:k2r2n2d1m2c2 cpa=227.2:k2r2n2s2m2c2 base=227.6:k2r2n2s2m2 | 227.6:k2r2n2s2m2c2(2.10) 240.6:k2r2n2d1m2c2(1.99)
+bs256 K2 239MB reg=146.0:k2r2n2d1m2c2 cpa=125.8:k2r2n2s2m2c2 base=126.0:k2r2n2s2m2 | 126.0:k2r2n2s2m2c2(1.90) 145.0:k2r1a4s2m2c2(1.65)
+bs256 experts=[27, 23, 26] FULL dflt=341.6 | 342.1:k2r2n2s2m2c2+k2r2n2s2m2c2 | 361.2:k2r2n2d1m2c2+k2r2n2s2m2c2 | 365.0:k2r2n2s2m2c2+k2r1a4s2m2c2 | 378.0:k2r2n2d1m2c2+k2r1a4s2m2c2
+bs256 W2pf best-by-option | 0@0:342.1
+[table] {1: ((8, 8, 1, 1, 1, 0, 3), 3, (8, 8, 1, 1, 1, 0, 3), 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 8: ((4, 4, 1, 1, 1, 0, 6), 6, (8, 4, 1, 1, 1, 0, 3), 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 16: ((8, 4, 1, 1, 1, 0, 3), 3, (8, 4, 1, 1, 1, 0, 3), 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 32: ((8, 2, 1, 1, 1, 0, 3), 3, (8, 1, 1, 1, 2, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 128: ((8, 2, 2, 2, 18, 0, 2), 2, (8, 2, 2, 2, 18, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 256: ((8, 2, 2, 2, 18, 0, 2), 2, (8, 2, 2, 2, 18, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)}

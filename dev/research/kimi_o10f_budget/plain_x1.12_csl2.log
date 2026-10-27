@@ -1,0 +1,39 @@
+[budget] ms (mandatory) at 3.8s: +74.2 +147.8 reserve (c1+lsk+sl, warm x7) -> 225.9 <= 250: BUILD f1.35
+[build] 58.5s arch=sm_120 variants=13
+[ms] dfl check: T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 59.3s, 13 variants, sf_fast=True (r17 DFL)
+[budget] lsk (mandatory) at 63.1s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 211.0 <= 250: BUILD f1.35
+[lsk] built in 24.5s for sm_120a
+[budget] csl2 at 87.7s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 218.5 <= 250; late failure + c1 alone -> 266.5 <= 290: ADMIT f1.35
+[csl2] combined build failed (RuntimeError: injected late failure of csl2 after 50.6s (simulated)); separate builds
+[budget] swv at 138.3s: +55.4 +74.8 reserve (c1, a9 x8, warm x7) -> 268.4 <= 250: SKIP f1.35
+[budget] c1 (mandatory) at 138.3s: +56.7 +60.8 reserve (sl, warm x7) -> 255.7 <= 250: BUILD, LEAN: all optional work dropped f1.35
+[c1] built in 46.9s
+[budget] sl (mandatory) at 185.2s: +51.3 +9.5 reserve (-, warm x7) -> 246.0 <= 250: BUILD, LEAN: all optional work dropped f1.35
+[sl] built in 42.4s
+[budget] sl2 at 227.7s: +53.3 +18.1 reserve (-, a9 x8, warm x7) -> 299.1 <= 250: SKIP (lean) f1.35
+[budget] wv8 at 227.7s: +50.6 +18.1 reserve (-, a9 x8, warm x7) -> 296.4 <= 250: SKIP (lean) f1.35
+[budget] wv9 at 227.7s: +50.6 +18.1 reserve (-, a9 x8, warm x7) -> 296.4 <= 250: SKIP (lean) f1.35
+[budget] a9 T1f sl2: module not built -> board route
+[budget] a9 T8s wv8: module not built -> board route
+[budget] a9 T8f wv9: module not built -> wv8
+[budget] a9 T8f wv8: module not built -> board route
+[budget] a9 T32s sl2: module not built -> board route
+[budget] a9 T128s sl2: module not built -> board route
+[budget] a9 T128f wv9: module not built -> wv9
+[budget] a9 T128f wv9: module not built -> board route
+[budget] a9 T256s wv9: module not built -> sl2
+[budget] a9 T256s sl2: module not built -> board route
+[budget] a9 T256f wv9: module not built -> wv9
+[budget] a9 T256f wv9: module not built -> board route
+[budget] lt at 227.7s: +20.2 +9.5 reserve (-, a9 x0, warm x7) -> 257.4 <= 250: SKIP (lean) f1.35
+[budget] warm T1 at 227.7s: -> 229.0 <= 290: ADMIT
+[budget] warm T8 at 229.1s: -> 231.2 <= 290: ADMIT
+[budget] warm T16 at 230.3s: -> 232.1 <= 290: ADMIT
+[budget] warm T32 at 231.5s: -> 233.2 <= 290: ADMIT
+[budget] warm T64 at 232.7s: -> 234.4 <= 290: ADMIT
+[budget] warm T128 at 233.9s: -> 235.6 <= 290: ADMIT
+[budget] warm T256 at 235.2s: -> 236.9 <= 290: ADMIT
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st2/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st2/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st2 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st2/ef o=F64/32/128/s1/w4/st2 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st2 pool=64/64/128/s2/w4/st2/ef unp=cublas rt=64/64/64/s32/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st2/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 236.4s (deadline 250, failsafe 290; builds at x1.10 of the slow-node estimates, factor 1.35, LEAN)
+SIM_RESULT {"tag": "plain_x1.12_csl2", "cand": "cand_o10f_frozen.py", "scale": 1.12, "fail": ["csl2"], "slow_s": {"csl2": 45.2, "swv": 40.3, "c1": 41.9, "sl": 37.9, "sl2": 39.1, "wv8": 37.5, "wv9": 37.2, "ms": 52.2, "lsk": 21.9, "lt": 13.8, "cz": 21.5}, "sim_prepare_s": 236.4, "real_prepare_s": 1.4, "lean": true, "modules": {"ms": true, "lsk": true, "c1": true, "sl": true, "sl2": false, "wv8": false, "wv9": false, "lt": false, "cz": false}, "routes": {"1": [], "8": [], "16": [], "32": [], "64": [], "128": [], "256": []}, "charged": [["ms", 58.5, "ok"], ["lsk", 24.5, "ok"], ["csl2", 50.6, "FAIL"], ["c1", 46.9, "ok"], ["sl", 42.4, "ok"]], "tests": "0/0"}

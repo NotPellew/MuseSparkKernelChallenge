@@ -1,0 +1,20 @@
+# board kernel => clean kernel (demangled). Board: moe_gemm<nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt>;
+# clean: gemm_kernel<KS, RB, NT8, DSS, GATED, MINB, SFGEN, ADAPT, XR, PW, DFL> (dss packed bits unpacked: XR = (dss/1024)%4, PW = (dss/16384)%2 for K2, DFL = dss >= 2^26)
+# ---- K1
+void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, false>(moe::GemmArgs) => void moe::gemm_kernel<8, 2, 1, 1, true, 2, false, false, 2, false, false>(moe::GemmArgs)
+void moe::moe_gemm<8, 4, 2, 1, 67110913, true, 2, false, false>(moe::GemmArgs) => void moe::gemm_kernel<4, 2, 1, 1, true, 2, false, false, 2, false, true>(moe::GemmArgs)
+void moe::moe_gemm<8, 2, 2, 1, 67110913, true, 2, false, false>(moe::GemmArgs) => void moe::gemm_kernel<2, 2, 1, 1, true, 2, false, false, 2, false, true>(moe::GemmArgs)
+void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, true>(moe::GemmArgs) => void moe::gemm_kernel<2, 2, 2, 1, true, 2, false, true, 2, false, true>(moe::GemmArgs)
+void moe::moe_gemm<8, 2, 2, 4, 67110913, true, 1, false, true>(moe::GemmArgs) => void moe::gemm_kernel<2, 2, 4, 1, true, 1, false, true, 2, false, true>(moe::GemmArgs)
+void moe::moe_gemm<8, 4, 1, 1, 1, true, 3, false, false>(moe::GemmArgs) => void moe::gemm_kernel<4, 1, 1, 1, true, 3, false, false, 0, false, false>(moe::GemmArgs)
+void moe::moe_gemm<8, 2, 1, 2, 2, true, 2, true, false>(moe::GemmArgs) => void moe::gemm_kernel<2, 1, 2, 2, true, 2, true, false, 0, false, false>(moe::GemmArgs)
+# ---- K2
+void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, false>(moe::GemmArgs) => void moe::gemm_kernel<4, 1, 1, 1, false, 3, false, false, 2, true, false>(moe::GemmArgs)
+void moe::moe_gemm<8, 4, 2, 1, 67127809, false, 2, false, false>(moe::GemmArgs) => void moe::gemm_kernel<4, 2, 1, 1, false, 2, false, false, 2, true, true>(moe::GemmArgs)
+void moe::moe_gemm<8, 2, 2, 1, 67127809, false, 2, false, false>(moe::GemmArgs) => void moe::gemm_kernel<2, 2, 1, 1, false, 2, false, false, 2, true, true>(moe::GemmArgs)
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false, true>(moe::GemmArgs) => void moe::gemm_kernel<2, 2, 2, 1, false, 2, false, true, 2, true, true>(moe::GemmArgs)
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false, false>(moe::GemmArgs) => void moe::gemm_kernel<2, 2, 2, 1, false, 2, false, false, 2, true, true>(moe::GemmArgs)
+void moe::moe_gemm<8, 4, 1, 1, 513, false, 3, false, false>(moe::GemmArgs) => void moe::gemm_kernel<4, 1, 1, 1, false, 3, false, false, 0, false, false>(moe::GemmArgs)
+void moe::moe_gemm<8, 2, 1, 2, 514, false, 2, true, false>(moe::GemmArgs) => void moe::gemm_kernel<2, 1, 2, 2, false, 2, true, false, 0, false, false>(moe::GemmArgs)
+# ---- K3
+void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*) => moe::combine_kernel(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)

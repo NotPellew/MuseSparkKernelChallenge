@@ -1,0 +1,163 @@
+========= COMPUTE-SANITIZER
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+[candidate] muse_attention_decode h200/candidates/attention_decode/round13/cand_r11_frozen_b.py: gpu=NVIDIA GeForce RTX 5070 Ti (70 SMs, 48.0 MB L2, cc 12.0) import 0.3s prepare 0.0s weights 0.0s
+[candidate] NOTE: NVIDIA GeForce RTX 5070 Ti is not an H200 SXM -- numbers are tooling/correctness only
+========= Warning: Maximum number of hazards reached. Environment variable NV_COMPUTE_SANITIZER_MAX_RACECHECK_HAZARDS can be used to increase this count.
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x3080
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x16d0 [75904 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1dd0 [75904 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e70 [75520 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1f40 [75520 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2710 [75008 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27b0 [74992 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27f0 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2840 [74668 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x30b0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x16d0 [75904 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1dd0 [75904 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e70 [75520 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1f40 [75520 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2710 [74880 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27b0 [74880 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27f0 [74609 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2840 [74624 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x30e0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x16d0 [75904 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1dd0 [75904 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e70 [75520 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1f40 [75520 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2710 [74880 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27b0 [74880 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27f0 [74496 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2840 [74454 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x3110
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1740 [75888 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e40 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1ee0 [75392 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x25c0 [75451 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2770 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27d0 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2810 [74368 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x29c0 [74368 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x3140
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1740 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e40 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1ee0 [75392 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x25c0 [75392 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2770 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27d0 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2810 [74240 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x29c0 [74365 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x3180
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x16d0 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1dd0 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e70 [75392 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1f40 [75392 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2710 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27b0 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27f0 [74112 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2840 [74240 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x31c0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1740 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e40 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1ee0 [75136 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x25c0 [75136 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2770 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27d0 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2810 [74112 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x29c0 [74112 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x31f0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1740 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e40 [75776 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1ee0 [75136 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x25c0 [75136 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2770 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27d0 [74752 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2810 [74112 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x29c0 [74112 hazards]
+========= 
+========= Error: Race reported between Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0xad0
+=========     and Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x3fb0 [272384 hazards]
+=========     and Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x4090 [272384 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x3fc0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1660 [146944 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1700 [146944 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x3ff0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1da0 [146944 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e00 [146944 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x4010
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e60 [146944 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1eb0 [146757 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x4020
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1f10 [145805 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2580 [145664 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x4040
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x26b0 [145664 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2740 [145664 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x4060
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27a0 [145664 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27c0 [145664 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x4070
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27e0 [145664 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2800 [145664 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x4080
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2820 [145408 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x29b0 [145408 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x40a0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1da0 [144896 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e00 [144896 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x40b0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1660 [144896 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1700 [144719 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x40d0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27a0 [144640 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27c0 [144640 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x40e0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x27e0 [144640 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2800 [144640 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x40f0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2820 [144640 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x29b0 [144640 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x41c0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1f10 [144295 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2580 [144128 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x41f0
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1e60 [144071 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x1eb0 [143872 hazards]
+========= 
+========= Error: Race reported between Read access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x4210
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x26b0 [143872 hazards]
+=========     and Write access at void wv9::wv9_kernel<(int)128, (int)1, (int)2, (int)0, (int)4864>(wv9::Params)+0x2740 [143846 hazards]
+========= 
+[b=33] check=ok route=? (19s) 
+
+batch  shape                                         check  wv9/merge_t kernels seen
+-----  --------------------------------------------  -----  ------------------------
+33     batch=33 ctx=20000 heads=tp8 layer=full load  ok     ?                       
+========= RACECHECK SUMMARY: 26 hazards displayed (25 errors, 1 warning)

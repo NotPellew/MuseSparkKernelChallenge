@@ -1,0 +1,59 @@
+[table] o1:T64/16/256/s1/st4e; o8:T64/16/256/s1/st4e; o16:T64/16/256/s1/st4; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st4e; poo8:T64/16/256/s2/st4; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st4e; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st4; qkv8:T64/16/256/s2/st4; qkv16:T64/16/256/s2/st4; qkv32:T64/32/256/s2/st4e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/128/64/s33/st4ea; rou256:T64/128/64/s16/st3ea; unp1:T64/16/256/s4/st4; unp8:T64/16/256/s8/st4; unp16:T64/16/256/s1/st4; unp32:T64/32/256/s1/st4; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo64:addmm m33-64 err<=2.3e-04 (F.linear<=1.6e-04) bad 0; poo128:cublas_t m65-128 err<=2.1e-04 (F.linear<=2.2e-04) bad 0; poo256:cublas_t m129-256 err<=2.1e-04 (F.linear<=2.1e-04) bad 0; qkv64:cublas_t m33-64 err<=1.2e-04 (F.linear<=1.2e-04) bad 0; qkv128:addmm m65-128 err<=2.2e-04 (F.linear<=1.6e-04) bad 0; unp64:cublas_t m33-64 err<=1.7e-04 (F.linear<=1.7e-04) bad 0; unp128:cublas_t m65-128 err<=1.6e-04 (F.linear<=1.6e-04) bad 0
+LAB start t=5s empty=5.09
+LAB t=5s torch done
+2026-10-23 17:46:43,628 - INFO - core.py:564 - flashinfer.jit: Building JIT module mm_bf16_cublaslt; this can take several minutes on first use.
+LAB lt build 4.0s ws=40MB
+LAB t=12s lt done
+2026-10-23 17:46:49,041 - INFO - core.py:564 - flashinfer.jit: Building JIT module tinygemm2; this can take several minutes on first use.
+LAB tg first-call 5.4s
+cudnn_handle created for device_id = 0
+
+LAB t=18s tg/cdn done
+LAB t=21s triton done
+[ws] built in 20.2s for sm_90a
+LAB diag build 20.2s
+LAB icache probe8KB/g132: 1x -0.32 2nd 0.99 | probe8KB/g1: 1x -0.19 2nd 1.28 | probe32KB/g132: 1x 2.02 2nd 2.46 | probe32KB/g1: 1x 1.38 2nd 2.40 | probe128KB/g132: 1x 30.85 2nd 13.12 | probe128KB/g1: 1x 33.86 2nd 10.98
+LAB fixed o1:T64/16/256/s1/st4e 1x 4.86 +coldW 6.56 +warmW 4.61 e0e+00 | qkv1:T64/16/256/s2/st4 1x 12.38 +coldW 13.44 +warmW 11.04 e0e+00 | unp1:T64/16/256/s4/st4 1x 5.15 +coldW 6.62 +warmW 5.73 e0e+00 | o1:cublas 1x 5.38 +coldW 6.50 +warmW 5.12 e0e+00 | o1:W64x1k8n8w2 1x 7.14 +coldW 8.48 +warmW 7.97 e0e+00 | qkv1:W144x6k8n5w1e 1x 12.80 +coldW 14.98 +warmW 14.30 e0e+00
+LAB gv qkv_gate first-call 4.5s
+LAB gv unpooler first-call 4.5s
+LAB t=59s sglang done
+LAB dg sig (a, b, d, c=None, compiled_dims='', alpha=None)
+LAB dg qkv128:21.38(inc 20.61, 0s) o128:11.17(inc 11.14, 0s) poo128:30.91(inc 27.26, 0s) unp128:23.97(inc 22.53, 0s) qkv256:23.26(inc 23.20, 0s) o256:13.28(inc 13.12, 0s) poo256:33.15(inc 32.83, 0s) unp256:28.29(inc 28.03, 0s) qkv64:18.98(inc 18.98, 0s) o64:11.17(inc 10.88, 0s) poo64:27.07(inc 23.90, 0s) unp64:24.03(inc 22.40, 0s) qkv16:18.85(inc 17.79, 0s) o16:10.69(inc 10.40, 0s) poo16:25.38(inc 23.26, 0s) unp16:22.46(inc 22.72, 0s) qkv1:18.37(inc 17.41, 0s) o1:10.75(inc 10.11, 0s) poo1:25.15(inc 23.52, 0s) unp1:11.55(inc 10.53, 0s)
+LAB S qkv1 inc=17.41 cub=17.38/e0.0e+00 cubt=18.14/e0.0e+00 addmm=18.88/e0.0e+00 lt#1=17.22/e0.0e+00 tg=18.53/e0.0e+00 gv=17.57/e0.0e+00 T64/16/256/s2/st5=17.41 dg=18.37/e0.0e+00 [ltn8]
+LAB S qkv8 inc=17.76 cub=18.21/e4.9e-05 cubt=18.21/e4.9e-05 addmm=18.40/e4.9e-05 lt#1=18.08/e7.5e-05 tg=18.94/e7.0e-05 [ltn8]
+LAB S qkv16 inc=17.79 cub=18.91/e1.1e-04 cubt=17.86/e1.1e-04 addmm=18.98/e1.1e-04 lt#0=18.50/e1.1e-04 tg=24.22/e9.3e-05 cdn=18.53/e1.1e-04 T64/16/128/s3/st8=17.50 dg=18.85/e1.1e-04 [ltn8]
+LAB S qkv32 inc=18.53 cub=18.91/e7.3e-05 cubt=18.34/e7.3e-05 addmm=19.17/e7.3e-05 lt#4=18.72/e6.0e-05 ltb#1=19.33/e6.0e-05 tg=36.74/e6.2e-05 cdn=18.75/e7.3e-05 [ltn8,ltbn8]
+LAB S qkv64 inc=18.98 cub=19.33/e1.0e-04 cubt=18.85/e1.0e-04 addmm=19.10/e2.0e-04 lt#2=18.82/e8.0e-05 ltb#1=19.42/e1.0e-04 tg=62.24/e8.9e-05 cdn=19.17/e1.0e-04 dg=18.98/e1.0e-04 [ltn8,ltbn8]
+LAB S qkv128 inc=20.61 cub=21.22/e1.6e-04 cubt=20.96/e1.6e-04 addmm=20.32/e2.2e-04 lt#3=20.16/e1.2e-04 ltb#3=21.31/e1.2e-04 cdn=21.22/e1.6e-04 dg=21.38/e1.6e-04 [ltn8,ltbn8]
+LAB S qkv256 inc=23.20 cub=23.17/e2.1e-04 cubt=24.00/e2.1e-04 addmm=27.42/e2.1e-04 lt#0=23.39/e2.1e-04 ltb#0=24.32/e2.1e-04 cdn=23.49/e2.1e-04 dg=23.26/e2.1e-04 [ltn8,ltbn8]
+LAB S o1 inc=10.11 cub=10.43/e0.0e+00 cubt=10.69/e0.0e+00 addmm=10.94/e0.0e+00 lt#1=10.72/e0.0e+00 tg=14.88/e0.0e+00 dg=10.75/e0.0e+00 [ltn8]
+LAB S o8 inc=10.08 cub=10.34/e6.6e-05 cubt=10.46/e6.6e-05 addmm=10.98/e6.6e-05 lt#0=10.56/e6.6e-05 tg=15.10/e4.5e-06 [ltn8]
+LAB S o16 inc=10.40 cub=10.43/e8.8e-05 cubt=10.53/e8.8e-05 addmm=11.01/e8.8e-05 lt#0=10.62/e8.8e-05 tg=22.30/e5.0e-05 cdn=10.56/e8.8e-05 dg=10.69/e8.8e-05 [ltn8]
+LAB S o32 inc=10.62 cub=10.66/e5.5e-05 cubt=10.75/e5.5e-05 addmm=11.14/e5.5e-05 lt#1=10.56/e5.5e-05 ltb#1=11.23/e5.5e-05 tg=34.88/e2.8e-05 cdn=10.72/e5.5e-05 [ltn8,ltbn8]
+LAB S o64 inc=10.88 cub=11.04/e6.4e-05 cubt=10.94/e6.4e-05 addmm=11.52/e6.4e-05 lt#4=10.94/e6.4e-05 ltb#3=11.33/e6.4e-05 tg=59.55/e3.2e-05 cdn=11.07/e6.4e-05 dg=11.17/e6.4e-05 [ltn8,ltbn8]
+LAB S o128 inc=11.14 cub=11.01/e7.9e-05 cubt=11.01/e7.9e-05 addmm=11.58/e7.9e-05 lt#0=11.23/e7.9e-05 ltb#0=11.71/e7.9e-05 cdn=11.20/e7.9e-05 dg=11.17/e7.9e-05 [ltn8,ltbn8]
+LAB S o256 inc=13.12 cub=12.99/e6.9e-05 cubt=13.09/e6.9e-05 addmm=13.47/e6.9e-05 lt#0=12.96/e6.9e-05 ltb#0=13.44/e6.9e-05 cdn=13.18/e6.9e-05 dg=13.28/e6.9e-05 [ltn8,ltbn8]
+LAB S poo1 inc=23.52 cub=25.28/e0.0e+00 cubt=24.90/e0.0e+00 addmm=25.15/e0.0e+00 lt#0=24.99/e0.0e+00 tg=23.46/e0.0e+00 T32/16/512/s1/st4=23.23 dg=25.15/e0.0e+00 [ltn8]
+LAB S poo8 inc=23.65 cub=25.09/e7.8e-05 cubt=24.19/e1.7e-04 addmm=25.41/e7.8e-05 lt#1=24.42/e1.7e-04 tg=23.17/e5.3e-05 [ltn8]
+LAB S poo16 inc=23.26 cub=25.09/e1.1e-04 cubt=24.00/e1.4e-04 addmm=25.47/e1.1e-04 lt#1=24.64/e1.4e-04 tg=39.39/e9.7e-05 cdn=25.18/e1.1e-04 T32/16/512/s1/st4=23.23 dg=25.38/e1.1e-04 [ltn8]
+LAB S poo32 inc=24.19 cub=25.86/e1.3e-04 cubt=24.22/e1.4e-04 addmm=23.58/e2.2e-04 lt#1=25.38/e1.4e-04 ltb#1=25.86/e1.4e-04 tg=69.38/e1.0e-04 cdn=25.86/e1.3e-04 [ltn8,ltbn8]
+LAB S poo64 inc=23.90 cub=27.26/e1.5e-04 cubt=25.92/e1.5e-04 addmm=23.94/e2.1e-04 lt#4=24.13/e2.1e-04 ltb#4=24.61/e2.1e-04 tg=128.22/e1.3e-04 cdn=27.49/e1.5e-04 dg=27.07/e1.5e-04 [ltn8,ltbn8]
+LAB S poo128 inc=27.26 cub=30.37/e2.1e-04 cubt=27.30/e1.4e-04 addmm=30.72/e2.1e-04 lt#6=28.26/e9.8e-05 ltb#1=29.22/e1.4e-04 cdn=30.46/e2.1e-04 dg=30.91/e2.1e-04 [ltn8,ltbn8]
+LAB S poo256 inc=32.83 cub=33.38/e2.2e-04 cubt=33.63/e2.2e-04 addmm=34.40/e2.2e-04 lt#0=32.54/e2.2e-04 ltb#0=32.35/e2.2e-04 cdn=32.00/e2.2e-04 dg=33.15/e2.2e-04 [ltn8,ltbn8]
+LAB S unp1 inc=10.53 cub=11.62/e0.0e+00 cubt=11.14/e0.0e+00 addmm=11.36/e0.0e+00 lt#0=11.39/e0.0e+00 tg=9.28/e0.0e+00 gv=10.24/e0.0e+00 T64/16/256/s4/st5=10.30 dg=11.55/e0.0e+00 [ltn8]
+LAB S unp8 inc=10.37 cub=11.14/e1.0e-04 cubt=11.36/e1.0e-04 addmm=11.71/e1.0e-04 lt#0=11.42/e1.0e-04 tg=9.28/e3.7e-05 T64/16/256/s4/st5=10.40 [ltn8]
+LAB S unp16 inc=22.72 cub=22.53/e1.7e-04 cubt=21.63/e1.7e-04 addmm=22.88/e1.7e-04 lt#0=22.37/e1.7e-04 tg=42.75/e5.2e-05 cdn=22.43/e1.7e-04 dg=22.46/e1.7e-04 [ltn8]
+LAB S unp32 inc=22.43 cub=22.37/e1.4e-04 cubt=21.82/e1.4e-04 addmm=23.10/e1.4e-04 lt#0=22.66/e1.4e-04 ltb#0=23.07/e1.4e-04 tg=71.58/e4.6e-05 cdn=22.66/e1.4e-04 [ltn8,ltbn8]
+LAB S unp64 inc=22.40 cub=23.74/e1.5e-04 cubt=22.11/e1.5e-04 addmm=24.42/e1.5e-04 lt#1=22.91/e1.5e-04 ltb#1=23.55/e1.5e-04 tg=132.22/e8.1e-05 cdn=23.81/e1.5e-04 dg=24.03/e1.5e-04 [ltn8,ltbn8]
+LAB S unp128 inc=22.53 cub=23.97/e1.5e-04 cubt=22.56/e1.5e-04 addmm=24.58/e1.5e-04 lt#0=24.22/e1.5e-04 ltb#0=24.45/e1.5e-04 cdn=24.13/e1.5e-04 dg=23.97/e1.5e-04 [ltn8,ltbn8]
+LAB S unp256 inc=28.03 cub=28.19/e1.5e-04 cubt=27.90/e1.5e-04 addmm=28.48/e1.5e-04 lt#0=28.38/e1.5e-04 ltb#0=29.41/e1.5e-04 cdn=28.16/e1.5e-04 dg=28.29/e1.5e-04 [ltn8,ltbn8]
+LAB S rou1 inc=10.43 rg=14.05/e0.0e+00 T32/16/128/s16/st8a=10.56
+LAB S rou8 inc=10.43 rg=16.64/e1.4e-07
+LAB S rou16 inc=10.43 T32/16/128/s16/st8a=10.50
+LAB S rou32 inc=11.17
+LAB S rou64 inc=10.98
+LAB S rou128 inc=12.80
+LAB S rou256 inc=14.94
+LAB end t=59s
+[prepare] 59.2s

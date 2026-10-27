@@ -1,0 +1,119 @@
+===== 0082-dec-mc lane=x timeout=600 start 2026-10-27T16:45:49Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: bash problems/decode_layer/o14/h200_san_filt.sh memcheck mkw\|wv9 
+== memcheck filter=mkw|wv9 skip_lt=0 16:45:49
+========= COMPUTE-SANITIZER
+[o11s] sanitizer-only budget 10000/10000, buckets (1, 256), cz off, ctx full 512 sliding 600
+[o11s] caching off 0
+[budget] ms (mandatory) at 0.6s: +79.7 +141.1 reserve (c1+lsk+sl, warm x2) -> 221.4 <= 10000: BUILD f1.35
+[build] 0.2s arch=sm_90 variants=14
+[ms] dfl check: T4 dfl bs3 e0e+00 g0e+00 bs4 e0e+00 g0e+00; T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 3.8s, 14 variants, sf_fast=True (r18 FB)
+[budget] lsk (mandatory) at 4.4s: +30.4 +110.7 reserve (c1+sl, warm x2) -> 145.5 <= 10000: BUILD f1.35
+[lsk] built in 0.3s for sm_90a
+[budget] swv at 4.7s: +62.1 +64.8 reserve (c1, a9 x5, warm x2) -> 131.6 <= 10000; late failure + sl alone -> 177.5 <= 10000: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 0.2s (wgmma)
+[budget] c1 (mandatory) at 4.9s: +56.7 +2.7 reserve (-, warm x2) -> 64.3 <= 10000: BUILD f1.35
+[c1] built in 0.2s
+[budget] mkw at 5.0s: +74.2 +8.1 reserve (-, a9 x5, warm x2) -> 87.4 <= 10000: ADMIT f1.35
+[mkw] build 0.2s sm_90a variants=2
+[mkw] #0(2, 1, 128, 8, 1, 1):187r0L #1(2, 1, 128, 8, 0, 1):187r0L
+[mkw] repack 2.5s
+[mkw] prepare 2.7s buckets [256] worst rel 0.00e+00
+[budget] lt at 7.7s: +20.2 +8.1 reserve (-, a9 x5, warm x2) -> 36.1 <= 10000: ADMIT f1.35
+[lt] built in 0.3s
+[lt] T256 o: lt; T256 pooler: lt; T256 qkv: lt
+[budget] a9 T256s at 8.1s: +1.1 +2.7 warm -> 11.9 <= 10000: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7740
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _a9_gate in cand_o11a_cz_frozen.py:10002
+=========         Host Frame: gate in h200_san_a.py:71
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13575
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_san_a.py:99
+========= 
+[budget] a9 T256f at 9.6s: +2.1 +2.7 warm -> 14.5 <= 10000: ADMIT
+[a9] T256s wv9(132, (128, 4, 2, 1, 15136), 't'): ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st5e-03
+[a9] T256f wv9(132, (128, 4, 2, 1, 15136), 't'): ok k0e+00 v0e+00 h5e-03 ids0.96 out6e-03 st5e-03
+[budget] warm T1 at 9.7s: -> 11.1 <= 10000: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _gemm in cand_o11a_cz_frozen.py:5391
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7683
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _run_checked in cand_o11a_cz_frozen.py:12446
+=========         Host Frame: _warm_plans in cand_o11a_cz_frozen.py:12538
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13577
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_san_a.py:99
+========= 
+[budget] warm T256 at 9.8s: -> 11.1 <= 10000: ADMIT
+[warm] marlin JIT not built: Marlin fallbacks skipped; chain ends on the board-route MoE (no compile in prepare)
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st4/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st4/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st4 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st4/ef o=F64/32/128/s1/w4/st4 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st4/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=LT0 o=LT0 pool=LT0 unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 9.8s (deadline 10000, failsafe 10000; builds at x0.03 of the slow-node estimates, factor 1.35)
+[o11s] cand problems/decode_layer/cand_o11a_cz_frozen.py
+[o11s] lean False kw [256] mkw 1 combined True cid 15871321216 in_cfgs True
+[o11s] a9_s ('wv9', (132, (128, 4, 2, 1, 15136), 't'), 0) a9_f ('wv9', (132, (128, 4, 2, 1, 15136), 't'), 0)
+[o11s] mem 29.67 GiB allocated prepare_hits wv9 5 mkw 26 var 15136
+[o11s] T1s choice ('sl', (16, 0)) span 129 window 2048 page 1
+[o11s] eager T1s wv9 0 var None mkw 0
+[o11s] PASS T1s rdy 0 | update relative L2 error 1.084e-02 (worst row 1.084e-02) [bound 0.122]; attention input relative L2 error 7.775e-03 (worst row 7.775e-03) [bound 0.082] | graph PASS | capture wv9 0 var None mkw 0
+[o11s] T256s choice ('wv9', (132, (128, 4, 2, 1, 15136), 't'), 0) span 653 window 2048 page 1
+[o11s] eager T256s wv9 1 var 15136 mkw 2
+[o11s] PASS T256s rdy 0 | update relative L2 error 5.517e-02 (worst row 1.068e-01) [bound 0.128]; attention input relative L2 error 3.641e-02 (worst row 7.499e-02) [bound 0.084] | graph PASS | capture wv9 2 var 15136 mkw 4
+[o11s] T256f choice ('wv9', (132, (128, 4, 2, 1, 15136), 't'), 0) span 559 window 0 page 1
+[o11s] eager T256f wv9 1 var 15136 mkw 2
+[o11s] PASS T256f rdy 0 | update relative L2 error 5.715e-02 (worst row 9.277e-02) [bound 0.135]; attention input relative L2 error 3.723e-02 (worst row 6.205e-02) [bound 0.088] | graph PASS | capture wv9 2 var 15136 mkw 4
+[o11s] ALL OK
+========= ERROR SUMMARY: 2 errors
+memcheck exit 0
+===== 0082-dec-mc end 2026-10-27T16:46:22Z rc=0

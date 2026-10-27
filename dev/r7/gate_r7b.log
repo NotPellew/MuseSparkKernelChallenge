@@ -1,0 +1,60 @@
+[table] o1:T64/16/256/s1/st3e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:T64/16/256/s2/st3; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st3e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st3ea; rou256:T64/64/128/s8/st3ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=3.7e-03 (F.linear<=2.0e-04) bad 16; poo64:addmm m33-64 err<=3.7e-03 (F.linear<=2.1e-04) bad 32; poo128:cublas_t m65-128 err<=3.7e-03 (F.linear<=2.6e-03) bad 13 -> cublas at m 65..77; poo256:cublas_t m129-256 err<=3.3e-03 (F.linear<=3.3e-03) bad 64 -> cublas at m 193..256; qkv64:cublas_t m33-64 err<=2.7e-03 (F.linear<=4.7e-03) bad 0; qkv128:addmm m65-128 err<=4.4e-03 (F.linear<=3.7e-03) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=2.6e-03 (F.linear<=2.6e-03) bad 0; unp16:cublas_t m9-16 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp32:cublas_t m17-32 err<=3.3e-03 (F.linear<=3.3e-03) bad 0; unp64:cublas_t m33-64 err<=1.5e-04 (F.linear<=1.5e-04) bad 0; unp128:cublas_t m65-128 err<=1.5e-04 (F.linear<=1.5e-04) bad 0
+[lsk] built in 0.1s for sm_120a
+[table+sk] 
+[table+] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[rk] built in 0.0s for sm_120a
+[rk] frozen ('router', 32) PD32/64/128/s16/w4/st5Sa does not run here; keeping T32/32/128/s16/st4ea
+[rk-table] {('router', 64): ('tmap', (64, 64, 64, 33, 4, 4, 0, 1)), ('router', 128): ('tmap', (128, 64, 64, 33, 4, 4, 0, 1)), ('router', 256): ('tmap', (128, 64, 64, 16, 4, 4, 0, 1))}
+[table+r3] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lzk] built in 0.0s for sm_120a
+[lzk] qkv:q54 exc 2641 (0.0140%) max/blk 30 27.0MB 0.06s; o:q54 exc 964 (0.0115%) max/blk 7 12.0MB 0.00s; poo:q54 exc 4640 (0.0138%) max/blk 33 48.0MB 0.02s; unp:q54 exc 3195 (0.0095%) max/blk 16 48.0MB 0.02s
+LZKLAB qkv16 Z5:16x1d3 patch 45.06 nopatch 45.06
+LZK qkv16 inc=63.46:T64/16/256/s2/st3 n=39 bad=0 | 45.06:Z5:16x1d3 45.06:Z5:16x1d3e 47.10:Z4:16x1d2e 47.10:Z4:16x1d2 63.46:T64/16/256/s2/st3 -> Z5:16x1d3 | 47.1:Z22:16x1d3ge 47.1:Z22:16x1d3g 47.2:Z17:16x1d2 49.2:Z3:32x1d2 51.2:Z6:32x1d2 51.2:Z14:32x1d3e 51.2:Z14:32x1d3 51.2:Z14:32x1d3eP
+LZKLAB o1 Z0:16x1d2e patch 20.48 nopatch 20.48
+LZK o1 inc=26.62:L0:16x1d2e n=21 bad=0 | 20.45:Z0:16x1d2e 20.45:Z1:16x1d3e 20.48:Z0:16x1d2 20.48:Z2:16x1d4e 26.62:L0:16x1d2e -> Z0:16x1d2e | 20.5:Z2:16x1d4 20.5:Z3:32x1d2e 20.5:Z17:16x1d2e 20.5:Z17:16x1d2 20.5:Z20:16x1d2ge 20.5:Z20:16x1d2g 20.5:Z21:16x1d4ge 20.5:Z21:16x1d4g
+LZKLAB unp1 Z0:16x1d2eP patch 12.29 nopatch 12.29
+LZK unp1 inc=16.38:tg n=57 bad=0 | 12.29:Z0:16x1d2eP 12.29:Z11:16x1d6e 12.29:Z0:16x1d2e 12.29:Z0:16x1d2P 16.38:tg -> Z0:16x1d2eP | 12.3:Z0:16x2d2 12.3:Z1:16x1d3e 12.3:Z1:16x1d3eP 12.3:Z1:16x1d3P 12.3:Z1:16x2d3e 12.3:Z11:16x1d6eP 12.3:Z21:16x1d4geP 12.3:Z21:16x2d4ge
+LZKLAB unp8 Z20:16x1d2ge patch 12.29 nopatch 12.29
+LZK unp8 inc=18.43:tg n=57 bad=0 | 12.29:Z20:16x1d2ge 12.29:Z0:16x1d2e 12.29:Z0:16x1d2 12.29:Z0:16x1d2eP 18.43:tg -> Z20:16x1d2ge | 12.3:Z0:16x1d2P 12.3:Z0:16x2d2e 12.3:Z0:16x2d2 12.3:Z1:16x1d3e 12.3:Z1:16x1d3 12.3:Z1:16x1d3eP 12.3:Z1:16x1d3P 12.3:Z1:16x2d3e
+LZKLAB qkv1 Z0:16x1d2e patch 40.96 nopatch 40.96
+LZK qkv1 inc=61.44:T64/16/256/s2/st3 n=25 bad=0 | 40.96:Z0:16x1d2e 40.96:Z0:16x1d2 40.96:Z17:16x1d2e 42.91:Z11:16x1d6 61.44:T64/16/256/s2/st3 -> Z0:16x1d2e | 41.0:Z20:16x1d2ge 41.0:Z20:16x1d2g 41.7:Z3:32x1d2 42.9:Z11:16x1d6 43.0:Z1:16x1d3e 43.0:Z1:16x1d3 43.0:Z2:16x1d4e 43.0:Z2:16x1d4
+LZKLAB qkv8 Z0:16x1d2e patch 43.01 nopatch 40.96
+LZK qkv8 inc=61.44:T64/16/256/s2/st3 n=25 bad=0 | 43.01:Z0:16x1d2e 43.01:Z1:16x1d3e 43.01:Z2:16x1d4e 43.01:Z2:16x1d4 61.44:T64/16/256/s2/st3 -> Z0:16x1d2e | 43.0:Z11:16x1d6e 43.0:Z11:16x1d6 43.0:Z16:16x1d3e 43.0:Z16:16x1d3 43.0:Z17:16x1d2e 43.0:Z20:16x1d2ge 43.0:Z20:16x1d2g 43.0:Z21:16x1d4ge
+LZKLAB poo1 Z1:16x1d3e patch 67.55 nopatch 67.58
+LZK poo1 inc=90.11:T64/16/256/s2/st3e n=25 bad=0 | 67.58:Z1:16x1d3e 67.58:Z1:16x1d3 67.58:Z2:16x1d4e 67.58:Z2:16x1d4 90.11:T64/16/256/s2/st3e -> Z1:16x1d3e | 67.6:Z11:16x1d6e 67.6:Z11:16x1d6 67.8:Z21:16x1d4ge 69.6:Z16:16x1d3e 69.6:Z0:16x1d2e 69.6:Z0:16x1d2 69.6:Z3:32x1d2e 69.6:Z3:32x1d2
+LZKLAB poo8 Z1:16x1d3e patch 67.58 nopatch 67.58
+LZK poo8 inc=88.06:L1:16x1d4e n=25 bad=0 | 67.58:Z1:16x1d3e 67.58:Z1:16x1d3 67.74:Z0:16x1d2e 69.54:Z2:16x1d4e 88.06:L1:16x1d4e -> Z1:16x1d3e | 67.7:Z0:16x1d2e 69.5:Z2:16x1d4e 69.6:Z0:16x1d2 69.6:Z3:32x1d2e 69.6:Z3:32x1d2 69.6:Z3:32x1d2eP 69.6:Z3:32x1d2P 69.6:Z11:16x1d6e
+LZKLAB poo16 Z4:16x1d2e patch 69.63 nopatch 69.63
+LZK poo16 inc=90.11:T64/16/128/s4/st3 n=43 bad=0 | 69.63:Z4:16x1d2e 69.63:Z4:16x1d2 69.63:Z5:16x1d3e 69.63:Z5:16x1d3 90.11:T64/16/128/s4/st3 -> Z4:16x1d2e | 69.6:Z22:16x1d3ge 69.6:Z22:16x1d3g 71.7:Z6:32x1d2e 71.7:Z6:32x1d2 71.7:Z6:32x1d2eP 71.7:Z6:32x1d2P 71.7:Z14:32x1d3e 71.7:Z14:32x1d3
+LZKLAB unp16 Z4:16x1d2e patch 69.63 nopatch 69.63
+LZK unp16 inc=94.14:cublas_t n=21 bad=0 | 69.63:Z4:16x1d2e 69.63:Z4:16x1d2 69.63:Z5:16x1d3e 69.63:Z5:16x1d3 94.14:cublas_t -> Z4:16x1d2e | 69.6:Z22:16x1d3ge 69.6:Z22:16x1d3g 69.8:Z6:32x1d2e 71.5:Z6:32x1d2 71.7:Z14:32x1d3e 71.7:Z14:32x1d3 71.7:Z23:32x1d2ge 71.7:Z23:32x1d2g
+LZKLAB o8 Z0:16x1d2e patch 20.48 nopatch 20.48
+LZK o8 inc=26.62:T64/16/256/s1/st3e n=21 bad=0 | 20.48:Z0:16x1d2e 20.48:Z0:16x1d2 20.48:Z1:16x1d3e 20.48:Z1:16x1d3 26.62:T64/16/256/s1/st3e -> Z0:16x1d2e | 20.5:Z2:16x1d4e 20.5:Z2:16x1d4 20.5:Z3:32x1d2e 20.5:Z3:32x1d2 20.5:Z17:16x1d2e 20.5:Z20:16x1d2ge 20.5:Z20:16x1d2g 20.5:Z21:16x1d4ge
+LZKLAB o16 Z4:16x1d2e patch 20.48 nopatch 20.45
+LZK o16 inc=26.62:T64/16/256/s1/st3 n=21 bad=0 | 20.48:Z4:16x1d2e 20.48:Z4:16x1d2 20.48:Z22:16x1d3ge 20.48:Z22:16x1d3g 26.62:T64/16/256/s1/st3 -> Z4:16x1d2e | 22.2:Z5:16x1d3 22.5:Z5:16x1d3e 22.5:Z6:32x1d2e 22.5:Z6:32x1d2 22.5:Z23:32x1d2ge 22.7:Z23:32x1d2g 24.6:Z14:32x1d3e 24.6:Z14:32x1d3
+LZKLAB poo32 Z7:16x1d1 patch 75.74 nopatch 71.87
+LZK poo32 inc=90.11:L5:16x1d1e n=33 bad=0 | 73.73:Z7:16x1d1 75.68:Z7:16x1d1e 75.78:Z8:16x1d2 75.78:Z8:16x1d2e 90.11:L5:16x1d1e -> Z7:16x1d1 | 77.8:Z9:32x1d1e 77.8:Z9:32x1d1 77.8:Z9:32x1d1eP 77.8:Z9:32x1d1P 77.8:Z10:32x1d2e 77.8:Z10:32x1d2 77.8:Z10:32x1d2eP 77.8:Z10:32x1d2P
+LZKLAB unp32 Z7:16x1d1e patch 73.73 nopatch 71.68
+LZK unp32 inc=92.16:cublas_t n=21 bad=0 | 73.73:Z7:16x1d1e 73.73:Z7:16x1d1 75.78:Z8:16x1d2e 75.78:Z8:16x1d2 92.16:cublas_t -> Z7:16x1d1e | 79.9:Z10:32x1d2e 79.9:Z10:32x1d2 81.9:Z9:32x1d1e 81.9:Z9:32x1d1 84.0:Z13:64x1d1 84.0:Z13:64x1d1P 84.1:Z13:64x1d1eP 86.0:Z13:64x1d1e
+LZKLAB qkv32 Z8:16x1d2 patch 53.25 nopatch 53.22
+LZK qkv32 inc=69.63:T64/32/256/s2/st3e n=29 bad=0 | 53.25:Z8:16x1d2 55.23:Z8:16x1d2e 55.30:Z7:16x1d1e 55.30:Z7:16x1d1 69.63:T64/32/256/s2/st3e -> Z8:16x1d2 | 57.3:Z23:32x1d2g 59.4:Z6:32x1d2 63.5:Z5:16x1d3 63.5:Z10:32x1d2e 63.5:Z10:32x1d2 63.5:Z10:32x1d2eP 63.5:Z10:32x1d2P 63.5:Z15:64x1d1
+LZKLAB o32 Z7:16x1d1 patch 26.62 nopatch 22.53
+LZK o32 inc=26.59:T64/32/128/s1/st4 n=21 bad=0 | 26.59:T64/32/128/s1/st4 26.62:Z7:16x1d1 26.62:Z7:16x1d1e 28.67:Z8:16x1d2e -> T64/32/128/s1/st4 | 28.7:Z8:16x1d2 30.7:Z9:32x1d1e 30.7:Z9:32x1d1 30.7:Z23:32x1d2g 32.8:Z6:32x1d2 32.8:Z13:64x1d1e 32.8:Z13:64x1d1 32.8:Z13:64x1d1eP
+[lzk-table] {('o', 1): ('lzk', (0, 1, 1, 0)), ('o', 8): ('lzk', (0, 1, 1, 0)), ('o', 16): ('lzk', (4, 1, 1, 0)), ('pooler', 1): ('lzk', (1, 1, 1, 0)), ('pooler', 8): ('lzk', (1, 1, 1, 0)), ('pooler', 16): ('lzk', (4, 1, 1, 0)), ('pooler', 32): ('lzk', (7, 1, 0, 0)), ('qkv_gate', 1): ('lzk', (0, 1, 1, 0)), ('qkv_gate', 8): ('lzk', (0, 1, 1, 0)), ('qkv_gate', 16): ('lzk', (5, 1, 0, 0)), ('qkv_gate', 32): ('lzk', (8, 1, 0, 0)), ('unpooler', 1): ('lzk', (0, 1, 1, 55296)), ('unpooler', 8): ('lzk', (20, 1, 1, 0)), ('unpooler', 16): ('lzk', (4, 1, 1, 0)), ('unpooler', 32): ('lzk', (7, 1, 1, 0))}
+[table+lzk] o1:Z0:16x1d2e; o8:Z0:16x1d2e; o16:Z4:16x1d2e; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z1:16x1d3e; poo8:Z1:16x1d3e; poo16:Z4:16x1d2e; poo32:Z7:16x1d1; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:Z0:16x1d2e; qkv8:Z0:16x1d2e; qkv16:Z5:16x1d3; qkv32:Z8:16x1d2; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:Z0:16x1d2eP; unp8:Z20:16x1d2ge; unp16:Z4:16x1d2e; unp32:Z7:16x1d1e; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 7.6s
+[gate] prepare 7.6s
+[gate] wstream entries in table: 0: 
+test m=1     qkv_gate  normal   PASS  relative L2 error 1.981e-08 (worst row 1.981e-08)
+test m=7     pooler    normal   PASS  relative L2 error 7.714e-05 (worst row 1.252e-04); 1 probe rows exact to 0.0e+00
+test m=33    o         normal   PASS  relative L2 error 6.177e-05 (worst row 1.958e-04); 5 probe rows exact to 0.0e+00
+test m=130   unpooler  normal   PASS  relative L2 error 1.333e-04 (worst row 2.860e-04); 21 probe rows exact to 0.0e+00
+test m=5     unpooler  normal   PASS  relative L2 error 2.154e-05 (worst row 6.120e-05); 1 probe rows exact to 0.0e+00
+test m=8     router    normal   PASS  relative L2 error 2.510e-06 (worst row 2.586e-06); 1 probe rows exact to 2.5e-06
+test m=9     router    outliers PASS  relative L2 error 2.642e-06 (worst row 2.908e-06); 1 probe rows exact to 2.8e-06
+test m=512   qkv_gate  outliers PASS  relative L2 error 3.020e-03 (worst row 3.393e-03); 61 probe rows exact to 0.0e+00
+test m=1000  unpooler  outliers PASS  relative L2 error 1.569e-04 (worst row 3.393e-04); 123 probe rows exact to 0.0e+00
+[gate] nearby: 260 cases, 0 failed
+[gate] graph: 0 failed 
+[gate] ALL OK

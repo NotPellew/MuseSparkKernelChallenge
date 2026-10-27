@@ -1,0 +1,45 @@
+== harness all --graph cand_r10_frozen_d.py
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 19.1s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:sl/n6/w16; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+FAIL [graph x2] batch 24, ctx 60000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist soft :: relative L2 error 5.425e-01 > 0.15 | relative L2 error 7.320e-02 (worst row 1.000e-01)
+SOME FAILED
+== stress default nearby x30
+FAIL wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent | bad 1/31 | relative L2 error 3.565e-01 > 0.0910982
+SOME FAILED
+== stress WV9 routes x60
+FAIL wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent | bad 4/61 | relative L2 error 2.139e-01 > 0.0819598
+FAIL wv9/s132/bn128/st4/ld2/ovl/mt | batch 32, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent | bad 7/61 | relative L2 error 2.503e-01 > 0.0914935
+FAIL wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 64000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist soft, kv_scale 0.015625 | bad 12/61 | relative L2 error 6.851e-01 > 0.15
+FAIL wv9/s132/bn128/st4/ld2/ovl/mt | batch 32, ctx 96000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist edges | bad 9/61 | relative L2 error 3.322e-01 > 0.15
+FAIL wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 20000, heads tp8, layer full, page 1, spread mixed, q_len 8, dist soft | bad 40/61 | relative L2 error 1.584e-01 > 0.15
+FAIL wv9/s132/bn128/st4/ld2/ovl/mt | batch 32, ctx 25000, heads tp8, layer full, page 1, spread mixed, q_len 8, dist coherent | bad 34/61 | relative L2 error 6.719e-01 > 0.130975
+PASS wv9/s132/bn64/st6/ld2/ovl | batch 1, ctx 80000, heads tp8, layer full, page 1, q_len 8, dist coherent | bad 0/61 | relative L2 error 2.673e-02 (worst row 3.921e-02)
+PASS wv9/s132/bn64/st6/ld2/ovl | batch 1, ctx 100000, heads tp8, layer full, page 1, q_len 8, dist edges | bad 0/61 | relative L2 error 8.465e-02 (worst row 9.143e-02)
+PASS sl/n6/w16 | batch 16, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft | bad 0/61 | relative L2 error 4.905e-03 (worst row 7.454e-03)
+PASS wv9/s4/bn64/st6/ld2/ovl/mt | batch 32, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist coherent | bad 0/61 | relative L2 error 6.819e-02 (worst row 1.149e-01)
+PASS sl/n6/w16 | batch 16, ctx 80000, heads tp8, layer sliding, page 64, spread agentic, q_len 8, dist edges, kv_scale 0.015625 | bad 0/61 | relative L2 error 5.570e-03 (worst row 8.118e-03)
+PASS wv/s33/d/f | batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft | bad 0/61 | relative L2 error 7.875e-02 (worst row 1.027e-01)
+PASS sl/n6/p | batch 16, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft | bad 0/61 | relative L2 error 4.643e-03 (worst row 5.894e-03)
+PASS sl/n2/c132 | batch 1, ctx 80000, heads tp8, layer full, page 1, dist coherent | bad 0/61 | relative L2 error 4.091e-03 (worst row 4.091e-03)
+PASS wv9/s5/bn64/st6/ld2/ovl/mt | batch 24, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft | bad 0/61 | relative L2 error 6.843e-02 (worst row 1.066e-01)
+PASS wv9/s3/bn64/st6/ld2/ovl/mt | batch 40, ctx 50000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft | bad 0/61 | relative L2 error 6.653e-02 (worst row 1.213e-01)
+PASS wv9/s4/bn64/st6/ld2/ovl/mt | batch 32, ctx 80000, heads tp8, layer sliding, page 64, spread agentic, q_len 8, dist edges, kv_scale 0.015625 | bad 0/61 | relative L2 error 7.810e-02 (worst row 1.1
+PASS wv9/s4/bn64/st6/ld2/ovl/mt | batch 32, ctx 3000, heads tp8, layer sliding, page 1, spread mixed, q_len 5, dist edges | bad 0/61 | relative L2 error 7.795e-02 (worst row 1.186e-01)
+PASS wv9/s4/bn64/st6/ld2/ovl/mt | batch 28, ctx 1500, heads tp8, layer sliding, page 16, q_len 8, dist soft | bad 0/61 | relative L2 error 6.450e-02 (worst row 9.884e-02)
+SOME FAILED
+== fallback without merge_t (M2 unavailable)
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:sl/n6/w16; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+FALLBACK sl/n7 PASS batch 32, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft relative L2 error 4.486e-03 (worst row 7.187e-03)
+FALLBACK sl/n6 PASS batch 24, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft relative L2 error 4.445e-03 (worst row 6.220e-03)
+FALLBACK wv9/s132/bn128/st4/ld2/ovl/mt PASS batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent relative L2 error 2.917e-02 (worst row 9.651e-02)
+== sanitizer (merge_t)
+done
+========= ERROR SUMMARY: 0 errors
+done
+========= ERROR SUMMARY: 0 errors
+done
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+== final_check done

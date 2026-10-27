@@ -1,0 +1,59 @@
+# NEXT H200 session run order (run_all.py --order; `go.sh --day next` / `rental_start.sh --day next` pick it up;
+# go.sh without --day defaults to `next` since the 2026-10-24 refresh). Works for a 60- or 120-minute rental: P0 runs
+# first and in full, then the lines below top to bottom; an item that does not fit the time left is skipped and the
+# next one tried; selected-but-unlisted entries run afterwards (phase order). Entries: experiments/next_session.py
+# (board files from h200/BOARD.json). Reasoning, timings, decision rules: h200/PLAN_NEXT.md.
+# Priority: (1) the five board files on nearby + edge shapes, every rep checked (the final review reruns nearby shapes),
+# (2) rental-only unknowns (ncu, WGMMA-verify fence lab, chain tax, bandwidth, MoE kernel at prefill sizes),
+# (3) round-5 drop zones + the open round-4 A/B, (4) the 120-minute tier: calibrations, ncu of every board file,
+# probes, stress, cold compiles.
+
+# ---------------------------------------------------------------- 1. board files: calibration + nearby (~24 min)
+bf16.nx.calib.board                  # 130 s  all 30 shapes vs the judge profile; SGLang cache; bf16 tournament incumbent
+attention.nx.nearby.board            # 340 s  r4d: 2 anchors + 8 nearby + 10 edges (SL-full / WV span edges, SL caps)
+moe.nx.nearby.board                  # 280 s  r11_f3: 2 anchors + 12 nearby + bs 40/300/362/489/724/1100
+decode.nx.nearby.board               # 320 s  r4c: 2 anchors + 6 nearby + T33/T64/T160/ctx150K
+prefill.nx.nearby.board              # 290 s  f4: anchor t4s + 6 nearby + T 1536/7000/7168
+bf16.nx.nearby.board                 # 200 s  r2g: the 40 nearby shapes
+@cut 27 robustness block done (every board file has its nearby + edge answer)
+# ---------------------------------------------------------------- 2. rental-only unknowns (~12 min)
+env.ncu_smoke                        # ~5 s   counters readable (else ncu items are skipped)
+moe.nx.ncu.board_multi               # 180 s  bs1/16/32/256 K1/K2/combine stall mix (round-5 bs16/32 question)
+attention.nx.lab.wv_fence            # 260 s  WGMMA verify: fence diagnostic /d /d/b /d/f/b /d/t /d/nf vs h128 / SL
+decode.nx.lab.chain_tax              # 110 s  NEW: d1s weight chain plain / PDL / PDL+pre-stage / megakernel
+bf16.nx.t5_bw_ceiling                # 75 s   bandwidth ceiling vs bytes in flight (no-compression ceiling)
+moe.nx.port_probe_t753               # 110 s  our MoE kernels vs Marlin at prefill T=753/1506/3012
+# ---------------------------------------------------------------- 3. drop zones + open round-4 A/B (~5-10 min)
+bf16.nx.tournament_r5                # 120 s per file + duel 130 s (incumbent = calib, 0 s); r3f1 if round 5 is empty
+moe.nx.lab.bulkring                  # 75 s   S1 bulk weight ring vs register ring (MoE/decode H1 premise)
+@cut 46 60-minute rental on a NEW VM ends about here (pull ~9 min; go.sh 58 --reserve 3)
+attention.nx.duel_r4a_vs_board_d1    # 140 s  R4-2 vs R4-4 SL source on d1 / full d1 (+1.5% if 21_ wins)
+bf16.nx.ncu.board_multi              # 150 s  m>=128 cuBLAS tensor / DRAM (round-5 H2 premise), lsk/sk/TMA icache
+@cut 53 60-minute rental on a RESTARTED VM (image cached, ~2 min setup) ends about here
+# ---------------------------------------------------------------- 4. 120-minute tier
+moe.nx.calib.board                   # 240 s  all 6 shapes vs the judge; incumbent run of the MoE tournament below
+moe.nx.tournament_r5                 # 170 s per file + duel 230 s (round-5 MoE drop zone)
+decode.nx.ncu.board_multi            # 220 s  d1s / d32s / v16s / v32f: in-layer MoE r8 vs r11, combine, lsk
+attention.nx.ncu.board_multi         # 170 s  SL, C1 full d32, WV + wv_merge full v1, FA3 h128 full v32
+prefill.nx.ncu.board_multi           # 260 s  Marlin T=753, hybrid t4, ft s32k (nvjet, quack, boundary, dequant)
+bf16.nx.nearby.r5lead                # 200 s  only if a round-5 bf16 file exists
+moe.nx.nearby.r5lead                 # 280 s  only if a round-5 MoE file exists
+env.nsys_smoke                       # ~5 s
+decode.nx.nsys.board_d1s             # 80 s   real chain gaps / PDL overlap (read with chain_tax)
+attention.nx.ncu.wv_force_v16        # 160 s  WV stall reasons at full v16 (why 2.2 us per tile)
+moe.nx.stress.board_512              # 120 s  512 bucket at bs 400-724 + bs1100 skewed, 100 judge-like replays each
+bf16.nx.nearby.board_edges           # 120 s  m 33/129/257/300 x 5 layers (first m past each bucket)
+attention.nx.calib.board             # 200 s  all 12 shapes vs the judge
+prefill.nx.lab.t753_tiles            # 260 s  753-bucket hybrid with small-M quack tiles vs Marlin (T=753, 1506)
+prefill.nx.quack_w4_t753             # 140 s  quack dense NVFP4 W4A16 per expert at M 64-1024 (no-dequant hot path?)
+bf16.nx.lsk_bytes                    # 75 s   lsk time vs bytes (data for Yannic's PARKED compression decision)
+prefill.nx.calib.board               # 230 s  shapes 0/2/5 vs the judge
+decode.nx.calib.board                # 330 s  all 12 shapes vs the judge
+prefill.nx.ncu.board_fa3_s7          # 170 s  FA3 at 16K/64K: exp-bound? (prefill research T4)
+@cut 106 120-minute rental on a NEW VM ends about here (go.sh 118 --reserve 3)
+moe.nx.lab.r13b_dyn                  # 420 s  dynamic task fetching / adaptive widths at bs16 (skip if round 5 answered it)
+moe.nx.coldcompile.board             # 200 s  cold compile + tests (10-min run limit)
+attention.nx.coldcompile.board       # 150 s
+decode.nx.coldcompile.board          # 300 s
+prefill.nx.coldcompile.board         # 300 s
+bf16.nx.ncu.sglang_poo256            # 120 s  SGLang's cuBLAS at pooler m256

@@ -1,0 +1,61 @@
+[dry-run] problem problems/attention_decode candidate h200/candidates/attention_decode/round13/cand_r11_frozen_b.py, batches 33,48,64, full layer, q_len 8, ctx 20000
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/dev1028/o1_attention_san.py", line 187, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/dev1028/o1_attention_san.py", line 178, in main
+    dc.log(f"[dry-run] b={b:<3d} {dc.case_label(c)[:60]}  expect route "
+                                  ^^^^^^^^^^^^^
+AttributeError: module 'dev_common' has no attribute 'case_label'
+[dry-run] problem problems/attention_decode candidate h200/candidates/attention_decode/round13/cand_r11_frozen_b.py, batches 33,48,64, full layer, q_len 8, ctx 20000
+[dry-run] b=33  batch=33 ctx=20000 heads=tp8 layer=full load=adhoc o1 page=1  expect route ("wv9", (4, (128, 4, 2, 0, 0), "t")) = static SYNC + merge_t
+[dry-run] b=48  batch=48 ctx=20000 heads=tp8 layer=full load=adhoc o1 page=1  expect route ("wv9", (2, (128, 4, 2, 0, 0), "t")) = static SYNC + merge_t
+[dry-run] b=64  batch=64 ctx=20000 heads=tp8 layer=full load=adhoc o1 page=1  expect route ("wv9", (2, (128, 4, 2, 0, 0), "t")) = static SYNC + merge_t
+[dry-run] output h200/results/dev1028/o1; the .sh runs compute-sanitizer --kernel-name regex:wv9|wv9m per tool
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+[candidate] muse_attention_decode h200/candidates/attention_decode/round13/cand_r11_frozen_b.py: gpu=NVIDIA GeForce RTX 5070 Ti (70 SMs, 48.0 MB L2, cc 12.0) import 0.2s prepare 0.0s weights 0.0s
+[candidate] NOTE: NVIDIA GeForce RTX 5070 Ti is not an H200 SXM -- numbers are tooling/correctness only
+USDT:2026-10-27 16:00:43 2285084:2285084 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:00:43 2285084:2285084 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[b=33] check=ok route=void wv9::wv9_kernel<128, 1, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams) (1s) 
+
+batch  shape                                         check  wv9/merge_t kernels seen                                                                  
+-----  --------------------------------------------  -----  ------------------------------------------------------------------------------------------
+33     batch=33 ctx=20000 heads=tp8 layer=full load  ok     void wv9::wv9_kernel<128, 1, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams)
+
+tool       errors  reports  classes
+---------  ------  -------  -------
+racecheck       0        0  -      
+synccheck       0        0  -      
+memcheck        0        0  -      
+
+DECISION O1: WV9 static-SYNC + merge_t route at b=33 is sanitizer-clean (racecheck/synccheck/memcheck 0 errors) -> route stands
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+[candidate] muse_attention_decode h200/candidates/attention_decode/round13/cand_r11_frozen_b.py: gpu=NVIDIA GeForce RTX 5070 Ti (70 SMs, 48.0 MB L2, cc 12.0) import 0.2s prepare 0.0s weights 0.0s
+[candidate] NOTE: NVIDIA GeForce RTX 5070 Ti is not an H200 SXM -- numbers are tooling/correctness only
+USDT:2026-10-27 16:01:14 2285944:2285944 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:01:14 2285944:2285944 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[b=33] check=ok route=void wv9::wv9_kernel<128, 1, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams) (1s) 
+
+batch  shape                                         check  wv9/merge_t kernels seen                                                                  
+-----  --------------------------------------------  -----  ------------------------------------------------------------------------------------------
+33     batch=33 ctx=20000 heads=tp8 layer=full load  ok     void wv9::wv9_kernel<128, 1, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams)
+
+tool       errors  reports  classes
+---------  ------  -------  -------
+racecheck       0        0  Racex25
+synccheck       0        1  -      
+memcheck        0        1  -      
+
+DECISION O1: missing logs for ['racecheck'] -> NOT verified
+[dry-run] problem problems/attention_decode candidate h200/candidates/attention_decode/round13/cand_r11_frozen_b.py, batches 33,48,64, full layer, q_len 8, ctx 20000
+[dry-run] b=33  batch=33 ctx=20000 heads=tp8 layer=full load=adhoc o1 page=1  expect route ("wv9", (4, (128, 4, 2, 0, 0), "t")) = static SYNC + merge_t
+[dry-run] b=48  batch=48 ctx=20000 heads=tp8 layer=full load=adhoc o1 page=1  expect route ("wv9", (2, (128, 4, 2, 0, 0), "t")) = static SYNC + merge_t
+[dry-run] b=64  batch=64 ctx=20000 heads=tp8 layer=full load=adhoc o1 page=1  expect route ("wv9", (2, (128, 4, 2, 0, 0), "t")) = static SYNC + merge_t
+[dry-run] output h200/results/dev1028/o1; the .sh runs compute-sanitizer --kernel-name regex:wv9|wv9m per tool

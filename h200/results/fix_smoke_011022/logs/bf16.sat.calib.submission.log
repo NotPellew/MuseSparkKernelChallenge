@@ -1,0 +1,81 @@
+$ /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/bin/python /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/judge_replica.py h200/calib/bf16/submission.4b1fbcd4.py --problem bf16 --out /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke_011022/exp/bf16.sat.calib.submission --no-tests --check all --compare profiles/submission.4b1fbcd40e464cb7.json --label submission
+[replica] muse_bf16_proj  candidate=/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/calib/bf16/submission.4b1fbcd4.py  gpu=NVIDIA GeForce RTX 5070 Ti (70 SMs, 48.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[replica] NOTE: not an H200 SXM -- timings are NOT judge-comparable (correctness/tooling check only)
+[replica] comparing with okc profile /home/yannic/Documents/Repos/MuseSparkKernelChallenge/profiles/submission.4b1fbcd40e464cb7.json (judge speedup 1.1923210935674164)
+[table] o/1:64/16/256/s1/w4/st3/ef; o/8:64/16/256/s1/w4/st3/ef; o/16:64/16/256/s1/w4/st3; o/32:64/32/128/s1/w4/st4; o/64:64/64/128/s1/w4/st4; o/128:cublas; o/256:cublas; pooler/1:64/16/256/s2/w4/st3/ef; pooler/8:64/16/256/s2/w4/st3; pooler/16:64/16/128/s4/w4/st3; pooler/32:64/32/256/s2/w4/st3/ef; pooler/64:64/64/128/s2/w4/st4/ef; pooler/128:cublas; pooler/256:cublas; qkv_gate/1:64/16/256/s2/w4/st3; qkv_gate/8:64/16/256/s2/w4/st3; qkv_gate/16:64/16/256/s2/w4/st3; qkv_gate/32:64/32/256/s2/w4/st3/ef; qkv_gate/64:cublas; qkv_gate/128:cublas; qkv_gate/256:cublas; router/1:32/16/128/s16/w4/st4/at; router/8:32/16/128/s33/w4/st4/at; router/16:32/16/128/s32/w4/st4/ef/at; router/32:32/32/128/s16/w4/st4/ef/at; router/64:64/64/64/s32/w4/st4/ef/at; router/128:64/128/64/s33/w4/st4/ef/at; router/256:64/128/64/s16/w4/st3/ef/at; unpooler/1:64/16/256/s4/w4/st3; unpooler/8:64/16/256/s8/w4/st3; unpooler/16:64/16/256/s1/w4/st3; unpooler/32:64/32/256/s1/w4/st3; unpooler/64:cublas; unpooler/128:cublas; unpooler/256:cublas
+[replica] candidate import 0.0s prepare 0.3s
+[replica] SGLang baseline unavailable (ModuleNotFoundError: No module named 'sglang'); using cached / stand-in SGLang times
+[replica] timer: read flush 512 MB, gate 300 us (2380 cycles/us), order gate_flush
+  [1/30] layer=qkv_gate load=decode 1 m=1: ours 59.39 us  sglang 14.30 us  x0.241 (standin)  ov 4.10  [0.3s]
+  [2/30] layer=o load=decode 1 m=1: ours 22.53 us  sglang 7.07 us  x0.314 (standin)  ov 4.10  [0.2s]
+  [3/30] layer=pooler load=decode 1 m=1: ours 88.06 us  sglang 21.44 us  x0.243 (standin)  ov 4.10  [0.2s]
+  [4/30] layer=unpooler load=decode 1 m=1: ours 12.29 us  sglang 6.85 us  x0.557 (standin)  ov 4.10  [0.1s]
+  [5/30] layer=router load=decode 1 m=1: ours 12.29 us  sglang 10.43 us  x0.849 (standin)  ov 4.10  [0.1s]
+  [6/30] layer=qkv_gate load=decode 16 m=16: ours 59.39 us  sglang 14.00 us  x0.236 (standin)  ov 4.10  [0.2s]
+  [7/30] layer=o load=decode 16 m=16: ours 22.53 us  sglang 6.98 us  x0.310 (standin)  ov 4.10  [0.2s]
+  [8/30] layer=pooler load=decode 16 m=16: ours 86.02 us  sglang 21.26 us  x0.247 (standin)  ov 4.10  [0.3s]
+  [9/30] layer=unpooler load=decode 16 m=16: ours 86.02 us  sglang 18.48 us  x0.215 (standin)  ov 4.10  [0.4s]
+  [10/30] layer=router load=decode 16 m=16: ours 14.34 us  sglang 15.10 us  x1.054 (standin)  ov 4.10  [0.2s]
+  [11/30] layer=qkv_gate load=decode 32 m=32: ours 67.58 us  sglang 14.26 us  x0.211 (standin)  ov 4.10  [0.3s]
+  [12/30] layer=o load=decode 32 m=32: ours 22.53 us  sglang 7.10 us  x0.315 (standin)  ov 4.10  [0.2s]
+  [13/30] layer=pooler load=decode 32 m=32: ours 88.06 us  sglang 21.92 us  x0.249 (standin)  ov 4.10  [0.4s]
+  [14/30] layer=unpooler load=decode 32 m=32: ours 86.02 us  sglang 18.50 us  x0.215 (standin)  ov 4.10  [0.4s]
+  [15/30] layer=router load=decode 32 m=32: ours 16.38 us  sglang 15.01 us  x0.916 (standin)  ov 4.10  [0.2s]
+  [16/30] layer=qkv_gate load=verify 1 m=8: ours 57.34 us  sglang 14.58 us  x0.254 (standin)  ov 4.10  [0.2s]
+  [17/30] layer=o load=verify 1 m=8: ours 22.53 us  sglang 6.82 us  x0.303 (standin)  ov 4.10  [0.2s]
+  [18/30] layer=pooler load=verify 1 m=8: ours 86.02 us  sglang 21.31 us  x0.248 (standin)  ov 4.10  [0.2s]
+  [19/30] layer=unpooler load=verify 1 m=8: ours 14.51 us  sglang 6.94 us  x0.479 (standin)  ov 4.10  [0.2s]
+  [20/30] layer=router load=verify 1 m=8: ours 14.34 us  sglang 26.30 us  x1.835 (standin)  ov 4.10  [0.2s]
+  [21/30] layer=qkv_gate load=verify 16 m=128: ours 69.63 us  sglang 16.85 us  x0.242 (standin)  ov 4.10  [0.6s]
+  [22/30] layer=o load=verify 16 m=128: ours 32.74 us  sglang 7.62 us  x0.233 (standin)  ov 4.10  [0.4s]
+  [23/30] layer=pooler load=verify 16 m=128: ours 112.67 us  sglang 25.54 us  x0.227 (standin)  ov 4.10  [1.0s]
+  [24/30] layer=unpooler load=verify 16 m=128: ours 116.74 us  sglang 19.71 us  x0.169 (standin)  ov 4.10  [1.0s]
+  [25/30] layer=router load=verify 16 m=128: ours 24.58 us  sglang 16.19 us  x0.659 (standin)  ov 4.10  [0.2s]
+  [26/30] layer=qkv_gate load=verify 32 m=256: ours 126.98 us  sglang 19.71 us  x0.155 (standin)  ov 4.10  [1.4s]
+  [27/30] layer=o load=verify 32 m=256: ours 59.39 us  sglang 9.41 us  x0.158 (standin)  ov 4.10  [0.6s]
+  [28/30] layer=pooler load=verify 32 m=256: ours 227.33 us  sglang 31.06 us  x0.137 (standin)  ov 4.10  [2.0s]
+  [29/30] layer=unpooler load=verify 32 m=256: ours 227.33 us  sglang 24.61 us  x0.108 (standin)  ov 4.10  [2.0s]
+  [30/30] layer=router load=verify 32 m=256: ours 36.86 us  sglang 17.36 us  x0.471 (standin)  ov 4.10  [0.3s]
+
+scored shapes (µs; SGLang column: standin)
+case                                                             sglang      yours  speedup       sol | judge_sgl judge_you  judge_x  d_you%  d_sgl%
+layer=qkv_gate load=decode 1 m=1                                  14.30      59.39   0.241x      7.90 |     14.30     13.46   1.066x  +341.4    +nan
+layer=o load=decode 1 m=1                                          7.07      22.53   0.314x      3.50 |      7.07      6.37   1.113x  +253.8    +nan
+layer=pooler load=decode 1 m=1                                    21.44      88.06   0.243x     14.00 |     21.44     19.62   1.098x  +348.9    +nan
+layer=unpooler load=decode 1 m=1                                   6.85      12.29   0.557x      1.70 |      6.85      6.24   1.090x   +96.9    +nan
+layer=router load=decode 1 m=1                                    10.43      12.29   0.849x      1.80 |     10.43      6.02   1.732x  +104.3    +nan
+layer=qkv_gate load=decode 16 m=16                                14.00      59.39   0.236x      7.90 |     14.00     13.54   1.036x  +338.8    +nan
+layer=o load=decode 16 m=16                                        6.98      22.53   0.310x      3.60 |      6.98      6.58   1.063x  +242.6    +nan
+layer=pooler load=decode 16 m=16                                  21.26      86.02   0.247x     14.10 |     21.26     19.23   1.104x  +347.3    +nan
+layer=unpooler load=decode 16 m=16                                18.48      86.02   0.215x     14.10 |     18.48     18.03   1.027x  +377.0    +nan
+layer=router load=decode 16 m=16                                  15.10      14.34   1.054x      1.80 |     15.10      6.34   2.374x  +126.3    +nan
+layer=qkv_gate load=decode 32 m=32                                14.26      67.58   0.211x      8.00 |     14.26     14.13   1.016x  +378.4    +nan
+layer=o load=decode 32 m=32                                        7.10      22.53   0.315x      3.60 |      7.10      6.66   1.077x  +238.5    +nan
+layer=pooler load=decode 32 m=32                                  21.92      88.06   0.249x     14.10 |     21.92     20.18   1.085x  +336.5    +nan
+layer=unpooler load=decode 32 m=32                                18.50      86.02   0.215x     14.10 |     18.50     18.27   1.017x  +370.8    +nan
+layer=router load=decode 32 m=32                                  15.01      16.38   0.916x      1.90 |     15.01      6.53   2.287x  +151.0    +nan
+layer=qkv_gate load=verify 1 m=8                                  14.58      57.34   0.254x      7.90 |     14.58     13.66   1.064x  +319.7    +nan
+layer=o load=verify 1 m=8                                          6.82      22.53   0.303x      3.50 |      6.82      6.32   1.078x  +256.5    +nan
+layer=pooler load=verify 1 m=8                                    21.31      86.02   0.248x     14.00 |     21.31     19.50   1.101x  +341.0    +nan
+layer=unpooler load=verify 1 m=8                                   6.94      14.51   0.479x      1.80 |      6.94      6.24   1.112x  +132.6    +nan
+layer=router load=verify 1 m=8                                    26.30      14.34   1.835x      1.80 |     26.30      6.18   4.247x  +132.1    +nan
+layer=qkv_gate load=verify 16 m=128                               16.85      69.63   0.242x      8.40 |     16.85     16.96   0.993x  +310.6    +nan
+layer=o load=verify 16 m=128                                       7.62      32.74   0.233x      4.00 |      7.62      7.49   1.011x  +337.2    +nan
+layer=pooler load=verify 16 m=128                                 25.54     112.67   0.227x     14.60 |     25.54     24.72   1.040x  +355.8    +nan
+layer=unpooler load=verify 16 m=128                               19.71     116.74   0.169x     14.60 |     19.71     19.79   0.996x  +489.8    +nan
+layer=router load=verify 16 m=128                                 16.19      24.58   0.659x      2.20 |     16.19      8.06   2.007x  +204.8    +nan
+layer=qkv_gate load=verify 32 m=256                               19.71     126.98   0.155x      9.80 |     19.71     19.52   1.008x  +550.5    +nan
+layer=o load=verify 32 m=256                                       9.41      59.39   0.158x      4.50 |      9.41      9.25   1.022x  +542.2    +nan
+layer=pooler load=verify 32 m=256                                 31.06     227.33   0.137x     17.40 |     31.06     30.78   1.002x  +638.5    +nan
+layer=unpooler load=verify 32 m=256                               24.61     227.33   0.108x     17.40 |     24.61     24.42   1.009x  +831.1    +nan
+layer=router load=verify 32 m=256                                 17.36      36.86   0.471x      2.70 |     17.36     10.34   1.690x  +256.7    +nan
+
+speedup 0.2640  ci [0.2600 0.2679]  ci_raw [0.2634 0.2642]  score_us~18425.7  baseline=standin
+  load decode 1     sglang    3726.0 us  ours   12062.7 us  x0.309
+  load decode 16    sglang    4701.1 us  ours   16633.9 us  x0.283
+  load decode 32    sglang    4760.6 us  ours   17395.7 us  x0.274
+  load verify 1     sglang    4709.0 us  ours   12073.6 us  x0.390
+  load verify 16    sglang    5326.0 us  ours   22093.8 us  x0.241
+  load verify 32    sglang    6332.9 us  ours   42029.1 us  x0.151
+vs judge: judge speedup 1.1923210935674164, replica 0.2639874559077448; our times median 336.83% (mean |d| 325.03%), SGLang times median None% over 30 shapes
+REPLICA_SUMMARY {"candidate": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/calib/bf16/submission.4b1fbcd4.py", "label": "submission", "status": "ok", "candidate_sha256": "a077370aea103e1a4489ca5e6aa3fd35ce2fe7f56bc3a7e8064b9ee8741ba2ec", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "all", "fields": "per input, cached", "problem": "muse_bf16_proj", "track": "bf16", "small_weights": true, "compare_profile": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/profiles/submission.4b1fbcd40e464cb7.json", "weights_s": 0.1, "router": "default", "import_s": 0.0, "prepare_s": 0.3, "baseline_cache": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_bf16_proj__NVIDIA_GeForce_RTX_5070_Ti__39f52ea5.json", "n_shapes": 30, "n_cases": 30, "total_s": 15.9, "speedup": 0.2639874559077448, "speedup_ci": [0.26002764406912865, 0.26794726774636096], "speedup_ci_raw": [0.26336665330079323, 0.26423725772428264], "score_us_approx": 18425.66394364548, "loads": {"decode 1": {"sglang_us": 3725.9520199149847, "ours_us": 12062.72001285106, "speedup": 0.30888158026925344}, "decode 16": {"sglang_us": 4701.08793862164, "ours_us": 16633.85605905205, "speedup": 0.2826216556120392}, "decode 32": {"sglang_us": 4760.607987642288, "ours_us": 17395.712201483548, "speedup": 0.27366559830969683}, "verify 1": {"sglang_us": 4709.0241722762585, "ours_us": 12073.631980456412, "speedup": 0.3900254852805482}, "verify 16": {"sglang_us": 5326.048135757446, "ours_us": 22093.824637122452, "speedup": 0.24106501356078122}, "verify 32": {"sglang_us": 6332.92812295258, "ours_us": 42029.05634138733, "speedup": 0.15067976000965663}}, "baseline_mode": "standin", "nearby": {}, "compare": {"profile": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/profiles/submission.4b1fbcd40e464cb7.json", "judge_speedup": 1.1923210935674164, "matched_shapes": 30, "ours_time_median_dpct": 336.83, "ours_time_mean_abs_dpct": 325.03, "sglang_time_median_dpct": null, "sglang_time_mean_abs_dpct": null, "shape_speedup_median_dpct": -77.02}, "failed_shapes": [], "scored_complete": true, "json": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke_011022/exp/bf16.sat.calib.submission/replica.json"}

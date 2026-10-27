@@ -1,0 +1,36 @@
+=== racecheck exact, HD / thr0 hybrid + one-pass (expect 0 hazards)
+========= COMPUTE-SANITIZER
+bs24 normal ('H', 4, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1), 163): True relative L2 error 2.552e-03 (worst row 2.720e-03) rdy=0
+bs128 skewed ('H', 16, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1), 227): True relative L2 error 2.550e-03 (worst row 2.729e-03) rdy=0
+bs40 all8 ('H', 0, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1)): True relative L2 error 2.552e-03 (worst row 2.681e-03) rdy=0
+bs1100 dup (('w', (2, 1, 64, 6, 2)), ('w', (2, 1, 64, 6, 2))): True relative L2 error 2.550e-03 (worst row 2.807e-03) rdy=0
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+=== racecheck POSITIVE CONTROL: per-step barrier removed, bs 12 W128 (expect hazards)
+========= Error: Potential RAW hazard detected (invalid memcpy_async synchronization) at __shared__ 0x400 in block (44,0,0) :
+========= Error: Potential RAW hazard detected (invalid memcpy_async synchronization) at __shared__ 0x401 in block (44,0,0) :
+========= Error: Potential RAW hazard detected (invalid memcpy_async synchronization) at __shared__ 0x402 in block (44,0,0) :
+=== racecheck POSITIVE CONTROL: per-task barrier removed, bs 12 W128 (expect hazards)
+bs12 normal (('w', (2, 1, 128, 8, 1)), ('w', (2, 1, 128, 8, 1))): True relative L2 error 2.536e-03 (worst row 2.658e-03) rdy=0
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+=== memcheck exact (expect 0 errors)
+========= COMPUTE-SANITIZER
+bs24 normal ('H', 4, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1), 163): True relative L2 error 2.552e-03 (worst row 2.720e-03) rdy=0
+bs128 skewed ('H', 16, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1), 227): True relative L2 error 2.550e-03 (worst row 2.729e-03) rdy=0
+bs40 all8 ('H', 0, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1)): True relative L2 error 2.552e-03 (worst row 2.681e-03) rdy=0
+bs1100 dup (('w', (2, 1, 64, 6, 2)), ('w', (2, 1, 64, 6, 2))): True relative L2 error 2.550e-03 (worst row 2.807e-03) rdy=0
+bs300 skewed (('w', (2, 1, 128, 8, 1)), ('w', (2, 1, 128, 8, 1))): True relative L2 error 2.543e-03 (worst row 2.755e-03) rdy=0
+========= ERROR SUMMARY: 0 errors
+=== synccheck exact (expect 0 errors)
+========= COMPUTE-SANITIZER
+bs24 normal ('H', 4, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1), 163): True relative L2 error 2.552e-03 (worst row 2.720e-03) rdy=0
+bs128 skewed ('H', 16, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1), 227): True relative L2 error 2.550e-03 (worst row 2.729e-03) rdy=0
+bs40 all8 ('H', 0, ('b', (8, 2, 2, 2, 67110913, 1, 2), 2), ('b', (8, 2, 2, 2, 67127809, 1, 2), 2), (2, 1, 128, 8, 1), (2, 1, 128, 8, 1)): True relative L2 error 2.552e-03 (worst row 2.681e-03) rdy=0
+bs1100 dup (('w', (2, 1, 64, 6, 2)), ('w', (2, 1, 64, 6, 2))): True relative L2 error 2.550e-03 (worst row 2.807e-03) rdy=0
+========= ERROR SUMMARY: 0 errors
+=== tool positive controls (expect errors / hazards)
+========= ERROR SUMMARY: 128 errors
+========= ERROR SUMMARY: 28 errors were not printed. Use --print-limit option to adjust the number of printed errors
+========= ERROR SUMMARY: 257 errors
+========= ERROR SUMMARY: 157 errors were not printed. Use --print-limit option to adjust the number of printed errors
+========= RACECHECK SUMMARY: 100 hazards displayed (1024 errors, 0 warnings)
+GATE_SAN2_DONE

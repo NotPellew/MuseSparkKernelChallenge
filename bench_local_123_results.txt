@@ -1,0 +1,110 @@
+device: NVIDIA GeForce RTX 5070 Ti cap=(12, 0) torch=2.11.0+cu128
+
+========================================================================
+EXP 1 — Router weight layout in prepare() (2× mm / equivalent)
+========================================================================
+
+--- Correctness vs reference (router) ---
+m=9 F.linear hi+lo [n,k]: FAIL relative L2 error 2.296e-03 > 0.0001
+m=9: hi_t+lo_t (baseline)=OK, F.linear hi+lo [n,k]=BAD, mm + runtime .t()=OK, interleave then contig=OK, stack-K cat(x,x) 1×mm=OK, pad N→256 then slice=OK, hi_t+lo_t .clone()=OK
+m=16 F.linear hi+lo [n,k]: FAIL relative L2 error 2.326e-03 > 0.0001
+m=16: hi_t+lo_t (baseline)=OK, F.linear hi+lo [n,k]=BAD, mm + runtime .t()=OK, interleave then contig=OK, stack-K cat(x,x) 1×mm=OK, pad N→256 then slice=OK, hi_t+lo_t .clone()=OK
+m=32 F.linear hi+lo [n,k]: FAIL relative L2 error 2.354e-03 > 0.0001
+m=32: hi_t+lo_t (baseline)=OK, F.linear hi+lo [n,k]=BAD, mm + runtime .t()=OK, interleave then contig=OK, stack-K cat(x,x) 1×mm=OK, pad N→256 then slice=OK, hi_t+lo_t .clone()=OK
+m=128 F.linear hi+lo [n,k]: FAIL relative L2 error 2.278e-03 > 0.0001
+m=128: hi_t+lo_t (baseline)=OK, F.linear hi+lo [n,k]=BAD, mm + runtime .t()=OK, interleave then contig=OK, stack-K cat(x,x) 1×mm=OK, pad N→256 then slice=OK, hi_t+lo_t .clone()=OK
+m=256 F.linear hi+lo [n,k]: FAIL relative L2 error 2.247e-03 > 0.0001
+m=256: hi_t+lo_t (baseline)=OK, F.linear hi+lo [n,k]=BAD, mm + runtime .t()=OK, interleave then contig=OK, stack-K cat(x,x) 1×mm=OK, pad N→256 then slice=OK, hi_t+lo_t .clone()=OK
+
+--- CUDA-graph timing µs (router m=16/32/128/256) ---
+   m  hi_t+lo_t (bas  F.linear hi+lo  mm + runtime .  interleave the  stack-K cat(x,  pad N→256 then  hi_t+lo_t .clo
+  16           18.64           23.32           20.34           18.55           15.79           18.57           20.24
+  32           19.92           20.31           17.44           19.94           17.44           19.90           17.46
+ 128           28.18           37.38           34.77           28.19           27.68           28.20           34.19
+ 256           42.07           41.94           42.01           42.04           41.08           42.04           42.06
+
+--- vs baseline layout (ratio <1 = faster) ---
+layout                                       geo    mean  ≥5%wins  correct
+hi_t+lo_t (baseline)                       1.000   1.000    0/4     True
+F.linear hi+lo [n,k]                       1.140   1.149    0/4     False
+mm + runtime .t()                          1.042   1.050    1/4     True
+interleave then contiguous extract         0.999   0.999    0/4     True
+stack-K cat(x,x) 1×mm                      0.918   0.920    2/4     True
+pad N→256 then slice                       0.999   0.999    0/4     True
+hi_t+lo_t .clone()                         1.037   1.044    1/4     True
+
+Exp1 router-only check-candidates (≥10% geo vs baseline layout): NONE
+
+========================================================================
+EXP 2 — m-threshold sweep (FP32 if m≤T else hi+lo)
+========================================================================
+
+--- Correctness at boundary m ---
+T=4: ALL_OK
+T=8: ALL_OK
+T=16: ALL_OK
+T=24: ALL_OK
+
+--- CUDA-graph µs by (m, threshold) ---
+   m  T=4     T=8     T=16    T=24    best
+   1    12.10    12.08    12.31    12.32  T=8
+   8    17.48    50.38    50.41    50.39  T=4
+  16    18.39    18.34    50.52    50.54  T=8
+  32    19.84    19.84    19.91    19.85  T=4
+ 128    28.18    28.23    28.16    28.23  T=16
+ 256    42.03    42.03    41.99    42.00  T=16
+
+--- Scored-m geo vs T=8 (baseline switch) ---
+T= 4: geo_ratio=0.8386 mean=0.8916  (FASTER)
+T= 8: geo_ratio=1.0000 mean=1.0000  (similar/slower)
+T=16: geo_ratio=1.1878 mean=1.2957  (similar/slower)
+T=24: geo_ratio=1.1878 mean=1.2958  (similar/slower)
+Exp2 check-candidates (≥10% router scored-m geo vs T=8): [4]
+
+========================================================================
+EXP 3 — BF16 prepare() layout (qkv_gate / o @ m=1,16,32)
+========================================================================
+
+--- Correctness ---
+  contiguous @ W.T (base): OK
+  W.T contig + mm: OK
+  pad K×128 + @: OK
+  pad N×64 + @ slice: OK
+  clone @ W.T: OK
+
+--- CUDA-graph µs (focus qkv_gate + o) ---
+
+[qkv_gate]
+   m  contiguous @ W.T   W.T contig + mm     pad K×128 + @  pad N×64 + @ sli       clone @ W.T
+   1             35.70             23.42             53.21             53.22             53.53
+  16             38.50             39.56             38.78             38.70             38.38
+  32             37.97             39.38             37.95             38.03             38.09
+
+[o]
+   m  contiguous @ W.T   W.T contig + mm     pad K×128 + @  pad N×64 + @ sli       clone @ W.T
+   1             27.03             28.37             27.08             27.05             27.15
+  16             14.97             21.29             14.92             14.90             14.94
+  32             17.41             21.15             17.41             17.37             17.38
+
+--- BF16 aggregate vs contiguous @ (ratio) ---
+contiguous @ W.T (base)      geo=1.0000 mean=1.0000 correct=True
+W.T contig + mm              geo=1.0405 mean=1.0680 correct=True
+pad K×128 + @                geo=1.0698 mean=1.0827 correct=True
+pad N×64 + @ slice           geo=1.0690 mean=1.0820 correct=True
+clone @ W.T                  geo=1.0700 mean=1.0834 correct=True
+Exp3 BF16 ≥5% candidates: NONE
+
+========================================================================
+PROMOTION SUMMARY (local only — do NOT okc without parent)
+========================================================================
+Rule: ≥10% router-only geo OR ≥5% problem geo-mean proxy; + correct.
+Exp1 router layout candidates: NONE
+Exp2 threshold candidates: [4]
+Exp3 BF16 layout ≥5%: NONE
+
+--- Problem geo-mean proxy (µs, lower=better; local 5070 Ti) ---
+baseline combo (hi_t+lo_t, T=8, contig @): 48.575 µs geo
+best combo (hi_t+lo_t (baseline), T=4, contiguous @ W.T (base)): 46.890 µs (ratio=0.9653, +3.47%)
+
+*** CHECK_CANDIDATE: YES — threshold T=4 (geo 0.839)
+submission.py left unchanged (hi+lo baseline). No okc check/submit.

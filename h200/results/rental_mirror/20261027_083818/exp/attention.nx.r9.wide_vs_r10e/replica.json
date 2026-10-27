@@ -1,0 +1,3172 @@
+{
+ "candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/attention_decode/round9/_r9b_wv9_wide_lab.py",
+ "label": "wv9_wide_vs_r10e",
+ "status": "ok",
+ "candidate_sha256": "39af973bd7296496b86fcc72e33010cd7a4f58afdf308e7a5dd8966b5bb5808b",
+ "argv": [
+  "h200/candidates/attention_decode/round9/_r9b_wv9_wide_lab.py",
+  "--problem",
+  "attention",
+  "--out",
+  "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.wide_vs_r10e",
+  "--vs",
+  "h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py",
+  "--no-tests",
+  "--shapes-re",
+  "^$",
+  "--max-reps",
+  "20",
+  "--check",
+  "all",
+  "--label",
+  "wv9_wide_vs_r10e",
+  "--shape",
+  "batch 16, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent",
+  "--shape",
+  "batch 2, ctx 80000, heads tp8, layer full, page 1, q_len 8, dist coherent",
+  "--shape",
+  "batch 4, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent",
+  "--shape",
+  "batch 8, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent",
+  "--shape",
+  "batch 24, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent",
+  "--shape",
+  "batch 40, ctx 50000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent",
+  "--shape",
+  "batch 64, ctx 20000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist soft",
+  "--shape",
+  "batch 16, ctx 40000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent",
+  "--shape",
+  "batch 16, ctx 120000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent",
+  "--shape",
+  "batch 16, ctx 80000, heads tp8, layer full, page 16, q_len 8, spread agentic, dist coherent",
+  "--shape",
+  "batch 16, ctx 80000, heads tp8, layer full, page 64, q_len 8, spread agentic, dist soft, kv_scale 0.015625",
+  "--shape",
+  "batch 16, ctx 80000, heads tp8, layer full, page 1, q_len 4, spread agentic, dist coherent",
+  "--shape",
+  "batch 1, ctx 30000, heads tp8, layer full, page 1, q_len 8, dist coherent",
+  "--shape",
+  "batch 1, ctx 300000, heads tp8, layer full, page 1, q_len 8, dist soft"
+ ],
+ "timer": {
+  "flush_mb": 512,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush"
+ },
+ "check_policy": "all",
+ "fields": "per input, cached",
+ "problem": "muse_attention_decode",
+ "track": "attention",
+ "env": {
+  "gpu": "NVIDIA H200",
+  "sms": 132,
+  "mem_gb": 139.8,
+  "cc": "9.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 60.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": true,
+  "is_hopper": true
+ },
+ "small_weights": false,
+ "lint": [],
+ "weights_s": 0.1,
+ "router": "default",
+ "import_s": 1.4,
+ "prepare_s": 0.0,
+ "vs": "/home/okc/MuseSparkKernelChallenge/h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py",
+ "vs_sha256": "11d7955a64fedf2458027947db5b07e15a94b977ec1ac8e5dc7195279d133523",
+ "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_attention_decode__NVIDIA_H200__37f51207.json",
+ "shapes_detail": [
+  {
+   "index": 0,
+   "case": {
+    "batch": 16,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 0",
+    "weight": 1
+   },
+   "label": "batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 0 page=1 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 63392.42666666667,
+   "input_mb": 341.8,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.190e-02 (worst row 5.885e-02) [bound 0.091: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 3.122e-02 (worst row 5.880e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 2.948e-02 (worst row 5.286e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 3.157e-02 (worst row 8.197e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 2.790e-02 (worst row 5.392e-02) [bound 0.081: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 2.810e-02 (worst row 5.152e-02) [bound 0.081: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 2.801e-02 (worst row 7.919e-02) [bound 0.080: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 3.116e-02 (worst row 5.948e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 3.156e-02 (worst row 5.983e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 3.056e-02 (worst row 8.181e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 2.749e-02 (worst row 5.365e-02) [bound 0.078: 2.5 x the reference's 0.025 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 3.132e-02 (worst row 7.132e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 2.982e-02 (worst row 5.350e-02) [bound 0.085: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 3.372e-02 (worst row 6.152e-02) [bound 0.096: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 3.148e-02 (worst row 6.337e-02) [bound 0.091: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.207e-02 (worst row 6.064e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 3.198e-02 (worst row 7.369e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 2.624e-02 (worst row 4.851e-02) [bound 0.076: 2.5 x the reference's 0.024 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 3.105e-02 (worst row 6.368e-02) [bound 0.089: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 3.411e-02 (worst row 6.570e-02) [bound 0.097: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5247.999913990498,
+    "overhead_ns": 1920.000184327364
+   },
+   "runs_ns": [
+    133952.00669765472,
+    129183.99274349213,
+    132159.9930524826,
+    133440.00279903412,
+    128319.99361515045,
+    133248.0013370514,
+    130879.99820709229,
+    131520.00308036804,
+    131999.99928474426,
+    134176.00095272064,
+    134016.0071849823,
+    131679.99684810638,
+    132448.0026960373,
+    132768.00513267517,
+    131007.99918174744,
+    133312.00182437897,
+    132192.000746727,
+    132128.0002593994,
+    133791.9980287552,
+    133919.99900341034
+   ],
+   "baseline_runs_ns": [
+    121632.00229406357,
+    119327.99965143204,
+    121568.00180673599,
+    120319.99975442886,
+    117983.99686813354,
+    120287.99951076508,
+    122079.998254776,
+    120576.00170373917,
+    117983.99686813354,
+    120959.99717712402,
+    121055.99790811539,
+    119456.00062608719,
+    119967.9970741272,
+    118175.99833011627,
+    119808.00330638885,
+    118943.99672746658,
+    123039.99811410904,
+    119584.00160074234,
+    121792.00351238251,
+    119680.0023317337
+   ],
+   "runs": 20,
+   "median_raw_ns": 132320.00172138214,
+   "mean_ns": 132307.2001338005,
+   "std_ns": 1587.5381653736779,
+   "best_ns": 128319.99361515045,
+   "worst_ns": 134176.00095272064,
+   "ours_net_ns": 130400.00153705478,
+   "baseline_raw_ns": 120127.99829244614,
+   "baseline_ns": 118207.99810811877,
+   "ratios": [
+    0.9066892586961665,
+    0.9225547392167658,
+    0.9186732814361476,
+    0.9002432878362933,
+    0.9182278695870847,
+    0.9013157764335813,
+    0.931761785924013,
+    0.9155555468204143,
+    0.8922509031861933,
+    0.9000725585318394,
+    0.9018894698550377,
+    0.9057953411197075,
+    0.9043882892424521,
+    0.8884812434983699,
+    0.9132375126863465,
+    0.89064779501363,
+    0.92974697100599,
+    0.9036618437313777,
+    0.9090027093505527,
+    0.8921212363706629
+   ],
+   "paired_ratio": 0.9066259470199622,
+   "speedup_of_medians": 0.9065030422912111,
+   "speedup": 0.9066259470199622,
+   "median_ns": 130382.32415106034,
+   "baseline_mode": "paired",
+   "wall_s": 21.11
+  },
+  {
+   "index": 1,
+   "case": {
+    "batch": 2,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "dist": "coherent",
+    "load": "adhoc 1",
+    "weight": 1
+   },
+   "label": "batch=2 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 1 page=1 q_len=8",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 8564.053333333333,
+   "input_mb": 39.7,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.502e-02 (worst row 4.766e-02) [bound 0.077: 2.5 x the reference's 0.025 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 2.855e-02 (worst row 4.164e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 2.924e-02 (worst row 5.417e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 2.740e-02 (worst row 4.911e-02) [bound 0.083: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 3.353e-02 (worst row 5.876e-02) [bound 0.098: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 3.102e-02 (worst row 5.126e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 2.624e-02 (worst row 4.414e-02) [bound 0.080: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 2.715e-02 (worst row 5.552e-02) [bound 0.082: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 3.125e-02 (worst row 5.018e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 3.092e-02 (worst row 4.178e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 2.881e-02 (worst row 4.522e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 2.944e-02 (worst row 5.514e-02) [bound 0.088: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 2.568e-02 (worst row 4.369e-02) [bound 0.079: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 2.402e-02 (worst row 3.192e-02) [bound 0.075: 2.5 x the reference's 0.024 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 2.775e-02 (worst row 3.875e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.701e-02 (worst row 4.792e-02) [bound 0.083: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 3.031e-02 (worst row 5.407e-02) [bound 0.091: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 3.261e-02 (worst row 5.132e-02) [bound 0.095: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 2.595e-02 (worst row 3.676e-02) [bound 0.079: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 2.887e-02 (worst row 4.309e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5247.999913990498,
+    "overhead_ns": 1920.000184327364
+   },
+   "runs_ns": [
+    29247.99919128418,
+    29376.00016593933,
+    28031.999245285988,
+    28480.00079393387,
+    29791.999608278275,
+    28704.000636935234,
+    28063.999488949776,
+    29247.99919128418,
+    27904.000133275986,
+    28480.00079393387,
+    29823.999851942062,
+    29055.999591946602,
+    28063.999488949776,
+    28960.000723600388,
+    28928.0004799366,
+    28991.999104619026,
+    29152.000322937965,
+    29983.999207615852,
+    29376.00016593933,
+    28511.999174952507
+   ],
+   "baseline_runs_ns": [
+    28607.99990594387,
+    28511.999174952507,
+    28736.000880599022,
+    28960.000723600388,
+    30368.000268936157,
+    28287.99933195114,
+    29920.000582933426,
+    29791.999608278275,
+    28575.999662280083,
+    28416.000306606293,
+    28960.000723600388,
+    29376.00016593933,
+    29952.000826597214,
+    30432.000756263733,
+    29856.00009560585,
+    29216.00081026554,
+    28063.999488949776,
+    28896.000236272812,
+    29055.999591946602,
+    28224.000707268715
+   ],
+   "runs": 20,
+   "median_raw_ns": 28975.999914109707,
+   "mean_ns": 28908.79986807704,
+   "std_ns": 620.0163640087555,
+   "best_ns": 27904.000133275986,
+   "worst_ns": 29983.999207615852,
+   "ours_net_ns": 27055.999729782343,
+   "baseline_raw_ns": 28960.000723600388,
+   "baseline_ns": 27040.000539273024,
+   "ratios": [
+    0.9765808215531117,
+    0.9685314324167589,
+    1.026960847910171,
+    1.0180722860937326,
+    1.0206659253933148,
+    0.9844682908469863,
+    1.0709914758013133,
+    1.0199063391672258,
+    1.0258620508899472,
+    0.997590343152913,
+    0.9690367281166352,
+    1.0117924742400635,
+    1.0722154753620128,
+    1.0544378699447658,
+    1.0343601749671232,
+    1.0082742950125716,
+    0.9600469731033242,
+    0.9612315062283112,
+    0.9883449674312703,
+    0.9891697323023619
+   ],
+   "paired_ratio": 1.007015584803425,
+   "speedup_of_medians": 0.9994086638575876,
+   "speedup": 1.007015584803425,
+   "median_ns": 26851.620717023343,
+   "baseline_mode": "paired",
+   "wall_s": 2.69
+  },
+  {
+   "index": 2,
+   "case": {
+    "batch": 4,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 2",
+    "weight": 1
+   },
+   "label": "batch=4 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 2 page=1 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 15848.106666666668,
+   "input_mb": 85.4,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.444e-02 (worst row 6.718e-02) [bound 0.101: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 2.384e-02 (worst row 4.417e-02) [bound 0.075: 2.5 x the reference's 0.024 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 2.783e-02 (worst row 4.162e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 3.085e-02 (worst row 4.591e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 2.907e-02 (worst row 5.430e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 2.562e-02 (worst row 4.356e-02) [bound 0.079: 2.5 x the reference's 0.025 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 2.291e-02 (worst row 3.804e-02) [bound 0.071: 2.5 x the reference's 0.023 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 2.784e-02 (worst row 4.537e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 3.233e-02 (worst row 5.881e-02) [bound 0.095: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 2.575e-02 (worst row 3.370e-02) [bound 0.078: 2.5 x the reference's 0.025 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 2.896e-02 (worst row 5.217e-02) [bound 0.086: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 2.881e-02 (worst row 4.206e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 2.612e-02 (worst row 5.284e-02) [bound 0.080: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 3.375e-02 (worst row 7.519e-02) [bound 0.099: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 3.349e-02 (worst row 5.144e-02) [bound 0.098: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.579e-02 (worst row 4.990e-02) [bound 0.079: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 3.003e-02 (worst row 4.563e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 3.000e-02 (worst row 4.900e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 3.278e-02 (worst row 6.589e-02) [bound 0.097: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 2.803e-02 (worst row 4.872e-02) [bound 0.085: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5247.999913990498,
+    "overhead_ns": 1920.000184327364
+   },
+   "runs_ns": [
+    44319.998472929,
+    43584.00031924248,
+    44544.000178575516,
+    43935.999274253845,
+    43552.00007557869,
+    42559.99997258186,
+    42240.00126123428,
+    43264.0016078949,
+    42463.9992415905,
+    45024.000108242035,
+    43967.99951791763,
+    42015.99955558777,
+    44447.99944758415,
+    43264.0016078949,
+    42975.99941492081,
+    43327.998369932175,
+    42975.99941492081,
+    44351.99871659279,
+    43168.000876903534,
+    43039.99990224838
+   ],
+   "baseline_runs_ns": [
+    45855.99899291992,
+    44192.00122356415,
+    45855.99899291992,
+    44608.00066590309,
+    43871.99878692627,
+    43744.00153756142,
+    43744.00153756142,
+    43967.99951791763,
+    44479.99969124794,
+    45887.99923658371,
+    44447.99944758415,
+    43039.99990224838,
+    43999.99976158142,
+    44511.99993491173,
+    43648.00080657005,
+    43903.99903059006,
+    43423.99910092354,
+    43487.999588251114,
+    43680.00105023384,
+    43200.00112056732
+   ],
+   "runs": 20,
+   "median_raw_ns": 43295.999988913536,
+   "mean_ns": 43451.1998668313,
+   "std_ns": 822.0471372746907,
+   "best_ns": 42015.99955558777,
+   "worst_ns": 45024.000108242035,
+   "ours_net_ns": 41375.99980458617,
+   "baseline_raw_ns": 43935.999274253845,
+   "baseline_ns": 42015.99908992648,
+   "ratios": [
+    1.0362264288204899,
+    1.0145929556056275,
+    1.0307807529683148,
+    1.0159939405513354,
+    1.0076863641473737,
+    1.0291338969278672,
+    1.0373015931586504,
+    1.0170278126398629,
+    1.0497237691528678,
+    1.0200445232430115,
+    1.0114155236223823,
+    1.0255387161491873,
+    0.9894657709329441,
+    1.0301857170096127,
+    1.016367921966164,
+    1.013910372051217,
+    1.0109119177318402,
+    0.9796380288879232,
+    1.0124127270348513,
+    1.0038910802387289
+   ],
+   "paired_ratio": 1.0184031538412437,
+   "speedup_of_medians": 1.0154678868997231,
+   "speedup": 1.0184031538412437,
+   "median_ns": 41256.74486714743,
+   "baseline_mode": "paired",
+   "wall_s": 5.31
+  },
+  {
+   "index": 3,
+   "case": {
+    "batch": 8,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 3",
+    "weight": 1
+   },
+   "label": "batch=8 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 3 page=1 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 31696.213333333337,
+   "input_mb": 170.9,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.930e-02 (worst row 6.662e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 2.755e-02 (worst row 6.234e-02) [bound 0.084: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 3.293e-02 (worst row 6.033e-02) [bound 0.096: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 2.852e-02 (worst row 5.647e-02) [bound 0.085: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 2.809e-02 (worst row 5.110e-02) [bound 0.083: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 2.974e-02 (worst row 5.672e-02) [bound 0.088: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 3.202e-02 (worst row 5.292e-02) [bound 0.094: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 3.048e-02 (worst row 4.654e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 2.804e-02 (worst row 4.820e-02) [bound 0.084: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 2.960e-02 (worst row 4.990e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 3.097e-02 (worst row 6.155e-02) [bound 0.091: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 3.071e-02 (worst row 6.779e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 2.695e-02 (worst row 4.900e-02) [bound 0.081: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 2.840e-02 (worst row 6.718e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 2.846e-02 (worst row 5.390e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.459e-02 (worst row 5.241e-02) [bound 0.076: 2.5 x the reference's 0.024 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 3.111e-02 (worst row 5.631e-02) [bound 0.091: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 2.592e-02 (worst row 5.818e-02) [bound 0.076: 2.5 x the reference's 0.025 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 2.486e-02 (worst row 5.229e-02) [bound 0.076: 2.5 x the reference's 0.024 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 3.026e-02 (worst row 6.802e-02) [bound 0.088: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   },
+   "runs_ns": [
+    73728.00260782242,
+    74207.99881219864,
+    73664.00212049484,
+    73856.00358247757,
+    70943.99631023407,
+    73343.99968385696,
+    72991.9970035553,
+    71904.0036201477,
+    74784.00319814682,
+    74879.99647855759,
+    72095.99763154984,
+    74975.99720954895,
+    72736.00250482559,
+    72959.99675989151,
+    71999.99690055847,
+    72351.99958086014,
+    72640.00177383423,
+    75520.00135183334,
+    70303.99888753891,
+    74752.00295448303
+   ],
+   "baseline_runs_ns": [
+    69664.00146484375,
+    70303.99888753891,
+    71359.99947786331,
+    69888.00317049026,
+    69215.99805355072,
+    71071.99728488922,
+    68928.00331115723,
+    69247.99829721451,
+    70111.99742555618,
+    69792.0024394989,
+    71776.00264549255,
+    70624.00132417679,
+    70624.00132417679,
+    69983.99645090103,
+    69407.99951553345,
+    70656.00156784058,
+    68991.9963479042,
+    68512.00014352798,
+    69696.00170850754,
+    70912.00351715088
+   ],
+   "runs": 20,
+   "median_raw_ns": 73167.99834370613,
+   "mean_ns": 73231.9999486208,
+   "std_ns": 1402.6508064374946,
+   "best_ns": 70303.99888753891,
+   "worst_ns": 75520.00135183334,
+   "ours_net_ns": 71087.99833804369,
+   "baseline_raw_ns": 69935.99981069565,
+   "baseline_ns": 67855.9998050332,
+   "ratios": [
+    0.9432782353257654,
+    0.9458740019235644,
+    0.9678140006906077,
+    0.9447168940279501,
+    0.9749070871658281,
+    0.9681185113209,
+    0.9426896172093584,
+    0.9619614289435818,
+    0.9357393600429199,
+    0.9301099686048331,
+    0.9954296875441654,
+    0.9402985616178644,
+    0.9701086799996388,
+    0.958013537736048,
+    0.9629290975381288,
+    0.9758652376014335,
+    0.9482992441253656,
+    0.9045751486948911,
+    0.9910882213151407,
+    0.9471598513661929
+   ],
+   "paired_ratio": 0.9601189254495017,
+   "speedup_of_medians": 0.9545352435211157,
+   "speedup": 0.9601189254495017,
+   "median_ns": 70674.57791571484,
+   "baseline_mode": "paired",
+   "wall_s": 10.42
+  },
+  {
+   "index": 4,
+   "case": {
+    "batch": 24,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 4",
+    "weight": 1
+   },
+   "label": "batch=24 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 4 page=1 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 95088.64,
+   "input_mb": 512.7,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.079e-02 (worst row 6.136e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 3.242e-02 (worst row 5.929e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 2.985e-02 (worst row 5.784e-02) [bound 0.082: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 3.001e-02 (worst row 6.248e-02) [bound 0.083: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 3.110e-02 (worst row 8.583e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 3.156e-02 (worst row 6.712e-02) [bound 0.085: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 3.265e-02 (worst row 9.711e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 3.395e-02 (worst row 8.025e-02) [bound 0.094: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 3.321e-02 (worst row 6.456e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 3.217e-02 (worst row 6.575e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 3.453e-02 (worst row 6.472e-02) [bound 0.096: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 3.361e-02 (worst row 6.239e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 3.255e-02 (worst row 7.139e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 3.226e-02 (worst row 6.749e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 3.490e-02 (worst row 6.953e-02) [bound 0.097: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.231e-02 (worst row 5.916e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 3.015e-02 (worst row 6.645e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 3.050e-02 (worst row 6.445e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 3.465e-02 (worst row 1.149e-01) [bound 0.096: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 3.156e-02 (worst row 5.556e-02) [bound 0.088: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   },
+   "runs_ns": [
+    199167.99664497375,
+    197855.99410533905,
+    197503.99887561798,
+    196352.0050048828,
+    198047.99556732178,
+    199647.99284934998,
+    195424.00538921356,
+    196799.99351501465,
+    196768.00072193146,
+    195712.00013160706,
+    190016.0014629364,
+    196704.00023460388,
+    197216.0041332245,
+    196896.0016965866,
+    199103.99615764618,
+    197216.0041332245,
+    197408.0055952072,
+    195935.99438667297,
+    200031.99577331543,
+    197888.00179958344
+   ],
+   "baseline_runs_ns": [
+    171327.99327373505,
+    169919.99745368958,
+    167840.00396728516,
+    166815.99617004395,
+    167840.00396728516,
+    168735.99588871002,
+    164895.99645137787,
+    169216.00699424744,
+    169152.00650691986,
+    166176.00619792938,
+    164928.00414562225,
+    166528.00142765045,
+    167456.0010433197,
+    167168.0063009262,
+    169055.9983253479,
+    168127.99870967865,
+    168160.00640392303,
+    167040.00532627106,
+    167999.9977350235,
+    166848.00386428833
+   ],
+   "runs": 20,
+   "median_raw_ns": 197216.0041332245,
+   "mean_ns": 197084.79940891266,
+   "std_ns": 2089.883190789181,
+   "best_ns": 190016.0014629364,
+   "worst_ns": 200031.99577331543,
+   "ours_net_ns": 195136.00412756205,
+   "baseline_raw_ns": 167840.00396728516,
+   "baseline_ns": 165760.00396162271,
+   "ratios": [
+    0.8587432829702542,
+    0.8573063220538354,
+    0.8482070007784834,
+    0.8479656971936981,
+    0.8458524234354788,
+    0.8435374246824636,
+    0.8421052213267488,
+    0.8583402452740818,
+    0.8581525614654695,
+    0.8474632606466571,
+    0.8665077626278127,
+    0.8449523246287375,
+    0.8474909680406778,
+    0.8474047555763725,
+    0.847490669059827,
+    0.8509347080586381,
+    0.8502621316231279,
+    0.8509409567000087,
+    0.8381830003073593,
+    0.8414773775794756
+   ],
+   "paired_ratio": 0.8496974620053888,
+   "speedup_of_medians": 0.8494588412974984,
+   "speedup": 0.8496974620053888,
+   "median_ns": 195081.20404456553,
+   "baseline_mode": "paired",
+   "wall_s": 31.05
+  },
+  {
+   "index": 5,
+   "case": {
+    "batch": 40,
+    "ctx": 50000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 5",
+    "weight": 1
+   },
+   "label": "batch=40 ctx=50000 dist=coherent heads=tp8 layer=full load=adhoc 5 page=1 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 99281.06666666667,
+   "input_mb": 534.6,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.421e-02 (worst row 7.321e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 3.805e-02 (worst row 7.126e-02) [bound 0.104: 2.5 x the reference's 0.036 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 3.442e-02 (worst row 6.416e-02) [bound 0.094: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 3.254e-02 (worst row 8.077e-02) [bound 0.088: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 3.734e-02 (worst row 6.510e-02) [bound 0.102: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 3.654e-02 (worst row 6.869e-02) [bound 0.100: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 3.408e-02 (worst row 7.433e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 3.445e-02 (worst row 7.999e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 3.501e-02 (worst row 6.975e-02) [bound 0.095: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 3.329e-02 (worst row 7.208e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 3.298e-02 (worst row 7.761e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 3.455e-02 (worst row 7.083e-02) [bound 0.094: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 3.649e-02 (worst row 6.648e-02) [bound 0.099: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 3.691e-02 (worst row 6.375e-02) [bound 0.101: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 3.655e-02 (worst row 7.992e-02) [bound 0.099: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.856e-02 (worst row 7.317e-02) [bound 0.105: 2.5 x the reference's 0.036 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 3.525e-02 (worst row 8.209e-02) [bound 0.097: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 3.636e-02 (worst row 6.811e-02) [bound 0.101: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 3.371e-02 (worst row 7.118e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 3.570e-02 (worst row 7.031e-02) [bound 0.097: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5152.000114321709,
+    "overhead_ns": 2015.9999839961529
+   },
+   "runs_ns": [
+    214463.9939069748,
+    212319.9999332428,
+    215552.00219154358,
+    216223.99985790253,
+    214432.0011138916,
+    216831.9970369339,
+    213535.99429130554,
+    214783.99634361267,
+    214496.00160121918,
+    214816.00403785706,
+    214880.00452518463,
+    215680.00316619873,
+    214175.9991645813,
+    214047.99818992615,
+    216575.9950876236,
+    215008.00549983978,
+    214144.0063714981,
+    215360.00072956085,
+    214304.00013923645,
+    210528.00118923187
+   ],
+   "baseline_runs_ns": [
+    245504.0067434311,
+    246176.00440979004,
+    249216.0052061081,
+    249055.99653720856,
+    249088.00423145294,
+    250144.00482177734,
+    250048.01154136658,
+    246815.9943819046,
+    247232.00500011444,
+    250463.99235725403,
+    249791.99469089508,
+    249503.9999485016,
+    250207.99040794373,
+    251168.01261901855,
+    251807.98768997192,
+    251551.98574066162,
+    247935.99545955658,
+    248896.00276947021,
+    248735.99410057068,
+    245631.99281692505
+   ],
+   "runs": 20,
+   "median_raw_ns": 214639.99897241592,
+   "mean_ns": 214608.00021886826,
+   "std_ns": 1418.8099331212984,
+   "best_ns": 210528.00118923187,
+   "worst_ns": 216831.9970369339,
+   "ours_net_ns": 212623.99898841977,
+   "baseline_raw_ns": 249152.00471878052,
+   "baseline_ns": 247136.00473478436,
+   "ratios": [
+    1.1461064059174388,
+    1.1609860225422142,
+    1.157650244766897,
+    1.1532715710833983,
+    1.1631515654810236,
+    1.1550722862442795,
+    1.1726173327946203,
+    1.1505489480859332,
+    1.1540662798839219,
+    1.167518738911181,
+    1.1640107741135495,
+    1.1583046104095474,
+    1.1698340468633435,
+    1.1750679838098808,
+    1.1642057858238304,
+    1.1715744220179356,
+    1.1592999890185618,
+    1.1571921494052444,
+    1.1621947257318128,
+    1.1683547777815473
+   ],
+   "paired_ratio": 1.1609636043581515,
+   "speedup_of_medians": 1.1623147241635892,
+   "speedup": 1.1609636043581515,
+   "median_ns": 212871.4490334222,
+   "baseline_mode": "paired",
+   "wall_s": 32.74
+  },
+  {
+   "index": 6,
+   "case": {
+    "batch": 64,
+    "ctx": 20000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "soft",
+    "load": "adhoc 6",
+    "weight": 1
+   },
+   "label": "batch=64 ctx=20000 dist=soft heads=tp8 layer=full load=adhoc 6 page=1 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 64129.706666666665,
+   "input_mb": 343.6,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.077e-02 (worst row 1.104e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 6.958e-02 (worst row 9.998e-02) [bound 0.150: 2.5 x the reference's 0.069 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 7.093e-02 (worst row 1.038e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 7.071e-02 (worst row 1.047e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 7.053e-02 (worst row 1.093e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 7.116e-02 (worst row 1.213e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 7.102e-02 (worst row 1.185e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 7.188e-02 (worst row 1.096e-01) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 7.085e-02 (worst row 9.958e-02) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 7.210e-02 (worst row 1.029e-01) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 7.148e-02 (worst row 1.074e-01) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 7.195e-02 (worst row 1.295e-01) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 7.108e-02 (worst row 1.098e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 7.096e-02 (worst row 1.088e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 7.207e-02 (worst row 1.046e-01) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 7.124e-02 (worst row 1.209e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 7.080e-02 (worst row 1.168e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 7.132e-02 (worst row 1.027e-01) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 7.091e-02 (worst row 1.089e-01) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 6.933e-02 (worst row 9.850e-02) [bound 0.150: 2.5 x the reference's 0.068 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5232.000024989247,
+    "overhead_ns": 1936.0000733286142
+   },
+   "runs_ns": [
+    163936.00404262543,
+    163519.9934244156,
+    161535.99321842194,
+    163583.99391174316,
+    163744.0025806427,
+    163103.99770736694,
+    163039.99722003937,
+    163488.0006313324,
+    164383.99255275726,
+    162880.00345230103,
+    164000.004529953,
+    164831.9959640503,
+    162752.00247764587,
+    164608.00170898438,
+    164831.9959640503,
+    165600.0018119812,
+    164128.00550460815,
+    163808.00306797028,
+    164447.99304008484,
+    164320.00696659088
+   ],
+   "baseline_runs_ns": [
+    167007.99763202667,
+    165439.99314308167,
+    166079.99801635742,
+    166815.99617004395,
+    166112.0057106018,
+    166623.99470806122,
+    167584.00201797485,
+    168224.0068912506,
+    166464.00094032288,
+    163392.00735092163,
+    166079.99801635742,
+    164256.0064792633,
+    166431.9932460785,
+    165856.0037612915,
+    165472.00083732605,
+    165343.9998626709,
+    166271.99947834015,
+    166720.00288963318,
+    166335.99996566772,
+    165023.99742603302
+   ],
+   "runs": 20,
+   "median_raw_ns": 163872.00355529785,
+   "mean_ns": 163827.19948887825,
+   "std_ns": 905.0615764876208,
+   "best_ns": 161535.99321842194,
+   "worst_ns": 165600.0018119812,
+   "ours_net_ns": 161936.00348196924,
+   "baseline_raw_ns": 166192.00259447098,
+   "baseline_ns": 164256.00252114236,
+   "ratios": [
+    1.0189629229267394,
+    1.0118823633383929,
+    1.0284712092299684,
+    1.0199940759025536,
+    1.0146346478126265,
+    1.0218405455944615,
+    1.0282054131394236,
+    1.0293156769557787,
+    1.0128041495362217,
+    1.003181254895313,
+    1.0128343952340209,
+    0.9964640660340517,
+    1.0228832374478538,
+    1.0076718921495929,
+    1.0039289171583143,
+    0.9984358078344002,
+    1.013218863457733,
+    1.0179895211512229,
+    1.0116176467417337,
+    1.0043353435656066
+   ],
+   "paired_ratio": 1.0153327740011995,
+   "speedup_of_medians": 1.0143266413230425,
+   "speedup": 1.0153327740011995,
+   "median_ns": 161775.5348070231,
+   "baseline_mode": "paired",
+   "wall_s": 11.84
+  },
+  {
+   "index": 7,
+   "case": {
+    "batch": 16,
+    "ctx": 40000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 7",
+    "weight": 1
+   },
+   "label": "batch=16 ctx=40000 dist=coherent heads=tp8 layer=full load=adhoc 7 page=1 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 31819.09333333333,
+   "input_mb": 171.2,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.539e-02 (worst row 7.981e-02) [bound 0.102: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 3.586e-02 (worst row 6.230e-02) [bound 0.103: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 3.553e-02 (worst row 9.920e-02) [bound 0.102: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 3.657e-02 (worst row 5.353e-02) [bound 0.104: 2.5 x the reference's 0.036 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 3.323e-02 (worst row 6.408e-02) [bound 0.096: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 3.500e-02 (worst row 5.783e-02) [bound 0.100: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 3.417e-02 (worst row 6.093e-02) [bound 0.098: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 3.197e-02 (worst row 6.605e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 3.356e-02 (worst row 6.093e-02) [bound 0.097: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 3.594e-02 (worst row 8.358e-02) [bound 0.103: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 3.525e-02 (worst row 6.728e-02) [bound 0.101: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 3.496e-02 (worst row 6.589e-02) [bound 0.101: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 3.588e-02 (worst row 7.201e-02) [bound 0.103: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 3.446e-02 (worst row 6.282e-02) [bound 0.099: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 3.477e-02 (worst row 6.103e-02) [bound 0.100: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.591e-02 (worst row 5.946e-02) [bound 0.103: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 3.444e-02 (worst row 5.951e-02) [bound 0.099: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 3.121e-02 (worst row 5.548e-02) [bound 0.091: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 3.137e-02 (worst row 8.663e-02) [bound 0.091: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 3.332e-02 (worst row 6.214e-02) [bound 0.095: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   },
+   "runs_ns": [
+    81216.000020504,
+    78847.99689054489,
+    79231.99981451035,
+    79935.99772453308,
+    78624.00263547897,
+    78815.9966468811,
+    79071.9985961914,
+    79775.99650621414,
+    78943.99762153625,
+    79296.00030183792,
+    78624.00263547897,
+    81216.000020504,
+    77600.00228881836,
+    80416.0013794899,
+    78239.99971151352,
+    79744.00371313095,
+    79039.99835252762,
+    79360.0007891655,
+    79296.00030183792,
+    78528.00190448761
+   ],
+   "baseline_runs_ns": [
+    70816.00278615952,
+    70431.99986219406,
+    68319.99868154526,
+    68608.00087451935,
+    67744.00174617767,
+    69215.99805355072,
+    68095.99697589874,
+    68576.00063085556,
+    69760.00219583511,
+    69664.00146484375,
+    68351.99892520905,
+    68991.9963479042,
+    68768.00209283829,
+    70111.99742555618,
+    68640.00111818314,
+    70880.00327348709,
+    68351.99892520905,
+    69568.00073385239,
+    69504.00024652481,
+    69920.00341415405
+   ],
+   "runs": 20,
+   "median_raw_ns": 79151.99920535088,
+   "mean_ns": 79291.19989275932,
+   "std_ns": 907.0162651643889,
+   "best_ns": 77600.00228881836,
+   "worst_ns": 81216.000020504,
+   "ours_net_ns": 77071.99919968843,
+   "baseline_raw_ns": 69103.99720072746,
+   "baseline_ns": 67023.99719506502,
+   "ratios": [
+    0.8685807062222753,
+    0.890371022172546,
+    0.8585648957901194,
+    0.8545006527189097,
+    0.8578595250379137,
+    0.8748957593107776,
+    0.8574397103435777,
+    0.8558484815201636,
+    0.8805162922751174,
+    0.8752590292161087,
+    0.8658026317235124,
+    0.8455316964427411,
+    0.8830508483982134,
+    0.8684640041203795,
+    0.8739495978150214,
+    0.8858673257043088,
+    0.8611226655808013,
+    0.8732919260347186,
+    0.8731869040386167,
+    0.887400608563638
+   ],
+   "paired_ratio": 0.8714565025216242,
+   "speedup_of_medians": 0.8696283720552038,
+   "speedup": 0.8714565025216242,
+   "median_ns": 76910.31853124751,
+   "baseline_mode": "paired",
+   "wall_s": 9.9
+  },
+  {
+   "index": 8,
+   "case": {
+    "batch": 16,
+    "ctx": 120000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 8",
+    "weight": 1
+   },
+   "label": "batch=16 ctx=120000 dist=coherent heads=tp8 layer=full load=adhoc 8 page=1 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 94965.76,
+   "input_mb": 512.4,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.835e-02 (worst row 7.736e-02) [bound 0.079: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 3.019e-02 (worst row 5.324e-02) [bound 0.086: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 2.843e-02 (worst row 5.083e-02) [bound 0.082: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 2.612e-02 (worst row 5.664e-02) [bound 0.074: 2.5 x the reference's 0.024 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 3.253e-02 (worst row 5.849e-02) [bound 0.091: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 2.647e-02 (worst row 6.564e-02) [bound 0.076: 2.5 x the reference's 0.024 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 3.125e-02 (worst row 7.186e-02) [bound 0.088: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 2.837e-02 (worst row 5.618e-02) [bound 0.079: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 2.922e-02 (worst row 5.322e-02) [bound 0.083: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 3.199e-02 (worst row 7.495e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 2.566e-02 (worst row 5.594e-02) [bound 0.074: 2.5 x the reference's 0.023 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 3.150e-02 (worst row 7.113e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 3.122e-02 (worst row 6.194e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 3.153e-02 (worst row 5.586e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 2.670e-02 (worst row 4.895e-02) [bound 0.077: 2.5 x the reference's 0.025 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.946e-02 (worst row 5.650e-02) [bound 0.082: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 2.755e-02 (worst row 6.272e-02) [bound 0.077: 2.5 x the reference's 0.025 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 2.963e-02 (worst row 6.081e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 2.773e-02 (worst row 5.120e-02) [bound 0.077: 2.5 x the reference's 0.025 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 2.420e-02 (worst row 4.860e-02) [bound 0.069: 2.5 x the reference's 0.022 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3744.0001033246517,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2400.000113993883
+   },
+   "runs_ns": [
+    184607.99753665924,
+    183807.99889564514,
+    182080.0006389618,
+    181567.9967403412,
+    184095.99363803864,
+    184384.00328159332,
+    183359.9954843521,
+    185632.00533390045,
+    183328.00269126892,
+    184832.00669288635,
+    182912.00697422028,
+    186048.0010509491,
+    182943.99976730347,
+    184959.9927663803,
+    184832.00669288635,
+    183743.99840831757,
+    184384.00328159332,
+    185151.99422836304,
+    181536.003947258,
+    184095.99363803864
+   ],
+   "baseline_runs_ns": [
+    169855.996966362,
+    171680.0034046173,
+    168479.99393939972,
+    170144.0066099167,
+    173184.00740623474,
+    171327.99327373505,
+    170432.00135231018,
+    170944.0052509308,
+    170783.99658203125,
+    168160.00640392303,
+    167007.99763202667,
+    172767.9967880249,
+    167840.00396728516,
+    167487.9938364029,
+    168160.00640392303,
+    170399.9936580658,
+    166495.99373340607,
+    172352.00107097626,
+    167935.99724769592,
+    166176.00619792938
+   ],
+   "runs": 20,
+   "median_raw_ns": 184095.99363803864,
+   "mean_ns": 183915.20008444786,
+   "std_ns": 1255.825385068174,
+   "best_ns": 181536.003947258,
+   "worst_ns": 186048.0010509491,
+   "ours_net_ns": 181695.99352404475,
+   "baseline_raw_ns": 170000.00178813934,
+   "baseline_ns": 167600.00167414546,
+   "ratios": [
+    0.9190375791460063,
+    0.9331451999223833,
+    0.9243098471737135,
+    0.9362386679232169,
+    0.9399437157630014,
+    0.9282573754802269,
+    0.9285588281234032,
+    0.9198393312055838,
+    0.9306685204581304,
+    0.9086125258302549,
+    0.9118950056629288,
+    0.9276877276356353,
+    0.9163417458956165,
+    0.9042944805368942,
+    0.9086125258302549,
+    0.9264160662841774,
+    0.9017055936959846,
+    0.9299597620293197,
+    0.9240799928069141,
+    0.9013737887525968
+   ],
+   "paired_ratio": 0.9196659349927497,
+   "speedup_of_medians": 0.922419908240663,
+   "speedup": 0.9196659349927497,
+   "median_ns": 182240.08881601857,
+   "baseline_mode": "paired",
+   "wall_s": 31.25
+  },
+  {
+   "index": 9,
+   "case": {
+    "batch": 16,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 16,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 9",
+    "weight": 1
+   },
+   "label": "batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 9 page=16 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 63392.42666666667,
+   "input_mb": 336.9,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.889e-02 (worst row 5.816e-02) [bound 0.083: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 2.991e-02 (worst row 8.284e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 3.039e-02 (worst row 6.850e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 3.006e-02 (worst row 5.146e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 2.804e-02 (worst row 5.429e-02) [bound 0.081: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 2.918e-02 (worst row 5.394e-02) [bound 0.084: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 3.112e-02 (worst row 7.927e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 3.287e-02 (worst row 6.716e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 3.308e-02 (worst row 6.816e-02) [bound 0.094: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 2.813e-02 (worst row 5.388e-02) [bound 0.081: 2.5 x the reference's 0.026 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 2.833e-02 (worst row 4.871e-02) [bound 0.081: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 3.097e-02 (worst row 6.782e-02) [bound 0.089: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 3.075e-02 (worst row 9.310e-02) [bound 0.089: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 3.191e-02 (worst row 4.881e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 3.207e-02 (worst row 6.087e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.441e-02 (worst row 6.941e-02) [bound 0.098: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 3.293e-02 (worst row 6.688e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 3.218e-02 (worst row 6.006e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 2.911e-02 (worst row 7.213e-02) [bound 0.083: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 3.411e-02 (worst row 8.254e-02) [bound 0.096: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5247.999913990498,
+    "overhead_ns": 1920.000184327364
+   },
+   "runs_ns": [
+    131328.00161838531,
+    130015.99907875061,
+    129536.00287437439,
+    128447.9945898056,
+    129344.00141239166,
+    130272.00102806091,
+    131136.0001564026,
+    127903.9978981018,
+    131520.00308036804,
+    128191.9926404953,
+    128800.00472068787,
+    129183.99274349213,
+    130879.99820709229,
+    130528.00297737122,
+    131264.00113105774,
+    131392.0021057129,
+    129951.99859142303,
+    129792.00482368469,
+    131551.99587345123,
+    131071.99966907501
+   ],
+   "baseline_runs_ns": [
+    119103.99794578552,
+    118528.00101041794,
+    117728.00236940384,
+    117119.99773979187,
+    118975.99697113037,
+    117247.99871444702,
+    118624.0017414093,
+    117183.99822711945,
+    119648.00208806992,
+    116031.99690580368,
+    117407.99993276596,
+    116991.99676513672,
+    118271.99906110764,
+    116736.00226640701,
+    121151.99863910675,
+    117407.99993276596,
+    119840.00355005264,
+    118752.00271606445,
+    115776.00240707397,
+    117279.99895811081
+   ],
+   "runs": 20,
+   "median_raw_ns": 130144.00005340576,
+   "mean_ns": 130105.59976100922,
+   "std_ns": 1174.958496175227,
+   "best_ns": 127903.9978981018,
+   "worst_ns": 131551.99587345123,
+   "ours_net_ns": 128223.9998690784,
+   "baseline_raw_ns": 117568.0011510849,
+   "baseline_ns": 115648.00096675754,
+   "ratios": [
+    0.9055390428942778,
+    0.9103172763592633,
+    0.9074724152452123,
+    0.9104704306486402,
+    0.9186338182654885,
+    0.8985290277673942,
+    0.9031698983276278,
+    0.9149098308871152,
+    0.9083950561187771,
+    0.9036999773412726,
+    0.9102143412624386,
+    0.9041991710837818,
+    0.9022332557436997,
+    0.8927593896846504,
+    0.92182086205826,
+    0.8919920757737421,
+    0.9210197828107167,
+    0.9136636503137898,
+    0.878301700266882,
+    0.8932110941682092
+   ],
+   "paired_ratio": 0.9075633935159932,
+   "speedup_of_medians": 0.9019216455955091,
+   "speedup": 0.9075633935159932,
+   "median_ns": 127426.912315982,
+   "baseline_mode": "paired",
+   "wall_s": 20.66
+  },
+  {
+   "index": 10,
+   "case": {
+    "batch": 16,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 64,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "soft",
+    "kv_scale": 0.015625,
+    "load": "adhoc 10",
+    "weight": 1
+   },
+   "label": "batch=16 ctx=80000 dist=soft heads=tp8 kv_scale=0.015625 layer=full load=adhoc 10 page=64 q_len=8 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 63392.42666666667,
+   "input_mb": 336.6,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.277e-02 (worst row 9.627e-02) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 7.338e-02 (worst row 1.022e-01) [bound 0.150: 2.5 x the reference's 0.073 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 7.230e-02 (worst row 9.260e-02) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 7.214e-02 (worst row 1.002e-01) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 7.161e-02 (worst row 9.896e-02) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 7.187e-02 (worst row 9.591e-02) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 7.297e-02 (worst row 1.004e-01) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 7.248e-02 (worst row 1.112e-01) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 7.286e-02 (worst row 1.065e-01) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 7.287e-02 (worst row 9.340e-02) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 7.431e-02 (worst row 1.005e-01) [bound 0.150: 2.5 x the reference's 0.074 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 7.456e-02 (worst row 9.826e-02) [bound 0.150: 2.5 x the reference's 0.074 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 7.229e-02 (worst row 1.016e-01) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 7.491e-02 (worst row 1.039e-01) [bound 0.150: 2.5 x the reference's 0.074 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 7.497e-02 (worst row 1.106e-01) [bound 0.150: 2.5 x the reference's 0.075 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 7.288e-02 (worst row 1.001e-01) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 7.442e-02 (worst row 9.737e-02) [bound 0.150: 2.5 x the reference's 0.074 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 7.371e-02 (worst row 1.024e-01) [bound 0.150: 2.5 x the reference's 0.073 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 7.315e-02 (worst row 9.526e-02) [bound 0.150: 2.5 x the reference's 0.073 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 7.480e-02 (worst row 9.686e-02) [bound 0.150: 2.5 x the reference's 0.074 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   },
+   "runs_ns": [
+    130592.00346469879,
+    129856.00531101227,
+    130559.9957704544,
+    130495.99528312683,
+    130175.99284648895,
+    128639.99605178833,
+    130208.00054073334,
+    130943.99869441986,
+    129344.00141239166,
+    129536.00287437439,
+    131487.99538612366,
+    130720.00443935394,
+    129439.99469280243,
+    130848.0054140091,
+    130303.9938211441,
+    130079.99956607819,
+    130112.00726032257,
+    129664.00384902954,
+    128928.00569534302,
+    130848.0054140091
+   ],
+   "baseline_runs_ns": [
+    117632.00163841248,
+    119488.00086975098,
+    119199.99867677689,
+    119840.00355005264,
+    117279.99895811081,
+    116512.0005607605,
+    116704.00202274323,
+    117951.99662446976,
+    118464.00052309036,
+    117440.00017642975,
+    115552.00070142746,
+    116704.00202274323,
+    116544.00080442429,
+    118175.99833011627,
+    117472.00042009354,
+    116800.00275373459,
+    117311.9992017746,
+    116991.99676513672,
+    118688.00222873688,
+    117247.99871444702
+   ],
+   "runs": 20,
+   "median_raw_ns": 130191.99669361115,
+   "mean_ns": 130139.20038938522,
+   "std_ns": 720.441225269602,
+   "best_ns": 128639.99605178833,
+   "worst_ns": 131487.99538612366,
+   "ours_net_ns": 128111.9966879487,
+   "baseline_raw_ns": 117375.99968910217,
+   "baseline_ns": 115295.99968343973,
+   "ratios": [
+    0.899153374957559,
+    0.9188579701135233,
+    0.9115815888220121,
+    0.9170197473449462,
+    0.8993255479552522,
+    0.9041719668938069,
+    0.8946054066121649,
+    0.8991805143240245,
+    0.9145084173918957,
+    0.9050966417768151,
+    0.8768546360845467,
+    0.8910447610887997,
+    0.8987437623560116,
+    0.9015904063768978,
+    0.8999251776581206,
+    0.8962500245472621,
+    0.9000249364747651,
+    0.9006771483715933,
+    0.9192734374424683,
+    0.8943836502209226
+   ],
+   "paired_ratio": 0.9010482424597137,
+   "speedup_of_medians": 0.8999625535793827,
+   "speedup": 0.9010482424597137,
+   "median_ns": 127957.63228914424,
+   "baseline_mode": "paired",
+   "wall_s": 20.44
+  },
+  {
+   "index": 11,
+   "case": {
+    "batch": 16,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 4,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "adhoc 11",
+    "weight": 1
+   },
+   "label": "batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 11 page=1 q_len=4 spread=agentic",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 63269.54666666667,
+   "input_mb": 341.5,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.117e-02 (worst row 4.617e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 3.020e-02 (worst row 5.474e-02) [bound 0.085: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 2.996e-02 (worst row 5.075e-02) [bound 0.085: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 3.238e-02 (worst row 6.041e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 3.636e-02 (worst row 5.896e-02) [bound 0.101: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 3.537e-02 (worst row 5.913e-02) [bound 0.096: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 3.979e-02 (worst row 8.652e-02) [bound 0.109: 2.5 x the reference's 0.038 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 3.301e-02 (worst row 5.858e-02) [bound 0.091: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 3.099e-02 (worst row 7.570e-02) [bound 0.086: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 3.039e-02 (worst row 4.051e-02) [bound 0.085: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 3.452e-02 (worst row 6.611e-02) [bound 0.095: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 3.123e-02 (worst row 5.983e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 3.696e-02 (worst row 5.770e-02) [bound 0.103: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 2.978e-02 (worst row 4.865e-02) [bound 0.082: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 3.739e-02 (worst row 5.936e-02) [bound 0.102: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.272e-02 (worst row 6.216e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 2.949e-02 (worst row 5.412e-02) [bound 0.084: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 3.339e-02 (worst row 6.168e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 3.373e-02 (worst row 5.824e-02) [bound 0.092: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 3.035e-02 (worst row 5.380e-02) [bound 0.087: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   },
+   "runs_ns": [
+    126911.99779510498,
+    126240.00012874603,
+    127744.00413036346,
+    126368.00110340118,
+    124480.0016283989,
+    125983.99817943573,
+    124704.00333404541,
+    126080.00636100769,
+    126016.00587368011,
+    126783.99682044983,
+    123903.99724245071,
+    128416.00179672241,
+    123552.00201272964,
+    125471.99428081512,
+    126368.00110340118,
+    123135.9988451004,
+    124288.00016641617,
+    126496.00207805634,
+    124352.00065374374,
+    128544.00277137756
+   ],
+   "baseline_runs_ns": [
+    119295.99940776825,
+    119071.99770212173,
+    120480.0009727478,
+    117983.99686813354,
+    116063.99714946747,
+    117600.00139474869,
+    118784.00295972824,
+    117600.00139474869,
+    118656.00198507309,
+    117407.99993276596,
+    116383.99958610535,
+    117696.00212574005,
+    117311.9992017746,
+    117215.99847078323,
+    121600.00205039978,
+    117407.99993276596,
+    117888.00358772278,
+    117472.00042009354,
+    117151.99798345566,
+    117728.00236940384
+   ],
+   "runs": 20,
+   "median_raw_ns": 126048.0061173439,
+   "mean_ns": 125792.00081527233,
+   "std_ns": 1539.260349032168,
+   "best_ns": 123135.9988451004,
+   "worst_ns": 128544.00277137756,
+   "ours_net_ns": 123968.00611168146,
+   "baseline_raw_ns": 117648.00176024437,
+   "baseline_ns": 115568.00175458193,
+   "ratios": [
+    0.9389900144017335,
+    0.9422680217500126,
+    0.9421950366120172,
+    0.9325437358295388,
+    0.9312417943843547,
+    0.9323347356965138,
+    0.951722336462433,
+    0.9316128666803616,
+    0.9406144821510154,
+    0.9248139824932053,
+    0.9382716227761858,
+    0.9151469136350256,
+    0.9486301146943145,
+    0.9330913171593468,
+    0.9616374950848884,
+    0.9526830643070259,
+    0.9476302977687651,
+    0.9274691236846526,
+    0.9411148698628816,
+    0.9144736829023888
+   ],
+   "paired_ratio": 0.9374262401844383,
+   "speedup_of_medians": 0.9322405464073362,
+   "speedup": 0.9374262401844383,
+   "median_ns": 123282.23469810697,
+   "baseline_mode": "paired",
+   "wall_s": 10.74
+  },
+  {
+   "index": 12,
+   "case": {
+    "batch": 1,
+    "ctx": 30000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "dist": "coherent",
+    "load": "adhoc 12",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=30000 dist=coherent heads=tp8 layer=full load=adhoc 12 page=1 q_len=8",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 1615.36,
+   "input_mb": 7.5,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.067e-02 (worst row 3.897e-02) [bound 0.091: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 3.399e-02 (worst row 4.164e-02) [bound 0.100: 2.5 x the reference's 0.034 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 3.270e-02 (worst row 5.286e-02) [bound 0.097: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 3.209e-02 (worst row 4.333e-02) [bound 0.095: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 3.236e-02 (worst row 3.880e-02) [bound 0.096: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 3.537e-02 (worst row 4.325e-02) [bound 0.103: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 3.191e-02 (worst row 4.389e-02) [bound 0.095: 2.5 x the reference's 0.032 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 3.940e-02 (worst row 6.828e-02) [bound 0.113: 2.5 x the reference's 0.039 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 2.789e-02 (worst row 4.001e-02) [bound 0.085: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 3.790e-02 (worst row 5.609e-02) [bound 0.110: 2.5 x the reference's 0.038 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 3.771e-02 (worst row 5.372e-02) [bound 0.109: 2.5 x the reference's 0.038 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 2.839e-02 (worst row 3.796e-02) [bound 0.086: 2.5 x the reference's 0.028 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 4.095e-02 (worst row 6.363e-02) [bound 0.117: 2.5 x the reference's 0.041 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 3.272e-02 (worst row 4.647e-02) [bound 0.097: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 3.036e-02 (worst row 3.907e-02) [bound 0.091: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.986e-02 (worst row 3.562e-02) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 2.947e-02 (worst row 4.741e-02) [bound 0.089: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 3.534e-02 (worst row 4.651e-02) [bound 0.103: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 3.648e-02 (worst row 4.896e-02) [bound 0.106: 2.5 x the reference's 0.036 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 3.485e-02 (worst row 4.346e-02) [bound 0.102: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   },
+   "runs_ns": [
+    17247.99908697605,
+    16416.000202298164,
+    16672.000288963318,
+    16543.999314308167,
+    16607.999801635742,
+    16319.9994713068,
+    16480.00068962574,
+    16575.999557971954,
+    16287.999227643013,
+    16736.000776290894,
+    16511.99907064438,
+    16511.99907064438,
+    16319.9994713068,
+    16287.999227643013,
+    16416.000202298164,
+    16831.999644637108,
+    16831.999644637108,
+    16383.999958634377,
+    16511.99907064438,
+    16863.999888300896
+   ],
+   "baseline_runs_ns": [
+    16960.00061929226,
+    17119.99997496605,
+    16351.999714970589,
+    16480.00068962574,
+    16383.999958634377,
+    16543.999314308167,
+    16383.999958634377,
+    16511.99907064438,
+    16704.000532627106,
+    16607.999801635742,
+    17311.999574303627,
+    16351.999714970589,
+    17599.99990463257,
+    16224.000602960587,
+    16511.99907064438,
+    16319.9994713068,
+    16511.99907064438,
+    16511.99907064438,
+    17696.000635623932,
+    16575.999557971954
+   ],
+   "runs": 20,
+   "median_raw_ns": 16511.99907064438,
+   "mean_ns": 16567.999683320522,
+   "std_ns": 241.45525034144683,
+   "best_ns": 16287.999227643013,
+   "worst_ns": 17247.99908697605,
+   "ours_net_ns": 14431.999064981937,
+   "baseline_raw_ns": 16511.99907064438,
+   "baseline_ns": 14431.999064981937,
+   "ratios": [
+    0.9810127581007969,
+    1.0491071263261489,
+    0.978070136528236,
+    0.9955753161130081,
+    0.9845815083874484,
+    1.0157303266437467,
+    0.9933332828866963,
+    0.9955849552080471,
+    1.0292793727311382,
+    0.991266309502953,
+    1.055432410995673,
+    0.9889135694262886,
+    1.0898876742526513,
+    0.9954955920476531,
+    1.0066963495416763,
+    0.9652928290495882,
+    0.9783079865900152,
+    1.0089484838108802,
+    1.0820400250615616,
+    0.9805194580211575
+   ],
+   "paired_ratio": 1.005064342894085,
+   "speedup_of_medians": 1.0,
+   "speedup": 1.005064342894085,
+   "median_ns": 14359.278753661643,
+   "baseline_mode": "paired",
+   "wall_s": 0.45
+  },
+  {
+   "index": 13,
+   "case": {
+    "batch": 1,
+    "ctx": 300000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "dist": "soft",
+    "load": "adhoc 13",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=300000 dist=soft heads=tp8 layer=full load=adhoc 13 page=1 q_len=8",
+   "status": "pass",
+   "reps": 20,
+   "sol_ns": 16015.36,
+   "input_mb": 74.4,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.896e-02 (worst row 8.916e-02) [bound 0.150: 2.5 x the reference's 0.079 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 7.332e-02 (worst row 8.016e-02) [bound 0.150: 2.5 x the reference's 0.073 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 7.053e-02 (worst row 8.094e-02) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 7.766e-02 (worst row 9.884e-02) [bound 0.150: 2.5 x the reference's 0.078 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 7.564e-02 (worst row 8.411e-02) [bound 0.150: 2.5 x the reference's 0.076 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 7.761e-02 (worst row 9.320e-02) [bound 0.150: 2.5 x the reference's 0.077 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 7.535e-02 (worst row 8.946e-02) [bound 0.150: 2.5 x the reference's 0.075 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 8.138e-02 (worst row 9.662e-02) [bound 0.150: 2.5 x the reference's 0.081 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 7.527e-02 (worst row 8.412e-02) [bound 0.150: 2.5 x the reference's 0.075 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 7.736e-02 (worst row 8.915e-02) [bound 0.150: 2.5 x the reference's 0.077 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 7.340e-02 (worst row 7.905e-02) [bound 0.150: 2.5 x the reference's 0.073 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 7.650e-02 (worst row 9.763e-02) [bound 0.150: 2.5 x the reference's 0.076 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 7.690e-02 (worst row 8.898e-02) [bound 0.150: 2.5 x the reference's 0.077 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 7.319e-02 (worst row 9.185e-02) [bound 0.150: 2.5 x the reference's 0.073 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 7.488e-02 (worst row 8.475e-02) [bound 0.150: 2.5 x the reference's 0.075 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 7.058e-02 (worst row 8.519e-02) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 7.599e-02 (worst row 8.200e-02) [bound 0.150: 2.5 x the reference's 0.076 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 7.107e-02 (worst row 8.312e-02) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 7.219e-02 (worst row 8.871e-02) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 7.107e-02 (worst row 7.838e-02) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   },
+   "runs_ns": [
+    40800.001472234726,
+    41567.99986958504,
+    41343.99816393852,
+    40383.998304605484,
+    40128.00008058548,
+    40224.00081157684,
+    40063.999593257904,
+    40095.99983692169,
+    41600.000113248825,
+    39935.99861860275,
+    40863.998234272,
+    39712.000638246536,
+    40095.99983692169,
+    41152.000427246094,
+    40575.99976658821,
+    41280.001401901245,
+    40863.998234272,
+    40095.99983692169,
+    39999.99910593033,
+    42272.00150489807
+   ],
+   "baseline_runs_ns": [
+    40895.99847793579,
+    40447.99879193306,
+    40256.00105524063,
+    40543.99952292442,
+    40256.00105524063,
+    40128.00008058548,
+    39967.99886226654,
+    40543.99952292442,
+    40575.99976658821,
+    40768.00122857094,
+    40511.999279260635,
+    40128.00008058548,
+    40352.001786231995,
+    40031.999349594116,
+    41951.99906826019,
+    39967.99886226654,
+    40768.00122857094,
+    40511.999279260635,
+    40128.00008058548,
+    40128.00008058548
+   ],
+   "runs": 20,
+   "median_raw_ns": 40479.99903559685,
+   "mean_ns": 40652.79979258776,
+   "std_ns": 696.8751974359608,
+   "best_ns": 39712.000638246536,
+   "worst_ns": 42272.00150489807,
+   "ours_net_ns": 38399.999029934406,
+   "baseline_raw_ns": 40400.00028908253,
+   "baseline_ns": 38320.000283420086,
+   "ratios": [
+    1.0024792614169693,
+    0.9716369256100195,
+    0.9722902108870295,
+    1.0041771414323437,
+    1.0033641971825877,
+    0.9974832023656921,
+    0.997472600778389,
+    1.011784503577211,
+    0.9740890601246723,
+    1.0219780917279457,
+    0.9909241189385237,
+    1.0110544067640865,
+    1.0067340580399466,
+    0.9713349440630821,
+    1.035743955481542,
+    0.9665305486504245,
+    0.9975248295666884,
+    1.0109427463222178,
+    1.0033755532091837,
+    0.946656017507529
+   ],
+   "paired_ratio": 0.9990828390853603,
+   "speedup_of_medians": 0.9979166992568943,
+   "speedup": 0.9990828390853603,
+   "median_ns": 38355.178153696696,
+   "baseline_mode": "paired",
+   "wall_s": 4.89
+  }
+ ],
+ "per_shape": {
+  "batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 0 page=1 q_len=8 spread=agentic": {
+   "ours_us": 130.4,
+   "sglang_us": 118.208,
+   "speedup": 0.9066259470199622,
+   "status": "pass"
+  },
+  "batch=2 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 1 page=1 q_len=8": {
+   "ours_us": 27.056,
+   "sglang_us": 27.04,
+   "speedup": 1.007015584803425,
+   "status": "pass"
+  },
+  "batch=4 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 2 page=1 q_len=8 spread=agentic": {
+   "ours_us": 41.376,
+   "sglang_us": 42.016,
+   "speedup": 1.0184031538412437,
+   "status": "pass"
+  },
+  "batch=8 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 3 page=1 q_len=8 spread=agentic": {
+   "ours_us": 71.088,
+   "sglang_us": 67.856,
+   "speedup": 0.9601189254495017,
+   "status": "pass"
+  },
+  "batch=24 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 4 page=1 q_len=8 spread=agentic": {
+   "ours_us": 195.136,
+   "sglang_us": 165.76,
+   "speedup": 0.8496974620053888,
+   "status": "pass"
+  },
+  "batch=40 ctx=50000 dist=coherent heads=tp8 layer=full load=adhoc 5 page=1 q_len=8 spread=agentic": {
+   "ours_us": 212.624,
+   "sglang_us": 247.136,
+   "speedup": 1.1609636043581515,
+   "status": "pass"
+  },
+  "batch=64 ctx=20000 dist=soft heads=tp8 layer=full load=adhoc 6 page=1 q_len=8 spread=agentic": {
+   "ours_us": 161.936,
+   "sglang_us": 164.256,
+   "speedup": 1.0153327740011995,
+   "status": "pass"
+  },
+  "batch=16 ctx=40000 dist=coherent heads=tp8 layer=full load=adhoc 7 page=1 q_len=8 spread=agentic": {
+   "ours_us": 77.072,
+   "sglang_us": 67.024,
+   "speedup": 0.8714565025216242,
+   "status": "pass"
+  },
+  "batch=16 ctx=120000 dist=coherent heads=tp8 layer=full load=adhoc 8 page=1 q_len=8 spread=agentic": {
+   "ours_us": 181.696,
+   "sglang_us": 167.6,
+   "speedup": 0.9196659349927497,
+   "status": "pass"
+  },
+  "batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 9 page=16 q_len=8 spread=agentic": {
+   "ours_us": 128.224,
+   "sglang_us": 115.648,
+   "speedup": 0.9075633935159932,
+   "status": "pass"
+  },
+  "batch=16 ctx=80000 dist=soft heads=tp8 kv_scale=0.015625 layer=full load=adhoc 10 page=64 q_len=8 spread=agentic": {
+   "ours_us": 128.112,
+   "sglang_us": 115.296,
+   "speedup": 0.9010482424597137,
+   "status": "pass"
+  },
+  "batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=adhoc 11 page=1 q_len=4 spread=agentic": {
+   "ours_us": 123.968,
+   "sglang_us": 115.568,
+   "speedup": 0.9374262401844383,
+   "status": "pass"
+  },
+  "batch=1 ctx=30000 dist=coherent heads=tp8 layer=full load=adhoc 12 page=1 q_len=8": {
+   "ours_us": 14.432,
+   "sglang_us": 14.432,
+   "speedup": 1.005064342894085,
+   "status": "pass"
+  },
+  "batch=1 ctx=300000 dist=soft heads=tp8 layer=full load=adhoc 13 page=1 q_len=8": {
+   "ours_us": 38.4,
+   "sglang_us": 38.32,
+   "speedup": 0.9990828390853603,
+   "status": "pass"
+  }
+ },
+ "n_shapes": 14,
+ "n_cases": 14,
+ "total_s": 218.4,
+ "speedup": 0.9583966051053385,
+ "speedup_ci": [
+  0.9440206560287584,
+  0.9727725541819185
+ ],
+ "speedup_ci_raw": [
+  0.9552130212718318,
+  0.9609615871935917
+ ],
+ "score_us_approx": 85.21193671062831,
+ "loads": {
+  "adhoc 0": {
+   "sglang_us": 118.20799810811877,
+   "ours_us": 130.38232415106035,
+   "speedup": 0.9066259470199622
+  },
+  "adhoc 1": {
+   "sglang_us": 27.040000539273024,
+   "ours_us": 26.851620717023344,
+   "speedup": 1.007015584803425
+  },
+  "adhoc 2": {
+   "sglang_us": 42.01599908992648,
+   "ours_us": 41.256744867147425,
+   "speedup": 1.0184031538412437
+  },
+  "adhoc 3": {
+   "sglang_us": 67.8559998050332,
+   "ours_us": 70.67457791571483,
+   "speedup": 0.9601189254495016
+  },
+  "adhoc 4": {
+   "sglang_us": 165.76000396162271,
+   "ours_us": 195.08120404456554,
+   "speedup": 0.8496974620053888
+  },
+  "adhoc 5": {
+   "sglang_us": 247.13600473478436,
+   "ours_us": 212.87144903342218,
+   "speedup": 1.1609636043581515
+  },
+  "adhoc 6": {
+   "sglang_us": 164.25600252114236,
+   "ours_us": 161.7755348070231,
+   "speedup": 1.0153327740011995
+  },
+  "adhoc 7": {
+   "sglang_us": 67.02399719506502,
+   "ours_us": 76.91031853124751,
+   "speedup": 0.8714565025216242
+  },
+  "adhoc 8": {
+   "sglang_us": 167.60000167414546,
+   "ours_us": 182.24008881601858,
+   "speedup": 0.9196659349927496
+  },
+  "adhoc 9": {
+   "sglang_us": 115.64800096675754,
+   "ours_us": 127.426912315982,
+   "speedup": 0.9075633935159932
+  },
+  "adhoc 10": {
+   "sglang_us": 115.29599968343973,
+   "ours_us": 127.95763228914424,
+   "speedup": 0.9010482424597137
+  },
+  "adhoc 11": {
+   "sglang_us": 115.56800175458193,
+   "ours_us": 123.28223469810698,
+   "speedup": 0.9374262401844383
+  },
+  "adhoc 12": {
+   "sglang_us": 14.431999064981937,
+   "ours_us": 14.359278753661643,
+   "speedup": 1.005064342894085
+  },
+  "adhoc 13": {
+   "sglang_us": 38.320000283420086,
+   "ours_us": 38.3551781536967,
+   "speedup": 0.9990828390853604
+  }
+ },
+ "baseline_mode": "paired",
+ "nearby": {},
+ "compare": {},
+ "failed_shapes": [],
+ "scored_complete": false
+}

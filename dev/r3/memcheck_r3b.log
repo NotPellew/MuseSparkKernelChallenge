@@ -1,0 +1,190 @@
+========= COMPUTE-SANITIZER
+[rk] built in 0.2s for sm_120a
+========= CUDA API Error: Requested dynamic shared memory size is larger than limit
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame:  [0x14296] in libcudart.so.13
+=========         Host Frame: cudaFuncSetAttribute [0x4f48c] in libcudart.so.13
+=========         Host Frame: int rk::clusters<2, 1, 8, 4, 2, 2>(int, int) [0x9f5ee] in okc_rk.so
+=========         Host Frame: rk_clusters(long, long, long) [0x96b76] in okc_rk.so
+=========         Host Frame: long std::__invoke_impl<long, long (* const&)(long, long, long), long, long, long>(std::__invoke_other, long (* const&)(long, long, long), long&&, long&&, long&&) [0x7c310] in okc_rk.so
+=========         Host Frame: std::__invoke_result<long (* const&)(long, long, long), long, long, long>::type std::__invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x72599] in okc_rk.so
+=========         Host Frame: std::invoke_result<long (* const&)(long, long, long), long, long, long>::type std::invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x69afe] in okc_rk.so
+=========         Host Frame: torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}::operator()(long, long, long) const [0x6002a] in okc_rk.so
+=========         Host Frame: long pybind11::detail::function_ref<long (long, long, long)>::callback_fn<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}>(long, long, long, long) [0x8a7f5] in okc_rk.so
+=========         Host Frame: pybind11::detail::function_ref<long (long, long, long)>::operator()(long, long, long) const [0x8f3dd] in okc_rk.so
+=========         Host Frame: long pybind11::detail::argument_loader<long, long, long>::call_impl<long, pybind11::detail::function_ref<long (long, long, long)>&, 0ul, 1ul, 2ul, pybind11::detail::void_type>(pybind11::detail::function_ref<long (long, long, long)>&, std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, pybind11::detail::void_type&&) && [0x8d67e] in okc_rk.so
+=========         Host Frame: std::enable_if<!std::is_void<long>::value, long>::type pybind11::detail::argument_loader<long, long, long>::call<long, pybind11::detail::void_type, pybind11::detail::function_ref<long (long, long, long)>&>(pybind11::detail::function_ref<long (long, long, long)>&) && [0x8a86b] in okc_rk.so
+=========         Host Frame: pybind11::handle pybind11::cpp_function::call_impl<long, pybind11::detail::void_type, pybind11::detail::argument_loader<long, long, long>, long, long, long>(pybind11::detail::function_call&, pybind11::detail::function_ref<long (long, long, long)>) [0x84fa2] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#1}::operator()(pybind11::detail::function_call&) const [0x7c3a8] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#3}::_FUN(pybind11::detail::function_call&) [0x7c3fa] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::dispatcher(_object*, _object* const*, unsigned long, _object*) [0x5d75e] in okc_rk.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x14196b7] in python
+=========         Host Frame: PyEval_EvalCode [0x14a64b9] in python
+=========         Host Frame: run_mod.llvm.12299203502527506867 [0x14a6c9c] in python
+=========         Host Frame: pyrun_file [0x15ea604] in python
+=========         Host Frame: _PyRun_SimpleFileObject [0x15ea3c5] in python
+=========         Host Frame: _PyRun_AnyFileObject [0x15ea149] in python
+=========         Host Frame: pymain_run_file_obj [0x15ea0cf] in python
+=========         Host Frame: pymain_run_file [0x15e9fdc] in python
+=========         Host Frame: Py_RunMain.warm [0x16da762] in python
+=========         Host Frame: pymain_main.llvm.6346866814124365623 [0x158061e] in python
+=========         Host Frame: main [0x158042b] in python
+========= 
+========= Program hit cudaErrorInvalidValue (error 1) due to "invalid argument" on CUDA API call to cudaFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: int rk::clusters<2, 1, 8, 4, 2, 2>(int, int) [0x9f5ee] in okc_rk.so
+=========         Host Frame: rk_clusters(long, long, long) [0x96b76] in okc_rk.so
+=========         Host Frame: long std::__invoke_impl<long, long (* const&)(long, long, long), long, long, long>(std::__invoke_other, long (* const&)(long, long, long), long&&, long&&, long&&) [0x7c310] in okc_rk.so
+=========         Host Frame: std::__invoke_result<long (* const&)(long, long, long), long, long, long>::type std::__invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x72599] in okc_rk.so
+=========         Host Frame: std::invoke_result<long (* const&)(long, long, long), long, long, long>::type std::invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x69afe] in okc_rk.so
+=========         Host Frame: torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}::operator()(long, long, long) const [0x6002a] in okc_rk.so
+=========         Host Frame: long pybind11::detail::function_ref<long (long, long, long)>::callback_fn<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}>(long, long, long, long) [0x8a7f5] in okc_rk.so
+=========         Host Frame: pybind11::detail::function_ref<long (long, long, long)>::operator()(long, long, long) const [0x8f3dd] in okc_rk.so
+=========         Host Frame: long pybind11::detail::argument_loader<long, long, long>::call_impl<long, pybind11::detail::function_ref<long (long, long, long)>&, 0ul, 1ul, 2ul, pybind11::detail::void_type>(pybind11::detail::function_ref<long (long, long, long)>&, std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, pybind11::detail::void_type&&) && [0x8d67e] in okc_rk.so
+=========         Host Frame: std::enable_if<!std::is_void<long>::value, long>::type pybind11::detail::argument_loader<long, long, long>::call<long, pybind11::detail::void_type, pybind11::detail::function_ref<long (long, long, long)>&>(pybind11::detail::function_ref<long (long, long, long)>&) && [0x8a86b] in okc_rk.so
+=========         Host Frame: pybind11::handle pybind11::cpp_function::call_impl<long, pybind11::detail::void_type, pybind11::detail::argument_loader<long, long, long>, long, long, long>(pybind11::detail::function_call&, pybind11::detail::function_ref<long (long, long, long)>) [0x84fa2] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#1}::operator()(pybind11::detail::function_call&) const [0x7c3a8] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#3}::_FUN(pybind11::detail::function_call&) [0x7c3fa] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::dispatcher(_object*, _object* const*, unsigned long, _object*) [0x5d75e] in okc_rk.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x14196b7] in python
+=========         Host Frame: PyEval_EvalCode [0x14a64b9] in python
+=========         Host Frame: run_mod.llvm.12299203502527506867 [0x14a6c9c] in python
+=========         Host Frame: pyrun_file [0x15ea604] in python
+=========         Host Frame: _PyRun_SimpleFileObject [0x15ea3c5] in python
+=========         Host Frame: _PyRun_AnyFileObject [0x15ea149] in python
+=========         Host Frame: pymain_run_file_obj [0x15ea0cf] in python
+=========         Host Frame: pymain_run_file [0x15e9fdc] in python
+=========         Host Frame: Py_RunMain.warm [0x16da762] in python
+=========         Host Frame: pymain_main.llvm.6346866814124365623 [0x158061e] in python
+=========         Host Frame: main [0x158042b] in python
+========= 
+========= Program hit cudaErrorInvalidValue (error 1) due to "invalid argument" on CUDA API call to cudaGetLastError.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: int rk::clusters<2, 1, 8, 4, 2, 2>(int, int) [0x9f724] in okc_rk.so
+=========         Host Frame: rk_clusters(long, long, long) [0x96b76] in okc_rk.so
+=========         Host Frame: long std::__invoke_impl<long, long (* const&)(long, long, long), long, long, long>(std::__invoke_other, long (* const&)(long, long, long), long&&, long&&, long&&) [0x7c310] in okc_rk.so
+=========         Host Frame: std::__invoke_result<long (* const&)(long, long, long), long, long, long>::type std::__invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x72599] in okc_rk.so
+=========         Host Frame: std::invoke_result<long (* const&)(long, long, long), long, long, long>::type std::invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x69afe] in okc_rk.so
+=========         Host Frame: torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}::operator()(long, long, long) const [0x6002a] in okc_rk.so
+=========         Host Frame: long pybind11::detail::function_ref<long (long, long, long)>::callback_fn<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}>(long, long, long, long) [0x8a7f5] in okc_rk.so
+=========         Host Frame: pybind11::detail::function_ref<long (long, long, long)>::operator()(long, long, long) const [0x8f3dd] in okc_rk.so
+=========         Host Frame: long pybind11::detail::argument_loader<long, long, long>::call_impl<long, pybind11::detail::function_ref<long (long, long, long)>&, 0ul, 1ul, 2ul, pybind11::detail::void_type>(pybind11::detail::function_ref<long (long, long, long)>&, std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, pybind11::detail::void_type&&) && [0x8d67e] in okc_rk.so
+=========         Host Frame: std::enable_if<!std::is_void<long>::value, long>::type pybind11::detail::argument_loader<long, long, long>::call<long, pybind11::detail::void_type, pybind11::detail::function_ref<long (long, long, long)>&>(pybind11::detail::function_ref<long (long, long, long)>&) && [0x8a86b] in okc_rk.so
+=========         Host Frame: pybind11::handle pybind11::cpp_function::call_impl<long, pybind11::detail::void_type, pybind11::detail::argument_loader<long, long, long>, long, long, long>(pybind11::detail::function_call&, pybind11::detail::function_ref<long (long, long, long)>) [0x84fa2] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#1}::operator()(pybind11::detail::function_call&) const [0x7c3a8] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#3}::_FUN(pybind11::detail::function_call&) [0x7c3fa] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::dispatcher(_object*, _object* const*, unsigned long, _object*) [0x5d75e] in okc_rk.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x14196b7] in python
+=========         Host Frame: PyEval_EvalCode [0x14a64b9] in python
+=========         Host Frame: run_mod.llvm.12299203502527506867 [0x14a6c9c] in python
+=========         Host Frame: pyrun_file [0x15ea604] in python
+=========         Host Frame: _PyRun_SimpleFileObject [0x15ea3c5] in python
+=========         Host Frame: _PyRun_AnyFileObject [0x15ea149] in python
+=========         Host Frame: pymain_run_file_obj [0x15ea0cf] in python
+=========         Host Frame: pymain_run_file [0x15e9fdc] in python
+=========         Host Frame: Py_RunMain.warm [0x16da762] in python
+=========         Host Frame: pymain_main.llvm.6346866814124365623 [0x158061e] in python
+=========         Host Frame: main [0x158042b] in python
+========= 
+========= CUDA API Error: Requested dynamic shared memory size is larger than limit
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame:  [0x14296] in libcudart.so.13
+=========         Host Frame: cudaFuncSetAttribute [0x4f48c] in libcudart.so.13
+=========         Host Frame: int rk::clusters<2, 1, 8, 4, 2, 2>(int, int) [0x9f5ee] in okc_rk.so
+=========         Host Frame: rk_clusters(long, long, long) [0x96b76] in okc_rk.so
+=========         Host Frame: long std::__invoke_impl<long, long (* const&)(long, long, long), long, long, long>(std::__invoke_other, long (* const&)(long, long, long), long&&, long&&, long&&) [0x7c310] in okc_rk.so
+=========         Host Frame: std::__invoke_result<long (* const&)(long, long, long), long, long, long>::type std::__invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x72599] in okc_rk.so
+=========         Host Frame: std::invoke_result<long (* const&)(long, long, long), long, long, long>::type std::invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x69afe] in okc_rk.so
+=========         Host Frame: torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}::operator()(long, long, long) const [0x6002a] in okc_rk.so
+=========         Host Frame: long pybind11::detail::function_ref<long (long, long, long)>::callback_fn<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}>(long, long, long, long) [0x8a7f5] in okc_rk.so
+=========         Host Frame: pybind11::detail::function_ref<long (long, long, long)>::operator()(long, long, long) const [0x8f3dd] in okc_rk.so
+=========         Host Frame: long pybind11::detail::argument_loader<long, long, long>::call_impl<long, pybind11::detail::function_ref<long (long, long, long)>&, 0ul, 1ul, 2ul, pybind11::detail::void_type>(pybind11::detail::function_ref<long (long, long, long)>&, std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, pybind11::detail::void_type&&) && [0x8d67e] in okc_rk.so
+=========         Host Frame: std::enable_if<!std::is_void<long>::value, long>::type pybind11::detail::argument_loader<long, long, long>::call<long, pybind11::detail::void_type, pybind11::detail::function_ref<long (long, long, long)>&>(pybind11::detail::function_ref<long (long, long, long)>&) && [0x8a86b] in okc_rk.so
+=========         Host Frame: pybind11::handle pybind11::cpp_function::call_impl<long, pybind11::detail::void_type, pybind11::detail::argument_loader<long, long, long>, long, long, long>(pybind11::detail::function_call&, pybind11::detail::function_ref<long (long, long, long)>) [0x84fa2] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#1}::operator()(pybind11::detail::function_call&) const [0x7c3a8] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#3}::_FUN(pybind11::detail::function_call&) [0x7c3fa] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::dispatcher(_object*, _object* const*, unsigned long, _object*) [0x5d75e] in okc_rk.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x14196b7] in python
+=========         Host Frame: PyEval_EvalCode [0x14a64b9] in python
+=========         Host Frame: run_mod.llvm.12299203502527506867 [0x14a6c9c] in python
+=========         Host Frame: pyrun_file [0x15ea604] in python
+=========         Host Frame: _PyRun_SimpleFileObject [0x15ea3c5] in python
+=========         Host Frame: _PyRun_AnyFileObject [0x15ea149] in python
+=========         Host Frame: pymain_run_file_obj [0x15ea0cf] in python
+=========         Host Frame: pymain_run_file [0x15e9fdc] in python
+=========         Host Frame: Py_RunMain.warm [0x16da762] in python
+=========         Host Frame: pymain_main.llvm.6346866814124365623 [0x158061e] in python
+=========         Host Frame: main [0x158042b] in python
+========= 
+========= Program hit cudaErrorInvalidValue (error 1) due to "invalid argument" on CUDA API call to cudaFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: int rk::clusters<2, 1, 8, 4, 2, 2>(int, int) [0x9f5ee] in okc_rk.so
+=========         Host Frame: rk_clusters(long, long, long) [0x96b76] in okc_rk.so
+=========         Host Frame: long std::__invoke_impl<long, long (* const&)(long, long, long), long, long, long>(std::__invoke_other, long (* const&)(long, long, long), long&&, long&&, long&&) [0x7c310] in okc_rk.so
+=========         Host Frame: std::__invoke_result<long (* const&)(long, long, long), long, long, long>::type std::__invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x72599] in okc_rk.so
+=========         Host Frame: std::invoke_result<long (* const&)(long, long, long), long, long, long>::type std::invoke<long (* const&)(long, long, long), long, long, long>(long (* const&)(long, long, long), long&&, long&&, long&&) [0x69afe] in okc_rk.so
+=========         Host Frame: torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}::operator()(long, long, long) const [0x6002a] in okc_rk.so
+=========         Host Frame: long pybind11::detail::function_ref<long (long, long, long)>::callback_fn<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}>(long, long, long, long) [0x8a7f5] in okc_rk.so
+=========         Host Frame: pybind11::detail::function_ref<long (long, long, long)>::operator()(long, long, long) const [0x8f3dd] in okc_rk.so
+=========         Host Frame: long pybind11::detail::argument_loader<long, long, long>::call_impl<long, pybind11::detail::function_ref<long (long, long, long)>&, 0ul, 1ul, 2ul, pybind11::detail::void_type>(pybind11::detail::function_ref<long (long, long, long)>&, std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, pybind11::detail::void_type&&) && [0x8d67e] in okc_rk.so
+=========         Host Frame: std::enable_if<!std::is_void<long>::value, long>::type pybind11::detail::argument_loader<long, long, long>::call<long, pybind11::detail::void_type, pybind11::detail::function_ref<long (long, long, long)>&>(pybind11::detail::function_ref<long (long, long, long)>&) && [0x8a86b] in okc_rk.so
+=========         Host Frame: pybind11::handle pybind11::cpp_function::call_impl<long, pybind11::detail::void_type, pybind11::detail::argument_loader<long, long, long>, long, long, long>(pybind11::detail::function_call&, pybind11::detail::function_ref<long (long, long, long)>) [0x84fa2] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#1}::operator()(pybind11::detail::function_call&) const [0x7c3a8] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::initialize<torch::detail::wrap_pybind_function_impl_<long (&)(long, long, long), 0ul, 1ul, 2ul, false>(long (&)(long, long, long), std::integer_sequence<unsigned long, 0ul, 1ul, 2ul>, std::integral_constant<bool, false>)::{lambda(long, long, long)#1}, long, long, long, long, pybind11::name, pybind11::scope, pybind11::sibling, char [12]>(long (&)(long, long, long), long (*)(long, long, long), pybind11::name const&, pybind11::scope const&, pybind11::sibling const&, char const (&) [12])::{lambda(pybind11::detail::function_call&)#3}::_FUN(pybind11::detail::function_call&) [0x7c3fa] in okc_rk.so
+=========         Host Frame: pybind11::cpp_function::dispatcher(_object*, _object* const*, unsigned long, _object*) [0x5d75e] in okc_rk.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x14196b7] in python
+=========         Host Frame: PyEval_EvalCode [0x14a64b9] in python
+=========         Host Frame: run_mod.llvm.12299203502527506867 [0x14a6c9c] in python
+=========         Host Frame: pyrun_file [0x15ea604] in python
+=========         Host Frame: _PyRun_SimpleFileObject [0x15ea3c5] in python
+=========         Host Frame: _PyRun_AnyFileObject [0x15ea149] in python
+=========         Host Frame: pymain_run_file_obj [0x15ea0cf] in python
+=========         Host Frame: pymain_run_file [0x15e9fdc] in python
+=========         Host Frame: Py_RunMain.warm [0x16da762] in python
+=========         Host Frame: pymain_main.llvm.6346866814124365623 [0x158061e] in python
+=========         Host Frame: main [0x158042b] in python
+========= 
+build 0.2s
+occupancy (CTAs/SM for sc=1, else max clusters): 0/1:2 0/2:70 0/4:35 0/8:17 0/16:0 1/1:2 1/2:70 1/4:35 1/8:17 1/16:0 2/1:1 2/2:35 2/4:17 2/8:6 2/16:0 3/1:1 3/2:35 3/4:17 3/8:6 3/16:0 4/1:1 4/2:35 4/4:17 4/8:6 4/16:0 5/1:-1 5/2:-1 5/4:-1 5/8:-1 5/16:-1 6/1:1 6/2:35 6/4:17 6/8:6 6/16:0 7/1:2 7/2:70 7/4:35 7/8:17 7/16:0 8/1:2 8/2:70 8/4:35 8/8:17 8/16:0 20/1:2 20/2:70 20/4:35 20/8:17 20/16:0 21/1:2 21/2:70 21/4:35 21/8:17 21/16:0 22/1:2 22/2:70 22/4:35 22/8:17 22/16:0 23/1:2 23/2:70 23/4:35 23/8:17 23/16:0 24/1:2 24/2:70 24/4:35 24/8:17 24/16:0 25/1:2 25/2:70 25/4:35 25/8:17 25/16:0 26/1:2 26/2:70 26/4:35 26/8:17 26/16:0 27/1:2 27/2:70 27/4:35 27/8:17 27/16:0 28/1:2 28/2:70 28/4:35 28/8:17 28/16:0
+cases ok 243, bad 0, not runnable here 36
+SKIP qkv_gate R21:256x16c14a1 m16: rk_launch (21, 14, 1, 0, 1, 0) m=16 n=2304: cuda error 912
+SKIP qkv_gate R21:256x16c16a1 m16: rk_launch (21, 16, 1, 0, 1, 0) m=16 n=2304: cuda error 912
+SKIP qkv_gate R23:256x32c14a1 m32: rk_launch (23, 14, 1, 0, 1, 0) m=32 n=2304: cuda error 912
+SKIP qkv_gate R23:256x32c16a1 m32: rk_launch (23, 16, 1, 0, 1, 0) m=32 n=2304: cuda error 912
+SKIP router R2:64x128c16a2 m128: rk_launch (2, 16, 2, 0, 1, 0) m=128 n=256: cuda error 912
+SKIP router R8:64x128c16a2 m128: rk_launch (8, 16, 2, 0, 1, 0) m=128 n=256: cuda error 912
+SKIP router R6:64x128c16a2 m128: rk_launch (6, 16, 2, 0, 1, 0) m=128 n=256: cuda error 912
+SKIP router R4:32x128c16a1 m64: rk_launch (4, 16, 1, 0, 1, 0) m=64 n=256: cuda error 912
+SKIP router R4:32x128c16a1 m128: rk_launch (4, 16, 1, 0, 1, 0) m=128 n=256: cuda error 912
+SKIP router R1:64x64c16a1 m128: rk_launch (1, 16, 1, 0, 1, 0) m=128 n=256: cuda error 912
+SKIP router R2:64x128c15a2 m128: rk_launch (2, 15, 2, 0, 1, 0) m=128 n=256: cuda error 912
+SKIP router R3:64x256c16a2 m256: rk_launch (3, 16, 2, 0, 1, 0) m=256 n=256: cuda error 912
+SKIP router R5:32x256c16a1 m256: rk_launch (5, 16, 1, 0, 1, 0) m=256 n=256: cuda error 2001
+SKIP router R5:32x256c8a2 m256: rk_launch (5, 8, 2, 0, 1, 0) m=256 n=256: cuda error 2001
+SKIP router R2:64x128c16a1 m256: rk_launch (2, 16, 1, 0, 1, 0) m=256 n=256: cuda error 912
+SKIP router R6:64x128c16a1 m256: rk_launch (6, 16, 1, 0, 1, 0) m=256 n=256: cuda error 912
+SKIP router R8:64x128c16a1 m256: rk_launch (8, 16, 1, 0, 1, 0) m=256 n=256: cuda error 912
+SKIP router R4:32x128c15a1 m256: rk_launch (4, 15, 1, 0, 1, 0) m=256 n=256: cuda error 912
+SKIP router R2:64x128c15a1 m256: rk_launch (2, 15, 1, 0, 1, 0) m=256 n=256: cuda error 912
+SKIP router R0:64x32c16a2 m32: rk_launch (0, 16, 2, 0, 1, 0) m=32 n=256: cuda error 912
+SKIP router R7:128x32c16a4 m32: rk_launch (7, 16, 4, 0, 1, 0) m=32 n=256: cuda error 912
+SKIP router PD32/64/128/s16/w4/st5Sa m32: out of resource: shared memory, Required: 172096, Hardware limit: 1013
+SKIP qkv_gate R28:256x8c14a1 m1: rk_launch (28, 14, 1, 0, 1, 0) m=1 n=2304: cuda error 912
+SKIP qkv_gate R28:256x8c14a1 m8: rk_launch (28, 14, 1, 0, 1, 0) m=8 n=2304: cuda error 912
+SKIP qkv_gate R28:256x8c16a1 m1: rk_launch (28, 16, 1, 0, 1, 0) m=1 n=2304: cuda error 912
+SKIP qkv_gate R28:256x8c16a1 m8: rk_launch (28, 16, 1, 0, 1, 0) m=8 n=2304: cuda error 912
+SKIP unpooler R26:128x8c16a1 m1: rk_launch (26, 16, 1, 0, 1, 0) m=1 n=1024: cuda error 912
+SKIP unpooler R26:128x8c16a1 m8: rk_launch (26, 16, 1, 0, 1, 0) m=8 n=1024: cuda error 912
+SKIP unpooler R27:128x8c16a1 m1: rk_launch (27, 16, 1, 0, 1, 0) m=1 n=1024: cuda error 912
+SKIP unpooler R27:128x8c16a1 m8: rk_launch (27, 16, 1, 0, 1, 0) m=8 n=1024: cuda error 912
+SKIP unpooler R28:256x8c16a1 m1: rk_launch (28, 16, 1, 0, 1, 0) m=1 n=1024: cuda error 912
+SKIP unpooler R28:256x8c16a1 m8: rk_launch (28, 16, 1, 0, 1, 0) m=8 n=1024: cuda error 912
+SKIP unpooler R26:128x8c16a1e m1: rk_launch (26, 16, 1, 1, 1, 0) m=1 n=1024: cuda error 912
+SKIP unpooler R26:128x8c16a1e m8: rk_launch (26, 16, 1, 1, 1, 0) m=8 n=1024: cuda error 912
+SKIP router R1:64x64c16a2 m64: rk_launch (1, 16, 2, 0, 1, 0) m=64 n=256: cuda error 912
+SKIP router R0:64x32c16a1 m64: rk_launch (0, 16, 1, 0, 1, 0) m=64 n=256: cuda error 912
+graph: 0 bad
+ALL OK
+========= ERROR SUMMARY: 157 errors
+========= ERROR SUMMARY: 152 errors were not printed. Use --print-limit option to adjust the number of printed errors
+exit 0

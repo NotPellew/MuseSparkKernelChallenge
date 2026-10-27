@@ -1,0 +1,69 @@
+# SUPERSEDED 2026-10-24 ~14:20 UTC by order_next.txt / PLAN_NEXT.md (go.sh default --day next); still runnable as --day saturday
+# Saturday 2026-10-24 run order (run_all.py --order; go.sh --day saturday picks this file up automatically).
+# P0 (env probes + moe import probe incl. humming) always runs first and in full. Then the lines below, top to bottom:
+# an item that does not fit the time left is skipped and the next one tried. Anything selected but not listed runs
+# afterwards in the normal phase order (only if time is left). Names that are not selected (other day / branch not
+# taken) are simply absent.
+# Round-3 integration 2026-10-24 ~08:00 UTC (h200/notes/*_round3.md + dev/research/hypotheses_*.md), ordered by value
+# per minute: (1) robustness + verification of the two NEW submit leads (attention SL 10_r3_v2_frozen, MoE r8
+# 10_r8_f1cpa), (2) the H200-only unknowns that unblock the most (attention 13_/14_ cluster fixes, MoE bulk ring,
+# bf16 T5 bandwidth ceiling + lsk byte scaling, prefill quack W4A16 + MoE port probes), (1b) nearby robustness of the
+# judged submit files (prefill F1, decode f1b_bf16nw, bf16 G), (3) profiles, then round-3 refinements and labs.
+# The MoE and bf16-G calibrations became reading aids behind the cuts (every decision above them is paired in-session).
+# Reasoning per item: h200/PLAN_SATURDAY.md section 1.
+
+# ---------------------------------------------------------------- calibration (~2.2 min)
+bf16.sat.calib.submission          # 130 s  replica vs judge on the board file (Triton + cuBLAS) + SGLang cache
+# ---------------------------------------------------------------- (1) the NEW submit leads (~11 min)
+attention.sat_nearby_r3_frozen     # 230 s  SL lead: 8 nearby + 5 SL-specific sliding shapes vs SGLang (FA3)
+moe.sat_r8_vs_inc                  # 230 s  r8 lead vs the board file: fused path ok?, 5 tests, paired >= 1.03
+moe.sat_sass_k3_r8                 # 60 s   r8's K3 y loads vs griddepcontrol.wait in the IMAGE nvcc's sm_90 SASS
+moe.nearby.sat_r8_vs_inc           # 150 s  r8 on the 12 nearby sizes + bs 40 + bs 1024, paired, every rep checked
+# ---------------------------------------------------------------- (2) H200-only unknowns (~10 min)
+attention.sat_r3n6_vs_r3v2         # 150 s  13_ (d32 m3: one wave) + 14_ (v32 cluster of 6) vs 10_: ONE duel, shapes 4,10
+moe.lab.sat_bulkring               # 75 s   MoE S1: bulk weight ring vs register ring with a dequant-like consumer
+bf16.sat.t5_bw_ceiling             # 75 s   bf16 T5: marginal TB/s ceiling per load mode at 8-64 MiB (H5 vs compression)
+compress.sat.lsk_bytes             # 75 s   lsk time vs weight bytes: the compressed-lsk upper bound (lsk-cz worth it?)
+prefill.sat.quack_w4_probe         # 150 s  prefill H1: quack gemm_w4a16 NVFP4 per expert, T=753 grouped estimate
+prefill.sat.moe_port_probe         # 90 s   prefill D: our MoE kernel at bs 753 / 3012 vs Marlin
+# ---------------------------------------------------------------- (1b) judged submit files off the scored shapes (~10 min)
+prefill.sat.f1_nearby_tsweep       # 230 s  F1: 6 nearby + T 1536/7000/7168 at the deq bucket edges
+decode.sat.nearby_lead_nw          # 200 s  cand_f1b_bf16nw (the checked bytes, 22_): 6 nearby shapes
+bf16.sat.nearby.r2g                # 160 s  G: 40 nearby shapes (20 reps)
+@cut 30-min test block ends about here (calibration + ~31 min)
+# ---------------------------------------------------------------- (3) profiles: Sunday / next-round directions
+env.ncu_smoke                      # ~5 s if setup.sh already smoked ncu; else waits for the background install
+bf16.sat.ncu.r2g_multi             # 150 s  wgmma m>=128 (H2 premise) vs router; icache question
+attention.ncu.sat_r3_sv1_sl        # 150 s  SL verify kernel at v1: F2FP/tensor vs cluster barrier -> next SL change
+moe.ncu.sat_r8_bs32                # 90 s   r8 bs32 stall mix: bytes in flight (S1) vs issue (S2) vs icache
+@cut 40-min test block ends about here (calibration + ~39 min = where a `--minutes 56` rental ends)
+prefill.sat.ncu_f1_moe16k          # 110 s  F1's deq MoE GEMMs at T=16384: tensor pipe -> prototype C vs D/B
+env.nsys_smoke                     # ~5 s   nsys works (waits for a background nsys install if setup.sh started one)
+decode.sat.nsys_lead_nw_d1s        # 75 s   decode chain share / uncovered time (the existing proxy for the chain-tax test)
+decode.sat.ncu_lead_nw_d1s         # 170 s  every d1s kernel's isolated time + TB/s
+# ---------------------------------------------------------------- round-3 refinements (paired duels) and labs
+moe.sat_r8sweepA_vs_r8             # 100 s  50_ (sweep A picks bs1/8/16) vs 10_
+bf16.sat.duel_r3f1_vs_r2g          # 100 s  10_r3f1_tmap vs G on the changed router shapes (+ tests)
+moe.sat_r8x_vs_r8                  # 100 s  30_ r8x (XD=2) vs 10_ at bs128/256
+attention.sat_r3w16_vs_r3v2        # 120 s  11_ 16-warp verify vs 10_ on shapes 6/8/10
+decode.sat.duel_r3v_vs_lead_nw     # 260 s  10_cand_r3_frozen_v vs cand_f1b_bf16nw, all 12 shapes (R3-2 pending)
+moe.sat_r8hyb_vs_r8                # 90 s   20_ (C6 bs16) vs 10_ at bs16
+decode.sat.duel_r3b_guess_p_vs_r3v # 200 s  cluster boundaries (own PDL) vs 10_ on T<=32 (skip if R3-2 has [r3b] rows)
+decode.sat.duel_r3b_guess_n_vs_r3v # 200 s  same without their PDL
+attention.lab.sat_r3b_tune         # 330 s  SL TUNE + slprof + [sl-occ] -> freezable table (research Test 1)
+bf16.sat.calib.r2g                 # 110 s  reading aid: G vs its own profile (lsk / TMA / sk bias)
+moe.calib.sat_bf16nw               # 210 s  reading aid: MoE bias (duels above are paired, unaffected)
+bf16.sat.battery_topo              # 45 s   die cluster capacity vs the judge's
+attention.calib.r2a_frozen         # 180 s  reading aid: r2a kernels vs 8eb3f803
+decode.sat.calib_lead              # 150 s  reading aid: f1b vs its profile (d1s / d32s)
+attention.sat_nearby_r2a_frozen    # 170 s  nearby of the FALLBACK attention file (matters only if r3 is not submitted)
+moe.lab.sat_r9b_xd                 # 300 s  r9 XD 1/2/4 sweep -> freezable table
+decode.sat.lab_r3bc_tune           # 360 s  lsk PDL modes 2/3 + cuBLAS-T + cbnd A/B in prepare
+moe.lab.sat_selftest_diag          # 110 s  confirmation only: the buggy r6 hybrid should fail at stage K3 with pdl
+attention.sat_lead_vs_r2a_frozen   # 300 s  r3 vs r2a_frozen, all 12 + tests (paired stand-in for check 916f5b4e)
+decode.sat.duel_f2r2d_nw_vs_lead   # 210 s  old f2 duel (answered in direction by r2d's check)
+attention.calib.c1_frozen          # 180 s  old board file's attention bias (Sunday calibrates again)
+attention.sat_mix_vs_r2c_frozen    # 75 s   obsolete (r2c refreeze)
+attention.ncu.sat_sv1_decv         # 150 s  obsolete (r2c sliding dec_kernel; SL replaced it)
+attention.ncu.sat_sd1_k1           # 70 s   obsolete (r2c K1)
+compress.sat.ncu_czk               # 150 s  czk stall mix (design input for lsk-cz only)

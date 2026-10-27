@@ -1,0 +1,45 @@
+[table] o1:T64/16/256/s1/st3e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:T64/16/256/s2/st3; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st3e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st3ea; rou256:T64/64/128/s8/st3ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=3.7e-03 (F.linear<=2.0e-04) bad 16; poo64:addmm m33-64 err<=3.7e-03 (F.linear<=2.1e-04) bad 32; poo128:cublas_t m65-128 err<=3.7e-03 (F.linear<=2.6e-03) bad 13 -> cublas at m 65..77; poo256:cublas_t m129-256 err<=3.3e-03 (F.linear<=3.3e-03) bad 64 -> cublas at m 193..256; qkv64:cublas_t m33-64 err<=2.7e-03 (F.linear<=4.7e-03) bad 0; qkv128:addmm m65-128 err<=4.4e-03 (F.linear<=3.7e-03) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=2.6e-03 (F.linear<=2.6e-03) bad 0; unp16:cublas_t m9-16 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp32:cublas_t m17-32 err<=3.3e-03 (F.linear<=3.3e-03) bad 0; unp64:cublas_t m33-64 err<=1.5e-04 (F.linear<=1.5e-04) bad 0; unp128:cublas_t m65-128 err<=1.5e-04 (F.linear<=1.5e-04) bad 0
+[lsk] built in 0.1s for sm_120a
+[table+sk] 
+[table+] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[rk] built in 0.0s for sm_120a
+[rk] frozen ('router', 32) PD32/64/128/s16/w4/st5Sa does not run here; keeping T32/32/128/s16/st4ea
+[rk-table] {('router', 64): ('tmap', (64, 64, 64, 33, 4, 4, 0, 1)), ('router', 128): ('tmap', (128, 64, 64, 33, 4, 4, 0, 1)), ('router', 256): ('tmap', (128, 64, 64, 16, 4, 4, 0, 1))}
+[table+r3] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[clsk] built in 0.0s for sm_120a
+[clsk] qkv: E0 107 exc 1322 (7.0e-05); o: E0 109 exc 823 (9.8e-05); poo: E0 107 exc 2350 (7.0e-05); unp: E0 108 exc 3195 (9.5e-05)
+CLSK poo1 inc=90.08:T64/16/256/s2/st3e n=21 bad=0 | 69.63:Z0:8x16x1d2e 69.63:Z0:8x16x1d2 69.63:Z1:8x16x1d3e 69.63:Z1:8x16x1d3 69.63:Z2:8x16x1d4e -> Z0:8x16x1d2e
+CLSK qkv1 inc=61.44:T64/16/256/s2/st3 n=21 bad=0 | 43.01:Z0:8x16x1d2e 43.01:Z0:8x16x1d2 43.01:Z3:8x32x1d2e 43.01:Z3:8x32x1d2 47.10:Z1:8x16x1d3e -> Z0:8x16x1d2e
+CLSK poo8 inc=88.06:L1:16x1d4e n=21 bad=0 | 70.66:Z3:8x32x1d2 71.68:Z0:8x16x1d2e 71.68:Z0:8x16x1d2 71.68:Z1:8x16x1d3e 71.68:Z1:8x16x1d3 -> Z3:8x32x1d2
+CLSK qkv8 inc=61.44:T64/16/256/s2/st3 n=21 bad=0 | 43.01:Z0:8x16x1d2e 43.01:Z0:8x16x1d2 43.01:Z3:8x32x1d2e 43.01:Z3:8x32x1d2 49.15:Z1:8x16x1d3e -> Z0:8x16x1d2e
+CLSK poo16 inc=90.11:T64/16/128/s4/st3 n=29 bad=0 | 69.63:Z6:16x32x1d2e 71.49:Z6:16x32x1d2 71.68:Z5:16x16x1d2 73.70:Z13:16x16x1d3 73.73:Z5:16x16x1d2e -> Z6:16x32x1d2e
+CLSK qkv16 inc=63.42:T64/16/256/s2/st3 n=29 bad=0 | 47.30:Z3:8x32x1d2 51.20:Z5:16x16x1d2 51.20:Z6:16x32x1d2e 51.20:Z6:16x32x1d2 51.26:Z5:16x16x1d2e -> Z3:8x32x1d2
+CLSK unp16 inc=93.18:cublas_t n=17 bad=0 | 69.63:Z6:16x32x1d2e 69.82:Z6:16x32x1d2 71.68:Z5:16x16x1d2e 71.68:Z5:16x16x1d2 71.68:Z13:16x16x1d3e -> Z6:16x32x1d2e
+CLSK poo32 inc=90.11:L5:16x1d1e n=23 bad=0 | 75.68:Z9:32x16x1d1 75.71:Z11:32x32x1d1e 75.78:Z9:32x16x1d1e 75.78:Z11:32x32x1d1 77.82:Z10:32x16x1d2e -> Z9:32x16x1d1
+CLSK qkv32 inc=69.63:T64/32/256/s2/st3e n=23 bad=0 | 55.30:Z6:16x32x1d2 57.34:Z9:32x16x1d1e 57.34:Z9:32x16x1d1 57.34:Z10:32x16x1d2e 57.34:Z10:32x16x1d2 -> Z6:16x32x1d2
+CLSK unp32 inc=92.16:cublas_t n=13 bad=0 | 75.78:Z9:32x16x1d1e 75.78:Z9:32x16x1d1 75.78:Z11:32x32x1d1e 75.78:Z11:32x32x1d1 77.82:Z10:32x16x1d2e -> Z9:32x16x1d1e
+CLSK o1 inc=24.58:L0:16x1d2e n=15 bad=0 | 20.48:Z0:8x16x1d2e 20.48:Z0:8x16x1d2 20.48:Z1:8x16x1d3e 20.48:Z1:8x16x1d3 20.48:Z2:8x16x1d4e -> Z0:8x16x1d2e
+CLSK o8 inc=26.62:T64/16/256/s1/st3e n=15 bad=0 | 20.48:Z0:8x16x1d2e 20.48:Z0:8x16x1d2 20.48:Z1:8x16x1d3e 20.48:Z1:8x16x1d3 20.48:Z2:8x16x1d4e -> Z0:8x16x1d2e
+CLSK unp1 inc=16.38:tg n=39 bad=0 | 12.26:Z0:8x16x1d2P 12.29:Z0:8x16x1d2 12.29:Z0:8x16x1d2e 12.29:Z0:8x16x1d2eP 12.29:Z0:8x16x2d2e -> Z0:8x16x1d2P
+CLSK unp8 inc=18.43:tg n=39 bad=0 | 12.29:Z0:8x16x1d2e 12.29:Z0:8x16x2d2e 12.29:Z0:8x16x2d2 12.29:Z1:8x16x2d3e 12.29:Z1:8x16x2d3 -> Z0:8x16x1d2e
+CLSK o16 inc=26.62:T64/16/256/s1/st3 n=17 bad=0 | 20.48:Z5:16x16x1d2e 20.48:Z5:16x16x1d2 20.48:Z6:16x32x1d2e 20.48:Z6:16x32x1d2 20.48:Z13:16x16x1d3e -> Z5:16x16x1d2e
+CLSK o32 inc=26.62:T64/32/128/s1/st4 n=13 bad=0 | 24.58:Z9:32x16x1d1e 24.58:Z9:32x16x1d1 24.58:Z11:32x32x1d1e 24.58:Z11:32x32x1d1 26.62:T64/32/128/s1/st4 -> Z9:32x16x1d1e
+[clsk-table] {('o', 1): ('clsk', (0, 1, 1, 0)), ('o', 8): ('clsk', (0, 1, 1, 0)), ('o', 16): ('clsk', (5, 1, 1, 0)), ('o', 32): ('clsk', (9, 1, 1, 0)), ('pooler', 1): ('clsk', (0, 1, 1, 0)), ('pooler', 8): ('clsk', (3, 1, 0, 0)), ('pooler', 16): ('clsk', (6, 1, 1, 0)), ('pooler', 32): ('clsk', (9, 1, 0, 0)), ('qkv_gate', 1): ('clsk', (0, 1, 1, 0)), ('qkv_gate', 8): ('clsk', (0, 1, 1, 0)), ('qkv_gate', 16): ('clsk', (3, 1, 0, 0)), ('qkv_gate', 32): ('clsk', (6, 1, 0, 0)), ('unpooler', 1): ('clsk', (0, 1, 0, 55296)), ('unpooler', 8): ('clsk', (0, 1, 1, 0)), ('unpooler', 16): ('clsk', (6, 1, 1, 0)), ('unpooler', 32): ('clsk', (9, 1, 1, 0))}
+[table+r7] o1:Z0:8x16x1d2e; o8:Z0:8x16x1d2e; o16:Z5:16x16x1d2e; o32:Z9:32x16x1d1e; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z0:8x16x1d2e; poo8:Z3:8x32x1d2; poo16:Z6:16x32x1d2e; poo32:Z9:32x16x1d1; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:Z0:8x16x1d2e; qkv8:Z0:8x16x1d2e; qkv16:Z3:8x32x1d2; qkv32:Z6:16x32x1d2; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:Z0:8x16x1d2P; unp8:Z0:8x16x1d2e; unp16:Z6:16x32x1d2e; unp32:Z9:32x16x1d1e; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 6.0s
+[gate] prepare 6.0s
+[gate] wstream entries in table: 0: 
+test m=1     qkv_gate  normal   PASS  relative L2 error 1.981e-08 (worst row 1.981e-08)
+test m=7     pooler    normal   PASS  relative L2 error 7.720e-05 (worst row 1.252e-04); 1 probe rows exact to 0.0e+00
+test m=33    o         normal   PASS  relative L2 error 6.177e-05 (worst row 1.958e-04); 5 probe rows exact to 0.0e+00
+test m=130   unpooler  normal   PASS  relative L2 error 1.333e-04 (worst row 2.860e-04); 21 probe rows exact to 0.0e+00
+test m=5     unpooler  normal   PASS  relative L2 error 2.154e-05 (worst row 6.120e-05); 1 probe rows exact to 0.0e+00
+test m=8     router    normal   PASS  relative L2 error 2.510e-06 (worst row 2.586e-06); 1 probe rows exact to 2.5e-06
+test m=9     router    outliers PASS  relative L2 error 2.642e-06 (worst row 2.908e-06); 1 probe rows exact to 2.8e-06
+test m=512   qkv_gate  outliers PASS  relative L2 error 3.020e-03 (worst row 3.393e-03); 61 probe rows exact to 0.0e+00
+test m=1000  unpooler  outliers PASS  relative L2 error 1.569e-04 (worst row 3.393e-04); 123 probe rows exact to 0.0e+00
+[gate] nearby: 70 cases, 0 failed
+[gate] graph: 1 failed pooler m=32 fresh_ok=True replay==eager=False
+[gate] 1 FAILED
+EXIT 1

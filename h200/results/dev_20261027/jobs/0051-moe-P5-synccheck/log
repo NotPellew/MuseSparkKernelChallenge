@@ -1,0 +1,31 @@
+===== 0051-moe-P5-synccheck lane=s timeout=1800 start 2026-10-27T16:17:01Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: compute-sanitizer --tool synccheck --kernel-name regex=wsk python3 problems/moe_w4a16/r20/rev/san_fused.py problems/moe_w4a16/r20/cand_r20_fa.py 
+========= COMPUTE-SANITIZER
+[W1027 16:19:02.160063385 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 134217728 bytes (free: 53608448, total: 150109880320).
+[W1027 16:19:02.164236847 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 120717312, total: 150109880320).
+[W1027 16:19:02.164394258 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 120717312, total: 150109880320).
+[W1027 16:19:02.186853910 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 118620160, total: 150109880320).
+[W1027 16:19:02.187043223 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 118620160, total: 150109880320).
+[W1027 16:19:02.196358509 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 116523008, total: 150109880320).
+[W1027 16:19:02.196526514 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 116523008, total: 150109880320).
+[W1027 16:19:02.201887512 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 116523008, total: 150109880320).
+[W1027 16:19:02.202085268 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 116523008, total: 150109880320).
+[W1027 16:19:48.871116227 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 536870912 bytes (free: 116523008, total: 150109880320).
+[W1027 16:19:48.871275322 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 536870912 bytes (free: 116523008, total: 150109880320).
+SAN_FUSED entries=[('F', (4, 1, 4, 4, 32, 1, 0, 2))] bs=[96, 128, 181, 192, 256, 361]
+Traceback (most recent call last):
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/r20/rev/san_fused.py", line 39, in <module>
+    out = mod._ws_fused(d["hidden_states"], ids, tw, st, ent, 0, 32)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/r20/cand_r20_fa.py", line 4912, in _ws_fused
+    return _ws_fused1(x, ids, topw, state, ent[1], lstart, lcount)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/r20/cand_r20_fa.py", line 4902, in _ws_fused1
+    _ws_fused1_core(x, ids, state, key, inter, y, lstart, lcount)
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/r20/cand_r20_fa.py", line 4869, in _ws_fused1_core
+    _WSK["ext"].wsk_fused(vi, _wsk_grid(state, vi, x.shape[0]), ids, state["ws_w13"], state["w13_gs"], x, inter,
+                                                                     ~~~~~^^^^^^^^^^
+KeyError: 'ws_w13'
+========= Target application returned an error
+========= ERROR SUMMARY: 0 errors
+===== 0051-moe-P5-synccheck end 2026-10-27T16:19:48Z rc=1

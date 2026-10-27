@@ -1,0 +1,17 @@
+{"name": "tmap_sm90_bm32_bn64_bk128_s16_ns5_swap1", "wait_mnemonic": "ACQBULK", "pdl_lines": 1, "atomic_lines": 16, "store_lines": 0, "all_atomics_after_wait": true}
+{"name": "tmap_sm90_bm64_bn64_bk64_s33_ns4_swap0", "wait_mnemonic": "ACQBULK", "pdl_lines": 1, "atomic_lines": 32, "store_lines": 0, "all_atomics_after_wait": true}
+{"name": "tmap_sm90_bm128_bn64_bk64_s16_ns4_swap0", "wait_mnemonic": "ACQBULK", "pdl_lines": 1, "atomic_lines": 64, "store_lines": 0, "all_atomics_after_wait": true}
+{"name": "tmap_sm90_bm128_bn64_bk64_s33_ns4_swap0", "wait_mnemonic": "ACQBULK", "pdl_lines": 1, "atomic_lines": 64, "store_lines": 0, "all_atomics_after_wait": true}
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/research/r10c_review_work/pdl_review.py", line 81, in <module>
+    compiled = triton.compile(src, target=target, options={"num_warps": nw, "num_stages": ns, "launch_pdl": True})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/triton/compiler/compiler.py", line 243, in compile
+    options = backend.parse_options(dict(options or dict(), **extra_options))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/triton/backends/nvidia/compiler.py", line 194, in parse_options
+    capability = int(self._parse_arch(args["arch"]))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/triton/backends/nvidia/compiler.py", line 175, in _parse_arch
+    raise ValueError(f"TRITON_OVERRIDE_ARCH must have the form {pattern}")
+ValueError: TRITON_OVERRIDE_ARCH must have the form ^sm(\d+)$

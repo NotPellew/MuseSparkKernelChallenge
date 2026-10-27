@@ -1,0 +1,186 @@
+{
+ "refreshed_utc": "2026-10-27 08:19:34",
+ "jobs": {
+  "e15271ba5102415e": {
+   "state": "pass",
+   "speedup": 1.1968274949300426,
+   "speedup_ci": [
+    1.1788750825060919,
+    1.214779907353993
+   ],
+   "per_shape": {
+    "0": {
+     "q_len": 753,
+     "batch": 1,
+     "ctx": 80000,
+     "layer": "sliding",
+     "speedup": 1.0262
+    },
+    "1": {
+     "q_len": 753,
+     "batch": 1,
+     "ctx": 80000,
+     "layer": "full",
+     "speedup": 1.0154
+    },
+    "2": {
+     "q_len": 753,
+     "batch": 4,
+     "ctx": 80000,
+     "layer": "sliding",
+     "speedup": 1.1445
+    },
+    "3": {
+     "q_len": 753,
+     "batch": 4,
+     "ctx": 80000,
+     "layer": "full",
+     "speedup": 1.0706
+    },
+    "4": {
+     "q_len": 16384,
+     "batch": 1,
+     "ctx": 0,
+     "layer": "full",
+     "speedup": 1.531
+    },
+    "5": {
+     "q_len": 16384,
+     "batch": 1,
+     "ctx": 32768,
+     "layer": "sliding",
+     "speedup": 1.5431
+    },
+    "6": {
+     "q_len": 16384,
+     "batch": 1,
+     "ctx": 32768,
+     "layer": "full",
+     "speedup": 1.3917
+    },
+    "7": {
+     "q_len": 16384,
+     "batch": 1,
+     "ctx": 65536,
+     "layer": "full",
+     "speedup": 1.3153
+    }
+   },
+   "validate_lines": [
+    "[validate] moe T16384 deq/128x128x64Nw8s4pg8/128x256x64Nw8s3pg8: 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 | layer replay vs default 4.5e-03 4.5e-03 4.1e-03 ids_equal=True -> ok",
+    "[validate] moe T3012 deq/128x128x64Nw8s4pg8/128x256x64Nw8s4pg8: 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 | layer replay vs default 4.5e-03 4.5e-03 4.1e-03 ids_equal=True -> ok"
+   ],
+   "what": "cand_f1.py FROZEN, align fix, deq at T=3012/16384 (= pinned 10_f1.py)"
+  },
+  "9268a22a08a945f4": {
+   "state": "fail",
+   "speedup": null,
+   "speedup_ci": null,
+   "per_shape": {
+    "0": {
+     "q_len": 753,
+     "batch": 1,
+     "ctx": 80000,
+     "layer": "sliding",
+     "speedup": 1.0055
+    },
+    "1": {
+     "q_len": 753,
+     "batch": 1,
+     "ctx": 80000,
+     "layer": "full",
+     "speedup": 1.0026
+    },
+    "2": {
+     "q_len": 753,
+     "batch": 4,
+     "ctx": 80000,
+     "layer": "sliding",
+     "speedup": 0.9953
+    },
+    "3": {
+     "q_len": 753,
+     "batch": 4,
+     "ctx": 80000,
+     "layer": "full",
+     "speedup": 1.0036
+    }
+   },
+   "first_fail": {
+    "event": "benchmark",
+    "index": 4,
+    "case": {
+     "batch": 1,
+     "ctx": 0,
+     "dist": "soft",
+     "layer": "full",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 6569168309974389407,
+     "weight": 16
+    },
+    "error": "recheck failed on repetition 2: residual update: relative L2 error 5.365e-01 > 0.0483805 [bound 0.048]"
+   },
+   "validate_lines": [],
+   "what": "cand_r2e.py TUNE as launched 19:51 UTC: TMA deq GEMMs + Marlin bsm, WITHOUT the align fix"
+  },
+  "6114f0dfc431442c": {
+   "state": "fail",
+   "speedup": null,
+   "speedup_ci": null,
+   "per_shape": {
+    "0": {
+     "q_len": 753,
+     "batch": 1,
+     "ctx": 80000,
+     "layer": "sliding",
+     "speedup": 1.0147
+    },
+    "1": {
+     "q_len": 753,
+     "batch": 1,
+     "ctx": 80000,
+     "layer": "full",
+     "speedup": 1.012
+    },
+    "2": {
+     "q_len": 753,
+     "batch": 4,
+     "ctx": 80000,
+     "layer": "sliding",
+     "speedup": 1.0109
+    },
+    "3": {
+     "q_len": 753,
+     "batch": 4,
+     "ctx": 80000,
+     "layer": "full",
+     "speedup": 1.0146
+    }
+   },
+   "first_fail": {
+    "event": "benchmark",
+    "index": 4,
+    "case": {
+     "batch": 1,
+     "ctx": 0,
+     "dist": "soft",
+     "layer": "full",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 604944762751760023,
+     "weight": 16
+    },
+    "error": "recheck failed on repetition 2: residual update: relative L2 error 5.414e-01 > 0.0492145 [bound 0.049]"
+   },
+   "validate_lines": [
+    "[validate] moe T16384 deq/128x128x64Nw8s3p/128x256x64Nw8s3p: 5.0e-03 5.0e-03 5.0e-03 | layer replay vs default 4.6e-03 4.3e-03 ids_equal=True -> ok"
+   ],
+   "what": "cand_f0.py FROZEN, check-2 table, WITHOUT the align fix"
+  }
+ }
+}

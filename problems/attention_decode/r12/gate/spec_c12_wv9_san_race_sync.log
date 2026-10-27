@@ -1,0 +1,14 @@
+========= COMPUTE-SANITIZER
+[m1] C1 + SL + WV built as one module in 0.1s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c66/p/q/w; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16/p/w; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p/w; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p/w; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+syncload WV9 build ok; merge_t off: True
+PASS wv9/s8/bn64/st6/ld2/ovl/mt up=(64, 6, 2, 1, 14848) | batch 16, ctx 3000, heads tp8, layer sliding, page 1, spread agentic, q_len 8 | relative L2 error 7.686e-02 (worst row 1.084e-01)
+PASS wv9/s4/bn64/st6/ld2/ovl/mt up=(64, 6, 2, 1, 14848) | batch 32, ctx 2000, heads tp8, layer sliding, page 16, spread agentic, q_len 8, kv_scale 0.015625 | relative L2 error 7.979e-02 (worst row 1.280e-01)
+PASS wv9/s132/bn64/st6/ld2/ovl up=(64, 6, 2, 1, 14848) | batch 1, ctx 3000, heads tp8, layer full, page 1, q_len 8 | relative L2 error 8.265e-02 (worst row 1.076e-01)
+PASS wv9/s132/bn128/st4/ld2/ovl/mt up=(128, 4, 2, 1, 15136) | batch 16, ctx 3000, heads tp8, layer full, page 1, spread agentic, q_len 8 | relative L2 error 8.102e-02 (worst row 1.324e-01)
+PASS wv9/s42/bn128/st4/ld2/sync up=(128, 4, 2, 0, 4864) | batch 3, ctx 1500, heads tp8, layer full, page 64, spread agentic, q_len 8 | relative L2 error 8.181e-02 (worst row 1.224e-01)
+PASS wv9/s3/bn128/st4/ld2/sync/mt up=(128, 4, 2, 0, 4864) | batch 36, ctx 600, heads tp8, layer full, page 1, spread agentic, q_len 8 | relative L2 error 7.553e-02 (worst row 1.219e-01)
+done ALL OK
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

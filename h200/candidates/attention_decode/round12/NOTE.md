@@ -1,0 +1,1 @@
+Round o12 (10-26): C1 decode q hi/lo fix (+P). cand_r10_frozen_fp.py md5 ac1e5031: check 14b598ee5af748d9 2.0681x, 16/16, hash MATCH (RECOMMENDED). cand_r10_frozen_f.py md5 1f8c9d6e = hi/lo only (kernel_fn of lab AL-1 3039aec7 2.0532x). Generator problems/attention_decode/o12/make_r10f.py.

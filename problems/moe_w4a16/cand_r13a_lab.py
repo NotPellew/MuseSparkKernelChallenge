@@ -1,0 +1,2741 @@
+# okc: problem=muse_moe_w4a16
+"""Fused W4A16 NVFP4 MoE for H200: three CUDA kernels (route+gemm1+SwiGLU, route+gemm2, norm+combine).
+
+See the CUDA source docstring below for the layout; prepare() repacks the 32 local experts losslessly,
+self-tests against an fp32 torch path and falls back to it if anything is unavailable."""
+
+
+CUDA_SRC = r"""
+#include <cuda_bf16.h>
+#include <cuda_fp8.h>
+#include <cuda_runtime.h>
+#include <stdint.h>
+
+#define DEV __device__ __forceinline__
+// optional features, compiled out when a frozen table never uses them (smaller kernels, less cold instruction fetch)
+#ifndef MOE_PF
+#define MOE_PF 1      // own-weight L2 prefetch (a.pfd)
+#endif
+#ifndef MOE_EVF
+#define MOE_EVF 1     // L2 eviction-hint weight loads (a.evf)
+#endif
+#ifndef MOE_W2PF
+#define MOE_W2PF 1    // K1 bulk L2 prefetch of W2 (a.pkb)
+#endif
+#ifndef MOE_XPF
+#define MOE_XPF 1     // x L1 prefetch (a.xpf)
+#endif
+#ifndef MOE_TIM
+#define MOE_TIM 0     // lab only: per-CTA globaltimer record into a.tim
+#endif
+#ifndef MOE_FUSE
+#define MOE_FUSE 1    // combine folded into K2 (a.fuse)
+#endif
+
+namespace moe {
+
+constexpr int HD = 4096;    // K of both GEMMs, width of inter and out
+constexpr int NSTEP = 64;   // k64 steps per row
+constexpr int NSUP = 16;    // k256 super-steps per row
+
+struct GemmArgs {
+  const int* ids;            // [bs*8] global expert ids
+  const uint4* wq;           // codes
+  const uint4* wsf;          // scales
+  const float* gsc;          // [32] global scale * 256
+  const __nv_bfloat16* x;    // K1: hidden [bs, HD]; K2: inter [bs*8, HD]
+  void* out;                 // K1: inter bf16 [bs*8, HD]; K2: y fp32 [bs*8, HD]
+  const __nv_bfloat16* zrow; // HD zeros: x source for padded token slots (keeps every x load unconditional)
+  const float* nw;           // SSQ epilogue: (1 + post_norm_w) fp32 [HD]
+  float* ssq;                // SSQ epilogue: per-pair sum of z^2, z = y * nw (atomics)
+  int bs, lstart, lcount, nrb, pdl;
+  int xpf;                   // x L1 prefetch distance in k256 super-steps (0 = off)
+  int pfd;                   // own-weight L2 prefetch distance in k256 super-steps (0 = off)
+  int pfm;                   // 0: per-lane prefetch.global.L2 (32 B sectors), 1: cp.async.bulk.prefetch.L2
+  int evf;                   // weight loads: 0 plain, 1 L2 evict_first hint, 2 L2 evict_last hint
+  const uint4* pq;           // K1 only: next GEMM's codes (W2) to prefetch into L2, expert-major
+  const uint4* ps;           // ... and its scales
+  int pnrb;                  // row blocks per expert of pq
+  int pkb;                   // prefetch budget in KB (0 = off)
+  int pwhen;                 // 0: at kernel start, 1: after the CTA's first task, 2: after its last task
+  int fuse;                  // 1: combine folded into K2 (K1 zeroes cnt; K2's last arriver per token writes fout)
+  int* cnt;                  // [bs] per-token arrival counters
+  const float* topw;         // [bs*8] routing weights (K2 fused combine)
+  __nv_bfloat16* fout;       // [bs, HD] final output (K2 fused combine)
+  const __nv_bfloat16* nwb;  // [HD] post_norm_w as given (BF16; 1 + w formed in FP32 in-kernel)
+  unsigned long long* tim;   // MOE_TIM: [grid][4] start, end, tasks, smid
+  float* yz;                 // r12: K1 zeroes these y rows (local pairs) for a stream-K K2 that accumulates atomically
+  int* dctr;                 // r13: [2] dynamic task counter + done counter of this kernel (self-resetting)
+};
+
+DEV void griddep_wait() { asm volatile("griddepcontrol.wait;" ::: "memory"); }
+DEV void griddep_launch() { asm volatile("griddepcontrol.launch_dependents;" :::); }
+// data written by the previous kernel of the PDL chain: volatile asm load, never reordered above griddep_wait()
+DEV float4 ld_dep_f4(const float4* p) {
+  float4 r;
+  asm volatile("ld.global.cg.v4.f32 {%0,%1,%2,%3}, [%4];" : "=f"(r.x), "=f"(r.y), "=f"(r.z), "=f"(r.w) : "l"(p) : "memory");
+  return r;
+}
+
+DEV uint4 ldg_w(const uint4* p) {
+  uint4 r;
+  asm volatile("ld.global.nc.L1::no_allocate.v4.u32 {%0,%1,%2,%3}, [%4];"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+DEV uint4 ldg_x(const void* p) {
+  uint4 r;
+  asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+
+// x loads: CG 0 = ld.global.nc (read-only inputs: K1's hidden_states), 1 = ld.global.cg (L2), 2 = plain ld.global
+// (L1-cached weak load). K2 reads inter, written by K1 in the PDL chain: only after griddepcontrol.wait, through
+// volatile asm with a memory clobber (never hoisted above the wait), and not through the non-coherent nc path.
+template <int CG>
+DEV uint4 ldg_xx(const void* p) {
+  uint4 r;
+  if (CG == 1)
+    asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p) : "memory");
+  else if (CG == 2)
+    asm volatile("ld.global.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p) : "memory");
+  else
+    asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+
+DEV void prefetch_l1(const void* p) { asm volatile("prefetch.global.L1 [%0];" ::"l"(p)); }
+// cp.async (16 B, L2 only) into a per-warp shared-memory ring: deep weight prefetch without register cost
+DEV void cp_async16(uint32_t saddr, const void* g) {
+  asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(saddr), "l"(g) : "memory");
+}
+template <int XLD>
+DEV void cp_async_x(uint32_t saddr, const void* g) {   // r11 x ring: .cg for xld 1, else .ca (L1-allocating)
+  if (XLD == 1) asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(saddr), "l"(g) : "memory");
+  else asm volatile("cp.async.ca.shared.global [%0], [%1], 16;" ::"r"(saddr), "l"(g) : "memory");
+}
+DEV void named_bar(int id, int nthreads) { asm volatile("bar.sync %0, %1;" ::"r"(id), "r"(nthreads) : "memory"); }
+DEV void cp_commit() { asm volatile("cp.async.commit_group;" ::: "memory"); }
+template <int N>
+DEV void cp_wait() { asm volatile("cp.async.wait_group %0;" ::"n"(N) : "memory"); }
+DEV uint4 lds128(uint32_t saddr) {
+  uint4 r;
+  asm volatile("ld.shared.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "r"(saddr) : "memory");
+  return r;
+}
+constexpr int CPA_SLOT = 2304;   // per row block per stage: 4 x 512 B codes + 256 B scales
+
+DEV void prefetch_l2(const void* p) { asm volatile("prefetch.global.L2 [%0];" ::"l"(p)); }
+DEV void bulk_prefetch_l2(const void* p, uint32_t bytes) {
+  asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" ::"l"(p), "r"(bytes) : "memory");
+}
+DEV uint64_t make_policy(int evf) {
+  uint64_t pol;
+  if (evf == 2) asm volatile("createpolicy.fractional.L2::evict_last.b64 %0, 1.0;" : "=l"(pol));
+  else if (evf == 1) asm volatile("createpolicy.fractional.L2::evict_first.b64 %0, 1.0;" : "=l"(pol));
+  else asm volatile("createpolicy.fractional.L2::evict_normal.b64 %0, 1.0;" : "=l"(pol));
+  return pol;
+}
+DEV uint4 ldg_wh(const uint4* p, uint64_t pol) {
+  uint4 r;
+  asm volatile("ld.global.nc.L1::no_allocate.L2::cache_hint.v4.u32 {%0,%1,%2,%3}, [%4], %5;"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p), "l"(pol));
+  return r;
+}
+
+DEV void mma16816(float (&d)[4], uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t b0, uint32_t b1) {
+  asm("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
+      : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3])
+      : "r"(a0), "r"(a1), "r"(a2), "r"(a3), "r"(b0), "r"(b1));
+}
+
+DEV uint32_t hmul2(uint32_t a, uint32_t b) {
+  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), *reinterpret_cast<__nv_bfloat162*>(&b));
+  return *reinterpret_cast<uint32_t*>(&r);
+}
+
+// Layout L11: a0 = q&M, a1 = (q<<3)&M, a2 = mag(q<<6)|sign(q<<1), a3 = mag(q>>3)|sign(q<<2)
+DEV void dequant(uint32_t q, uint32_t& a0, uint32_t& a1, uint32_t& a2, uint32_t& a3) {
+  const uint32_t M = 0x81C081C0u, MM = 0x01C001C0u, MS = 0x80008000u;
+  a0 = q & M;
+  a1 = (q << 3) & M;
+  a2 = ((q << 6) & MM) | ((q << 1) & MS);
+  a3 = ((q >> 3) & MM) | ((q << 2) & MS);
+}
+
+DEV int warp_sum(int v) {
+#pragma unroll
+  for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
+  return v;
+}
+DEV int warp_incl_scan(int v) {
+  const int lane = threadIdx.x & 31;
+#pragma unroll
+  for (int o = 1; o < 32; o <<= 1) {
+    int t = __shfl_up_sync(0xffffffffu, v, o);
+    if (lane >= o) v += t;
+  }
+  return v;
+}
+
+// s_int layout
+constexpr int SI_CNT = 0, SI_TOKB = 32, SI_ACTE = 65, SI_ACTTB = 97, SI_NACT = 130, SI_T = 131, SI_ACTW = 132;
+constexpr int SI_SKT0 = 164, SI_SKLO = 165, SI_SKHI = 166, SI_SKQ = 167, SI_SKN = 168;
+constexpr int SI_DYN = 172, SI_N = 176;   // r13 dynamic tasks: task ids, 4-slot ring
+// r12 hybrid stream-K: SKQ full round-robin tasks, then remainder tasks SKT0.. with head lo / tail hi, SKN rem steps
+
+// Deterministic routing: per local expert the sorted list of pairs p = t*8+s. Same result in every CTA.
+template <int NW>
+DEV void build_routing(const int* __restrict__ ids, int bs, int lstart, int lcount, int NTMAX, bool adapt, int NRBG,
+                       uint32_t* s_mask, uint8_t* s_ids8, uint16_t* s_tok, int* s_int) {
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  const int MW = (bs + 31) >> 5;
+  const int np = bs * 8;
+  for (int i = tid; i < 32 * MW; i += NW * 32) s_mask[i] = 0u;
+  __syncthreads();
+  for (int p = tid; p < np; p += NW * 32) {
+    const int e = __ldg(ids + p) - lstart;
+    const bool loc = (unsigned)e < (unsigned)lcount;
+    s_ids8[p] = loc ? (uint8_t)e : (uint8_t)0xFF;
+    if (loc) {
+      const int t = p >> 3;
+      atomicOr(&s_mask[e * MW + (t >> 5)], 1u << (t & 31));
+    }
+  }
+  __syncthreads();
+  for (int e = warp; e < 32; e += NW) {
+    int c = 0;
+    for (int w = lane; w < MW; w += 32) c += __popc(s_mask[e * MW + w]);
+    c = warp_sum(c);
+    if (lane == 0) s_int[SI_CNT + e] = c;
+  }
+  __syncthreads();
+  if (warp == 0) {
+    const int c = s_int[SI_CNT + lane];
+    const int incl = warp_incl_scan(c);
+    s_int[SI_TOKB + lane] = incl - c;
+    if (lane == 31) s_int[SI_TOKB + 32] = incl;
+    int w = NTMAX;
+    if (adapt) w = min(NTMAX, c <= 8 ? 1 : (c <= 16 ? 2 : 4));
+    const int nt = (c + 8 * w - 1) / (8 * w);
+    const unsigned act = __ballot_sync(0xffffffffu, c > 0);
+    const int idx = __popc(act & ((1u << lane) - 1u));
+    const int tincl = warp_incl_scan(nt);
+    if (c > 0) {
+      s_int[SI_ACTE + idx] = lane;
+      s_int[SI_ACTTB + idx] = tincl - nt;
+      s_int[SI_ACTW + idx] = w;
+    }
+    if (lane == 31) {
+      const int na = __popc(act);
+      s_int[SI_NACT] = na;
+      s_int[SI_ACTTB + na] = tincl;
+      s_int[SI_T] = tincl * NRBG;
+    }
+  }
+  __syncthreads();
+  for (int e = warp; e < 32; e += NW) {
+    if (s_int[SI_CNT + e] == 0) continue;
+    int pos = s_int[SI_TOKB + e];
+    const uint32_t ee = 0x01010101u * (uint32_t)e;
+    for (int w0 = 0; w0 < MW; w0 += 32) {
+      const int w = w0 + lane;
+      uint32_t m = (w < MW) ? s_mask[e * MW + w] : 0u;
+      const int pc = __popc(m);
+      const int incl = warp_incl_scan(pc);
+      int q = pos + incl - pc;
+      while (m) {
+        const int b = __ffs(m) - 1;
+        m &= m - 1u;
+        const int t = w * 32 + b;
+        const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+        const uint32_t mx = __vcmpeq4(v.x, ee), my = __vcmpeq4(v.y, ee);
+        const int s = mx ? ((__ffs(mx) - 1) >> 3) : (4 + ((__ffs(my) - 1) >> 3));
+        s_tok[q++] = (uint16_t)(t * 8 + s);
+      }
+      pos += __shfl_sync(0xffffffffu, incl, 31);
+    }
+  }
+  __syncthreads();
+}
+
+struct TaskInfo { int e, rbg, tt, tb, cnt, w; };
+
+DEV TaskInfo decode_task(const int* s_int, int t, int NRBG) {
+  const int na = s_int[SI_NACT];
+  int lo = 0, hi = na - 1;   // find largest i with acttb[i]*NRBG <= t
+  while (lo < hi) {
+    const int mid = (lo + hi + 1) >> 1;
+    if (s_int[SI_ACTTB + mid] * NRBG <= t) lo = mid; else hi = mid - 1;
+  }
+  TaskInfo ti;
+  const int nt = s_int[SI_ACTTB + lo + 1] - s_int[SI_ACTTB + lo];
+  const int local = t - s_int[SI_ACTTB + lo] * NRBG;
+  ti.rbg = local / nt;
+  ti.tt = local - ti.rbg * nt;
+  ti.e = s_int[SI_ACTE + lo];
+  ti.w = s_int[SI_ACTW + lo];
+  ti.tb = s_int[SI_TOKB + ti.e];
+  ti.cnt = s_int[SI_CNT + ti.e];
+  return ti;
+}
+
+// r12: CTA-local task tl -> global task (round robin, or the stream-K CTA's contiguous range) and its super-steps
+// hybrid: the first SKQ tasks of every CTA are the usual round robin (full k-range, plain stores, neighbours share
+// weights in L2); the last partial wave's tasks are split into equal contiguous super-step shares (fp32 RED into y)
+// SK 2 (r13 dynamic): tasks 0, 1 static round robin, later ones fetched from the kernel's atomic counter
+template <int SK>
+DEV int task_of(const int* s_int, int tl, int G) {
+  if (SK == 2) return tl < 2 ? (int)blockIdx.x + tl * G : s_int[SI_DYN + tl % 4];
+  return (SK == 1 && tl >= s_int[SI_SKQ]) ? s_int[SI_SKT0] + tl - s_int[SI_SKQ] : (int)blockIdx.x + tl * G;
+}
+template <int SK, int NSS>
+DEV int ss_lo(const int* s_int, int tl) { return (SK == 1 && tl == s_int[SI_SKQ]) ? s_int[SI_SKLO] : 0; }
+template <int SK, int NSS>
+DEV int ss_hi(const int* s_int, int tl, int my_nt) {
+  return (SK == 1 && tl == my_nt - 1 && tl >= s_int[SI_SKQ]) ? s_int[SI_SKHI] : NSS;
+}
+template <int SK>
+DEV int ss_off(const int* s_int, int tl) { return (SK == 1 && tl >= s_int[SI_SKQ]) ? s_int[SI_SKLO] : 0; }   // seq. counters
+template <int SK>
+DEV bool is_split(const int* s_int, int tl) { return SK == 1 && tl >= s_int[SI_SKQ]; }
+template <int SK>
+DEV bool more(const int* s_int, int tl, int my_nt, int G) {   // does CTA-local task tl exist
+  return SK == 2 ? task_of<SK>(s_int, tl, G) < s_int[SI_T] : tl < my_nt;
+}
+// r13: end of a dynamic kernel's CTA: the last one to finish resets the task and done counters for the next launch
+DEV void dyn_done(const int* dctr) {
+  __syncthreads();
+  if (threadIdx.x == 0 && dctr) {
+    __threadfence();
+    if (atomicAdd(const_cast<int*>(dctr) + 1, 1) == (int)gridDim.x - 1) {
+      atomicExch(const_cast<int*>(dctr), 0);
+      atomicExch(const_cast<int*>(dctr) + 1, 0);
+    }
+  }
+}
+
+DEV uint32_t sel_word(const uint4& v, int i) { return i == 0 ? v.x : (i == 1 ? v.y : (i == 2 ? v.z : v.w)); }
+
+// SFGEN: scales through a 256-entry LUT of bf16x2 {sf*2^118, sf*2^118} (any E4M3 byte); else PRMT+IMAD fast path.
+template <bool SFGEN>
+DEV uint32_t scale2(uint32_t sw, int byte, const uint32_t* lut) {
+  if (SFGEN) {
+    return lut[(sw >> (8 * byte)) & 0xFFu];
+  } else {
+    const uint32_t sel = 0x4040u | ((uint32_t)byte << 8) | (uint32_t)byte;
+    return __byte_perm(sw, 0u, sel) * 16u + 0x77007700u;
+  }
+}
+
+template <bool SFGEN>
+DEV void scale2x(uint32_t sw, int cp, const uint32_t* lut, uint32_t& Sg, uint32_t& Sg8) {
+  if (SFGEN) {
+    Sg = lut[(sw >> (16 * cp)) & 0xFFu];
+    Sg8 = lut[(sw >> (16 * cp + 8)) & 0xFFu];
+  } else {
+    // {b_g, 0, b_g8, 0} -> {S_g, S_g8} with one IMAD, then half-broadcasts (folded into HMUL2 operand selects)
+    const uint32_t x = __byte_perm(sw, 0u, cp ? 0x4342u : 0x4140u);
+    const uint32_t t = x * 16u + 0x77007700u;
+    __nv_bfloat162 tt = *reinterpret_cast<const __nv_bfloat162*>(&t);
+    __nv_bfloat162 lo = __low2bfloat162(tt), hi = __high2bfloat162(tt);
+    Sg = *reinterpret_cast<uint32_t*>(&lo);
+    Sg8 = *reinterpret_cast<uint32_t*>(&hi);
+  }
+}
+
+// Load pipeline state: ring of DSS k256 super-steps (RB row blocks each), cursor runs DSS super-steps ahead.
+template <int KS, int RB, int DSS, bool CPA = false, int SK = 0>
+struct LoadRing {
+  static constexpr int NSS = NSUP / KS;
+  uint4 rc[CPA ? 1 : DSS][RB][4];
+  uint4 rs[CPA ? 1 : DSS][RB];
+  const uint4* wp;
+  const uint4* sp;
+  uint32_t sring;            // CPA: this warp's ring of DSS stages in shared memory
+  int tl, ss;
+  // L2 prefetch cursor (pfd super-steps ahead of the load cursor): position pu in 256 B scale units
+  // (codes = wq + 128 pu, scales = wsf + 16 pu), its task ptl and super-step pss
+  int pu, ptl, pss;
+  DEV void set_task(const GemmArgs& a, const int* s_int, int tl_, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    const TaskInfo ti = decode_task(s_int, task_of<SK>(s_int, tl_, G), NRBG);
+    const size_t blk = (size_t)ti.e * a.nrb + (size_t)((ti.rbg * RBG + r) * RB);
+    const int g = lane >> 2, tig = lane & 3;
+    const int lo = ss_lo<SK, NSS>(s_int, tl_);   // stream-K head task starts mid k-slice
+    wp = a.wq + (blk * NSTEP + (size_t)ks * (NSTEP / KS) + (size_t)lo * 4) * 32 + lane;
+    sp = a.wsf + (blk * NSUP + (size_t)ks * NSS + lo) * 16 + (CPA ? (lane & 15) : (g * 2 + (tig >> 1)));
+  }
+  // CPA: stage slot <- the super-step under the load cursor (one commit group per stage)
+  DEV void issue_cpa(int slot, const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks,
+                     int lane) {
+    constexpr size_t WS = (size_t)NSTEP * 32, SS = (size_t)NSUP * 16;
+    const uint32_t base = sring + (uint32_t)(slot * RB * CPA_SLOT);
+#pragma unroll
+    for (int b = 0; b < RB; b++) {
+#pragma unroll
+      for (int j = 0; j < 4; j++) cp_async16(base + b * CPA_SLOT + j * 512 + lane * 16, wp + b * WS + j * 32);
+      if (lane < 16) cp_async16(base + b * CPA_SLOT + 2048 + lane * 16, sp + b * SS);
+    }
+    cp_commit();
+    advance(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+  DEV void advance(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    wp += 128;
+    sp += 16;
+    if (++ss == ss_hi<SK, NSS>(s_int, tl, my_nt)) {
+      if (more<SK>(s_int, ++tl, my_nt, G)) {
+        ss = ss_lo<SK, NSS>(s_int, tl);
+        set_task(a, s_int, tl, G, NRBG, RBG, r, ks, lane);
+      } else {
+        ss = 0;
+      }
+    }
+    if (MOE_PF && a.pfd > 0) pf_step(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+  // CPA: wait for stage slot (the oldest of DSS outstanding groups) and read the lane's fragment words
+  DEV void consume_cpa(int slot, int lane, uint4 (&wv4)[RB][4], uint4 (&sc)[RB]) {
+    cp_wait<DSS - 1>();
+    __syncwarp();
+    const uint32_t base = sring + (uint32_t)(slot * RB * CPA_SLOT);
+    const int g = lane >> 2, tig = lane & 3;
+#pragma unroll
+    for (int b = 0; b < RB; b++) {
+#pragma unroll
+      for (int j = 0; j < 4; j++) wv4[b][j] = lds128(base + b * CPA_SLOT + j * 512 + lane * 16);
+      sc[b] = lds128(base + b * CPA_SLOT + 2048 + (g * 2 + (tig >> 1)) * 16);
+    }
+    __syncwarp();   // every lane has read the stage before it is refilled
+  }
+  DEV void pf_set_task(const GemmArgs& a, const int* s_int, int G, int NRBG, int RBG, int r, int ks) {
+    const TaskInfo ti = decode_task(s_int, (int)blockIdx.x + ptl * G, NRBG);
+    const int blk = ti.e * a.nrb + (ti.rbg * RBG + r) * RB;
+    pu = blk * NSUP + ks * NSS;
+  }
+  DEV void pf_advance(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks) {
+    pu++;
+    if (++pss == NSS) {
+      pss = 0;
+      if (++ptl < my_nt) pf_set_task(a, s_int, G, NRBG, RBG, r, ks);
+    }
+  }
+  // prefetch the super-step under the prefetch cursor into L2 and advance it
+  DEV void pf_step(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    if (ptl >= my_nt) return;
+    constexpr size_t WS = (size_t)NSTEP * 32, SS = (size_t)NSUP * 16;
+    const uint4* pwp = a.wq + (size_t)pu * 128;
+    const uint4* psp = a.wsf + (size_t)pu * 16;
+    if (a.pfm == 1) {
+      if (lane == 0) {
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          bulk_prefetch_l2(pwp + b * WS, 2048u);
+          bulk_prefetch_l2(psp + b * SS, 256u);
+        }
+      }
+    } else {
+#pragma unroll
+      for (int b = 0; b < RB; b++) {
+        prefetch_l2(pwp + b * WS + lane * 2);
+        prefetch_l2(pwp + b * WS + 64 + lane * 2);
+        if (lane < 8) prefetch_l2(psp + b * SS + lane * 2);
+      }
+    }
+    pf_advance(a, s_int, my_nt, G, NRBG, RBG, r, ks);
+  }
+  DEV void issue_dyn(int slot, const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    if constexpr (CPA) {
+      issue_cpa(slot, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      return;
+    } else {
+    if (slot == 0) issue<0>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 1 && slot == 1) issue<(DSS > 1 ? 1 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 2 && slot == 2) issue<(DSS > 2 ? 2 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 3 && slot == 3) issue<(DSS > 3 ? 3 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    }
+  }
+  template <int SLOT>
+  DEV void issue(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    if constexpr (CPA) {
+      issue_cpa(SLOT, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      return;
+    } else {
+    constexpr size_t WS = (size_t)NSTEP * 32, SS = (size_t)NSUP * 16;
+    if (MOE_EVF && a.evf) {
+      const uint64_t pol = make_policy(a.evf);
+#pragma unroll
+      for (int b = 0; b < RB; b++) {
+        rc[SLOT][b][0] = ldg_wh(wp + b * WS, pol);
+        rc[SLOT][b][1] = ldg_wh(wp + b * WS + 32, pol);
+        rc[SLOT][b][2] = ldg_wh(wp + b * WS + 64, pol);
+        rc[SLOT][b][3] = ldg_wh(wp + b * WS + 96, pol);
+        rs[SLOT][b] = ldg_wh(sp + b * SS, pol);
+      }
+    } else {
+#pragma unroll
+      for (int b = 0; b < RB; b++) {
+        rc[SLOT][b][0] = ldg_w(wp + b * WS);
+        rc[SLOT][b][1] = ldg_w(wp + b * WS + 32);
+        rc[SLOT][b][2] = ldg_w(wp + b * WS + 64);
+        rc[SLOT][b][3] = ldg_w(wp + b * WS + 96);
+        rs[SLOT][b] = ldg_w(sp + b * SS);
+      }
+    }
+    advance(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    }
+  }
+};
+
+// x row pointers (lane's 8-element column offset included) for a task's NTS tile slots; padded -> zero row.
+template <int NTS, bool GATED>
+DEV void setup_xp(const GemmArgs& a, const uint16_t* s_tok, const TaskInfo& ti, int lane, const __nv_bfloat16* (&xp)[NTS]) {
+  const int g = lane >> 2, tig = lane & 3;
+#pragma unroll
+  for (int n = 0; n < NTS; n++) {
+    const int idx = ti.tt * 8 * ti.w + n * 8 + g;
+    const __nv_bfloat16* ptr = a.zrow + tig * 8;
+    if (n < ti.w && idx < ti.cnt) {
+      const int p = s_tok[ti.tb + idx];
+      ptr = a.x + (size_t)(GATED ? (p >> 3) : p) * HD + tig * 8;
+    }
+    xp[n] = ptr;
+  }
+}
+
+// XD: x chunks (k32 per n-tile) prefetched ahead in registers (ring of XD chunk slots; XD divides 8)
+template <int W, int NTS, int NW, int KS, int RB, int DSS, bool GATED, bool SFGEN, int XCG = 0, bool SSQ = false,
+          bool CPA = false, int XD = 1, int XR = 0, int SK = 0>
+DEV void task_body(const GemmArgs& a, const int* s_int, const uint16_t* s_tok, float* s_red, const uint32_t* s_lut,
+                   LoadRing<KS, RB, DSS, CPA, SK>& ring, const TaskInfo& ti, int tl, int my_nt, int G, int NRBG,
+                   int r, int ks, int lane, const __nv_bfloat16* const (&xp)[NTS],
+                   const __nv_bfloat16* const (&xpn)[NTS], uint4 (&xc)[XD][NTS], uint32_t xring = 0) {
+  static_assert(XR == 0 || !CPA, "x ring only with the register weight ring");
+  static_assert(8 % XD == 0, "XD must divide 8");
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  constexpr int TT = W * 8;
+  const int g = lane >> 2, tig = lane & 3;
+  // super-steps of this task [lo, hi) (stream-K: head/tail tasks partial); counters run over the CTA's whole range
+  const int lo0 = ss_off<SK>(s_int, tl);   // sequential super-step counter offset of this task
+  const int lo = ss_lo<SK, NSS>(s_int, tl), hi = ss_hi<SK, NSS>(s_int, tl, my_nt);
+  const int total = SK == 1 ? s_int[SI_SKQ] * NSS + s_int[SI_SKN] : my_nt * NSS;
+  const bool has_next = more<SK>(s_int, tl + 1, my_nt, G);
+  const int lon = has_next ? ss_lo<SK, NSS>(s_int, tl + 1) : 0;   // next task's first super-step
+  const int rb0 = (ti.rbg * RBG + r) * RB;
+  float acc[RB][W][4];
+#pragma unroll
+  for (int b = 0; b < RB; b++)
+#pragma unroll
+    for (int n = 0; n < W; n++) acc[b][n][0] = acc[b][n][1] = acc[b][n][2] = acc[b][n][3] = 0.f;
+  const int c_begin = ks * NSS * 8;
+  int cabs = c_begin + lo * 8;
+  // CPA: one super-step per loop iteration with a runtime stage index (compact code); the register ring needs
+  // compile-time slots, so it unrolls DSS super-steps
+  constexpr int UNR = (CPA && DSS > 2) ? 1 : DSS;   // r8: rings of <= 2 stages unrolled (compile-time slots)
+  static_assert(SK != 1 || (UNR == 1 && XR <= 2), "stream-K: one super-step per iteration, x ring of 2 slots");
+  // the load cursor (DSS super-steps ahead) must not enter task tl + 2 while task tl runs: its id is published by
+  // task tl's end-of-task barrier
+  static_assert(SK != 2 || (!CPA && DSS <= 2 && NSS > DSS), "dynamic tasks: register ring of < NSS stages");
+  for (int ss0 = lo; ss0 < hi; ss0 += UNR) {
+#pragma unroll
+    for (int i = 0; i < UNR; i++) {
+      uint4 wv4[RB][4], sc[RB];
+      if constexpr (CPA) {
+        ring.consume_cpa(UNR == 1 ? (SK == 1 ? (tl * NSS + ss0 - lo0) % DSS : ss0 % DSS) : i, lane, wv4, sc);
+      } else {
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          wv4[b][0] = ring.rc[i][b][0]; wv4[b][1] = ring.rc[i][b][1];
+          wv4[b][2] = ring.rc[i][b][2]; wv4[b][3] = ring.rc[i][b][3];
+          sc[b] = ring.rs[i][b];
+        }
+      }
+      if (SK == 2 ? (ss0 + i + DSS < NSS || has_next) : (tl * NSS + ss0 + i - lo0 + DSS < total))
+        ring.issue_dyn((CPA && UNR == 1) ? (SK == 1 ? (tl * NSS + ss0 - lo0) % DSS : ss0 % DSS) : i, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      else if (CPA) cp_commit();   // empty group: keeps 'DSS - 1 newer groups' true for every stage
+      const __nv_bfloat16* xs[W];
+#pragma unroll
+      for (int n = 0; n < W; n++) xs[n] = xp[n] + cabs * 32;
+      const bool last_ss = (ss0 + i == hi - 1);   // then chunk 7 prefetches the next task's chunk 0
+      const int xsg = tl * NSS + ss0 + i - lo0;      // this warp's super-step index over its tasks (x ring slot)
+      constexpr int XSL = XR == 3 ? 3 : 2;   // x ring slots (lookahead XSL - 1 super-steps)
+      if constexpr (XR > 0) {
+        if constexpr (XR >= 2) {   // shared ring: this super-step's copies (all RBG warps) landed; oldest slot free
+          cp_wait<XSL - 2>();
+          named_bar(1 + ks, RBG * 32);
+        }
+        // super-step xsg + XSL - 1 into slot (xsg + XSL - 1) % XSL (XR 1: the lane's own 8 chunks per tile;
+        // XR 2/3: the chunks j % RBG == r of every tile, for all RBG warps of the k-slice group)
+        const int ahead = ss0 + i + XSL - 1;   // super-step index inside this task (>= NSS: the next task)
+        const uint32_t nsl = xring + (uint32_t)(((xsg + XSL - 1) % XSL) * NTS * 4096) + (uint32_t)lane * 16u;
+        if (ahead < hi) {
+#pragma unroll
+          for (int n = 0; n < W; n++)
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+              if (XR == 1 || j % RBG == r) cp_async_x<XCG>(nsl + n * 4096 + j * 512, xs[n] + ((XSL - 1) * 8 + j) * 32);
+        } else if (has_next) {
+#pragma unroll
+          for (int n = 0; n < NTS; n++)
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+              if (XR == 1 || j % RBG == r)
+                cp_async_x<XCG>(nsl + n * 4096 + j * 512, xpn[n] + (c_begin + (lon + ahead - hi) * 8 + j) * 32);
+        }
+        cp_commit();
+        if constexpr (XR == 1) cp_wait<1>();
+      }
+      const uint32_t csl = xring + (uint32_t)((xsg % XSL) * NTS * 4096) + (uint32_t)lane * 16u;
+      if (MOE_XPF && a.xpf > 0) {
+        // L1 prefetch of the x lines a.xpf super-steps ahead (lane (g,tig) -> line tig of token g's 512 B);
+        // past the task's k-range it targets the next task's first super-steps.
+        const int ahead = ss0 + i + a.xpf;
+        if (ahead < NSS) {
+          const int csel = cabs + 8 * a.xpf + 2 * (lane & 3);
+#pragma unroll
+          for (int n = 0; n < W; n++) prefetch_l1(xp[n] + csel * 32);
+        } else {
+          const int csel = c_begin + 8 * min(ahead - NSS, NSS - 1) + 2 * (lane & 3);
+#pragma unroll
+          for (int n = 0; n < NTS; n++) prefetch_l1(xpn[n] + csel * 32);
+        }
+      }
+#pragma unroll
+      for (int cc = 0; cc < 8; cc++) {
+        uint4 xv[W];
+        if constexpr (XR > 0) {
+#pragma unroll
+          for (int n = 0; n < W; n++) xv[n] = lds128(csl + n * 4096 + cc * 512);
+        } else {
+#pragma unroll
+        for (int n = 0; n < W; n++) xv[n] = xc[cc % XD][n];
+        }
+        // refill this slot with chunk cc + XD (past the task's k-range: the next task's first chunks)
+        if (XR > 0) {
+        } else if (cc + XD < 8 || !last_ss) {
+#pragma unroll
+          for (int n = 0; n < W; n++) xc[cc % XD][n] = ldg_xx<XCG>(xs[n] + (cc + XD) * 32);
+        } else {
+#pragma unroll
+          for (int n = 0; n < NTS; n++) xc[cc % XD][n] = ldg_xx<XCG>(xpn[n] + (c_begin + lon * 8 + cc + XD - 8) * 32);
+        }
+
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          const uint32_t sw = sel_word(sc[b], cc >> 1);
+          uint32_t Sg, Sg8;
+          scale2x<SFGEN>(sw, cc & 1, s_lut, Sg, Sg8);
+          const uint4 wv = wv4[b][cc >> 1];
+#pragma unroll
+          for (int j = 0; j < 2; j++) {
+            const uint32_t q = sel_word(wv, (cc & 1) * 2 + j);
+            uint32_t a0, a1, a2, a3;
+            dequant(q, a0, a1, a2, a3);
+            a0 = hmul2(a0, Sg);
+            a2 = hmul2(a2, Sg);
+            a1 = hmul2(a1, Sg8);
+            a3 = hmul2(a3, Sg8);
+#pragma unroll
+            for (int n = 0; n < W; n++)
+              mma16816(acc[b][n], a0, a1, a2, a3, j ? xv[n].z : xv[n].x, j ? xv[n].w : xv[n].y);
+          }
+        }
+      }
+      cabs += 8;
+    }
+  }
+  // ---- reduction over k-slices (buffer sized for the widest tile; parity double-buffered)
+  if (KS > 1) {
+    constexpr int RED_PER = (KS - 1) * RBG * RB * NTS * 4 * 32;   // sized for the widest tile (NTS)
+    float* red = s_red + (tl & 1) * RED_PER;
+    if (ks > 0) {
+#pragma unroll
+      for (int b = 0; b < RB; b++)
+#pragma unroll
+        for (int n = 0; n < W; n++)
+#pragma unroll
+          for (int v = 0; v < 4; v++)
+            red[(((((ks - 1) * RBG + r) * RB + b) * NTS + n) * 4 + v) * 32 + lane] = acc[b][n][v];
+    }
+    __syncthreads();
+    if (ks == 0) {
+#pragma unroll
+      for (int k2 = 1; k2 < KS; k2++)
+#pragma unroll
+        for (int b = 0; b < RB; b++)
+#pragma unroll
+          for (int n = 0; n < W; n++)
+#pragma unroll
+            for (int v = 0; v < 4; v++)
+              acc[b][n][v] += red[(((((k2 - 1) * RBG + r) * RB + b) * NTS + n) * 4 + v) * 32 + lane];
+    }
+  }
+  if (SK == 2 && KS == 1) __syncthreads();   // r13: the next-next task id written at this task's start is visible
+  if (SSQ && !GATED && ks == 0) {
+    // z = y * (1 + w) stored; per-token partial sum of z^2 over this warp's rows -> atomics into ssq[p]
+    const float gs = a.gsc[ti.e];
+#pragma unroll
+    for (int n = 0; n < W; n++) {
+#pragma unroll
+      for (int h = 0; h < 2; h++) {
+        const int idx = ti.tt * TT + n * 8 + 2 * tig + h;
+        const bool valid = idx < ti.cnt;
+        const int p = valid ? (int)s_tok[ti.tb + idx] : 0;
+        float part = 0.f;
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          const int row = (rb0 + b) * 16 + g;
+          const float z0 = acc[b][n][h] * gs * __ldg(a.nw + row);
+          const float z1 = acc[b][n][2 + h] * gs * __ldg(a.nw + row + 8);
+          if (valid) {
+            float* y = reinterpret_cast<float*>(a.out) + (size_t)p * HD + row;
+            y[0] = z0;
+            y[8] = z1;
+          }
+          part += z0 * z0 + z1 * z1;
+        }
+        part += __shfl_xor_sync(0xffffffffu, part, 4);
+        part += __shfl_xor_sync(0xffffffffu, part, 8);
+        part += __shfl_xor_sync(0xffffffffu, part, 16);
+        if (valid && g == 0) atomicAdd(a.ssq + p, part);
+      }
+    }
+  } else if (ks == 0) {
+    const float gs = a.gsc[ti.e];
+#pragma unroll
+    for (int n = 0; n < W; n++) {
+#pragma unroll
+      for (int h = 0; h < 2; h++) {
+        const int idx = ti.tt * TT + n * 8 + 2 * tig + h;
+        if (idx < ti.cnt) {
+          const int p = s_tok[ti.tb + idx];
+#pragma unroll
+          for (int b = 0; b < RB; b++) {
+            const int rb = rb0 + b;
+            if (GATED) {
+              const float gt = acc[b][n][h] * gs, up = acc[b][n][2 + h] * gs;
+              const float v = gt / (1.f + __expf(-gt)) * up;
+              reinterpret_cast<__nv_bfloat16*>(a.out)[(size_t)p * HD + rb * 8 + g] = __float2bfloat16_rn(v);
+            } else if (is_split<SK>(s_int, tl)) {   // stream-K: partial k-range sums, y zeroed by K1
+              float* y = reinterpret_cast<float*>(a.out) + (size_t)p * HD + rb * 16 + g;
+              atomicAdd(y, acc[b][n][h] * gs);
+              atomicAdd(y + 8, acc[b][n][2 + h] * gs);
+            } else {
+              float* y = reinterpret_cast<float*>(a.out) + (size_t)p * HD + rb * 16 + g;
+              y[0] = acc[b][n][h] * gs;
+              y[8] = acc[b][n][2 + h] * gs;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+template <int NW, int KS, int RB, int DSS, bool CPA = false, int SK = 0>
+DEV void phase_start(LoadRing<KS, RB, DSS, CPA, SK>& ring, const GemmArgs& a, const int* s_int, int my_nt, int NRBG, int lane) {
+  constexpr int RBG = NW / KS, NSS = NSUP / KS;
+  const int warp = threadIdx.x >> 5, r = warp % RBG, ks = warp / RBG, G = gridDim.x;
+  ring.tl = 0;
+  ring.ss = ss_lo<SK, NSS>(s_int, 0);
+  ring.set_task(a, s_int, 0, G, NRBG, RBG, r, ks, lane);
+  const int total = SK == 1 ? s_int[SI_SKQ] * NSS + s_int[SI_SKN] : (SK == 2 ? 0x3fffffff : my_nt * NSS);
+  if (MOE_PF && a.pfd > 0) {
+    // the cursor starts at the first super-step the direct loads below do not cover, then runs pfd ahead
+    ring.ptl = 0;
+    ring.pss = 0;
+    ring.pf_set_task(a, s_int, G, NRBG, RBG, r, ks);
+    for (int i = 0; i < DSS; i++) ring.pf_advance(a, s_int, my_nt, G, NRBG, RBG, r, ks);
+    for (int i = 0; i < a.pfd; i++) ring.pf_step(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+  if constexpr (CPA) {
+    for (int k = 0; k < DSS; k++) {
+      if (k < total) ring.issue_cpa(k, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      else cp_commit();
+    }
+  } else {
+  if (0 < total) ring.template issue<0>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 1 && 1 < total) ring.template issue<(DSS > 1 ? 1 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 2 && 2 < total) ring.template issue<(DSS > 2 ? 2 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 3 && 3 < total) ring.template issue<(DSS > 3 ? 3 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+}
+
+// K1: bulk L2 prefetch of the next GEMM's weights (W2), expert-major in active-expert order (= K2's task order),
+// one row block (32 KB codes + 4 KB scales) per piece, up to a.pkb KB in all, spread over every warp of the grid.
+template <int NW>
+DEV void prefetch_next_gemm(const GemmArgs& a, const int* s_int) {
+  if (a.pkb <= 0) return;
+  const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
+  const int na = s_int[SI_NACT];
+  const int budget = (int)(((long long)a.pkb * 1024) / 36864);
+  const int np = min(na * a.pnrb, budget);
+  const int G = gridDim.x;
+  for (int j = (int)blockIdx.x + warp * G; j < np; j += G * NW) {
+    if (lane == 0) {
+      const int i = j / a.pnrb, rb = j - i * a.pnrb;
+      const size_t blk = (size_t)s_int[SI_ACTE + i] * a.pnrb + rb;
+      bulk_prefetch_l2(a.pq + blk * NSTEP * 32, 32768u);
+      bulk_prefetch_l2(a.ps + blk * NSUP * 16, 4096u);
+    }
+  }
+}
+
+// 4 BF16 norm weights -> (1 + w) in FP32
+DEV float4 nw1p4(uint2 raw) {
+  const __nv_bfloat162* h = reinterpret_cast<const __nv_bfloat162*>(&raw);
+  const float2 a = __bfloat1622float2(h[0]), b = __bfloat1622float2(h[1]);
+  return make_float4(1.f + a.x, 1.f + a.y, 1.f + b.x, 1.f + b.y);
+}
+
+// ---- fused combine (K2, a.fuse): out[t] = sum over t's distinct local experts of (sum of their gate weights) *
+// z * rsqrt(mean(z^2) + eps), z = y * (1 + w); run by the CTA whose task completes token t's last y rows.
+template <int NW>
+DEV void combine_token(const GemmArgs& a, const uint8_t* s_ids8, int t, float* s_fred) {
+  constexpr int NT = NW * 32;
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+  int eb[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) eb[s] = (int)(((s < 4 ? v.x : v.y) >> (8 * (s & 3))) & 0xFFu);
+  bool use[8];
+  float gw[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    use[s] = eb[s] != 0xFF;
+    gw[s] = 0.f;
+#pragma unroll
+    for (int s2 = 0; s2 < s; s2++) use[s] = use[s] && (eb[s2] != eb[s]);
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    if (eb[s] != 0xFF) {
+      const float g = __ldg(a.topw + t * 8 + s);
+#pragma unroll
+      for (int s2 = 0; s2 <= s; s2++)   // credit the first slot holding this expert
+        if (use[s2] && eb[s2] == eb[s]) gw[s2] += g;
+    }
+  }
+  const uint2* nw4 = reinterpret_cast<const uint2*>(a.nwb);   // 4 BF16 weights per float4 of y
+  const float4* y4 = reinterpret_cast<const float4*>(a.out) + (size_t)t * 8 * (HD / 4);
+  float ss[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) ss[s] = 0.f;
+  for (int i = tid; i < HD / 4; i += NT) {
+    const float4 n = nw1p4(__ldg(nw4 + i));
+#pragma unroll
+    for (int s = 0; s < 8; s++) {
+      if (use[s]) {
+        const float4 y = ld_dep_f4(y4 + s * (HD / 4) + i);
+        const float z0 = y.x * n.x, z1 = y.y * n.y, z2 = y.z * n.z, z3 = y.w * n.w;
+        ss[s] += z0 * z0 + z1 * z1 + z2 * z2 + z3 * z3;
+      }
+    }
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) ss[s] += __shfl_xor_sync(0xffffffffu, ss[s], o);
+  }
+  if (lane == 0) {
+#pragma unroll
+    for (int s = 0; s < 8; s++) s_fred[warp * 8 + s] = ss[s];
+  }
+  __syncthreads();
+  if (warp == 0 && lane < 8) {
+    float tot = 0.f;
+#pragma unroll
+    for (int w = 0; w < NW; w++) tot += s_fred[w * 8 + lane];
+    s_fred[NW * 8 + lane] = rsqrtf(tot * (1.f / HD) + 1e-8f);
+  }
+  __syncthreads();
+  float f[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) f[s] = use[s] ? gw[s] * s_fred[NW * 8 + s] : 0.f;
+  for (int i = tid; i < HD / 4; i += NT) {
+    const float4 n = nw1p4(__ldg(nw4 + i));
+    float o0 = 0.f, o1 = 0.f, o2 = 0.f, o3 = 0.f;
+#pragma unroll
+    for (int s = 0; s < 8; s++) {
+      if (use[s]) {
+        const float4 y = ld_dep_f4(y4 + s * (HD / 4) + i);
+        o0 += f[s] * (y.x * n.x); o1 += f[s] * (y.y * n.y); o2 += f[s] * (y.z * n.z); o3 += f[s] * (y.w * n.w);
+      }
+    }
+    __nv_bfloat162 b0 = __floats2bfloat162_rn(o0, o1), b1 = __floats2bfloat162_rn(o2, o3);
+    uint2 pk;
+    pk.x = *reinterpret_cast<uint32_t*>(&b0);
+    pk.y = *reinterpret_cast<uint32_t*>(&b1);
+    reinterpret_cast<uint2*>(a.fout + (size_t)t * HD)[i] = pk;
+  }
+  __syncthreads();   // s_fred is reused by the next token
+}
+
+// After the CTA's last K2 task (no weight loads in flight any more, so the fence is cheap): count the arrivals of
+// every (task, pair) of this CTA per token; the CTA whose arrival completes token t combines it.
+template <int NW>
+DEV void fused_tail(const GemmArgs& a, const int* s_int, const uint8_t* s_ids8, const uint16_t* s_tok, int* s_flag,
+                    float* s_fred, int my_nt, int NRBG) {
+  constexpr int NT = NW * 32;
+  const int tid = threadIdx.x;
+  const int G = gridDim.x;
+  __syncthreads();                    // every warp's y stores precede thread 0's fence (cumulative, as in grid.sync)
+  if (tid == 0) {
+    __threadfence();
+    s_flag[0] = 0;
+  }
+  __syncthreads();
+  // entries (task tl, pair slot j < 32) -> one atomic each
+  for (int e0 = 0; e0 < my_nt * 32; e0 += NT) {
+    const int e = e0 + tid;
+    int fin = -1;
+    if (e < my_nt * 32) {
+      const int tl = e >> 5, j = e & 31;
+      const TaskInfo ti = decode_task(s_int, (int)blockIdx.x + tl * G, NRBG);
+      const int tt0 = ti.tt * 8 * ti.w;
+      const int ntk = min(8 * ti.w, ti.cnt - tt0);
+      if (j < ntk) {
+        const int t = (int)s_tok[ti.tb + tt0 + j] >> 3;
+        const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+        int nd = 0;   // distinct local experts of token t (= its pairs in the routing lists)
+#pragma unroll
+        for (int s = 0; s < 8; s++) {
+          const uint32_t ex = ((s < 4 ? v.x : v.y) >> (8 * (s & 3))) & 0xFFu;
+          bool first = ex != 0xFFu;
+#pragma unroll
+          for (int s2 = 0; s2 < s; s2++) first = first && ((((s2 < 4 ? v.x : v.y) >> (8 * (s2 & 3))) & 0xFFu) != ex);
+          nd += first ? 1 : 0;
+        }
+        const int old = atomicAdd(a.cnt + t, 1);
+        if (old == nd * NRBG - 1) fin = t;
+      }
+    }
+    if (fin >= 0) {
+      __threadfence();                // acquire: the other CTAs' y rows of token t are visible after their arrivals
+      const int k = atomicAdd(s_flag, 1);
+      s_flag[1 + k] = fin;
+    }
+    __syncthreads();
+    const int nf = s_flag[0];
+    for (int k = 0; k < nf; k++) combine_token<NW>(a, s_ids8, s_flag[1 + k], s_fred);
+    __syncthreads();
+    if (tid == 0) s_flag[0] = 0;
+    __syncthreads();
+  }
+}
+
+template <int NW, int KS, int RB, int NT8, int DSS, bool GATED, bool SFGEN, bool ADAPT, int XCG, bool SSQ, bool CPA = false,
+          int XD = 1, int XR = 0, int SK = 0>
+DEV void phase_loop(LoadRing<KS, RB, DSS, CPA, SK>& ring, const GemmArgs& a, const int* s_int, const uint16_t* s_tok, float* s_red,
+                    const uint32_t* s_lut, int my_nt, int NRBG, int lane, int pf_after = -1, uint32_t xring = 0) {
+  constexpr int RBG = NW / KS, NSS = NSUP / KS;
+  const int warp = threadIdx.x >> 5, r = warp % RBG, ks = warp / RBG, G = gridDim.x;
+  const __nv_bfloat16* xp[NT8];
+  {
+    const TaskInfo t0 = decode_task(s_int, task_of<SK>(s_int, 0, G), NRBG);
+    setup_xp<NT8, GATED>(a, s_tok, t0, lane, xp);
+  }
+  uint4 xc[XD][NT8];
+  if constexpr (XR > 0) {   // x ring: super-steps 0 .. XSL-2 of the first task into slots 0 .. XSL-2 (NSS >= 2)
+    constexpr int XSL = XR == 3 ? 3 : 2;
+    static_assert(NSS >= XSL - 1, "x ring prologue stays inside the first task");
+    const int c_begin = ks * NSS * 8 + ss_lo<SK, NSS>(s_int, 0) * 8;
+#pragma unroll
+    for (int q = 0; q < XSL - 1; q++) {
+      const uint32_t sl = xring + (uint32_t)(q * NT8 * 4096) + (uint32_t)lane * 16u;
+#pragma unroll
+      for (int n = 0; n < NT8; n++)
+#pragma unroll
+        for (int j = 0; j < 8; j++)
+          if (XR == 1 || j % RBG == r) cp_async_x<XCG>(sl + n * 4096 + j * 512, xp[n] + (c_begin + q * 8 + j) * 32);
+      cp_commit();
+    }
+  } else {
+    const int c_begin = ks * NSS * 8 + ss_lo<SK, NSS>(s_int, 0) * 8;
+#pragma unroll
+    for (int j = 0; j < XD; j++)
+#pragma unroll
+      for (int n = 0; n < NT8; n++) xc[j][n] = ldg_xx<XCG>(xp[n] + (c_begin + j) * 32);
+  }
+  // r13 dynamic tasks: thread 0 fetches task tl + 3's id at the start of task tl (atomic latency hidden by a whole
+  // task) and publishes task tl + 2's id (fetched one task earlier) to the smem ring; this task's end-of-task
+  // __syncthreads makes it visible before anyone needs it (during task tl + 1)
+  int dyn_next = 0;
+  if (SK == 2 && threadIdx.x == 0) dyn_next = a.dctr ? 2 * G + atomicAdd(a.dctr, 1) : (int)blockIdx.x + 2 * G;
+  for (int tl = 0; more<SK>(s_int, tl, my_nt, G); tl++) {
+    if (SK == 2 && threadIdx.x == 0) {
+      const_cast<int*>(s_int)[SI_DYN + (tl + 2) % 4] = dyn_next;
+      dyn_next = a.dctr ? 2 * G + atomicAdd(a.dctr, 1) : (int)blockIdx.x + (tl + 3) * G;
+    }
+    const TaskInfo ti = decode_task(s_int, task_of<SK>(s_int, tl, G), NRBG);
+    const __nv_bfloat16* xpn[NT8];
+    if (more<SK>(s_int, tl + 1, my_nt, G)) {
+      const TaskInfo tn = decode_task(s_int, task_of<SK>(s_int, tl + 1, G), NRBG);
+      setup_xp<NT8, GATED>(a, s_tok, tn, lane, xpn);
+    } else {
+#pragma unroll
+      for (int n = 0; n < NT8; n++) xpn[n] = a.zrow + (lane & 3) * 8;
+    }
+    if (!ADAPT || NT8 == 1) {
+      task_body<NT8, NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ, CPA, XD, XR, SK>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc, xring);
+    } else if (ti.w == 1) {
+      task_body<1, NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ, CPA, XD, XR, SK>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc, xring);
+    } else if (NT8 >= 4 && ti.w == 4) {
+      task_body<(NT8 >= 4 ? 4 : 1), NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ, CPA, XD, XR, SK>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc, xring);
+    } else {
+      task_body<(NT8 >= 2 ? 2 : 1), NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ, CPA, XD, XR, SK>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc, xring);
+    }
+#pragma unroll
+    for (int n = 0; n < NT8; n++) xp[n] = xpn[n];
+    if (MOE_W2PF && GATED && tl == pf_after) prefetch_next_gemm<NW>(a, s_int);
+  }
+}
+
+template <bool SFGEN>
+DEV void init_lut(uint32_t* s_lut, int nthreads) {
+  if (SFGEN) {
+    for (int b = threadIdx.x; b < 256; b += nthreads) {
+      const __nv_fp8_e4m3 f = *reinterpret_cast<const __nv_fp8_e4m3*>(&b);
+      const float v = float(f) * __int_as_float((118 + 127) << 23);  // exact 2^118
+      const __nv_bfloat16 h = __float2bfloat16_rn(v);
+      const uint32_t u = *reinterpret_cast<const unsigned short*>(&h);
+      s_lut[b] = u | (u << 16);
+    }
+  }
+}
+
+// NT8: tile width in 8-token units; ADAPT: per expert width min(NT8, {1,2,4} by its token count).
+// DSSE: k256 prefetch depth; DSSE >= 16 selects the cp.async shared-memory ring with DSSE - 16 stages
+template <int NW, int KS, int RB, int NT8, int DSSE, bool GATED, int MINB, bool SFGEN, bool ADAPT>
+__global__ void __launch_bounds__(NW * 32, MINB) moe_gemm(GemmArgs a) {
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  constexpr int DSSB = DSSE % 64, XSEL = (DSSE / 64) % 4;   // r9: DSSE = dss + 64 * xsel (x prefetch depth choice)
+  constexpr int XLD = GATED ? 0 : (DSSE / 256) % 4;          // r10: + 256 * xld (K2 inter-load flavor)
+  constexpr int XR = (DSSE / 1024) % 4;                      // r11: + 1024 * xr (x super-step ring in smem)
+  constexpr int SK = (!GATED && (DSSE / 4096) % 2) ? 1 : ((DSSE / 8192) % 2 ? 2 : 0);   // r12 sk / r13 dyn
+  constexpr bool CPA = DSSB >= 16;
+  constexpr int DSS = CPA ? DSSB - 16 : DSSB;
+  static_assert(DSS >= 1 && NSS % DSS == 0, "DSS must divide NSS");
+  extern __shared__ __align__(16) unsigned char smem[];
+  griddep_launch();
+#if MOE_TIM
+  unsigned long long t_start = 0;
+  if (threadIdx.x == 0) asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t_start));
+#endif
+  const int bs = a.bs;
+  const int MW = (bs + 31) >> 5;
+  int* s_int = reinterpret_cast<int*>(smem);
+  uint32_t* s_lut = reinterpret_cast<uint32_t*>(smem + SI_N * 4);
+  float* s_red = reinterpret_cast<float*>(smem + SI_N * 4 + (SFGEN ? 1024 : 0));
+  constexpr int RED_PER = (KS > 1) ? (KS - 1) * RBG * RB * NT8 * 4 * 32 : 0;
+  uint32_t* s_mask = reinterpret_cast<uint32_t*>(s_red + 2 * RED_PER);
+  uint16_t* s_tok = reinterpret_cast<uint16_t*>(s_mask + 32 * MW);
+  uint8_t* s_ids8 = reinterpret_cast<uint8_t*>(s_tok + ((bs * 8 + 7) & ~7));
+  int* s_flag = reinterpret_cast<int*>(smem + ((reinterpret_cast<size_t>(s_ids8 + bs * 8) - reinterpret_cast<size_t>(smem) + 15) & ~(size_t)15));
+  float* s_fred = reinterpret_cast<float*>(s_flag + NW * 32 + 4);
+  const int NRBG = a.nrb / (RBG * RB);
+  init_lut<SFGEN>(s_lut, NW * 32);
+  build_routing<NW>(a.ids, bs, a.lstart, a.lcount, NT8, ADAPT, NRBG, s_mask, s_ids8, s_tok, s_int);
+  const int T = s_int[SI_T];
+  const int G = gridDim.x;
+  int my_nt = (T > (int)blockIdx.x) ? (T - (int)blockIdx.x + G - 1) / G : 0;
+  if constexpr (SK == 1) {   // full waves round robin; the last partial wave's T % G tasks in equal super-step shares
+    const int q = T / G, base = q * G;
+    const long long U = (long long)(T - base) * NSS;
+    const int sb = (int)(U * blockIdx.x / G), se = (int)(U * (blockIdx.x + 1) / G);
+    my_nt = q;
+    if (se > sb) {
+      const int t0 = sb / NSS, t1 = (se - 1) / NSS;
+      my_nt = q + t1 - t0 + 1;
+      if (threadIdx.x == 0) {
+        s_int[SI_SKT0] = base + t0;
+        s_int[SI_SKLO] = sb - t0 * NSS;
+        s_int[SI_SKHI] = se - t1 * NSS;
+      }
+    }
+    if (threadIdx.x == 0) {
+      s_int[SI_SKQ] = q;
+      s_int[SI_SKN] = se - sb;
+    }
+    __syncthreads();
+  }
+  if (GATED && a.yz) {   // r12: zero the y rows of the local pairs for a stream-K K2 (adds after its PDL wait)
+    const int npairs = s_int[SI_TOKB + 32];
+    for (int i = (int)blockIdx.x; i < npairs; i += G) {
+      float4* yr = reinterpret_cast<float4*>(a.yz + (size_t)s_tok[i] * HD);
+      for (int j = threadIdx.x; j < HD / 4; j += NW * 32) yr[j] = make_float4(0.f, 0.f, 0.f, 0.f);
+    }
+  }
+  if (MOE_FUSE && a.fuse) {
+    if (GATED) {
+      // K2 increments only after griddepcontrol.wait / stream order, i.e. after this kernel completed
+      for (int i = (int)blockIdx.x * NW * 32 + (int)threadIdx.x; i < bs; i += G * NW * 32) a.cnt[i] = 0;
+    } else {
+      // tokens without a local expert get zero rows (independent of K1, so before the dependency wait)
+      for (int t = (int)blockIdx.x; t < bs; t += G) {
+        const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+        if ((v.x & v.y) == 0xFFFFFFFFu)
+          for (int i = threadIdx.x; i < HD / 8; i += NW * 32)
+            reinterpret_cast<uint4*>(a.fout + (size_t)t * HD)[i] = make_uint4(0u, 0u, 0u, 0u);
+      }
+    }
+  }
+  if (MOE_W2PF && GATED && (a.pwhen == 0 || my_nt == 0)) prefetch_next_gemm<NW>(a, s_int);
+#if MOE_TIM
+#define MOE_TIM_END                                                                                      \
+  if (a.tim) {                                                                                            \
+    __syncthreads();                                                                                      \
+    if (threadIdx.x == 0) {                                                                               \
+      unsigned long long t_end;                                                                           \
+      unsigned smid;                                                                                      \
+      asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t_end));                                           \
+      asm volatile("mov.u32 %0, %%smid;" : "=r"(smid));                                                   \
+      a.tim[blockIdx.x * 4 + 0] = t_start;                                                                \
+      a.tim[blockIdx.x * 4 + 1] = t_end;                                                                  \
+      a.tim[blockIdx.x * 4 + 2] = (unsigned long long)my_nt;                                              \
+      a.tim[blockIdx.x * 4 + 3] = smid;                                                                   \
+    }                                                                                                     \
+  }
+#else
+#define MOE_TIM_END
+#endif
+  if (my_nt == 0) {
+    if (SK == 2) dyn_done(a.dctr);
+    MOE_TIM_END
+    return;
+  }
+  const int lane = threadIdx.x & 31;
+  LoadRing<KS, RB, DSS, CPA, SK> ring;
+  if constexpr (CPA) {
+    const size_t off = ((reinterpret_cast<size_t>(s_fred + NW * 8 + 8) - reinterpret_cast<size_t>(smem) + 15) & ~(size_t)15);
+    ring.sring = (uint32_t)__cvta_generic_to_shared(smem + off) + (uint32_t)((threadIdx.x >> 5) * DSS * RB * CPA_SLOT);
+  }
+  uint32_t xring = 0;
+  if constexpr (XR > 0) {
+    const size_t off = ((reinterpret_cast<size_t>(s_fred + NW * 8 + 8) - reinterpret_cast<size_t>(smem) + 15) & ~(size_t)15);
+    // XR 1: one ring per warp; XR 2: one ring per k-slice group (warp / RBG)
+    xring = (uint32_t)__cvta_generic_to_shared(smem + off)
+            + (uint32_t)((XR == 1 ? (int)(threadIdx.x >> 5) : (int)(threadIdx.x >> 5) / RBG) * (XR == 3 ? 3 : 2) * NT8 * 4096);
+  }
+  phase_start<NW, KS, RB, DSS, CPA, SK>(ring, a, s_int, my_nt, NRBG, lane);
+  if (a.pdl) griddep_wait();
+  const int pf_after = (GATED && a.pkb > 0 && a.pwhen != 0) ? (a.pwhen == 1 ? 0 : my_nt - 1) : -1;
+  constexpr int XD = XSEL == 1 ? 2 : XSEL == 2 ? 4 : XSEL == 3 ? 1
+                   : (CPA ? (NT8 == 1 ? (MINB >= 3 ? 2 : 4) : 2) : 1);   // r7 rule unless the variant picks XD
+  phase_loop<NW, KS, RB, NT8, DSS, GATED, SFGEN, ADAPT, XLD, false, CPA, XD, XR, SK>(ring, a, s_int, s_tok, s_red, s_lut, my_nt, NRBG,
+                                                                          lane, pf_after, xring);
+  if (MOE_FUSE && !GATED && a.fuse) fused_tail<NW>(a, s_int, s_ids8, s_tok, s_flag, s_fred, my_nt, NRBG);
+  if (SK == 2) dyn_done(a.dctr);
+  MOE_TIM_END
+}
+
+// ------------------------------------------------------------------ single-kernel path for small batches
+DEV void grid_sync(unsigned* bar, unsigned nblocks) {
+  __syncthreads();
+  if (threadIdx.x == 0) {
+    volatile unsigned* vgen = bar + 1;
+    const unsigned gen = *vgen;
+    __threadfence();
+    const unsigned prev = atomicAdd(bar, 1u);
+    if (prev == nblocks - 1) {
+      atomicExch(bar, 0u);
+      __threadfence();
+      atomicAdd(bar + 1, 1u);
+    } else {
+      while (*vgen == gen) __nanosleep(32);
+    }
+    __threadfence();
+  }
+  __syncthreads();
+}
+
+struct MegaArgs {
+  GemmArgs g1, g2;
+  const float* topw;
+  const float* z;            // = g2.out
+  __nv_bfloat16* out;
+  unsigned* bar;
+};
+
+// gemm1+SwiGLU -> grid barrier (W2 loads already in flight) -> gemm2 (z and per-pair sum z^2) -> barrier -> combine.
+template <int NW, int KS, int DSS, int MINB>
+__global__ void __launch_bounds__(NW * 32, MINB) moe_mega(MegaArgs m) {
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  static_assert(NSS % DSS == 0, "DSS must divide NSS");
+  extern __shared__ __align__(16) unsigned char smem[];
+  const GemmArgs& a1 = m.g1;
+  const int bs = a1.bs;
+  const int MW = (bs + 31) >> 5;
+  int* s_int = reinterpret_cast<int*>(smem);
+  float* s_red = reinterpret_cast<float*>(smem + SI_N * 4);
+  constexpr int RED_PER = (KS > 1) ? (KS - 1) * RBG * 4 * 32 : 0;
+  uint32_t* s_mask = reinterpret_cast<uint32_t*>(s_red + 2 * RED_PER);
+  uint16_t* s_tok = reinterpret_cast<uint16_t*>(s_mask + 32 * MW);
+  uint8_t* s_ids8 = reinterpret_cast<uint8_t*>(s_tok + ((bs * 8 + 7) & ~7));
+  const int G = gridDim.x;
+  const int NRBG1 = a1.nrb / RBG, NRBG2 = m.g2.nrb / RBG;
+  const int lane = threadIdx.x & 31;
+  build_routing<NW>(a1.ids, bs, a1.lstart, a1.lcount, 1, false, NRBG1, s_mask, s_ids8, s_tok, s_int);
+  for (int i = blockIdx.x * NW * 32 + threadIdx.x; i < bs * 8; i += G * NW * 32) m.g2.ssq[i] = 0.f;
+  const int tiles = s_int[SI_ACTTB + s_int[SI_NACT]];
+  const int T1 = tiles * NRBG1, T2 = tiles * NRBG2;
+  const int nt1 = (T1 > (int)blockIdx.x) ? (T1 - (int)blockIdx.x + G - 1) / G : 0;
+  const int nt2 = (T2 > (int)blockIdx.x) ? (T2 - (int)blockIdx.x + G - 1) / G : 0;
+  LoadRing<KS, 1, DSS> ring;
+  if (nt1 > 0) {
+    phase_start<NW, KS, 1, DSS>(ring, a1, s_int, nt1, NRBG1, lane);
+    phase_loop<NW, KS, 1, 1, DSS, true, false, false, false, false>(ring, a1, s_int, s_tok, s_red, nullptr, nt1, NRBG1, lane);
+  }
+  if (nt2 > 0) phase_start<NW, KS, 1, DSS>(ring, m.g2, s_int, nt2, NRBG2, lane);
+  grid_sync(m.bar, G);
+  if (nt2 > 0)
+    phase_loop<NW, KS, 1, 1, DSS, false, false, false, true, true>(ring, m.g2, s_int, s_tok, s_red, nullptr, nt2, NRBG2, lane);
+  grid_sync(m.bar, G);
+  // combine: item = (token, 8-column group); out = sum_s g_s * z_s * rsqrt(ssq_s / HD + eps)
+  const int* ids = a1.ids;
+  for (int it = blockIdx.x * NW * 32 + threadIdx.x; it < bs * (HD / 8); it += G * NW * 32) {
+    const int t = it / (HD / 8), c = (it % (HD / 8)) * 8;
+    float o[8];
+#pragma unroll
+    for (int i = 0; i < 8; i++) o[i] = 0.f;
+#pragma unroll
+    for (int s = 0; s < 8; s++) {
+      const int e = __ldg(ids + t * 8 + s) - a1.lstart;
+      if ((unsigned)e < (unsigned)a1.lcount) {
+        const int p = t * 8 + s;
+        const float f = __ldg(m.topw + p) * rsqrtf(__ldcg(m.g2.ssq + p) * (1.f / HD) + 1e-8f);
+        const float4 z0 = __ldcg(reinterpret_cast<const float4*>(m.z + (size_t)p * HD + c));
+        const float4 z1 = __ldcg(reinterpret_cast<const float4*>(m.z + (size_t)p * HD + c + 4));
+        o[0] += f * z0.x; o[1] += f * z0.y; o[2] += f * z0.z; o[3] += f * z0.w;
+        o[4] += f * z1.x; o[5] += f * z1.y; o[6] += f * z1.z; o[7] += f * z1.w;
+      }
+    }
+    uint4 pk;
+    __nv_bfloat162 b0 = __floats2bfloat162_rn(o[0], o[1]), b1 = __floats2bfloat162_rn(o[2], o[3]);
+    __nv_bfloat162 b2 = __floats2bfloat162_rn(o[4], o[5]), b3 = __floats2bfloat162_rn(o[6], o[7]);
+    pk.x = *reinterpret_cast<uint32_t*>(&b0); pk.y = *reinterpret_cast<uint32_t*>(&b1);
+    pk.z = *reinterpret_cast<uint32_t*>(&b2); pk.w = *reinterpret_cast<uint32_t*>(&b3);
+    *reinterpret_cast<uint4*>(m.out + (size_t)t * HD + c) = pk;
+  }
+}
+
+// K3: one CTA per token, 512 threads x 8 elements.
+template <bool PDLWAIT>
+__global__ void __launch_bounds__(512) moe_combine(const int* __restrict__ ids, const float* __restrict__ topw,
+                                                   const float* __restrict__ y, const __nv_bfloat16* __restrict__ nw,
+                                                   __nv_bfloat16* __restrict__ out, int lstart, int lcount) {
+  __shared__ float s_red[16][8];
+  __shared__ float s_fin[8];
+  const int t = blockIdx.x;
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  int lid[8], ex[8];
+  float gw[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    const int e = __ldg(ids + t * 8 + s) - lstart;
+    ex[s] = e;
+    lid[s] = ((unsigned)e < (unsigned)lcount) ? 1 : 0;
+    gw[s] = 0.f;
+  }
+  // a local expert repeated in one token's slots has one y row (its first slot's): credit all its gate weights there
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    if (lid[s]) {
+      const float g = __ldg(topw + t * 8 + s);
+      bool first = true;
+#pragma unroll
+      for (int s2 = 0; s2 < s; s2++) {
+        if (first && lid[s2] && ex[s2] == ex[s]) {
+          gw[s2] += g;
+          first = false;
+        }
+      }
+      if (first) gw[s] += g;
+      else lid[s] = 0;
+    }
+  }
+  // nw is the BF16 post_norm_w as given (BF16 weights stay BF16); 1 + w is formed here in FP32
+  const uint4 nraw = __ldg(reinterpret_cast<const uint4*>(nw) + tid);
+  const float4 n0 = nw1p4(make_uint2(nraw.x, nraw.y));
+  const float4 n1 = nw1p4(make_uint2(nraw.z, nraw.w));
+  if (PDLWAIT) griddep_wait();
+  float z[8][8];
+  float ss[8];
+  // every y load first (volatile asm after griddep_wait: never hoisted above it, all 16 issued back to back)
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    float4 v0 = make_float4(0.f, 0.f, 0.f, 0.f), v1 = v0;
+    if (lid[s]) {
+      const float4* yp = reinterpret_cast<const float4*>(y + ((size_t)t * 8 + s) * HD) + tid * 2;
+      v0 = ld_dep_f4(yp);
+      v1 = ld_dep_f4(yp + 1);
+    }
+    z[s][0] = v0.x; z[s][1] = v0.y; z[s][2] = v0.z; z[s][3] = v0.w;
+    z[s][4] = v1.x; z[s][5] = v1.y; z[s][6] = v1.z; z[s][7] = v1.w;
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    z[s][0] *= n0.x; z[s][1] *= n0.y; z[s][2] *= n0.z; z[s][3] *= n0.w;
+    z[s][4] *= n1.x; z[s][5] *= n1.y; z[s][6] *= n1.z; z[s][7] *= n1.w;
+    ss[s] = 0.f;
+#pragma unroll
+    for (int i = 0; i < 8; i++) ss[s] += z[s][i] * z[s][i];
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) ss[s] += __shfl_xor_sync(0xffffffffu, ss[s], o);
+  }
+  if (lane == 0) {
+#pragma unroll
+    for (int s = 0; s < 8; s++) s_red[warp][s] = ss[s];
+  }
+  __syncthreads();
+  if (warp == 0) {
+    const int s = lane & 7;
+    float v = 0.f;
+    for (int w = lane >> 3; w < 16; w += 4) v += s_red[w][s];
+    v += __shfl_xor_sync(0xffffffffu, v, 8);
+    v += __shfl_xor_sync(0xffffffffu, v, 16);
+    if (lane < 8) s_fin[s] = rsqrtf(v * (1.f / HD) + 1e-8f);
+  }
+  __syncthreads();
+  float o[8];
+#pragma unroll
+  for (int i = 0; i < 8; i++) o[i] = 0.f;
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    if (lid[s]) {
+      const float f = gw[s] * s_fin[s];
+#pragma unroll
+      for (int i = 0; i < 8; i++) o[i] += f * z[s][i];
+    }
+  }
+  uint4 pk;
+  __nv_bfloat162 b0 = __floats2bfloat162_rn(o[0], o[1]), b1 = __floats2bfloat162_rn(o[2], o[3]);
+  __nv_bfloat162 b2 = __floats2bfloat162_rn(o[4], o[5]), b3 = __floats2bfloat162_rn(o[6], o[7]);
+  pk.x = *reinterpret_cast<uint32_t*>(&b0); pk.y = *reinterpret_cast<uint32_t*>(&b1);
+  pk.z = *reinterpret_cast<uint32_t*>(&b2); pk.w = *reinterpret_cast<uint32_t*>(&b3);
+  reinterpret_cast<uint4*>(out + (size_t)t * HD)[tid] = pk;
+}
+
+}  // namespace moe
+"""
+
+# Host side: variant tables generated from Python lists so the sweep and the instantiations agree.
+HOST_TMPL = r"""
+#include <torch/extension.h>
+#include <ATen/cuda/CUDAContext.h>
+#include <vector>
+
+namespace moe {
+typedef void (*GemmFn)(GemmArgs);
+struct Variant { GemmFn fn; int nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt; };
+static const Variant VARIANTS[] = {
+%(variants)s
+};
+static const int NVAR = sizeof(VARIANTS) / sizeof(VARIANTS[0]);
+typedef void (*MegaFn)(MegaArgs);
+struct MVariant { MegaFn fn; int nw, ks, dss, minb; };
+static const MVariant MVARIANTS[] = {
+%(mvariants)s
+};
+static const int NMVAR = sizeof(MVARIANTS) / sizeof(MVARIANTS[0]);
+
+static size_t mega_smem(const MVariant& v, int bs) {
+  const int rbg = v.nw / v.ks;
+  const size_t red = v.ks > 1 ? (size_t)(v.ks - 1) * rbg * 4 * 32 * 4 : 0;
+  const int mw = (bs + 31) / 32;
+  size_t b = SI_N * 4 + 2 * red + 32 * (size_t)mw * 4 + (size_t)((bs * 8 + 7) & ~7) * 2 + (size_t)bs * 8;
+  return (b + 15) & ~(size_t)15;
+}
+
+static size_t smem_bytes(const Variant& v, int bs) {
+  const int rbg = v.nw / v.ks;
+  const size_t red = v.ks > 1 ? (size_t)(v.ks - 1) * rbg * v.rb * v.nt8 * 4 * 32 * 4 : 0;
+  const int mw = (bs + 31) / 32;
+  size_t b = SI_N * 4 + (v.sfgen ? 1024 : 0) + 2 * red + 32 * (size_t)mw * 4 + (size_t)((bs * 8 + 7) & ~7) * 2 + (size_t)bs * 8;
+  b = ((b + 15) & ~(size_t)15) + (size_t)(v.nw * 32 + 4) * 4 + (size_t)(v.nw * 8 + 8) * 4;   // fused-combine flags + reduction
+  if (v.dss %% 64 >= 16) b = ((b + 15) & ~(size_t)15) + (size_t)v.nw * (v.dss %% 64 - 16) * v.rb * CPA_SLOT;   // cp.async ring
+  const int xr = (v.dss / 1024) %% 4;
+  if (xr) b = ((b + 15) & ~(size_t)15) + (size_t)(xr == 1 ? v.nw : v.ks) * (xr == 3 ? 3 : 2) * v.nt8 * 4096;   // r11 x ring
+  return (b + 15) & ~(size_t)15;
+}
+
+static void launch(const void* fn, int grid, int block, size_t smem, bool pdl, cudaStream_t st, void** args,
+                   bool coop = false) {
+  cudaLaunchConfig_t cfg = {};
+  cfg.gridDim = dim3(grid);
+  cfg.blockDim = dim3(block);
+  cfg.dynamicSmemBytes = smem;
+  cfg.stream = st;
+  cudaLaunchAttribute attr[2];
+  int na = 0;
+  if (pdl) {
+    attr[na].id = cudaLaunchAttributeProgrammaticStreamSerialization;
+    attr[na].val.programmaticStreamSerializationAllowed = 1;
+    na++;
+  }
+  if (coop) {
+    attr[na].id = cudaLaunchAttributeCooperative;
+    attr[na].val.cooperative = 1;
+    na++;
+  }
+  cfg.attrs = attr;
+  cfg.numAttrs = na;
+  C10_CUDA_CHECK(cudaLaunchKernelExC(&cfg, fn, args));
+}
+}  // namespace moe
+
+static unsigned long long* g_tim = nullptr;
+void set_tim(int64_t p) { g_tim = reinterpret_cast<unsigned long long*>(p); }
+
+static int* g_dyn = nullptr;   // r13: prepare-owned int32[4] counters (K1: [0,1], K2: [2,3])
+void set_dyn(int64_t p) { g_dyn = reinterpret_cast<int*>(p); }
+
+int num_variants() { return moe::NVAR; }
+
+std::vector<int64_t> variant_info(int i) {
+  const moe::Variant& v = moe::VARIANTS[i];
+  cudaFuncAttributes at;
+  C10_CUDA_CHECK(cudaFuncGetAttributes(&at, (const void*)v.fn));
+  return {v.nw, v.ks, v.rb, v.nt8, v.dss, v.gated, v.minb, v.sfgen, v.adapt, at.numRegs, (int64_t)at.localSizeBytes, at.maxThreadsPerBlock};
+}
+
+int64_t variant_smem(int i, int bs) { return (int64_t)moe::smem_bytes(moe::VARIANTS[i], bs); }
+
+void set_max_smem(int i, int64_t bytes) {
+  C10_CUDA_CHECK(cudaFuncSetAttribute((const void*)moe::VARIANTS[i].fn, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)bytes));
+}
+
+int max_blocks_per_sm(int i, int bs) {
+  const moe::Variant& v = moe::VARIANTS[i];
+  int nb = 0;
+  C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb, (const void*)v.fn, v.nw * 32, moe::smem_bytes(v, bs)));
+  return nb;
+}
+
+void gemm(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor wq, torch::Tensor wsf, torch::Tensor gsc,
+          torch::Tensor x, torch::Tensor out, torch::Tensor zrow, int64_t lstart, int64_t lcount, int64_t nrb, bool pdl,
+          int64_t xpf, int64_t pfd, int64_t pfm, int64_t evf, torch::Tensor pq, torch::Tensor ps, int64_t pnrb,
+          int64_t pkb, int64_t pwhen, int64_t fuse, torch::Tensor cnt, torch::Tensor topw, torch::Tensor nw,
+          torch::Tensor fout, torch::Tensor yz) {
+  const moe::Variant& v = moe::VARIANTS[vi];
+  moe::GemmArgs a;
+  a.ids = ids.data_ptr<int>();
+  a.wq = reinterpret_cast<const uint4*>(wq.data_ptr());
+  a.wsf = reinterpret_cast<const uint4*>(wsf.data_ptr());
+  a.gsc = gsc.data_ptr<float>();
+  a.x = reinterpret_cast<const __nv_bfloat16*>(x.data_ptr());
+  a.out = out.data_ptr();
+  a.zrow = reinterpret_cast<const __nv_bfloat16*>(zrow.data_ptr());
+  a.bs = (int)ids.size(0);
+  a.lstart = (int)lstart;
+  a.lcount = (int)lcount;
+  a.nrb = (int)nrb;
+  a.pdl = pdl ? 1 : 0;
+  a.xpf = (int)xpf;
+  a.nw = nullptr;
+  a.ssq = nullptr;
+  a.pfd = (int)pfd;
+  a.pfm = (int)pfm;
+  a.evf = (int)evf;
+  a.pq = reinterpret_cast<const uint4*>(pq.data_ptr());
+  a.ps = reinterpret_cast<const uint4*>(ps.data_ptr());
+  a.pnrb = (int)pnrb;
+  a.pkb = (int)pkb;
+  a.pwhen = (int)pwhen;
+  a.fuse = (int)fuse;
+  a.cnt = fuse ? cnt.data_ptr<int>() : nullptr;
+  const bool fz2 = fuse && !v.gated;
+  a.topw = fz2 ? topw.data_ptr<float>() : nullptr;
+  a.nwb = nullptr;
+  if (fz2) {
+    TORCH_CHECK(nw.scalar_type() == at::kBFloat16, "gemm: post_norm_w must be bf16");
+    a.nwb = reinterpret_cast<const __nv_bfloat16*>(nw.data_ptr());
+  }
+  a.fout = fz2 ? reinterpret_cast<__nv_bfloat16*>(fout.data_ptr()) : nullptr;
+  a.tim = g_tim;
+  a.dctr = g_dyn ? g_dyn + (v.gated ? 0 : 2) : nullptr;
+  // r12: K1 zeroes y (local pair rows) when given the [bs*8, HD] fp32 y of a stream-K K2 (else a dummy)
+  a.yz = (v.gated && yz.scalar_type() == at::kFloat && yz.numel() == (int64_t)a.bs * 8 * moe::HD) ? yz.data_ptr<float>() : nullptr;
+  void* args[] = {&a};
+  moe::launch((const void*)v.fn, (int)grid, v.nw * 32, moe::smem_bytes(v, a.bs), pdl,
+              at::cuda::getCurrentCUDAStream(), args);
+}
+
+int num_mvariants() { return moe::NMVAR; }
+
+std::vector<int64_t> mvariant_info(int i) {
+  const moe::MVariant& v = moe::MVARIANTS[i];
+  cudaFuncAttributes at;
+  C10_CUDA_CHECK(cudaFuncGetAttributes(&at, (const void*)v.fn));
+  return {v.nw, v.ks, v.dss, v.minb, at.numRegs, (int64_t)at.localSizeBytes};
+}
+
+int mega_max_blocks(int i, int bs) {
+  const moe::MVariant& v = moe::MVARIANTS[i];
+  const size_t sm = moe::mega_smem(v, bs);
+  if (sm > 48 * 1024)
+    C10_CUDA_CHECK(cudaFuncSetAttribute((const void*)v.fn, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm));
+  int nb = 0;
+  C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb, (const void*)v.fn, v.nw * 32, sm));
+  return nb;
+}
+
+void mega(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor topw, torch::Tensor w13q, torch::Tensor w13s,
+          torch::Tensor gs13, torch::Tensor w2q, torch::Tensor w2s, torch::Tensor gs2, torch::Tensor x, torch::Tensor inter,
+          torch::Tensor z, torch::Tensor ssq, torch::Tensor nw, torch::Tensor out, torch::Tensor zrow, torch::Tensor bar,
+          int64_t lstart, int64_t lcount, bool coop, int64_t xpf) {
+  const moe::MVariant& v = moe::MVARIANTS[vi];
+  moe::MegaArgs m;
+  moe::GemmArgs& a = m.g1;
+  a.ids = ids.data_ptr<int>();
+  a.wq = reinterpret_cast<const uint4*>(w13q.data_ptr());
+  a.wsf = reinterpret_cast<const uint4*>(w13s.data_ptr());
+  a.gsc = gs13.data_ptr<float>();
+  a.x = reinterpret_cast<const __nv_bfloat16*>(x.data_ptr());
+  a.out = inter.data_ptr();
+  a.zrow = reinterpret_cast<const __nv_bfloat16*>(zrow.data_ptr());
+  a.nw = nw.data_ptr<float>();
+  a.ssq = ssq.data_ptr<float>();
+  a.bs = (int)ids.size(0);
+  a.lstart = (int)lstart;
+  a.lcount = (int)lcount;
+  a.nrb = 512;
+  a.pdl = 0;
+  a.xpf = (int)xpf;
+  a.pfd = 0;
+  a.pfm = 0;
+  a.evf = 0;
+  a.pq = nullptr;
+  a.ps = nullptr;
+  a.pnrb = 0;
+  a.pkb = 0;
+  a.pwhen = 0;
+  a.fuse = 0;
+  a.cnt = nullptr;
+  a.topw = nullptr;
+  a.fout = nullptr;
+  a.nwb = nullptr;
+  a.tim = nullptr;
+  a.yz = nullptr;
+  a.dctr = nullptr;
+  m.g2 = a;
+  m.g2.wq = reinterpret_cast<const uint4*>(w2q.data_ptr());
+  m.g2.wsf = reinterpret_cast<const uint4*>(w2s.data_ptr());
+  m.g2.gsc = gs2.data_ptr<float>();
+  m.g2.x = reinterpret_cast<const __nv_bfloat16*>(inter.data_ptr());
+  m.g2.out = z.data_ptr();
+  m.g2.nrb = 256;
+  m.topw = topw.data_ptr<float>();
+  m.z = z.data_ptr<float>();
+  m.out = reinterpret_cast<__nv_bfloat16*>(out.data_ptr());
+  m.bar = reinterpret_cast<unsigned*>(bar.data_ptr());
+  void* args[] = {&m};
+  moe::launch((const void*)v.fn, (int)grid, v.nw * 32, moe::mega_smem(v, a.bs), false,
+              at::cuda::getCurrentCUDAStream(), args, coop);
+}
+
+void combine(torch::Tensor ids, torch::Tensor topw, torch::Tensor y, torch::Tensor nw, torch::Tensor out,
+             int64_t lstart, int64_t lcount, bool pdl) {
+  const int* ip = ids.data_ptr<int>();
+  const float* tp = topw.data_ptr<float>();
+  const float* yp = y.data_ptr<float>();
+  TORCH_CHECK(nw.scalar_type() == at::kBFloat16, "combine: post_norm_w must be bf16");
+  const __nv_bfloat16* np_ = reinterpret_cast<const __nv_bfloat16*>(nw.data_ptr());
+  __nv_bfloat16* op = reinterpret_cast<__nv_bfloat16*>(out.data_ptr());
+  int ls = (int)lstart, lc = (int)lcount;
+  void* args[] = {(void*)&ip, (void*)&tp, (void*)&yp, (void*)&np_, (void*)&op, &ls, &lc};
+  const void* fn = pdl ? (const void*)moe::moe_combine<true> : (const void*)moe::moe_combine<false>;
+  moe::launch(fn, (int)ids.size(0), 512, 0, pdl, at::cuda::getCurrentCUDAStream(), args);
+}
+"""
+
+PYBIND = r"""
+m.def("num_variants", &num_variants);
+m.def("variant_info", &variant_info);
+m.def("variant_smem", &variant_smem);
+m.def("set_max_smem", &set_max_smem);
+m.def("max_blocks_per_sm", &max_blocks_per_sm);
+m.def("gemm", &gemm);
+m.def("combine", &combine);
+m.def("set_dyn", &set_dyn);
+m.def("set_tim", &set_tim);
+m.def("num_mvariants", &num_mvariants);
+m.def("mvariant_info", &mvariant_info);
+m.def("mega_max_blocks", &mega_max_blocks);
+m.def("mega", &mega);
+"""
+
+
+def build_source(variants, mvariants=(), features=None):
+    """variants: list of (nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt)."""
+    lines = []
+    for nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt in variants:
+        tf = lambda v: "true" if v else "false"
+        fn = f"moe_gemm<{nw},{ks},{rb},{nt8},{dss},{tf(gated)},{minb},{tf(sfgen)},{tf(adapt)}>"
+        lines.append(f"  {{(GemmFn){fn}, {nw}, {ks}, {rb}, {nt8}, {dss}, {int(gated)}, {minb}, {int(sfgen)}, {int(adapt)}}},")
+    mlines = [f"  {{(MegaFn)moe_mega<{nw},{ks},{dss},{minb}>, {nw}, {ks}, {dss}, {minb}}},"
+              for nw, ks, dss, minb in mvariants] or ["  {nullptr, 0, 0, 0, 0},"]
+    feats = "".join(f"#define MOE_{k} {int(v)}\n" for k, v in (features or {}).items())
+    return feats + CUDA_SRC + HOST_TMPL % {"variants": "\n".join(lines), "mvariants": "\n".join(mlines)}
+
+# ----------------------------------------------------------------------------------------------- python driver
+import hashlib
+import math
+import os
+import statistics
+import sys
+import time
+from typing import TypedDict
+
+import torch
+
+from nvfp4 import dequantize
+
+
+class Weights(TypedDict):
+    w13: torch.Tensor          # uint8 [256, 2I, H/2], gate rows [0, I) then up rows [I, 2I), packed E2M1
+    w13_sf: torch.Tensor       # float8_e4m3fn [256, 2I, H/16]
+    w13_gs: torch.Tensor       # float32 [256]
+    w2: torch.Tensor           # uint8 [256, H, I/2]
+    w2_sf: torch.Tensor        # float8_e4m3fn [256, H, I/16]
+    w2_gs: torch.Tensor        # float32 [256]
+    post_norm_w: torch.Tensor  # bfloat16 [H], the post-expert RMSNorm's weight (applied as 1 + w)
+
+
+class Config(TypedDict):
+    bs: int
+    d_hidden: int
+    d_expert: int
+    n_experts: int
+    local_start: int
+    local_count: int
+    top_k: int
+    sharding: str
+
+
+class Inputs(TypedDict):
+    hidden_states: torch.Tensor  # bfloat16 [M, H]
+    topk_ids: torch.Tensor       # int32 [M, 8]
+    topk_weights: torch.Tensor   # float32 [M, 8]
+    config: Config
+
+
+HD = 4096
+LOCAL0, NLOCAL = 0, 32          # the bank prepared (ep8 rank 0 after the busiest rotation), as in baseline.py
+BS_CHUNK = 1024                 # larger batches run as independent 1024-token chunks
+TUNE = False
+TUNE_BUDGET_S = 170.0
+TUNE_KEEP_DEFAULTS = False
+# compiled-in optional kernel features (a frozen file turns off the ones its table never uses)
+FEATURES = {"PF": 1, "EVF": 1, "W2PF": 1, "XPF": 1, "FUSE": 1, "TIM": 0}
+VERBOSE = True
+
+# (nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt); minb sets the register cap (64K / (32 nw minb))
+# Compiled set: every (kernel, shape) that made a top-7 list in C3's sweep (304f643c1aef4ac6), plus fallback3.
+_K1_SHAPES = (  # (nw, ks, rb, nt8, dss, minb, adapt)
+    (8, 1, 1, 2, 2, 2, 1), (8, 1, 1, 4, 1, 2, 1), (8, 1, 1, 1, 2, 2, 0), (8, 1, 2, 2, 1, 2, 1), (8, 1, 2, 4, 1, 1, 1),
+    (8, 1, 2, 2, 1, 2, 0), (8, 2, 1, 4, 1, 2, 1), (8, 2, 1, 1, 1, 3, 0), (8, 2, 1, 1, 2, 2, 0), (8, 2, 2, 2, 1, 2, 0),
+    (8, 4, 1, 1, 1, 3, 0), (8, 4, 1, 1, 2, 2, 0), (8, 8, 1, 1, 1, 3, 0), (4, 2, 1, 1, 1, 6, 0), (4, 2, 1, 1, 2, 4, 0),
+    (4, 4, 1, 1, 1, 6, 0),
+)
+# cp.async shared-memory ring variants: dss = 16 + stages
+_CPA_SHAPES = (
+    (8, 4, 1, 1, 18, 3, 0), (8, 4, 1, 1, 20, 2, 0), (8, 2, 1, 1, 18, 3, 0), (8, 2, 1, 1, 20, 2, 0), (8, 1, 1, 1, 20, 2, 0),
+    (8, 2, 1, 4, 18, 2, 1), (8, 1, 2, 4, 18, 1, 1), (8, 2, 2, 2, 18, 2, 0),
+    # round 2b: deeper rings (8 stages), 4-warp CTAs, 8-way split
+    (8, 2, 1, 1, 24, 2, 0), (8, 1, 1, 1, 24, 2, 0), (4, 4, 1, 1, 20, 4, 0), (4, 2, 1, 1, 24, 4, 0), (4, 2, 1, 1, 20, 4, 0),
+    (8, 8, 1, 1, 18, 3, 0), (8, 2, 1, 2, 20, 2, 1), (8, 1, 1, 4, 20, 2, 1), (8, 2, 2, 2, 20, 2, 0),
+)
+_K1_SHAPES = _K1_SHAPES + _CPA_SHAPES
+_K2_SHAPES = (
+    (8, 1, 1, 2, 2, 2, 1), (8, 1, 1, 4, 1, 2, 1), (8, 1, 1, 1, 2, 2, 0), (8, 1, 2, 2, 1, 2, 1), (8, 1, 2, 4, 1, 1, 1),
+    (8, 2, 1, 4, 1, 2, 1), (8, 2, 1, 1, 2, 2, 0), (8, 2, 1, 2, 2, 2, 0), (8, 2, 2, 2, 1, 2, 0), (8, 4, 1, 1, 1, 3, 0),
+    (8, 4, 1, 1, 2, 2, 0), (8, 8, 1, 1, 1, 3, 0), (8, 8, 1, 1, 2, 2, 0), (4, 2, 1, 1, 2, 4, 0), (4, 4, 1, 1, 1, 6, 0),
+    (4, 4, 1, 1, 2, 4, 0),
+) + _CPA_SHAPES
+# r10: K2 reads inter (K1's output) only after griddepcontrol.wait and never through ld.global.nc: the fallback and
+# generic-scale K2 variants use flavor XLD2 (dss + 256 * xld; 1 = ld.global.cg, 2 = plain L1-cached ld.global)
+XLD2 = 2
+VARIANTS = []
+for _gated, _shapes in ((1, _K1_SHAPES), (0, _K2_SHAPES)):
+    for _nw, _ks, _rb, _nt8, _dss, _minb, _ad in _shapes:
+        VARIANTS.append((_nw, _ks, _rb, _nt8, _dss, _gated, _minb, 0, _ad))
+    VARIANTS.append((8, 2, 1, 2, 2 + (0 if _gated else 256 * XLD2), _gated, 2, 1, 0))   # generic-scale fallback variant
+
+
+# single-kernel (cooperative, grid barriers) path for small batches: (nw, ks, dss, minb)
+MVARIANTS = []
+MEGA_MAX_BS = 64
+XPF_DEFAULT = 0
+XPF_SWEEP = (0, 1, 2)
+_MOCC = {}
+
+
+def _mid(nw, ks, dss, minb):
+    return MVARIANTS.index((nw, ks, dss, minb))
+
+
+def _vid(nw, ks, rb, nt8, dss, gated, sfgen=0, adapt=0, minb=None):
+    for i, v in enumerate(VARIANTS):
+        if v[:6] == (nw, ks, rb, nt8, dss, gated) and v[7] == sfgen and v[8] == adapt and (minb is None or v[6] == minb):
+            return i
+    raise KeyError((nw, ks, rb, nt8, dss, gated, sfgen, adapt, minb))
+
+
+# defaults per bs bucket: (k1 (nw,ks,rb,nt8,dss,adapt,minb), c1, k2, c2, pdl, x1, x2, pf1, pf2, pm, ev1, ev2, w2kb, w2when)
+# = the F1 frozen table (C3 304f643c1aef4ac6 winners), with every round-2 knob off
+DEFAULTS = {
+    1: ((8, 4, 1, 1, 2, 0, 2), 2, (8, 4, 1, 1, 1, 0, 3), 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    8: ((8, 4, 1, 1, 1, 0, 3), 3, (8, 4, 1, 1, 1, 0, 3), 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    16: ((8, 2, 1, 1, 2, 0, 2), 2, (8, 1, 1, 1, 2, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    32: ((8, 2, 1, 1, 1, 0, 3), 3, (8, 1, 1, 1, 2, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    128: ((8, 2, 1, 4, 1, 1, 2), 2, (8, 2, 1, 4, 1, 1, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    256: ((8, 1, 2, 4, 1, 1, 1), 1, (8, 2, 2, 2, 1, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+}
+BUCKETS = tuple(sorted(DEFAULTS))
+
+_EXT = None
+
+
+def _log(*a):
+    if VERBOSE:
+        print(*a, flush=True)
+
+
+def _build_ext():
+    global _EXT
+    if _EXT is not None:
+        return _EXT
+    from torch.utils.cpp_extension import load_inline
+
+    if os.environ.get("MOE_ARCH"):  # compile-only checks without touching the GPU
+        major, minor = (int(c) for c in os.environ["MOE_ARCH"].split("."))
+    else:
+        major, minor = torch.cuda.get_device_capability()
+    arch = f"{major}{minor}"
+    src = build_source(VARIANTS, MVARIANTS, FEATURES)
+    h = hashlib.sha1((src + arch).encode()).hexdigest()[:12]
+    saved_arch = os.environ.get("TORCH_CUDA_ARCH_LIST")
+    os.environ["TORCH_CUDA_ARCH_LIST"] = f"{major}.{minor}"
+    import tempfile
+    bdir = os.path.join(tempfile.gettempdir(), f"moe_w4a16_{h}")
+    os.makedirs(bdir, exist_ok=True)
+    t0 = time.time()
+    _EXT = load_inline(
+        name=f"moe_w4a16_{h}",
+        build_directory=bdir,
+        cpp_sources="",
+        cuda_sources=src + "\nPYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {\n" + PYBIND + "\n}\n",
+        extra_cuda_cflags=["-O3", "-std=c++20", f"-gencode=arch=compute_{arch},code=sm_{arch}",
+                           "--expt-relaxed-constexpr", "-lineinfo"],
+        extra_cflags=["-O3"],
+        verbose=False,
+    )
+    if saved_arch is None:
+        os.environ.pop("TORCH_CUDA_ARCH_LIST", None)
+    else:
+        os.environ["TORCH_CUDA_ARCH_LIST"] = saved_arch
+    _log(f"[build] {time.time() - t0:.1f}s arch=sm_{arch} variants={len(VARIANTS)}")
+    return _EXT
+
+
+# --------------------------------------------------------------------------------------------- repacking
+# Layout L11: output o (0..3: a0,a1,a2,a3), half (lo/hi bf16), code bit b (0 m, 1 e0, 2 e1, 3 sign) -> word bit.
+_TGT = (6, 7, 8, 15)
+POS = [[[0] * 4 for _ in range(2)] for _ in range(4)]
+for _h in range(2):
+    for _b in range(4):
+        t = _TGT[_b] + 16 * _h
+        POS[0][_h][_b] = t
+        POS[1][_h][_b] = t - 3
+        POS[2][_h][_b] = (t - 6) if _b < 3 else (t - 1)
+        POS[3][_h][_b] = (t + 3) if _b < 3 else (t - 2)
+assert sorted(p for o in POS for h in o for p in h) == list(range(32))
+
+
+def _row_order(rows, gated, device):
+    if not gated:
+        return torch.arange(rows, device=device)
+    i = rows // 2
+    rb = torch.arange(rows // 16, device=device).view(-1, 1)
+    m = torch.arange(16, device=device).view(1, -1)
+    return torch.where(m < 8, rb * 8 + m, i + rb * 8 + (m - 8)).reshape(-1)
+
+
+def _repack_one(w, sf, gated):
+    """w uint8 [R, K/2] (two E2M1 per byte, low nibble first), sf e4m3 [R, K/16] -> (codes int32 [nrb,64,32,4],
+    scales uint8 [nrb,16,16,16]). Lossless; codes of groups whose scale is 0 are zeroed (their values are 0)."""
+    R, K2 = w.shape
+    K = K2 * 2
+    assert K == HD
+    dev = w.device
+    order = _row_order(R, gated, dev)
+    w = w[order]
+    sfb = sf.view(torch.uint8)[order]
+    codes = torch.stack((w & 0xF, w >> 4), dim=-1).reshape(R, K)
+    codes = codes * (sfb != 0).repeat_interleave(16, dim=1).to(torch.uint8)
+    nrb = R // 16
+    c = codes.view(nrb, 2, 8, 64, 2, 4, 2, 4)            # rb, h', g, q, c', tig, j, i
+    c = c.permute(0, 3, 2, 5, 4, 6, 1, 7).reshape(nrb, 64, 32, 4, 8).to(torch.int64)  # (..., (h', i))
+    word = torch.zeros((nrb, 64, 32, 4), dtype=torch.int64, device=dev)
+    for hp in range(2):
+        for i in range(4):
+            o = 2 * (i >> 1) + hp
+            half = i & 1
+            code = c[..., hp * 4 + i]
+            for b in range(4):
+                word |= ((code >> b) & 1) << POS[o][half][b]
+    word = torch.where(word >= 2**31, word - 2**32, word).to(torch.int32).contiguous()
+    s = sfb.view(nrb, 2, 8, 16, 8, 2).permute(0, 3, 2, 5, 4, 1).contiguous()   # rb, qq, g, t2, c'', h'
+    return word, s
+
+
+def _repack(weights, start, count):
+    out = {}
+    for name, gated in (("w13", True), ("w2", False)):
+        q_l, s_l = [], []
+        for e in range(start, start + count):
+            q, s = _repack_one(weights[name][e], weights[name + "_sf"][e], gated)
+            q_l.append(q)
+            s_l.append(s)
+        out[name + "_q"] = torch.stack(q_l).contiguous()
+        out[name + "_s"] = torch.stack(s_l).contiguous()
+        out[name + "_nrb"] = q_l[0].shape[0]
+        out[name + "_gs"] = (weights[name + "_gs"][start:start + count].float() * 256.0).contiguous()
+        del q_l, s_l
+    sfu = torch.cat([weights[n + "_sf"][start:start + count].view(torch.uint8).flatten() for n in ("w13", "w2")])
+    # fast scale path: every scale byte is 0 or a positive normal E4M3 (exponent field 1..15, not NaN)
+    exp = (sfu >> 3) & 0xF
+    ok = ((sfu == 0) | ((sfu < 0x80) & (exp > 0) & (sfu != 0x7F))).all()
+    out["sf_fast"] = bool(ok)
+    return out
+
+
+# --------------------------------------------------------------------------------------------- launching
+_NSM = None
+_OCC = {}
+
+
+def _num_sms():
+    global _NSM
+    if _NSM is None:
+        _NSM = torch.cuda.get_device_properties(0).multi_processor_count
+    return _NSM
+
+
+_SMEM_MAX = None
+
+
+def _smem_ok(vi, bs):
+    return _EXT.variant_smem(vi, bs) <= _SMEM_MAX
+
+
+def _init_occupancy():
+    """Per variant: opt in to the shared memory the largest chunk needs (capped at the device limit; a variant
+    whose need exceeds it at some bs is replaced by fallback3 at that bs, see _fused)."""
+    global _SMEM_MAX
+    ext = _EXT
+    _SMEM_MAX = int(getattr(torch.cuda.get_device_properties(0), "shared_memory_per_block_optin", 227 * 1024))
+    for i in range(len(VARIANTS)):
+        sm = ext.variant_smem(i, BS_CHUNK)
+        if sm > 48 * 1024:
+            ext.set_max_smem(i, min(sm, _SMEM_MAX))
+        _OCC[i] = max(1, ext.max_blocks_per_sm(i, BS_CHUNK)) if sm <= _SMEM_MAX else 1
+
+
+def _init_mega_occupancy():
+    for i in range(len(MVARIANTS)):
+        _MOCC[i] = max(0, _EXT.mega_max_blocks(i, MEGA_MAX_BS))
+
+
+_OCCB = {}
+
+
+def _occ(vi, bs):
+    """CTAs/SM of variant vi at batch size bs (shared memory grows with bs); host query, cached per (vi, bs)."""
+    k = (vi, bs)
+    if k not in _OCCB:
+        _OCCB[k] = max(1, _EXT.max_blocks_per_sm(vi, bs))
+    return _OCCB[k]
+
+
+def _grid(vi, bs, cps):
+    return _num_sms() * max(1, min(cps, _occ(vi, bs)))
+
+
+def _pick(state, bs):
+    table = state["table"]
+    b = min(BUCKETS, key=lambda c: (abs(math.log(c) - math.log(max(bs, 1))), c))
+    return table[b]
+
+
+KNOBS0 = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0)   # x1, x2, pf1, pf2, pm, ev1, ev2, w2kb, w2when, fz
+NKN = len(KNOBS0)
+
+
+def _knobs(choice):
+    k = tuple(choice[5:]) + KNOBS0[len(choice) - 5:]
+    return k[:NKN]
+
+
+def _with_fz(choice, fz):
+    return tuple(choice[:5]) + _knobs(choice)[:NKN - 1] + (fz,)
+
+
+def _gemm1(state, vi, grid, ids, x, inter, lstart, lcount, pdl, xpf, pfd, pfm, evf, w2kb, w2when, fz=0, cnt=None,
+           yz=None):
+    z = state["zrow"]
+    _EXT.gemm(vi, grid, ids, state["w13_q"], state["w13_s"], state["w13_gs"], x, inter, z, lstart, lcount,
+              state["w13_nrb"], pdl, xpf, pfd, pfm, evf, state["w2_q"], state["w2_s"], state["w2_nrb"], w2kb, w2when,
+              fz, cnt if fz else z, z, z, z, z if yz is None else yz)
+
+
+def _gemm2(state, vi, grid, ids, inter, y, lstart, lcount, pdl, xpf, pfd, pfm, evf, fz=0, cnt=None, topw=None, out=None):
+    z = state["zrow"]
+    _EXT.gemm(vi, grid, ids, state["w2_q"], state["w2_s"], state["w2_gs"], inter, y, z, lstart, lcount,
+              state["w2_nrb"], pdl, xpf, pfd, pfm, evf, state["w2_q"], state["w2_s"], state["w2_nrb"], 0, 0,
+              fz, cnt if fz else z, topw if fz else z, state["norm_w"] if fz else z, out if fz else z, z)
+
+
+def _fused(x, ids, topw, state, choice, lstart, lcount):
+    ext = _EXT
+    bs = x.shape[0]
+    v1, c1, v2, c2, pdl = choice[:5]
+    x1, x2, pf1, pf2, pm, ev1, ev2, w2kb, w2when, fz = _knobs(choice)
+    if v1 < 0:   # no single-kernel path in this build: use the 3-kernel default
+        v1, c1, v2, c2, pdl = state["fallback3"][:5]
+        x1, x2, pf1, pf2, pm, ev1, ev2, w2kb, w2when, fz = KNOBS0
+    if not state["sf_fast"]:
+        v1, v2 = state["sfgen_ids"]
+    if fz and not state.get("fz_ok", False):
+        fz = 0
+    if not (_smem_ok(v1, bs) and _smem_ok(v2, bs)):   # shape-only: this variant cannot run at this bs here
+        v1, c1, v2, c2 = state["fallback3"][:4]
+    inter = torch.empty((bs * 8, HD), dtype=torch.bfloat16, device=x.device)
+    y = torch.empty((bs * 8, HD), dtype=torch.float32, device=x.device)
+    out = torch.empty((bs, HD), dtype=torch.bfloat16, device=x.device)
+    if fz:   # combine folded into K2 (K1 zeroes the per-token arrival counters)
+        cnt = torch.empty((bs,), dtype=torch.int32, device=x.device)
+        _gemm1(state, v1, _grid(v1, bs, c1), ids, x, inter, lstart, lcount, False, x1, pf1, pm, ev1, w2kb, w2when, 1, cnt)
+        _gemm2(state, v2, _grid(v2, bs, c2), ids, inter, y, lstart, lcount, bool(pdl), x2, pf2, pm, ev2, 1, cnt, topw, out)
+        return out
+    # r12: a stream-K K2 adds into y atomically -> K1 zeroes the local pairs' y rows first
+    sk2 = (VARIANTS[v2][4] // 4096) % 2 == 1
+    _gemm1(state, v1, _grid(v1, bs, c1), ids, x, inter, lstart, lcount, False, x1, pf1, pm, ev1, w2kb, w2when,
+           yz=y if sk2 else None)
+    _gemm2(state, v2, _grid(v2, bs, c2), ids, inter, y, lstart, lcount, bool(pdl), x2, pf2, pm, ev2)
+    ext.combine(ids, topw, y, state["norm_w"], out, lstart, lcount, bool(pdl))
+    return out
+
+
+# --------------------------------------------------------------------------------------------- fallbacks
+def _torch_path(data, weights):
+    """Correct and slow: per routed local expert, fp32 dequant."""
+    cfg = data["config"]
+    x = data["hidden_states"].float()
+    ids = data["topk_ids"].long()
+    out = torch.zeros(x.shape, dtype=torch.float32, device=x.device)
+    lo, cnt = cfg["local_start"], cfg["local_count"]
+    d = cfg["d_expert"]
+    w = weights["post_norm_w"].float() + 1.0
+    for e in range(lo, lo + cnt):
+        mask = ids == e
+        g = (data["topk_weights"] * mask).sum(-1)
+        sel = mask.any(-1)
+        h = x @ dequantize(weights["w13"][e], weights["w13_sf"][e], weights["w13_gs"][e]).T
+        inter = (torch.nn.functional.silu(h[:, :d]) * h[:, d:]).to(torch.bfloat16).float()
+        yv = (inter @ dequantize(weights["w2"][e], weights["w2_sf"][e], weights["w2_gs"][e]).T) * w
+        yv = yv * torch.rsqrt(yv.pow(2).mean(-1, keepdim=True) + 1e-8)
+        out += (g * sel)[:, None] * yv
+    return out.to(torch.bfloat16)
+
+
+def _sgl_prepare(weights):
+    """SGLang's own Marlin MoE path (as baseline.py), used only if the fused CUDA path is unavailable."""
+    import types
+    from sglang.srt.layers.quantization.marlin_utils import marlin_make_workspace
+    from sglang.srt.layers.quantization.marlin_utils_fp4 import prepare_moe_nvfp4_layer_for_marlin
+    dev = weights["w13"].device
+    sl = slice(LOCAL0, LOCAL0 + NLOCAL)
+    layer = types.SimpleNamespace(
+        quant_config=types.SimpleNamespace(group_size=16), moe_runner_config=types.SimpleNamespace(is_gated=True),
+        intermediate_size_per_partition=weights["w13"].shape[1] // 2, params_dtype=torch.bfloat16,
+        w13_weight=weights["w13"][sl].contiguous(), w2_weight=weights["w2"][sl].contiguous(),
+        w13_weight_scale=weights["w13_sf"][sl].contiguous(), w2_weight_scale=weights["w2_sf"][sl].contiguous(),
+        w13_weight_scale_2=weights["w13_gs"][sl].contiguous(), w2_weight_scale_2=weights["w2_gs"][sl].contiguous())
+    prepare_moe_nvfp4_layer_for_marlin(layer)
+    emap = torch.full((256,), -1, dtype=torch.int32, device=dev)
+    emap[sl] = torch.arange(NLOCAL, dtype=torch.int32, device=dev)
+    return {"w13": layer.w13_weight.data, "w13_s": layer.w13_weight_scale.data, "w13_gs": layer.w13_weight_scale_2.data,
+            "w2": layer.w2_weight.data, "w2_s": layer.w2_weight_scale.data, "w2_gs": layer.w2_weight_scale_2.data,
+            "emap": emap, "size_n": layer.intermediate_size_per_partition,
+            "ws": marlin_make_workspace(dev, max_blocks_per_sm=4),
+            "norm_w": (weights["post_norm_w"].float() + 1.0).to(torch.bfloat16)}
+
+
+def _sgl_kernel(data, st):
+    from sgl_kernel.scalar_type import scalar_types
+    from sglang.kernels.ops.activation.activation import silu_and_mul
+    from sglang.kernels.ops.moe.moe_wna16_marlin import moe_wna16_marlin_gemm
+    from sglang.kernels.ops.muse_spark_v12.fused_post_expert_norm_weighted_sum_triton import (
+        fused_post_expert_norm_weighted_sum)
+    from sglang.srt.layers.moe.fused_moe_triton import moe_align_block_size
+    x = data["hidden_states"].contiguous()
+    m, k = x.shape
+    n = st["size_n"]
+    lids = st["emap"][data["topk_ids"].to(torch.int32)].contiguous()
+    tw = data["topk_weights"].to(torch.float32).contiguous()
+    for bm in (8, 16, 32, 48, 64):
+        if m * 8 / NLOCAL / bm < 0.9:
+            break
+    sid, bexp, npad = moe_align_block_size(lids, bm, 256)
+    c2 = torch.empty((m * 8, n), device=x.device, dtype=x.dtype)
+    c13 = torch.empty((m * 8 * max(2 * n, k),), device=x.device, dtype=x.dtype)
+    c1 = c13[: m * 8 * 2 * n].view(-1, 2 * n)
+    c3 = c13[: m * 8 * k].view(-1, k)
+    common = dict(moe_block_size=bm, mul_topk_weights=False, is_ep=True, b_q_type=scalar_types.float4_e2m1f,
+                  is_k_full=True, use_atomic_add=False, use_fp32_reduce=True, is_zp_float=False)
+    c1 = moe_wna16_marlin_gemm(x, c1, st["w13"], None, st["w13_s"], st["w13_gs"], None, None, None, st["ws"],
+                               sid, bexp, npad, tw, top_k=8, size_m=m, size_n=2 * n, size_k=k, **common)
+    silu_and_mul(c1.view(-1, 2 * n), c2, expert_ids=lids.view(-1), expert_step=1)
+    y = moe_wna16_marlin_gemm(c2, c3, st["w2"], None, st["w2_s"], st["w2_gs"], None, None, None, st["ws"],
+                              sid, bexp, npad, tw, top_k=1, size_m=m * 8, size_n=k, size_k=n, **common).view(m, 8, k)
+    return fused_post_expert_norm_weighted_sum(y, tw, norm_weight=st["norm_w"], eps=1e-8, weight_first=True,
+                                               slot_expert_ids=lids)
+
+
+# --------------------------------------------------------------------------------------------- synthetic routing
+def _synth(bs, seed, dist="normal", device="cuda"):
+    """Router-like synthetic inputs (uniform scores plus heavy-tailed expert popularity), rotated so experts
+    0-31 are the busiest 32-expert group, as the judge's ep8 loads are."""
+    gen = torch.Generator(device=device).manual_seed(seed)
+    x = torch.randn((bs, HD), generator=gen, device=device).to(torch.bfloat16)
+    scores = torch.rand((bs, 256), generator=gen, device=device)
+    if dist == "normal":
+        z = torch.randn((256,), generator=gen, device=device)
+        u = torch.rand((256,), generator=gen, device=device).clamp(min=1e-12)
+        scores = scores + 0.03 * z / (-u.log()).sqrt()
+    else:
+        scores = scores + torch.rand((256,), generator=gen, device=device).pow(6) * 4
+    r = scores.topk(8, dim=-1)
+    ids = r.indices
+    pairs = torch.bincount((ids // 32).flatten(), minlength=8)
+    ids = (ids - 32 * pairs.argmax()) % 256
+    w = (r.values / r.values.sum(-1, keepdim=True)).float()
+    cfg = {"bs": bs, "d_hidden": HD, "d_expert": HD, "n_experts": 256, "local_start": 0, "local_count": 32,
+           "top_k": 8, "sharding": "ep8"}
+    return {"hidden_states": x, "topk_ids": ids.to(torch.int32).contiguous(), "topk_weights": w.contiguous(),
+            "config": cfg}
+
+
+def _ref_out(data, weights):
+    return _torch_path(data, weights).float()
+
+
+def _rel(a, b):
+    return float((a.float() - b.float()).norm() / b.float().norm().clamp(min=1e-12))
+
+
+# --------------------------------------------------------------------------------------------- timing (prepare only)
+def _graph_time(fn, flush, reps=15):
+    try:
+        return _graph_time_raw(fn, flush, reps)
+    except Exception as e:  # noqa: BLE001
+        _log(f"[tune] candidate failed: {type(e).__name__}: {str(e)[:120]}")
+        torch.cuda.synchronize()
+        return float("inf")
+
+
+def _graph_time_raw(fn, flush, reps=15):
+    s = torch.cuda.Stream()
+    s.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(s):
+        fn()
+        fn()
+    torch.cuda.current_stream().wait_stream(s)
+    torch.cuda.synchronize()
+    g = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(g):
+        fn()
+    ev = [(torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)) for _ in range(reps)]
+    for a, b in ev:
+        flush.add_(1.0)
+        a.record()
+        g.replay()
+        b.record()
+    torch.cuda.synchronize()
+    ts = sorted(a.elapsed_time(b) * 1e3 for a, b in ev)
+    del g
+    return ts[len(ts) // 2]
+
+
+# --------------------------------------------------------------------------------------------- API
+def prepare(weights):
+    dev = weights["w13"].device
+    state = {"weights": weights, "mode": "torch", "table": {}}
+    state["norm_w"] = weights["post_norm_w"].to(torch.bfloat16).contiguous()  # BF16 as given; kernels add the 1 in FP32
+    state["zrow"] = torch.zeros(HD, dtype=torch.bfloat16, device=dev)
+    state["bar"] = torch.zeros(2, dtype=torch.int32, device=dev)
+    t0 = time.time()
+    try:
+        _build_ext()
+        # r13: dynamic-task counters (self-resetting per launch; K1 [0, 1], K2 [2, 3]) owned by the state
+        state["dyn"] = torch.zeros(8, dtype=torch.int32, device=dev)
+        _EXT.set_dyn(state["dyn"].data_ptr())
+        _num_sms()
+        _init_occupancy()
+        _init_mega_occupancy()
+        state.update(_repack(weights, LOCAL0, NLOCAL))
+        state["sfgen_ids"] = (_vid(8, 2, 1, 2, 2, 1, 1, 0), _vid(8, 2, 1, 2, 2 + 256 * XLD2, 0, 1, 0))
+        state["fallback3"] = (_vid(8, 4, 1, 1, 1, 1, 0, 0, 3), 3, _vid(8, 4, 1, 1, 1 + 256 * XLD2, 0, 0, 0, 3), 3, 1) + KNOBS0
+        def _entry(k1, c1, k2, c2, pdl, *kn):
+            kn = tuple(kn) + KNOBS0[len(kn):]
+            return (_vid(*k1[:5], 1, 0, *k1[5:]), c1, _vid(*k2[:5], 0, 0, *k2[5:]), c2, pdl) + kn[:NKN]
+        state["table"] = {b: _entry(*v) for b, v in DEFAULTS.items()}
+        regs = []
+        for i in range(len(VARIANTS)):
+            info = _EXT.variant_info(i)
+            regs.append(f"{'K1' if VARIANTS[i][5] else 'K2'}{_fmt_v(i)}{'g' if VARIANTS[i][7] else ''}:"
+                        f"{info[9]}r{info[10]}L{_OCC[i]}o")
+        _log("[regs] " + " ".join(regs))
+        # self-test against an fp32 torch path on synthetic routings (3-kernel path, then the single-kernel path)
+        worst = 0.0
+        state["mega_ok"] = False
+        tests = ((1, "normal"), (5, "normal"), (16, "normal"), (40, "normal"), (128, "skewed"), (257, "normal"))
+        tests = tests + tuple((b - 23, "normal") for b in BUCKETS if b > 256)   # every large bucket
+        refs = []
+        for bs, dist in tests:
+            d = _synth(bs, 1000 + bs, dist, dev)
+            ref = _ref_out(d, weights)
+            refs.append((d, ref))
+            ch = _pick(state, bs)
+            if ch[0] < 0:
+                ch = state["fallback3"]
+            got = _fused(d["hidden_states"], d["topk_ids"], d["topk_weights"], state, _with_fz(ch, 0), 0, 32)
+            torch.cuda.synchronize()
+            err = _rel(got, ref)
+            if (not (err < 1e-2) or not torch.isfinite(got).all()) and ch[:4] != state["fallback3"][:4]:
+                # r8: a failing bucket choice falls back to the 3-kernel default config for that bucket only
+                b = min(BUCKETS, key=lambda c: (abs(math.log(c) - math.log(max(bs, 1))), c))
+                _log(f"[prepare] WARNING self-test failed bs={bs} {dist} with bucket {b}'s choice (rel err {err:.3e}); "
+                     f"bucket {b} -> fallback3")
+                state["table"][b] = state["fallback3"]
+                ch = state["fallback3"]
+                got = _fused(d["hidden_states"], d["topk_ids"], d["topk_weights"], state, _with_fz(ch, 0), 0, 32)
+                torch.cuda.synchronize()
+                err = _rel(got, ref)
+            worst = max(worst, err)
+            if not (err < 1e-2) or not torch.isfinite(got).all():
+                raise RuntimeError(f"self-test failed bs={bs} {dist}: rel err {err:.3e}")
+        # combine folded into K2: its own self-test; on failure every choice runs the separate combine kernel
+        state["fz_ok"] = bool(FEATURES.get("FUSE", 1))
+        try:
+            if not state["fz_ok"]:
+                raise RuntimeError("compiled out")
+            fworst = 0.0
+            for (d, ref) in refs:
+                bs = d["hidden_states"].shape[0]
+                ch = _pick(state, bs)
+                if ch[0] < 0:
+                    ch = state["fallback3"]
+                for chx in (_with_fz(ch, 1), _with_fz(state["fallback3"], 1)):
+                    got = _fused(d["hidden_states"], d["topk_ids"], d["topk_weights"], state, chx, 0, 32)
+                    torch.cuda.synchronize()
+                    err = _rel(got, ref)
+                    fworst = max(fworst, err)
+                    if not (err < 1e-2) or not torch.isfinite(got).all():
+                        raise RuntimeError(f"fused-combine self-test failed bs={bs}: rel err {err:.3e}")
+            _log(f"[prepare] fused combine ok, worst rel err {fworst:.2e}")
+        except Exception as e:  # noqa: BLE001
+            state["fz_ok"] = False
+            _log(f"[prepare] fused combine disabled: {type(e).__name__}: {str(e)[:300]}")
+            torch.cuda.synchronize()
+        if MVARIANTS and state["sf_fast"]:
+            try:
+                state["mega_ok"] = True
+                mworst = 0.0
+                for (d, ref) in refs:
+                    if d["hidden_states"].shape[0] > MEGA_MAX_BS:
+                        continue
+                    for mi in range(len(MVARIANTS)):
+                        for coop in (1, 0):
+                            got = _fused(d["hidden_states"], d["topk_ids"], d["topk_weights"], state,
+                                         (-1 - mi, 2, -1, 0, coop, 1, 1), 0, 32)
+                            torch.cuda.synchronize()
+                            err = _rel(got, ref)
+                            mworst = max(mworst, err)
+                            if not (err < 1e-2) or not torch.isfinite(got).all():
+                                raise RuntimeError(f"mega self-test failed {MVARIANTS[mi]} coop={coop}: {err:.3e}")
+                _log(f"[prepare] single-kernel path ok, worst rel err {mworst:.2e}")
+            except Exception as e:  # noqa: BLE001
+                state["mega_ok"] = False
+                _log(f"[prepare] single-kernel path disabled: {type(e).__name__}: {str(e)[:300]}")
+        state["mode"] = "fused"
+        _log(f"[prepare] fused path ok, self-test worst rel err {worst:.2e}, sf_fast={state['sf_fast']}, "
+             f"{time.time() - t0:.1f}s")
+        if TUNE:
+            try:
+                _tuned = _tune(state, weights)
+                state["tuned"] = _tuned
+                if not TUNE_KEEP_DEFAULTS:   # lab checks: print the sweep, time the frozen DEFAULTS
+                    state["table"] = _tuned
+            except Exception as e:  # noqa: BLE001
+                _log(f"[tune] failed, keeping the default table: {type(e).__name__}: {str(e)[:200]}")
+                torch.cuda.synchronize()
+        _validate_table(state, weights)
+        # occupancy (grid size) of every variant the table can launch, for every bs a chunk can have: no host
+        # occupancy query is left for kernel_fn
+        used = {state["fallback3"][0], state["fallback3"][2]} | set(state["sfgen_ids"])
+        for ch in state["table"].values():
+            used |= {ch[0], ch[2]}
+        for vi in used:
+            if vi >= 0:
+                for b in range(1, BS_CHUNK + 1):
+                    _occ(vi, b)
+    except Exception as e:  # noqa: BLE001
+        msg = str(e)
+        i = msg.find("error")
+        _log(f"[prepare] fused path unavailable ({type(e).__name__}): {msg[:400]} ... {msg[max(0, i - 200):i + 1200]}")
+        state["mode"] = "torch"
+        try:
+            state["sgl"] = _sgl_prepare(weights)
+            state["mode"] = "sgl"
+            _log("[prepare] using SGLang Marlin fallback")
+        except Exception as e2:  # noqa: BLE001
+            _log(f"[prepare] SGLang fallback unavailable ({type(e2).__name__}: {str(e2)[:200]}); torch path")
+    return state
+
+
+def _validate_table(state, weights):
+    """Every bucket's choice must capture into a CUDA graph and replay to the eager result; else fall back."""
+    dev = weights["w13"].device
+    for b, ch in list(state["table"].items()):
+        d = _synth(b, 777 + b, "normal", dev)
+        run = lambda c=ch: _fused(d["hidden_states"], d["topk_ids"], d["topk_weights"], state, c, 0, 32)
+        try:
+            ref = run().float()
+            s = torch.cuda.Stream()
+            s.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(s):
+                run()
+            torch.cuda.current_stream().wait_stream(s)
+            g = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g):
+                o = run()
+            g.replay()
+            g.replay()
+            torch.cuda.synchronize()
+            err = _rel(o, ref)
+            if not err < 1e-3:
+                raise RuntimeError(f"graph replay differs: {err:.2e}")
+            del g
+        except Exception as e:  # noqa: BLE001
+            _log(f"[prepare] bucket {b} choice failed under graph capture ({type(e).__name__}: {str(e)[:150]}); "
+                 f"using the 3-kernel fallback config")
+            torch.cuda.synchronize()
+            state["table"][b] = state["fallback3"]
+
+
+def kernel_fn(data, state):
+    cfg = data["config"]
+    x = data["hidden_states"]
+    lstart, lcount = cfg["local_start"], cfg["local_count"]
+    ok = (state["mode"] == "fused" and lstart == LOCAL0 and 0 < lcount <= NLOCAL and x.shape[-1] == HD
+          and cfg["d_expert"] == HD and data["topk_ids"].shape[-1] == 8)
+    if not ok:
+        if state["mode"] == "sgl" and lstart == LOCAL0 and lcount == NLOCAL:
+            return _sgl_kernel(data, state["sgl"])
+        return _torch_path(data, state["weights"])
+    x = x.contiguous()
+    ids = data["topk_ids"].to(torch.int32).contiguous()
+    topw = data["topk_weights"].to(torch.float32).contiguous()
+    bs = x.shape[0]
+    if bs <= BS_CHUNK:
+        return _fused(x, ids, topw, state, _pick(state, bs), lstart, lcount)
+    outs = []
+    for i in range(0, bs, BS_CHUNK):
+        j = min(bs, i + BS_CHUNK)
+        outs.append(_fused(x[i:j], ids[i:j], topw[i:j], state, _pick(state, j - i), lstart, lcount))
+    return torch.cat(outs, 0)
+
+
+EXP_BYTES = {"w13": 2 * HD * HD * (0.5 + 1 / 16), "w2": HD * HD * (0.5 + 1 / 16)}
+TUNE_SEEDS = (11, 22, 33)
+# per bs: top-4 distinct (variant (nw,ks,rb,nt8,dss,adapt,minb), ctas/SM) of C3's sweep (304f643c1aef4ac6), K1 and K2
+C3_TOP = {
+    1: ([((8, 4, 1, 1, 2, 0, 2), 2), ((8, 2, 1, 1, 2, 0, 2), 2), ((8, 4, 1, 1, 1, 0, 3), 2), ((8, 8, 1, 1, 1, 0, 3), 3)],
+        [((8, 4, 1, 1, 2, 0, 2), 2), ((8, 4, 1, 1, 1, 0, 3), 3), ((8, 8, 1, 1, 2, 0, 2), 2), ((8, 8, 1, 1, 1, 0, 3), 3)]),
+    8: ([((8, 4, 1, 1, 1, 0, 3), 3), ((8, 2, 1, 1, 2, 0, 2), 2), ((4, 2, 1, 1, 2, 0, 4), 4), ((4, 4, 1, 1, 1, 0, 6), 6)],
+        [((8, 4, 1, 1, 2, 0, 2), 2), ((8, 4, 1, 1, 1, 0, 3), 3), ((8, 8, 1, 1, 1, 0, 3), 3)]),
+    16: ([((8, 2, 1, 1, 2, 0, 2), 2), ((8, 4, 1, 1, 1, 0, 3), 3), ((8, 1, 1, 1, 2, 0, 2), 2), ((4, 2, 1, 1, 2, 0, 4), 4)],
+         [((8, 1, 1, 1, 2, 0, 2), 2), ((8, 2, 1, 1, 2, 0, 2), 2), ((4, 2, 1, 1, 2, 0, 4), 4), ((8, 4, 1, 1, 2, 0, 2), 2)]),
+    32: ([((8, 2, 1, 1, 1, 0, 3), 3), ((8, 1, 1, 1, 2, 0, 2), 2), ((8, 2, 1, 1, 2, 0, 2), 2), ((4, 2, 1, 1, 1, 0, 6), 6)],
+         [((8, 1, 1, 1, 2, 0, 2), 2), ((8, 2, 1, 1, 2, 0, 2), 2), ((4, 2, 1, 1, 2, 0, 4), 4), ((8, 4, 1, 1, 1, 0, 3), 3)]),
+    128: ([((8, 1, 1, 4, 1, 1, 2), 2), ((8, 2, 1, 4, 1, 1, 2), 2), ((8, 1, 2, 2, 1, 1, 2), 2), ((8, 1, 2, 4, 1, 1, 1), 1)],
+          [((8, 2, 1, 4, 1, 1, 2), 2), ((8, 1, 1, 1, 2, 0, 2), 2), ((8, 1, 2, 2, 1, 1, 2), 2), ((8, 1, 1, 2, 2, 1, 2), 2)]),
+    256: ([((8, 1, 2, 4, 1, 1, 1), 1), ((8, 2, 2, 2, 1, 0, 2), 2), ((8, 1, 2, 2, 1, 1, 2), 2), ((8, 1, 2, 2, 1, 0, 2), 2)],
+          [((8, 1, 2, 4, 1, 1, 1), 1), ((8, 2, 2, 2, 1, 0, 2), 2), ((8, 2, 1, 4, 1, 1, 2), 2), ((8, 2, 1, 2, 2, 0, 2), 2)]),
+}
+# round 2b sweep (C7): per bs, the register-ring baselines (C3 winners) and compact cp.async-ring (CPA) candidates
+R5_CANDS = {
+    1: [((8, 4, 1, 1, 2, 0, 2), 2), ((8, 4, 1, 1, 1, 0, 3), 3), ((8, 4, 1, 1, 20, 0, 2), 2), ((8, 4, 1, 1, 18, 0, 3), 3),
+        ((4, 4, 1, 1, 20, 0, 4), 5), ((4, 4, 1, 1, 20, 0, 4), 4), ((8, 8, 1, 1, 18, 0, 3), 3), ((8, 2, 1, 1, 20, 0, 2), 2)],
+    8: [((8, 4, 1, 1, 1, 0, 3), 3), ((8, 4, 1, 1, 2, 0, 2), 2), ((8, 4, 1, 1, 20, 0, 2), 2), ((8, 4, 1, 1, 18, 0, 3), 3),
+        ((4, 4, 1, 1, 20, 0, 4), 5), ((8, 2, 1, 1, 20, 0, 2), 2), ((4, 2, 1, 1, 24, 0, 4), 3)],
+    16: [((8, 2, 1, 1, 2, 0, 2), 2), ((8, 1, 1, 1, 2, 0, 2), 2), ((8, 2, 1, 1, 20, 0, 2), 2), ((8, 1, 1, 1, 24, 0, 2), 1),
+         ((4, 2, 1, 1, 24, 0, 4), 3), ((4, 2, 1, 1, 20, 0, 4), 5), ((8, 4, 1, 1, 20, 0, 2), 2)],
+    32: [((8, 2, 1, 1, 1, 0, 3), 3), ((8, 1, 1, 1, 2, 0, 2), 2), ((8, 2, 1, 1, 20, 0, 2), 2), ((8, 1, 1, 1, 20, 0, 2), 2),
+         ((8, 1, 1, 1, 24, 0, 2), 1), ((4, 2, 1, 1, 24, 0, 4), 3), ((4, 2, 1, 1, 20, 0, 4), 5), ((8, 2, 1, 1, 18, 0, 3), 3)],
+    128: [((8, 2, 1, 4, 1, 1, 2), 2), ((8, 1, 1, 4, 1, 1, 2), 2), ((8, 2, 1, 4, 18, 1, 2), 2), ((8, 1, 1, 4, 20, 1, 2), 2),
+          ((8, 2, 1, 2, 20, 1, 2), 2), ((8, 2, 2, 2, 20, 0, 2), 2), ((8, 2, 2, 2, 18, 0, 2), 2)],
+    256: [((8, 1, 2, 4, 1, 1, 1), 1), ((8, 2, 2, 2, 1, 0, 2), 2), ((8, 1, 2, 4, 18, 1, 1), 1), ((8, 2, 2, 2, 20, 0, 2), 2),
+          ((8, 2, 2, 2, 18, 0, 2), 2), ((8, 2, 1, 4, 18, 1, 2), 2), ((8, 1, 1, 4, 20, 1, 2), 2)],
+}
+for _b in R5_CANDS:
+    C3_TOP[_b] = (R5_CANDS[_b], R5_CANDS[_b])
+# knob sets (pfd, pm, ev): coarse screen of the variants, then the fine grid for the 2 best variants
+KN_COARSE = ((0, 0, 0), (2, 1, 1), (4, 1, 1), (4, 0, 1))
+KN_FINE = tuple((pf, pm, ev) for pf in (0, 1, 2, 4, 8, 16) for pm in ((0,) if pf == 0 else (0, 1)) for ev in (0, 1))
+W2_OPTS = ((0, 0), (8192, 0), (16384, 0), (32768, 0), (49152, 0), (16384, 1), (32768, 1), (16384, 2), (32768, 2))
+
+
+def _fmt_v(i):
+    nw, ks, rb, nt8, dss, gt, minb, sfgen, ad = VARIANTS[i]
+    xs = {1: "x2", 2: "x4", 3: "x1"}.get((dss // 64) % 4, "")   # r9: explicit x prefetch depth
+    xs += {1: "cg", 2: "ca"}.get((dss // 256) % 4, "")        # r10: K2 inter-load flavor
+    xs += {1: "xr", 2: "xs", 3: "xs3"}.get((dss // 1024) % 4, "")   # r11: x super-step ring (per warp / shared)
+    xs += "sk" if (dss // 4096) % 2 else ""                   # r12: stream-K K2
+    xs += "dy" if (dss // 8192) % 2 else ""                   # r13: dynamic task fetching
+    d = dss % 64
+    return f"{'w4' if nw == 4 else ''}k{ks}r{rb}{'a' if ad else 'n'}{nt8}{'d' if d < 16 else 's'}{d % 16}m{minb}{xs}"
+
+
+def _fmt_k(vi, cps, kn):
+    pf, pm, ev = kn
+    return f"{_fmt_v(vi)}c{cps}" + (f"p{pf}{'b' if pm else 'l'}" if pf else "") + (f"e{ev}" if ev else "")
+
+
+def _fmt_c(c):
+    x1, x2, pf1, pf2, pm, ev1, ev2, w2kb, w2when, fz = _knobs(c)
+    return (f"{_fmt_k(c[0], c[1], (pf1, pm, ev1))}+{_fmt_k(c[2], c[3], (pf2, pm, ev2))}"
+            + (f"+w2:{w2kb // 1024}MB@{w2when}" if w2kb else "") + ("+F" if fz else ""))
+
+
+def _tune(state, weights):
+    t0 = time.time()
+    dev = weights["w13"].device
+    flush = torch.empty(512 * 2**20 // 4, dtype=torch.float32, device=dev)
+    tiny = torch.zeros(1, device=dev)
+    lines = [f"[cal] empty={_graph_time(lambda: tiny.add_(1), flush):.2f}"]
+    table = dict(state["table"])
+    for bs in BUCKETS:
+        if time.time() - t0 > TUNE_BUDGET_S:
+            lines.append(f"[tune] budget hit before bs{bs}")
+            break
+        if any(not any(_smem_ok(_vid(*k[:5], g, 0, *k[5:]), bs) for k, _c in C3_TOP[bs][i]
+                       if any(v[:6] == tuple(k[:5]) + (g,) for v in VARIANTS)) for i, g in ((0, 1), (1, 0))):
+            lines.append(f"[tune] bs{bs}: no runnable candidate here, skipped")
+            continue
+        datas = [_synth(bs, s * 1000 + bs, "normal", dev) for s in TUNE_SEEDS]
+        nexp = []
+        for d in datas:
+            ids = d["topk_ids"]
+            nexp.append(int(ids[(ids >= 0) & (ids < 32)].unique().numel()))
+        bufs = []
+        for d in datas:
+            b = (torch.empty((bs * 8, HD), dtype=torch.bfloat16, device=dev),
+                 torch.empty((bs * 8, HD), dtype=torch.float32, device=dev),
+                 torch.empty((bs, HD), dtype=torch.bfloat16, device=dev))
+            fb = state["fallback3"]
+            _gemm1(state, fb[0], _grid(fb[0], bs, fb[1]), d["topk_ids"], d["hidden_states"], b[0], 0, 32, False,
+                   0, 0, 0, 0, 0, 0)
+            bufs.append(b)
+        torch.cuda.synchronize()
+
+        def t_k(gated, vi, cps, kn):
+            pf, pm, ev = kn
+            tsum = 0.0
+            for d, b in zip(datas, bufs):
+                if gated:
+                    fn = lambda: _gemm1(state, vi, _grid(vi, bs, cps), d["topk_ids"], d["hidden_states"], b[0], 0, 32,
+                                        False, 0, pf, pm, ev, 0, 0)
+                else:
+                    fn = lambda: _gemm2(state, vi, _grid(vi, bs, cps), d["topk_ids"], b[0], b[1], 0, 32, False, 0,
+                                        pf, pm, ev)
+                tsum += _graph_time(fn, flush, reps=9)
+            return tsum / len(datas)
+
+        res = {}
+        for kname, gated, idx in (("K1", 1, 0), ("K2", 0, 1)):
+            cands = []
+            for k, cps in C3_TOP[bs][idx]:
+                try:
+                    vi = _vid(*k[:5], gated, 0, *k[5:])
+                except KeyError:
+                    continue   # not compiled for this kernel
+                if not _smem_ok(vi, bs):
+                    continue
+                cands.append((vi, max(1, min(cps, _occ(vi, bs)))))
+            coarse = []
+            for vi, cps in cands:
+                coarse.append((min(t_k(gated, vi, cps, kn) for kn in KN_COARSE), vi, cps))
+            coarse.sort()
+            lines.append(f"bs{bs} {kname} all | " + " ".join(f"{t:.1f}:{_fmt_v(vi)}c{c}" for t, vi, c in coarse))
+            rows = []
+            for _, vi, cps in coarse[:2]:
+                for kn in KN_FINE:
+                    rows.append((t_k(gated, vi, cps, kn), vi, cps, kn))
+            rows.sort()
+            res[kname] = rows
+            mb = statistics.mean(nexp) * EXP_BYTES["w13" if gated else "w2"] / 1e6
+            base = [r for r in rows if r[3] == (0, 0, 0)]
+            cpa_c = [c for c in coarse if VARIANTS[c[1]][4] % 64 >= 16]
+            reg_c = [c for c in coarse if VARIANTS[c[1]][4] % 64 < 16]
+            cmp = (f"reg={reg_c[0][0]:.1f}:{_fmt_v(reg_c[0][1])}c{reg_c[0][2]} " if reg_c else "") + (
+                f"cpa={cpa_c[0][0]:.1f}:{_fmt_v(cpa_c[0][1])}c{cpa_c[0][2]} " if cpa_c else "")
+            lines.append(f"bs{bs} {kname} {mb:.0f}MB {cmp}base={base[0][0]:.1f}:{_fmt_v(base[0][1])} | " + " ".join(
+                f"{t:.1f}:{_fmt_k(vi, c, kn)}({mb / t:.2f})" for t, vi, c, kn in rows[:6]))
+        combos = []
+        k1s = res["K1"][:3]
+        k2s = res["K2"][:2]
+        for _, v1, c1, kn1 in k1s:
+            for _, v2, c2, kn2 in k2s:
+                for w2kb, w2when in W2_OPTS:
+                    pm = kn1[1] if kn1[0] else kn2[1]
+                    if kn1[0] and kn2[0] and kn1[1] != kn2[1]:
+                        continue   # one prefetch mode per choice
+                    combos.append((v1, c1, v2, c2, 1, 0, 0, kn1[0], kn2[0], pm, kn1[2], kn2[2], w2kb, w2when))
+        full = []
+
+        def t_full(ch):
+            tsum = 0.0
+            for d in datas:
+                tsum += _graph_time(lambda: _fused(d["hidden_states"], d["topk_ids"], d["topk_weights"], state, ch, 0, 32), flush, reps=11)
+            return tsum / len(datas)
+
+        for ch in combos:
+            full.append((t_full(ch), ch))
+        full.sort()
+        dfull = t_full(table[bs])
+        if state.get("fz_ok"):   # fused combine: re-time the 4 best and the default with the combine folded into K2
+            fz_rows = []
+            for t0c, c in full[:4] + [(dfull, table[bs])]:
+                c1 = _with_fz(c, 1)
+                t1c = t_full(c1)
+                fz_rows.append((t0c, t1c))
+                full.append((t1c, c1))
+            full.sort()
+            lines.append(f"bs{bs} FUSE sep->fused | " + " ".join(f"{a:.1f}->{b:.1f}" for a, b in fz_rows))
+        lines.append(f"bs{bs} experts={nexp} FULL dflt={dfull:.1f} | " + " | ".join(
+            f"{t:.1f}:{_fmt_c(c)}" for t, c in full[:4]))
+        w2line = {}
+        for t, c in full:
+            key = (c[12], c[13])
+            w2line.setdefault(key, t)
+        lines.append(f"bs{bs} W2pf best-by-option | " + " ".join(f"{k[0] // 1024}@{k[1]}:{v:.1f}" for k, v in sorted(w2line.items())))
+        if full and full[0][0] < dfull:
+            table[bs] = full[0][1]
+        del bufs
+    del flush
+    print(f"[tune] {time.time() - t0:.1f}s {torch.cuda.get_device_name()} torch {torch.__version__}", flush=True)
+    print("\n".join(lines), flush=True)
+
+    def _frz(c):
+        return ((VARIANTS[c[0]][:5] + (VARIANTS[c[0]][8], VARIANTS[c[0]][6]), c[1],
+                 VARIANTS[c[2]][:5] + (VARIANTS[c[2]][8], VARIANTS[c[2]][6]), c[3], c[4]) + _knobs(c))
+    frozen = {b: _frz(c) for b, c in table.items()}
+    print("[table] " + repr(frozen), flush=True)
+    return table
+
+# ---- r13a lab (check file). In prepare (printed only): dynamic task fetching (dy: 2 static round-robin tasks per
+# CTA, then a self-resetting atomic counter) on F1's K1 and K2 per bucket vs F1, plus C4 refinements; LAB tail
+# (CTA end-time spread with dy) and nearby small bs on the timed table.
+FEATURES = {"PF": 0, "EVF": 0, "W2PF": 0, "XPF": 0, "FUSE": 0, "TIM": 0}
+KN_COARSE = ((0, 0, 0),)
+KN_FINE = ((0, 0, 0),)
+W2_OPTS = ((0, 0),)
+XLD2 = 2
+_CA, _X2, _D = 512, 2048, 8192
+F1 = {
+    1: ((8, 4, 1, 1, 2050, 0, 2), 2, (8, 4, 1, 1, 2561, 0, 3), 3, 1),
+    8: ((8, 4, 1, 1, 2049, 0, 3), 3, (8, 4, 1, 1, 2561, 0, 3), 3, 1),
+    16: ((8, 2, 1, 1, 2050, 0, 2), 2, (8, 1, 1, 1, 642, 0, 2), 2, 1),
+    32: ((8, 2, 1, 1, 65, 0, 3), 3, (8, 1, 1, 1, 642, 0, 2), 2, 1),
+    128: ((8, 2, 2, 2, 2049, 0, 2), 2, (8, 2, 2, 2, 2561, 0, 2), 2, 1),
+    256: ((8, 2, 2, 2, 2049, 0, 2), 2, (8, 2, 2, 2, 2561, 0, 2), 2, 1),
+    512: ((8, 2, 2, 2, 146, 0, 2), 2, (8, 2, 2, 2, 658, 0, 2), 2, 1),
+    1024: ((8, 1, 2, 4, 1, 1, 1), 1, (8, 2, 2, 2, 513, 0, 2), 2, 1),
+}
+
+
+def _dy(k):
+    nw, ks, rb, nt8, dss, ad, mb = k
+    return (nw, ks, rb, nt8, dss + _D, ad, mb)
+
+
+EXTRA = {   # bucket -> ([K1 extra], [K2 extra]) (set from C4 before launch)
+    1: ([], []), 8: ([], []), 16: ([], []), 32: ([], []), 128: ([], []), 256: ([], []),
+}
+CANDS = {}
+for _b, e in F1.items():
+    if _b in EXTRA:
+        CANDS[_b] = ([(e[0], e[1]), (_dy(e[0]), e[1])] + EXTRA[_b][0], [(e[2], e[3]), (_dy(e[2]), e[3])] + EXTRA[_b][1])
+    else:
+        CANDS[_b] = ([(e[0], e[1])], [(e[2], e[3])])
+# timed: F1 with dy on K1 and K2 at bs1-256
+DEFAULTS = {b: ((_dy(e[0]), e[1], _dy(e[2]), e[3], 1) if b <= 256 else e) for b, e in F1.items()}
+BUCKETS = tuple(sorted(DEFAULTS))
+LAB_K2_FLAVORS = []
+LAB_BIG = []
+C3_TOP = {b: (list(CANDS[b][0]), list(CANDS[b][1])) for b in CANDS}
+_k1, _k2 = {(8, 4, 1, 1, 1, 3, 0)}, {(8, 4, 1, 1, 1 + 256 * XLD2, 3, 0)}   # + fallback3
+for _b, (_l1, _l2) in C3_TOP.items():
+    for _l, _dst in ((_l1, _k1), (_l2, _k2)):
+        for (nw, ks, rb, nt8, dss, ad, minb), _c in _l:
+            _dst.add((nw, ks, rb, nt8, dss, minb, ad))
+for _b, _e in DEFAULTS.items():
+    for _k, _dst in ((_e[0], _k1), (_e[2], _k2)):
+        nw, ks, rb, nt8, dss, ad, minb = _k
+        _dst.add((nw, ks, rb, nt8, dss, minb, ad))
+_K1_SHAPES, _K2_SHAPES = tuple(sorted(_k1)), tuple(sorted(_k2))
+VARIANTS = []
+for _gated, _shapes in ((1, _K1_SHAPES), (0, _K2_SHAPES)):
+    for _nw, _ks, _rb, _nt8, _dss, _minb, _ad in _shapes:
+        VARIANTS.append((_nw, _ks, _rb, _nt8, _dss, _gated, _minb, 0, _ad))
+    VARIANTS.append((8, 2, 1, 2, 2 + (0 if _gated else 256 * XLD2), _gated, 2, 1, 0))   # generic-scale fallback variant
+TUNE = True
+TUNE_KEEP_DEFAULTS = True
+# ------------------------------------------------------------------------------------- H200 lab r10 (check files only)
+# Appended to a lab check file; never part of a submit candidate. Synthetic router-like inputs only.
+LAB_BUDGET_S = 150.0
+
+
+def _lab_vid(k, gated):
+    nw, ks, rb, nt8, dss, ad, minb = k
+    return _vid(nw, ks, rb, nt8, dss, gated, 0, ad, minb)
+
+
+def _lab_xld(state, t_end):
+    """K2 inter-load flavor A/B (nc = r8, cg, plain ca) on the table's K2 shape: K2 alone and the full path."""
+    dev = state["w13_q"].device
+    flush = torch.empty(512 * 2**20 // 4, dtype=torch.float32, device=dev)
+    out = []
+    for bs in BUCKETS:
+        if time.time() > t_end:
+            out.append("LAB xld budget hit")
+            break
+        ch = state["table"][bs]
+        base = VARIANTS[ch[2]]
+        k2b = (base[0], base[1], base[2], base[3], base[4] % 256, base[8], base[6])
+        datas = [_synth(bs, 4100 + 13 * s + bs, "normal", dev) for s in range(3)]
+        bufs = []
+        for d in datas:
+            inter = torch.empty((bs * 8, HD), dtype=torch.bfloat16, device=dev)
+            y = torch.empty((bs * 8, HD), dtype=torch.float32, device=dev)
+            _gemm1(state, ch[0], _grid(ch[0], bs, ch[1]), d["topk_ids"], d["hidden_states"], inter, 0, 32, False,
+                   0, 0, 0, 0, 0, 0)
+            bufs.append((inter, y))
+        torch.cuda.synchronize()
+        res = []
+        for f, name in ((0, "nc"), (1, "cg"), (2, "ca")):
+            try:
+                v2 = _lab_vid(k2b[:4] + (k2b[4] + 256 * f,) + k2b[5:], 0)
+            except KeyError:
+                continue
+            tk = sum(_graph_time(lambda: _gemm2(state, v2, _grid(v2, bs, ch[3]), d["topk_ids"], b[0], b[1], 0, 32,
+                                                False, 0, 0, 0, 0), flush, reps=11) for d, b in zip(datas, bufs)) / 3
+            chf = (ch[0], ch[1], v2) + tuple(ch[3:])
+            tf = sum(_graph_time(lambda: _fused(d["hidden_states"], d["topk_ids"], d["topk_weights"], state, chf, 0, 32),
+                                 flush, reps=11) for d in datas) / 3
+            res.append(f"{name}:K2={tk:.1f},FULL={tf:.1f}")
+        out.append(f"LAB xld bs{bs} {_fmt_v(ch[2])} | " + " ".join(res))
+    del flush
+    return out
+
+
+_TIM_EXT = None
+
+
+def _lab_tim_ext(vlist):
+    global _TIM_EXT
+    if _TIM_EXT is not None:
+        return _TIM_EXT
+    from torch.utils.cpp_extension import load_inline
+    major, minor = torch.cuda.get_device_capability()
+    arch = f"{major}{minor}"
+    feats = dict(FEATURES)
+    feats["TIM"] = 1
+    src = build_source(vlist, (), feats)
+    h = hashlib.sha1((src + arch).encode()).hexdigest()[:12]
+    import tempfile
+    bdir = os.path.join(tempfile.gettempdir(), f"moe_w4a16_tim_{h}")
+    os.makedirs(bdir, exist_ok=True)
+    t0 = time.time()
+    _TIM_EXT = load_inline(name=f"moe_w4a16_tim_{h}", build_directory=bdir, cpp_sources="",
+                           cuda_sources=src + "\nPYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {\n" + PYBIND + "\n}\n",
+                           extra_cuda_cflags=["-O3", "-std=c++20", f"-gencode=arch=compute_{arch},code=sm_{arch}",
+                                              "--expt-relaxed-constexpr"], extra_cflags=["-O3"], verbose=False)
+    for i in range(len(vlist)):
+        sm = _TIM_EXT.variant_smem(i, BS_CHUNK)
+        if sm > 48 * 1024:
+            _TIM_EXT.set_max_smem(i, min(sm, _SMEM_MAX))
+    print(f"LAB tim build {time.time() - t0:.1f}s", flush=True)
+    return _TIM_EXT
+
+
+def _lab_tail(state, t_end):
+    """Per-CTA start/end (globaltimer) of K1 and K2 alone (table config, cold L2): kernel span, CTA end percentiles,
+    busy fraction (sum of CTA durations / (grid x span)) and mean end time by tasks per CTA -> size of the task tail."""
+    dev = state["w13_q"].device
+    tables = [("dflt", state["table"])]
+    if state.get("tuned") and state["tuned"] != state["table"]:
+        tables.append(("tuned", state["tuned"]))
+    used = []
+    for _tn, tab in tables:
+        for bs in [b for b in BUCKETS if b <= 256]:
+            ch = tab[bs]
+            for vi in (ch[0], ch[2]):
+                if VARIANTS[vi] not in used:
+                    used.append(VARIANTS[vi])
+    ext = _lab_tim_ext(used)
+    flush = torch.empty(512 * 2**20 // 4, dtype=torch.float32, device=dev)
+    out = []
+    z = state["zrow"]
+    done = set()
+    for bs, tn, tab in [(b, tn, tab) for b in BUCKETS if b <= 256 for tn, tab in tables]:
+        if time.time() > t_end:
+            out.append("LAB tail budget hit")
+            break
+        ch = tab[bs]
+        for kname, vi, cps in (("K1", ch[0], ch[1]), ("K2", ch[2], ch[3])):
+            if (bs, kname, vi, cps) in done:
+                continue
+            done.add((bs, kname, vi, cps))
+            ti = used.index(VARIANTS[vi])
+            G = _grid(vi, bs, cps)
+            stats = []
+            for s in range(3):
+                d = _synth(bs, 5200 + 17 * s + bs, "normal", dev)
+                inter = torch.empty((bs * 8, HD), dtype=torch.bfloat16, device=dev)
+                y = torch.empty((bs * 8, HD), dtype=torch.float32, device=dev)
+                _gemm1(state, ch[0], _grid(ch[0], bs, ch[1]), d["topk_ids"], d["hidden_states"], inter, 0, 32, False,
+                       0, 0, 0, 0, 0, 0)
+                tim = torch.zeros((G * 4,), dtype=torch.int64, device=dev)
+                for rep in range(3):
+                    flush.add_(1.0)
+                    ext.set_tim(tim.data_ptr())
+                    if kname == "K1":
+                        ext.gemm(ti, G, d["topk_ids"], state["w13_q"], state["w13_s"], state["w13_gs"], d["hidden_states"],
+                                 inter, z, 0, 32, state["w13_nrb"], False, 0, 0, 0, 0, state["w2_q"], state["w2_s"],
+                                 state["w2_nrb"], 0, 0, 0, z, z, z, z, z)
+                    else:
+                        ext.gemm(ti, G, d["topk_ids"], state["w2_q"], state["w2_s"], state["w2_gs"], inter, y, z, 0, 32,
+                                 state["w2_nrb"], False, 0, 0, 0, 0, state["w2_q"], state["w2_s"], state["w2_nrb"], 0, 0,
+                                 0, z, z, z, z, z)
+                    ext.set_tim(0)
+                    torch.cuda.synchronize()
+                t = tim.view(G, 4).cpu().double()
+                st, en, nt = t[:, 0], t[:, 1], t[:, 2]
+                t0 = st.min()
+                span = (en.max() - t0) / 1e3
+                endr = ((en - t0) / 1e3).sort().values
+                q = lambda f: float(endr[min(G - 1, int(f * G))])
+                busy = float(((en - st) / 1e3).sum() / (G * span))
+                by = {}
+                for k in sorted(set(nt.long().tolist())):
+                    m = nt == k
+                    by[k] = (int(m.sum()), float(((en[m] - t0) / 1e3).mean()))
+                stats.append((float(span), float((st.max() - t0) / 1e3), q(0.1), q(0.5), q(0.9), busy, by))
+            line = f"LAB tail {tn} bs{bs} {kname} {_fmt_v(vi)}c{cps} G={G} | " + " | ".join(
+                f"span={a:.1f} st+{b:.1f} end10/50/90={c:.1f}/{dd:.1f}/{e:.1f} busy={f:.2f} "
+                + ",".join(f"nt{k}:{n}@{m:.1f}" for k, (n, m) in g.items()) for a, b, c, dd, e, f, g in stats)
+            out.append(line)
+    del flush
+    return out
+
+
+def _lab_run_chunked(state, d, choice):
+    x, ids, tw = d["hidden_states"], d["topk_ids"], d["topk_weights"]
+    bs = x.shape[0]
+    if bs <= BS_CHUNK:
+        return _fused(x, ids, tw, state, choice, 0, 32)
+    outs = []
+    for i in range(0, bs, BS_CHUNK):
+        j = min(bs, i + BS_CHUNK)
+        outs.append(_fused(x[i:j], ids[i:j], tw[i:j], state, choice, 0, 32))
+    return torch.cat(outs, 0)
+
+
+def _lab_nearby(state, t_end):
+    """Nearby bs: small ones with the lower/upper bucket's table choice; bs >= 384 with the board's bucket-256 choice
+    (cpaX1) and alternatives; occupancy of the cp.async shape. Graph us incl. ~5 us fixed, 2 seeds."""
+    dev = state["w13_q"].device
+    flush = torch.empty(512 * 2**20 // 4, dtype=torch.float32, device=dev)
+    out = []
+    big = []
+    for name, k1, c1, k2, c2 in LAB_BIG:
+        try:
+            big.append((name, (_lab_vid(k1, 1), c1, _lab_vid(k2, 0), c2, 1)))
+        except KeyError:
+            out.append(f"LAB nearby: {name} not compiled")
+    for bs in (2, 4, 12, 24, 48, 64, 96, 192, 384, 512, 768, 896, 1024, 1536, 2048):
+        if time.time() > t_end:
+            out.append("LAB nearby budget hit")
+            break
+        datas = [_synth(bs, 9100 + 7 * bs + s, "normal", dev) for s in (1, 2)]
+        res = []
+        if bs < 384:
+            lo = max([b for b in BUCKETS if b <= bs], default=BUCKETS[0])
+            hi = min([b for b in BUCKETS if b >= bs], default=BUCKETS[-1])
+            cands = [(f"cfg{lo}", state["table"][lo])] + ([(f"cfg{hi}", state["table"][hi])] if hi != lo else [])
+        else:
+            cands = big
+        for name, ch in cands:
+            t = sum(_graph_time(lambda: _lab_run_chunked(state, d, ch), flush, reps=7) for d in datas) / 2
+            res.append(f"{name}={t:.1f}")
+        if bs >= 384:
+            cb = min(bs, BS_CHUNK)
+            res.append("occ " + ",".join(f"{n}:{_occ(c[0], cb)}/{_occ(c[2], cb)}" for n, c in big))
+        out.append(f"LAB nearby bs{bs} " + " ".join(res))
+    del flush
+    return out
+
+
+LAB_EXPS = ("xld", "tail", "nearby")
+
+
+def _lab_run(state, weights):
+    t0 = time.time()
+    lines = []
+    fns = {"xld": _lab_xld, "tail": _lab_tail, "nearby": _lab_nearby}
+    for name in LAB_EXPS:
+        try:
+            lines += fns[name](state, t0 + LAB_BUDGET_S)
+        except Exception as e:  # noqa: BLE001
+            lines.append(f"LAB {name} failed: {type(e).__name__}: {str(e)[:300]}")
+        torch.cuda.synchronize()
+        torch.cuda.empty_cache()
+    print("\n".join(lines), flush=True)
+    print(f"LAB total {time.time() - t0:.1f}s", flush=True)
+
+
+_prepare_main = prepare
+
+
+def prepare(weights):  # noqa: F811
+    st = _prepare_main(weights)
+    if st.get("mode") == "fused":
+        try:
+            _lab_run(st, weights)
+        except Exception as e:  # noqa: BLE001
+            print(f"LAB failed: {type(e).__name__}: {str(e)[:200]}", flush=True)
+        torch.cuda.synchronize()
+        torch.cuda.empty_cache()
+    return st
+
+LAB_EXPS = ('tail', 'nearby')

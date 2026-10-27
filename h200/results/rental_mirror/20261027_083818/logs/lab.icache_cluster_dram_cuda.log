@@ -1,0 +1,33 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/dev/h200_lab/run_local.py /home/okc/MuseSparkKernelChallenge/dev/h200_lab/exp_icache.py /home/okc/MuseSparkKernelChallenge/dev/h200_lab/exp_cuda.py --budget 200 --max-chars 40000
+LAB hdr gpu=NVIDIA_H200 cc=9.0 sms=132 mem=140GB l2=60MB smem_optin=227KB torch=2.14.1+cu130 cuda=13.0 triton=3.8.0 clk_sm=1830/1980MHz clk_mem=3201MHz drv=580.173.02
+LAB hdr libs flashinfer=0.7.0.post1 deep_gemm=0.2.1.post1+muse.cbe1727 sgl_kernel=0.4.9 hpc=0.0.1.dev0+gab1a402 sglang=0.0.0.dev0 cuda.bindings=13.4.3 pynvml=y cutlass=4.8.0 cupti=no budget=200s n=4
+USDT:2026-10-27 09:56:20 10285:10285 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 09:56:20 10285:10285 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 09:56:34 10285:10285 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 09:56:34 10285:10285 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 09:57:28 10285:10285 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 09:57:28 10285:10285 SyncActivityProfilerHandler.cpp:46] profiler_stop
+LAB icache nops=1024 compile=1.6s sass=31872/1536B 1st/2nd us: big@g1:2.50/2.53(d=-0.031) loop@g1:2.21/2.27(d=-0.064) big@g132:2.91/2.83(d=0.080) loop@g132:2.62/2.43(d=0.192) big@g528:6.22/6.24(d=-0.016) loop@g528:4.10/4.06(d=0.032)
+LAB icache nops=4096 compile=13.8s sass=126208/1536B 1st/2nd us: big@g1:11.9/11.8(d=0.176) loop@g1:5.89/6.02(d=-0.128) big@g132:13.2/13.1(d=0.032) loop@g132:6.34/6.24(d=0.096) big@g528:26.9/26.4(d=0.496) loop@g528:12.3/12.3(d=0.064)
+LAB icache nops=8192 compile=54.2s sass=251904/1536B 1st/2nd us: big@g1:92.6/40.9(d=51.6) loop@g1:11.0/11.1(d=-0.032) big@g132:83.2/42.1(d=41.1) loop@g132:11.5/11.2(d=0.224) big@g528:85.8/58.5(d=27.2) loop@g528:23.2/23.0(d=0.160)
+LAB icache done 70.1s
+LAB cluster_occ build=38.6s
+LAB cluster_occ thr=128 maxActiveClusters S=1/2/4/8/16 0KB:1056/528/248/124/58 32KB:792/396/186/92/42 64KB:396/198/92/45/21 100KB:264/132/62/30/14 116KB:132/66/30/15/7 160KB:132/66/30/15/7 200KB:132/66/30/15/7 227KB:132/66/30/15/7
+LAB cluster_occ thr=256 maxActiveClusters S=1/2/4/8/16 0KB:1056/528/248/124/58 32KB:792/396/186/92/42 64KB:396/198/92/45/21 100KB:264/132/62/30/14 116KB:132/66/30/15/7 160KB:132/66/30/15/7 200KB:132/66/30/15/7 227KB:132/66/30/15/7
+LAB cluster_occ thr=384 maxActiveClusters S=1/2/4/8/16 0KB:660/330/154/77/35 32KB:660/330/154/77/35 64KB:396/198/92/45/21 100KB:264/132/62/30/14 116KB:132/66/30/15/7 160KB:132/66/30/15/7 200KB:132/66/30/15/7 227KB:132/66/30/15/7
+LAB cluster_occ done 38.9s
+LAB dsmem N=4KB/CTA thr=256 S1(x132):sync=474ns red=109ns S2(x66):sync=488ns red=264ns 7.76GB/s/CTA S4(x33):sync=552ns red=496ns 6.19GB/s/CTA S8(x16):sync=561ns red=765ns 4.68GB/s/CTA S16(x8):sync=560ns red=1314ns 2.92GB/s/CTA
+LAB dsmem N=16KB/CTA thr=256 S1(x132):sync=536ns red=133ns S2(x66):sync=544ns red=416ns 19.7GB/s/CTA S4(x33):sync=569ns red=1077ns 11.4GB/s/CTA S8(x16):sync=580ns red=1542ns 9.30GB/s/CTA S16(x8):sync=683ns red=2139ns 7.18GB/s/CTA
+LAB dsmem N=64KB/CTA thr=256 S1(x132):sync=745ns red=466ns S2(x66):sync=753ns red=1224ns 26.8GB/s/CTA S4(x33):sync=1091ns red=3001ns 16.4GB/s/CTA S8(x16):sync=1121ns red=3840ns 14.9GB/s/CTA S16(x8):sync=1123ns red=6005ns 10.2GB/s/CTA
+LAB dsmem done 0.2s
+USDT:2026-10-27 09:58:07 10285:10285 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 09:58:07 10285:10285 SyncActivityProfilerHandler.cpp:46] profiler_stop
+LAB dram_cuda 256MB V=4B U=1 [thr x CTA/SM (inflight/SM): TB/s] 256x1(1K):0.366 256x4(4K):1.39 512x2(4K):1.39 1024x2(8K):2.52 1024x1(4K):1.39
+LAB dram_cuda 256MB V=4B U=8 [thr x CTA/SM (inflight/SM): TB/s] 256x1(8K):1.95 256x4(32K):4.19 512x2(32K):4.18 1024x2(64K):4.40 1024x1(32K):4.23
+LAB dram_cuda 256MB V=8B U=4 [thr x CTA/SM (inflight/SM): TB/s] 256x1(8K):2.12 256x4(32K):4.25 512x2(32K):4.25 1024x2(64K):4.37 1024x1(32K):4.27
+LAB dram_cuda 256MB V=16B U=1 [thr x CTA/SM (inflight/SM): TB/s] 256x1(4K):1.30 256x4(16K):3.69 512x2(16K):3.74 1024x2(32K):4.23 1024x1(16K):3.67
+LAB dram_cuda 256MB V=16B U=2 [thr x CTA/SM (inflight/SM): TB/s] 256x1(8K):2.15 256x4(32K):4.29 512x2(32K):4.23 1024x2(64K):4.37 1024x1(32K):4.24
+LAB dram_cuda 256MB V=16B U=4 [thr x CTA/SM (inflight/SM): TB/s] 256x1(16K):3.31 256x4(64K):4.40 512x2(64K):4.38 1024x2(128K):4.45 1024x1(64K):4.37
+LAB dram_cuda 256MB V=16B U=8 [thr x CTA/SM (inflight/SM): TB/s] 256x1(32K):3.36 256x4(128K):4.36 512x2(128K):4.38 1024x2(256K):4.40 1024x1(128K):4.38
+LAB dram_cuda done 0.2s
+LAB runner total 114.2s chars=3588

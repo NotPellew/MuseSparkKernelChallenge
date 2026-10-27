@@ -1,0 +1,53 @@
+== inject m2 270
+[m2] combined build failed (RuntimeError: injected build failure); separate builds
+{'_M1': 'mod', '_M2': 'RuntimeError: injected build failure', '_C1': 'mod', '_SL': 'mod', '_WV': 'mod', '_WV8': 'mod', '_WV9': 'mod'}
+PASS sl/n16 | batch 1, ctx 80000, heads tp8, layer sliding, page 1, dist soft
+PASS sl/n2/c132 | batch 1, ctx 80000, heads tp8, layer full, page 1, dist coherent
+PASS wv/s33/d/f | batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft
+PASS wv9/s132/bn64/st6/ld2/ovl | batch 1, ctx 80000, heads tp8, layer full, page 1, q_len 8, dist coherent
+PASS sl/n6/p | batch 16, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft
+PASS c1/c5120/st3/g32/k0 | batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, dist coherent
+PASS sl/n6/w16 | batch 16, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent
+PASS sl/n7/p | batch 32, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft
+PASS c1/c5120/st3/g32/k0 | batch 32, ctx 80000, heads tp8, layer full, page 1, spread agentic, dist coherent
+PASS sl/n7 | batch 32, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 32, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent
+PASS c1/c2432/st3/g16 | batch 8, ctx 20000, heads tp8, layer full, page 1, spread mixed, q_len 8
+PASS sl/n6 | batch 24, ctx 3000, heads tp8, layer sliding, page 1, spread agentic, q_len 8
+ALL OK
+== inject both 270
+[m1] combined build failed (RuntimeError: injected build failure); separate builds
+[m2] combined build failed (RuntimeError: injected build failure); separate builds
+{'_M1': 'RuntimeError: injected build failure', '_M2': 'RuntimeError: injected build failure', '_C1': 'mod', '_SL': 'mod', '_WV': 'mod', '_WV8': 'mod', '_WV9': 'mod'}
+PASS sl/n16 | batch 1, ctx 80000, heads tp8, layer sliding, page 1, dist soft
+PASS sl/n2/c132 | batch 1, ctx 80000, heads tp8, layer full, page 1, dist coherent
+PASS wv/s33/d/f | batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft
+PASS wv9/s132/bn64/st6/ld2/ovl | batch 1, ctx 80000, heads tp8, layer full, page 1, q_len 8, dist coherent
+PASS sl/n6/p | batch 16, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft
+PASS c1/c5120/st3/g32/k0 | batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, dist coherent
+PASS sl/n6/w16 | batch 16, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent
+PASS sl/n7/p | batch 32, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft
+PASS c1/c5120/st3/g32/k0 | batch 32, ctx 80000, heads tp8, layer full, page 1, spread agentic, dist coherent
+PASS sl/n7 | batch 32, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, q_len 8, dist soft
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 32, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent
+PASS c1/c2432/st3/g16 | batch 8, ctx 20000, heads tp8, layer full, page 1, spread mixed, q_len 8
+PASS sl/n6 | batch 24, ctx 3000, heads tp8, layer sliding, page 1, spread agentic, q_len 8
+ALL OK
+== inject m1 0
+[prep] m1 build skipped at 0s (prepare budget 0s)
+[prep] c1 build skipped at 0s (prepare budget 0s)
+[prep] sl build skipped at 0s (prepare budget 0s)
+[prep] wv build skipped at 0s (prepare budget 0s)
+[prep] m2 build skipped at 0s (prepare budget 0s)
+[prep] wv8 build skipped at 0s (prepare budget 0s)
+[prep] wv9 build skipped at 0s (prepare budget 0s)
+{'_M1': 'skipped at 0s (prepare budget 0s)', '_M2': 'skipped at 0s (prepare budget 0s)', '_C1': 'skipped at 0s (prepare budget 0s)', '_SL': 'skipped at 0s (prepare budget 0s)', '_WV': 'skipped at 0s (
+PASS h1/b32/c32/w8/st2/nf/pl | batch 1, ctx 80000, heads tp8, layer sliding, page 1, dist soft
+PASS h2/b64/c320/w4/st3 | batch 1, ctx 80000, heads tp8, layer full, page 1, dist coherent
+torch.AcceleratorError: CUDA error: operation not permitted when stream is capturing
+Search for `cudaErrorStreamCaptureUnsupported' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+torch.AcceleratorError: CUDA error: operation failed due to a previous error during capture
+Search for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+== inject done

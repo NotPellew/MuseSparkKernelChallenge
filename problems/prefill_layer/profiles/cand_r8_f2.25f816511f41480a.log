@@ -1,0 +1,9 @@
+[fx] build 43.5s sm_90 variants=18
+[fx] regs K1#0:239r0L K1#1:80r0L K1#2:124r0L K1#3:128r16L K1#4:128r16L K1#5:80r0L K1#6:79r0L K1#7:127r0L K1#8:128r16L K2#9:96r0L K2#10:128r8L K2#11:128r32L K2#12:128r16L K2#13:128r16L K2#14:80r0L K2#15:79r0L K2#16:239r0L K2#17:128r16L
+[fx] self-test ok, worst rel err 4.72e-03, sf_fast=True
+[fx] occupancy table 0.1s
+[fx] prepare 44.1s ok=True
+[validate] moe T16384 hf/128/(128, 256, 2, 0)/(128, 256, 1, 0)/b1024: 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 | layer replay vs default 4.5e-03 4.4e-03 4.6e-03 ids_equal=True -> ok
+[validate] moe T3012 hf/128/(128, 192, 2, 1, 1, 1)/(128, 208, 2, 1, 0, 1)/b1024/0/132: 5.0e-03 4.9e-03 5.0e-03 5.0e-03 4.9e-03 5.0e-03 | layer replay vs default 4.5e-03 4.4e-03 4.5e-03 ids_equal=True -> ok
+[validate] moe T753 hf/128/(128, 256, 2, 0, 1)/(128, 192, 2, 0)/b256/512/132: 5.0e-03 4.8e-03 4.9e-03 5.0e-03 4.8e-03 4.9e-03 4.7e-03 4.7e-03 4.7e-03 | layer replay vs default 4.3e-03 4.3e-03 4.4e-03 ids_equal=True -> ok
+[plan] ('attn', 'full', 16384, 32768):('fa3c', 0, True); ('attn', 'full', 16384, 65536):('fa3c', 0, None); ('attn', 'full', 3012, 80000):('fa3c', 0, None); ('deq_cfg',):(16, 512, 4, 16); ('moe', 16384):('hf', 128, (128, 256, 2, 0), (128, 256, 1, 0), 'b1024'); ('moe', 3012):('hf', 128, (128, 192, 2, 1, 1, 1), (128, 208, 2, 1, 0, 1), 'b1024', 0, 132); ('moe', 753):('hf', 128, (128, 256, 2, 0, 1), (128, 192, 2, 0), 'b256', 512, 132); ('nw', 16384):{'rownorm': 4, 'qkpost': 2}; ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat

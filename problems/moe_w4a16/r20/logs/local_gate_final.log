@@ -1,0 +1,130 @@
+wrote r20/cand_r20_dev.py 229445
+wrote r20/cand_r20d_lab.py 239617
+=== t_wsk k1_df0
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[wsk] prepare 26.6s buckets [8, 16, 32, 128] worst rel err 5.18e-04
+ALL OK
+=== t_wsk k1_df1
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[wsk] prepare 1.8s buckets [8, 16, 32, 128] worst rel err 5.18e-04
+ALL OK
+=== t_wsk k12_df0
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[wsk] prepare 1.8s buckets [8, 16, 32, 128] worst rel err 5.18e-04
+ALL OK
+=== t_wsk k12_df1
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[wsk] prepare 1.8s buckets [8, 16, 32, 128] worst rel err 5.18e-04
+ALL OK
+=== t_wsk fused
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[wsk] prepare 1.8s buckets [8, 16, 32, 128] worst rel err 5.18e-04
+ALL OK
+=== poison k1_df1 CTRL=0
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+REAL slow=40us: poisoned 0/52, rdy nonzero after 0 calls
+=== poison k1_df1 CTRL=1
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+CONTROL slow=40us: poisoned 52/52, rdy nonzero after 0 calls
+=== poison k12_df1 CTRL=0
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+REAL slow=40us: poisoned 0/52, rdy nonzero after 0 calls
+=== poison k12_df1 CTRL=1
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+CONTROL slow=40us: poisoned 52/52, rdy nonzero after 0 calls
+=== poison fused CTRL=0
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+REAL slow=40us: poisoned 0/52, rdy nonzero after 0 calls
+=== poison fused CTRL=1
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+CONTROL slow=40us: poisoned 52/52, rdy nonzero after 0 calls
+=== functional positive control WSK_CTRL=1 (expect wrong > 0)
+bs33 normal df1 k1=(2, 1, 2, 3, 32, 1, 0, 1) k2=(2, 1, 2, 3, 32, 1, 0, 0): ok=False msg=relative L2 error 1.112e+00 > 0.015 rdy=0
+bs128 skewed df1 k1=(2, 1, 2, 3, 32, 1, 0, 1) k2=(2, 1, 2, 3, 32, 1, 0, 0): ok=False msg=relative L2 error 7.987e-01 > 0.015 rdy=0
+SAN_WSK_SUMMARY ctrl=1 items=4 wrong=4 rdy_nonzero=0
+=== functional positive control WSK_CTRL=2 (expect wrong > 0)
+bs33 normal df1 k1=(2, 1, 2, 3, 32, 1, 0, 1) k2=(2, 1, 2, 3, 32, 1, 0, 0): ok=False msg=relative L2 error 4.675e-02 > 0.015 rdy=0
+bs128 skewed df1 k1=(2, 1, 2, 3, 32, 1, 0, 1) k2=(2, 1, 2, 3, 32, 1, 0, 0): ok=False msg=relative L2 error 2.700e-02 > 0.015 rdy=0
+SAN_WSK_SUMMARY ctrl=2 items=4 wrong=3 rdy_nonzero=0
+=== r20d lab smoke
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+bs16 7e/21p/max9 14e/40p/max16 14e/22p/max6 14e/26p/max8 14e/31p/max7 | eq<=2.6e-04(Wed) ref<=3.6e-04(Wed) B_ref=3.3e-04 bad=[] rdy=0
+bs16 FULL B=448.7 B0+1.0/+0.6 Wed+9.2/+9.6 Fe+10.4/+10.8 rdy=0
+bs16 K1 K1b=302.4 (0.79 TB/s) Wed+5.2(0.77) P6-2.9(0.79)
+bs16 K2 K2b=91.2 (1.30 TB/s) Wed+7.1(1.21)
+bs16 best=B t=2s
+bs1 3e/3p/max1 2e/2p/max1 2e/2p/max1 3e/3p/max1 2e/2p/max1 | eq<=3.7e-04(Fe) ref<=3.7e-04(B) B_ref=3.7e-04 bad=[] rdy=0
+bs1 FULL B=96.3 B0-0.0/+0.0 Fe+2.2/+1.0 rdy=0
+bs1 K1 K1b=64.1 (0.71 TB/s) 
+bs1 K2 K2b=44.1 (0.51 TB/s) 
+bs1 best=B0 t=3s
+bs32 13e/58p/max19 20e/59p/max12 12e/62p/max29 18e/55p/max7 16e/43p/max7 | eq<=4.9e-04(Ac) ref<=4.8e-04(Wcd) B_ref=3.8e-04 bad=[] rdy=0
+bs32 FULL B=562.2 B0+2.2/+2.1 Ac+18.3/+18.4 Acd+8.6/+8.4 Wcd+7.4/+6.1 Wed+6.6/+6.2 Fc+9.4/+8.2 Fe+6.7/+7.1 rdy=0
+bs32 K1 K1b=379.5 (0.79 TB/s) Ac+12.3(0.76) Wed+4.8(0.78) P6-5.1(0.80)
+bs32 K2 K2b=166.7 (0.89 TB/s) Wcd+1.0(0.89) Wed+2.8(0.88)
+bs32 best=B t=6s
+bs8 6e/14p/max8 9e/11p/max2 10e/15p/max3 12e/13p/max2 7e/15p/max4 | eq<=0.0e+00(B) ref<=2.2e-04(B) B_ref=2.2e-04 bad=[] rdy=0
+bs8 FULL B=317.5 B0+2.7/+2.2 rdy=0
+bs8 K1 K1b=213.2 (0.78 TB/s) 
+bs8 K2 K2b=79.9 (1.04 TB/s) 
+bs8 best=B t=7s
+bs128 28e/184p/max25 16e/212p/max98 23e/155p/max30 25e/168p/max24 24e/164p/max44 | eq<=4.1e-04(Wcd) ref<=4.7e-04(Wcd) B_ref=3.6e-04 bad=[] rdy=0
+bs128 FULL B=842.7 B0+0.7/+0.5 Ac+19.8/+17.5 Acd+5.3/+10.2 Wcd+11.3/+13.8 Fc+19.5/+19.4 rdy=0
+bs128 K1 K1b=562.2 (0.78 TB/s) Ac+16.2(0.76) P6-14.4(0.80)
+bs128 K2 K2b=346.3 (0.63 TB/s) Wcd+7.4(0.62)
+bs128 best=B t=9s
+bs64 19e/82p/max17 20e/88p/max12 16e/112p/max64 21e/77p/max10 18e/104p/max19 | eq<=4.2e-04(Wcd) ref<=4.5e-04(Wcd) B_ref=3.8e-04 bad=[] rdy=0
+bs64 FULL B=670.1 B0+4.6/+4.1 Acd+6.9/+9.2 Wcd+9.1/+9.3 Wed+9.9/+10.3 Fc+9.5/+12.8 rdy=0
+bs64 K1 K1b=454.5 (0.78 TB/s) Acd+3.8(0.77) Wed+6.4(0.77)
+bs64 K2 K2b=237.8 (0.75 TB/s) Wcd+13.3(0.71) Wed+9.6(0.72)
+bs64 best=B t=12s
+bs12 11e/18p/max3 9e/18p/max5 11e/24p/max6 9e/16p/max4 13e/24p/max3 | eq<=4.3e-04(Wed) ref<=3.2e-04(Wed) B_ref=1.9e-04 bad=[] rdy=0
+bs12 FULL B=380.9 B0+3.7/+3.6 Wed+8.3/+8.7 rdy=0
+bs12 K1 K1b=255.0 (0.78 TB/s) Wed+9.6(0.76)
+bs12 K2 K2b=140.6 (0.71 TB/s) Wed+5.4(0.68)
+bs12 best=B t=13s
+[lab] done 13.4s NVIDIA GeForce RTX 5070 Ti torch 2.14.1+cu130
+[lab] timed kw buckets [256] ws buckets []
+1 (True, 'relative L2 error 2.505e-03 (worst row 2.505e-03)')
+8 (True, 'relative L2 error 2.550e-03 (worst row 2.694e-03)')
+16 (True, 'relative L2 error 2.542e-03 (worst row 2.696e-03)')
+33 (True, 'relative L2 error 2.548e-03 (worst row 2.714e-03)')
+128 (True, 'relative L2 error 2.555e-03 (worst row 2.781e-03)')
+257 (True, 'relative L2 error 2.545e-03 (worst row 2.763e-03)')
+LOCAL_GATE_FINAL_DONE

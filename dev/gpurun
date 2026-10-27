@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Run a local job under the shared GPU lock with a hard RAM cap (default 8 GB, no swap).
+# The machine has 29 GB shared with the user's desktop; an uncapped 21.7 GB python job OOM-killed the session on 2026-10-23.
+# All jobs also share okc.slice (~/.config/systemd/user/okc.slice, MemoryMax=14G total): on 2026-10-26 several capped
+# jobs at once still pushed the desktop into swap, so the sum is capped too and the desktop keeps ~15 GB.
+# usage: dev/gpurun <cmd...>      env: OKC_MEM=6G to change the cap, OKC_NOLOCK=1 for CPU-only jobs (cap only)
+set -euo pipefail
+cap=${OKC_MEM:-8G}
+# Stale torch extension build locks (DeepSeek 2026-10-27): torch's FileBaton waits forever while <build dir>/lock exists
+# and never checks whether its owner is alive, so a build killed mid-way (timeout, OOM, cap) makes every later load of
+# that extension sleep forever (the hung local_moe_probe.py). A real build here takes minutes; locks older than 30 min
+# next to a build.ninja are dead.
+find /tmp ~/.cache/torch_extensions -maxdepth 3 -name lock -type f -mmin +30 2>/dev/null | while read -r f; do
+  if [[ -f "$(dirname "$f")/build.ninja" ]]; then rm -f "$f"; fi
+done || true
+slice=()
+systemctl --user cat okc.slice >/dev/null 2>&1 && slice=(--slice=okc.slice)
+if [[ ${OKC_NOLOCK:-0} == 1 ]]; then
+  exec systemd-run --user --scope -q "${slice[@]}" -p MemoryMax="$cap" -p MemorySwapMax=0 "$@"
+fi
+# GPU jobs also take the cross-session lock shared with the Thalvi sessions (dev/gpu_shared_lock.sh, 2026-10-27)
+exec flock /tmp/okc_gpu.lock "$(dirname "$0")/gpu_shared_lock.sh" \
+  systemd-run --user --scope -q "${slice[@]}" -p MemoryMax="$cap" -p MemorySwapMax=0 "$@"

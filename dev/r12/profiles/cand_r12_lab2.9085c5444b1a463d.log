@@ -1,0 +1,118 @@
+_gate', 8): ('lskc', (132, 3, 0, 0)), ('qkv_gate', 16): ('lskc', (138, 4, 0, 0)), ('unpooler', 16): ('lskc', (104, 1, 1, 0))}
+[table+cz] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:C132:16x2d2e; poo8:C102:32x2d2e; poo16:C138:32x2d1e; poo32:C108:32x2d1; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:C132:16x3d2; qkv8:C132:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:C104:32x1d2e; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lzk] built in 22.7s for sm_90a
+[lzk] poo:q54 exc 4687 (0.0140%) max/blk 36 48.0MB 0.01s; qkv:q54 exc 2575 (0.0136%) max/blk 30 27.0MB 0.00s; unp:q54 exc 3315 (0.0099%) max/blk 15 48.0MB 0.01s
+[lzk-table] {('pooler', 1): ('lzk', (2, 1, 0, 0)), ('pooler', 8): ('lzk', (0, 1, 0, 0)), ('pooler', 16): ('lzk', (5, 1, 0, 0)), ('pooler', 32): ('lzk', (39, 2, 1, 0)), ('qkv_gate', 1): ('lzk', (17, 3, 0, 0)), ('qkv_gate', 8): ('lzk', (17, 3, 0, 0)), ('unpooler', 16): ('lzk', (36, 1, 1, 0)), ('unpooler', 32): ('lzk', (39, 1, 1, 0))}
+[table+lzk] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:Z39:32x2d1ie; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:Z17:16x3d2; qkv8:Z17:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lt] built in 14.2s
+[lt] poo128: lt LTt:66/21/k4r2/s0c3/st35/cl5 err 8.8e-05 (F.linear 2.0e-04); poo256: lt LT:66/135/k1r0/s0c2/st35/cl7 err 2.2e-04 (F.linear 2.2e-04); qkv128: lt LTt:66/28/k4r2/s0c0/st35/cl4 err 1.2e-04 (F.linear 1.5e-04)
+[lt-table] {('pooler', 128): (1, (66, 21, 4, 2, 0, 3, 35, 0, 5)), ('pooler', 256): (0, (66, 135, 1, 0, 0, 2, 35, 0, 7)), ('qkv_gate', 128): (1, (66, 28, 4, 2, 0, 0, 35, 0, 4))}
+[table+lt] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:Z39:32x2d1ie; poo64:addmm; poo128:LTt:66/21/k4r2/s0c3/st35/cl5; poo256:LT:66/135/k1r0/s0c2/st35/cl7; qkv1:Z17:16x3d2; qkv8:Z17:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:LTt:66/28/k4r2/s0c0/st35/cl4; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[r12lab2] ws=201326592 cap=700 lt_stop=230
+LSKMAX launchable@128/256: NONE (guard m<=LSK_MAX_ROWS*NB*8=64)
+LZKMAX launchable@128/256: NONE (guard m<=LZK_MAX_ROWS*NB*8=64)
+[r12lt] built in 14.2s
+LABSHAPE o 256 inc=cublas t=118.8s
+LABNULL o 256 ratio=0.9872
+LABSEARCH o 256 bases=2 tiles=29 queueA=406 heur=11
+LABWAVE o 256 A graph=114 try=182 rej=238
+LABWAVE o 256 B graph=24 picked=2
+LABRANK o 256 0.9548:LT:66/18/k1r0/s0c1/st35/i0/cl5 0.9585:LTt:66/20/k1r0/s0c0/st35/i0/cl3 0.9586:LTt:66/20/k1r0/s0c1/st35/i0/cl3 0.9637:LT:66/18/k1r0/s0c1/st35/i0/cl3 0.9663:LT:66/18/k1r0/s0c0/st35/i0/cl3
+LABTOP o 256 12.83 -0.24 1.0024 LT:66/18/k1r0/s0c1/st35/i0/cl5 inc=12.80
+LABTOP o 256 12.64 1.24 0.9876 LTt:66/20/k1r0/s0c0/st35/i0/cl3 inc=12.80
+LABTOP o 256 12.77 1.47 0.9853 LTt:66/20/k1r0/s0c1/st35/i0/cl3 inc=12.96
+LABTABLE o 256 screen_best=4.52 LT:66/18/k1r0/s0c1/st35/i0/cl5 try=206 graph=157 bad=0 slow=49 wins=0 0.8s rej=342 qA=114 qB=24
+LABSHAPE qkv 256 inc=cublas t=119.6s
+LABSEARCH qkv 256 bases=2 tiles=25 queueA=350 heur=11
+LABWAVE qkv 256 A graph=155 try=241 rej=126
+LABWAVE qkv 256 B graph=20 picked=2
+LABRANK qkv 256 0.9781:cublas 0.9811:LT:66/27/k1r0/s0c2/st35/i0/cl8 0.9818:LT:66/27/k1r0/s2c2/st35/i0/cl9 0.9822:LT:66/27/k1r0/s1c2/st35/i0/cl9 0.9898:LT:66/27/k1r0/s0c0/st35/i0/cl9
+LABTOP qkv 256 22.78 0.42 0.9958 cublas SAME inc=22.98
+LABTOP qkv 256 23.39 0.14 0.9986 LT:66/27/k1r0/s0c2/st35/i0/cl8 inc=23.17
+LABTOP qkv 256 22.88 0.42 0.9958 LT:66/27/k1r0/s2c2/st35/i0/cl9 inc=23.01
+LABTABLE qkv 256 screen_best=2.19 cublas try=261 graph=194 bad=0 slow=67 wins=0 1.1s rej=234 qA=155 qB=20
+LABSHAPE o 128 inc=cublas t=120.7s
+LABSEARCH o 128 bases=2 tiles=29 queueA=406 heur=12
+LABWAVE o 128 A graph=141 try=168 rej=252
+LABWAVE o 128 B graph=24 picked=2
+LABRANK o 128 0.9646:cublas_t 0.9656:LT:66/18/k1r0/s1c3/st35/i0/cl5 0.9659:LT:66/18/k1r0/s0c2/st35/i0/cl5 0.9690:LTt:66/18/k1r0/s0c0/st35/i0/cl5 0.9741:LTt:66/18/k1r0/s0c3/st35/i0/cl5
+LABTOP o 128 10.82 0.00 1.0000 cublas_t inc=10.91
+LABTOP o 128 10.88 0.30 0.9970 LT:66/18/k1r0/s1c3/st35/i0/cl5 inc=10.82
+LABTOP o 128 10.82 0.00 1.0000 LT:66/18/k1r0/s0c2/st35/i0/cl5 inc=10.91
+LABTABLE o 128 screen_best=3.54 cublas_t try=192 graph=184 bad=0 slow=8 wins=0 0.9s rej=356 qA=141 qB=24
+LABSHAPE qkv 128 inc=LTt:66/28/k4r2/s0c0/st35/cl4 t=121.6s
+LABSEARCH qkv 128 bases=3 tiles=24 queueA=504 heur=10
+LABWAVE qkv 128 A graph=304 try=332 rej=189
+LABWAVE qkv 128 B graph=21 picked=2
+LABRANK qkv 128 0.9778:LTt:66/15/k1r0/s0c2/st35/i0/cl6 0.9798:LTt:66/15/k1r0/s0c3/st35/i0/cl7 0.9897:LTt:66/15/k1r0/s0c2/st35/i0/cl7 0.9906:LTt:66/15/k1r0/s2c2/st35/i0/cl7 0.9936:LTt:66/15/k1r0/s0c0/st35/i0/cl4
+LABTOP qkv 128 19.33 2.91 0.9709 LTt:66/15/k1r0/s0c2/st35/i0/cl6 inc=19.78
+LABTOP qkv 128 20.00 -0.80 1.0080 LTt:66/15/k1r0/s0c3/st35/i0/cl7 inc=19.84
+LABTOP qkv 128 19.97 -0.33 1.0033 LTt:66/15/k1r0/s0c2/st35/i0/cl7 inc=19.90
+LABTOP qkv 128 34.37 -73.37 1.7337 LTt:66/28/k1r0/s0c0/st35/i0/cl4 inc=19.90
+LABH4 qkv_gate 128 confirm 34.37 -73.37 1.7337 LTt:66/28/k1r0/s0c0/st35/i0/cl4 inc=19.90
+LABTABLE qkv 128 screen_best=2.22 LTt:66/15/k1r0/s0c2/st35/i0/cl6 try=354 graph=346 bad=0 slow=8 wins=0 1.7s rej=295 qA=304 qB=21
+LABSHAPE poo 256 inc=LT:66/135/k1r0/s0c2/st35/cl7 t=123.3s
+LABSEARCH poo 256 bases=3 tiles=25 queueA=525 heur=10
+LABWAVE poo 256 A graph=223 try=257 rej=280
+LABWAVE poo 256 B graph=20 picked=2
+LABRANK poo 256 0.8616:LTt:66/17/k1r0/s0c0/st35/i0/cl5 0.8735:LTt:66/17/k1r0/s0c1/st35/i0/cl5 0.8765:LTt:66/17/k1r0/s2c3/st35/i0/cl5 0.8840:LTt:66/17/k1r0/s0c2/st35/i0/cl5 0.8926:LTt:66/17/k1r0/s0c3/st35/i0/cl5
+LABTOP poo 256 27.65 14.66 0.8534 LTt:66/17/k1r0/s0c0/st35/i0/cl5 inc=32.83
+LABWIN pooler 256 14.66 lt 1 66 17 1 0 0 0 35 0 5 0
+LABTOP poo 256 28.96 9.23 0.9077 LTt:66/17/k1r0/s0c1/st35/i0/cl5 inc=31.90
+LABWIN pooler 256 9.23 lt 1 66 17 1 0 0 1 35 0 5 0
+LABTOP poo 256 27.97 13.19 0.8681 LTt:66/17/k1r0/s2c3/st35/i0/cl5 inc=33.09
+LABWIN pooler 256 13.19 lt 1 66 17 1 0 2 3 35 0 5 0
+LABTABLE poo 256 screen_best=13.84 LTt:66/17/k1r0/s0c0/st35/i0/cl5 try=281 graph=262 bad=0 slow=19 wins=3 1.3s rej=384 qA=223 qB=20
+LABSHAPE poo 128 inc=LTt:66/21/k4r2/s0c3/st35/cl5 t=124.6s
+LABSEARCH poo 128 bases=3 tiles=23 queueA=483 heur=8
+LABWAVE poo 128 A graph=114 try=141 rej=196
+LABWAVE poo 128 B graph=22 picked=2
+LABRANK poo 128 0.8734:LTt:66/15/k1r0/s1c3/st35/i0/cl5 0.8782:LTt:66/15/k1r0/s0c2/st35/i0/cl5 0.8815:LTt:66/15/k1r0/s0c3/st35/i0/cl5 0.8963:LTt:66/15/k1r0/s0c1/st35/i0/cl5 0.9002:LTt:66/15/k1r0/s0c0/st35/i0/cl5
+LABTOP poo 128 24.19 10.56 0.8944 LTt:66/15/k1r0/s1c3/st35/i0/cl5 inc=27.23
+LABWIN pooler 128 10.56 lt 1 66 15 1 0 1 3 35 0 5 0
+LABTOP poo 128 24.26 9.92 0.9008 LTt:66/15/k1r0/s0c2/st35/i0/cl5 inc=27.04
+LABWIN pooler 128 9.92 lt 1 66 15 1 0 0 2 35 0 5 0
+LABTOP poo 128 24.29 10.12 0.8988 LTt:66/15/k1r0/s0c3/st35/i0/cl5 inc=27.04
+LABWIN pooler 128 10.12 lt 1 66 15 1 0 0 3 35 0 5 0
+LABTOP poo 128 44.38 -65.91 1.6591 LTt:66/21/k1r0/s0c3/st35/i0/cl5 inc=27.26
+LABH4 pooler 128 confirm 44.38 -65.91 1.6591 LTt:66/21/k1r0/s0c3/st35/i0/cl5 inc=27.26
+LABTABLE poo 128 screen_best=12.66 LTt:66/15/k1r0/s1c3/st35/i0/cl5 try=163 graph=156 bad=0 slow=7 wins=3 0.7s rej=302 qA=114 qB=22
+LABSHAPE unp 256 inc=cublas t=125.4s
+LABSEARCH unp 256 bases=2 tiles=29 queueA=406 heur=11
+LABWAVE unp 256 A graph=156 try=182 rej=238
+LABWAVE unp 256 B graph=24 picked=2
+LABRANK unp 256 0.9788:LTt:66/20/k1r0/s0c0/st35/i0/cl3 0.9822:LT:66/20/k1r0/s0c0/st35/i0/cl3 0.9841:LT:66/20/k1r0/s2c1/st35/i0/cl3 0.9853:LTt:66/20/k1r0/s0c1/st35/i0/cl2 0.9863:cublas_t
+LABTOP unp 256 27.30 2.87 0.9713 LTt:66/20/k1r0/s0c0/st35/i0/cl3 inc=28.35
+LABTOP unp 256 27.36 2.64 0.9736 LT:66/20/k1r0/s0c0/st35/i0/cl3 inc=28.26
+LABTOP unp 256 28.06 0.23 0.9977 LT:66/20/k1r0/s2c1/st35/i0/cl3 inc=28.06
+LABTABLE unp 256 screen_best=2.12 LTt:66/20/k1r0/s0c0/st35/i0/cl3 try=206 graph=199 bad=0 slow=7 wins=0 0.9s rej=342 qA=156 qB=24
+LABSHAPE unp 128 inc=cublas_t t=126.3s
+LABSEARCH unp 128 bases=2 tiles=24 queueA=336 heur=9
+LABWAVE unp 128 A graph=121 try=154 rej=196
+LABWAVE unp 128 B graph=24 picked=2
+LABRANK unp 128 0.9844:LTt:66/18/k1r0/s0c3/st35/i0/cl5 0.9873:cublas_t 0.9895:LTt:66/18/k1r0/s0c2/st35/i0/cl5 1.0000:LTt:66/18/k1r0/s1c3/st35/i0/cl5 1.0040:LTt:66/18/k1r0/s0c0/st35/i0/cl5
+LABTOP unp 128 22.46 -0.59 1.0059 LTt:66/18/k1r0/s0c3/st35/i0/cl5 inc=22.30
+LABTOP unp 128 22.40 -0.85 1.0085 cublas_t SAME inc=22.37
+LABTOP unp 128 22.27 0.85 0.9915 LTt:66/18/k1r0/s0c2/st35/i0/cl5 inc=22.56
+LABTABLE unp 128 screen_best=1.56 LTt:66/18/k1r0/s0c3/st35/i0/cl5 try=178 graph=164 bad=0 slow=14 wins=0 0.8s rej=300 qA=121 qB=24
+LABQ o 256 Q128x256c1x2pp0sw0k1m0 17.50us pct=-38.82 ratio=1.3882 inc=12.83 compile=1.2s
+LABQ o 256 Q256x128c1x2pp0sw0k1m0 17.82us pct=-37.53 ratio=1.3753 inc=12.80 compile=0.9s
+LABQ o 256 Q128x128c1x2pp1sw0k1m0 13.54us pct=-6.60 ratio=1.0660 inc=12.86 compile=0.9s
+LABQ o 256 Q128x256c1x2pp0sw0k2m0 22.30us pct=-73.55 ratio=1.7355 inc=12.80 compile=1.5s
+LABQ qkv 256 Q128x256c1x2pp0sw0k1m0 81.18us pct=-256.34 ratio=3.5634 inc=22.78 compile=0.0s
+LABQ qkv 256 Q256x128c1x2pp0sw0k1m0 81.38us pct=-256.09 ratio=3.5609 inc=22.88 compile=0.0s
+LABQ qkv 128 Q128x128c1x2pp1sw0k1m0 44.38us pct=-127.08 ratio=2.2708 inc=19.62 compile=0.0s
+LABQ o 256 Q128x256c1x2pp0sw1k1m0 18.46us pct=-39.81 ratio=1.3981 inc=12.90 compile=0.9s
+LABQ stop compiled=8 elapsed=134.9s
+LABR router 32 diag 8.38 13.27 0.8673 inc=9.86
+LABRHEAD router 32 13.27 zero-outside-graph
+LABR router 32 tz 26.82 -170.32 2.7032 inc=9.73 compile=0.1s
+LABR router 128 diag 10.27 9.92 0.9008 inc=11.30
+LABRHEAD router 128 9.92 zero-outside-graph
+LABR router 128 tz 51.90 -383.63 4.8363 inc=10.94 compile=0.2s
+LABR router 256 diag 11.07 8.02 0.9198 inc=12.19
+LABRHEAD router 256 8.02 zero-outside-graph
+LABR router 256 tz 52.10 -337.10 4.3710 inc=11.97 compile=0.0s
+[r12lab2] 31.5s elapsed_prepare=136.1s
+LABDONE
+[prepare] 136.1s

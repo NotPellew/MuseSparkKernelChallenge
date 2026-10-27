@@ -1,0 +1,158 @@
+{
+ "candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/prefill_layer/round9/_lab_r9_lab4.py",
+ "label": "r9_lab4",
+ "status": "ok",
+ "candidate_sha256": "7011d2a41ae35701108c56edfa2932293b3529e2f42af44b991083da0684f079",
+ "argv": [
+  "h200/candidates/prefill_layer/round9/_lab_r9_lab4.py",
+  "--problem",
+  "prefill",
+  "--out",
+  "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.r9.lab4",
+  "--no-tests",
+  "--no-baseline",
+  "--shapes",
+  "2",
+  "--max-reps",
+  "4",
+  "--check",
+  "ends",
+  "--compare",
+  "problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json",
+  "--label",
+  "r9_lab4"
+ ],
+ "timer": {
+  "flush_mb": 512,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush"
+ },
+ "check_policy": "ends",
+ "fields": "per input, cached",
+ "problem": "muse_prefill_layer",
+ "track": "prefill",
+ "env": {
+  "gpu": "NVIDIA H200",
+  "sms": 132,
+  "mem_gb": 139.8,
+  "cc": "9.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 60.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": true,
+  "is_hopper": true
+ },
+ "small_weights": false,
+ "lint": [],
+ "compare_profile": "/home/okc/MuseSparkKernelChallenge/problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json",
+ "weights_s": 0.2,
+ "router": "default",
+ "import_s": 8.8,
+ "prepare_s": 64.9,
+ "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_prefill_layer__NVIDIA_H200__87d95a0c.json",
+ "shapes_detail": [
+  {
+   "index": 0,
+   "case": {
+    "batch": 4,
+    "ctx": 80000,
+    "layer": "sliding",
+    "q_len": 753,
+    "page": 1,
+    "dist": "soft",
+    "load": "turn 4",
+    "weight": 46
+   },
+   "label": "batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 1036300.0,
+   "input_mb": 221.3,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 4.936e-02 (worst row 9.644e-02) [bound 0.117]; attention input relative L2 error 3.181e-02 (worst row 6.795e-02) [bound 0.076]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 5.043e-02 (worst row 1.324e-01) [bound 0.120]; attention input relative L2 error 3.242e-02 (worst row 7.151e-02) [bound 0.077]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3807.9998921602964,
+    "two_ns": 5311.999935656786,
+    "overhead_ns": 2303.999848663807
+   },
+   "runs_ns": [
+    2022559.8812103271,
+    2034912.109375,
+    2148736.000061035,
+    2027040.0047302246
+   ],
+   "runs": 4,
+   "median_raw_ns": 2030976.0570526123,
+   "mean_ns": 2058311.9988441467,
+   "std_ns": 60498.50233519222,
+   "best_ns": 2022559.8812103271,
+   "worst_ns": 2148736.000061035,
+   "ours_net_ns": 2028672.0572039485,
+   "baseline_ns": 3449584.0328745544,
+   "speedup": 1.7004148209292151,
+   "median_ns": 2028672.0572039485,
+   "baseline_mode": "standin",
+   "wall_s": 0.39
+  }
+ ],
+ "per_shape": {
+  "batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753": {
+   "ours_us": 2028.672,
+   "sglang_us": 3449.584,
+   "speedup": 1.7004148209292151,
+   "status": "pass"
+  }
+ },
+ "n_shapes": 1,
+ "n_cases": 1,
+ "total_s": 75.9,
+ "fields_cache": {
+  "path": "/home/okc/MuseSparkKernelChallenge/h200/results/fields_cache/muse_prefill_layer__23e177b87a__default.json",
+  "hits": 1,
+  "misses": 3
+ },
+ "speedup": 1.7004148209292151,
+ "speedup_ci": [
+  1.6071247691672725,
+  1.725921043243153
+ ],
+ "speedup_ci_raw": [
+  1.6071247691672725,
+  1.7074985721855769
+ ],
+ "score_us_approx": 93318.91463138167,
+ "loads": {
+  "turn 4": {
+   "sglang_us": 158680.8655122295,
+   "ours_us": 93318.91463138163,
+   "speedup": 1.7004148209292151
+  }
+ },
+ "baseline_mode": "standin",
+ "nearby": {},
+ "compare": {
+  "profile": "/home/okc/MuseSparkKernelChallenge/problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json",
+  "judge_speedup": 1.4651541444173557,
+  "matched_shapes": 1,
+  "ours_time_median_dpct": -9.65,
+  "ours_time_mean_abs_dpct": 9.65,
+  "sglang_time_median_dpct": null,
+  "sglang_time_mean_abs_dpct": null,
+  "shape_speedup_median_dpct": 11.46
+ },
+ "failed_shapes": [],
+ "scored_complete": false
+}

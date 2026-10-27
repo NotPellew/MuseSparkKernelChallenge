@@ -1,0 +1,561 @@
+
+# ======== appended: lzk_core.py (dev/r7)
+# ================================================================ lzk: lsk on losslessly compressed BF16 weights (CUDA via load_inline)
+# Same kernel structure as lsk (W fragments and x go global -> registers directly, 8 K-split warps per CTA, optional
+# thread-block-cluster split-K reduced over DSMEM in fixed rank order), but W is streamed as 12 bits per weight:
+#  * every BF16 weight = sign | exponent e (8 b) | mantissa (7 b). The exact low byte (e & 1, 7 mantissa bits) goes to
+#    an 8-bit plane; sign and e >> 1 go to a 4-bit code sign << 3 | ((e >> 1) - Q), for e in the per-matrix window
+#    [2Q, 2Q + 16) (Q chosen in prepare() to cover the most weights). Decode = 6 integer ops per 4 weights (and, add,
+#    shift, lop3, 2 prmt) straight into mma.m16n8k16 A-fragment registers: the bits are the original BF16 bits.
+#  * weights outside the window (zeros, tiny or huge exponents, ~0.01% of a normal matrix) are stored as code 0 /
+#    low byte 0, which decodes to Wa = 2^(2Q - 127), and are listed per 16-row block (column, exact FP32 value of the
+#    BF16 weight, CSR row starts). The CTA that writes the output gathers x at those columns in its prologue and, after
+#    the K reduction, adds x * (-Wa) and then x * W (each product exact in FP32): the result is the GEMM with the
+#    original BF16 weights (a one-hot probe row is reproduced bit-exactly).
+#  * per (16-row block, 64-wide K chunk) a lane reads 3 x 16 B (two low-byte words per k16 block, one code word per
+#    k16 block) instead of 4 x 16 B: 25% fewer weight bytes, fully coalesced.
+# prepare() decodes the planes back on the GPU and compares them bit for bit with the weights; a layer that does not
+# compress (non-finite weights, > LZK_CAP exceptions in a 16-row block, window too low) keeps the plain-BF16 path.
+_LZK_SRC = r"""
+#include <cuda_runtime.h>
+#include <cuda_bf16.h>
+#include <stdint.h>
+
+namespace lzk {
+
+constexpr int WK = 8;     // warps per CTA, all splitting K
+constexpr int CAP = 64;    // exception slots per 16-row block (2 per lane)
+constexpr int RECW = 160; // int32 per record: col | row_local << 16 [64], fp32 value bits [64], CSR row starts [17] + pad
+constexpr int CHU = 96;   // uint4 per (16-row block, 64-wide chunk): 2 x 32 low-byte uint4 + 32 code uint4
+
+__device__ __forceinline__ uint4 ldg_w(const uint4* p, uint64_t pol) {
+  uint4 v;
+  asm volatile("ld.global.nc.L1::no_allocate.L2::cache_hint.v4.u32 {%0,%1,%2,%3}, [%4], %5;"
+               : "=r"(v.x), "=r"(v.y), "=r"(v.z), "=r"(v.w) : "l"(p), "l"(pol));
+  return v;
+}
+__device__ __forceinline__ uint4 ldg_x(const uint4* p) {
+  uint4 v;
+  asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(v.x), "=r"(v.y), "=r"(v.z), "=r"(v.w) : "l"(p));
+  return v;
+}
+__device__ __forceinline__ int ldg_i(const int* p) {
+  int v;
+  asm volatile("ld.global.nc.b32 %0, [%1];" : "=r"(v) : "l"(p));
+  return v;
+}
+__device__ __forceinline__ unsigned short ldg_h(const void* p) {
+  unsigned short v;
+  asm volatile("ld.global.nc.b16 %0, [%1];" : "=h"(v) : "l"(p));
+  return v;
+}
+__device__ __forceinline__ uint32_t prmt(uint32_t a, uint32_t b, uint32_t s) {
+  uint32_t d;
+  asm("prmt.b32 %0, %1, %2, %3;" : "=r"(d) : "r"(a), "r"(b), "r"(s));
+  return d;
+}
+// 8 weights of one k16 block: low bytes sw0 (elements 0..3), sw1 (4..7); codes in c (lo nibbles 0..3, hi 4..7)
+__device__ __forceinline__ void dec8(uint32_t sw0, uint32_t sw1, uint32_t c, uint32_t q4, uint32_t (&a)[4]) {
+  const uint32_t ra = ((c << 4) & 0x80808080u) | ((c & 0x07070707u) + q4);
+  const uint32_t rb = (c & 0x80808080u) | (((c >> 4) & 0x07070707u) + q4);
+  a[0] = prmt(sw0, ra, 0x5140);
+  a[1] = prmt(sw0, ra, 0x7362);
+  a[2] = prmt(sw1, rb, 0x5140);
+  a[3] = prmt(sw1, rb, 0x7362);
+}
+__device__ __forceinline__ void mma16816(float* c, const uint32_t (&a)[4], uint32_t b0, uint32_t b1) {
+  asm("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
+      : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+}
+
+template <int NB, int RBW>
+__host__ __device__ constexpr int patch_floats() { return RBW * (CAP + 32 + NB * 8 * CAP); }
+
+template <int NB, int RBW, int D, int MINB>
+__global__ void __launch_bounds__(WK * 32, MINB)
+lzk_kernel(const uint4* __restrict__ wz, const int* __restrict__ rec, const __nv_bfloat16* __restrict__ x,
+           __nv_bfloat16* __restrict__ out, int M, int N, int K, int S, int evict, uint32_t q4, float neg_wa,
+           int patch) {
+  constexpr int MT = NB * 8;
+  constexpr int BN = RBW * 16;
+  constexpr int E = MT * BN;
+  extern __shared__ float smem[];
+  const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+  const int g = lane >> 2, t = lane & 3;
+  int rank = 0;
+  if (S > 1) {
+    asm volatile("mov.u32 %0, %%cluster_ctarank;" : "=r"(rank));
+    asm volatile("barrier.cluster.arrive.relaxed.aligned;" ::: "memory");
+  }
+  const int tile = blockIdx.x / S;
+  const int m0 = blockIdx.y * MT;
+  const int NCH = K >> 6;
+  const int c_lo = (rank * NCH) / S, c_hi = ((rank + 1) * NCH) / S;
+  const int nj = c_hi - c_lo > warp ? (c_hi - c_lo - warp + WK - 1) / WK : 0;
+  const bool dop = patch && rank == 0;  // this CTA writes the output: it applies the exception patch
+  uint64_t pol;
+  if (evict) asm volatile("createpolicy.fractional.L2::evict_first.b64 %0, 1.0;" : "=l"(pol));
+  else asm volatile("createpolicy.fractional.L2::evict_normal.b64 %0, 1.0;" : "=l"(pol));
+
+  // exception records of this CTA's row blocks (lane = slot); gathered x values follow after the first W loads
+  int erc[RBW][2], ew[RBW][2], erp[RBW];
+  if (dop) {
+#pragma unroll
+    for (int r = 0; r < RBW; ++r) {
+      const int* rr = rec + (size_t)(tile * RBW + r) * RECW;
+#pragma unroll
+      for (int h = 0; h < 2; ++h) {
+        erc[r][h] = ldg_i(rr + h * 32 + lane);
+        ew[r][h] = ldg_i(rr + CAP + h * 32 + lane);
+      }
+      erp[r] = lane <= 16 ? ldg_i(rr + 2 * CAP + lane) : 0;
+    }
+  }
+
+  const uint4* wb = wz + (size_t)tile * RBW * NCH * CHU + lane;
+  const uint4* xr[NB];
+  bool xv[NB];
+#pragma unroll
+  for (int j = 0; j < NB; ++j) {
+    const int row = m0 + 8 * j + g;
+    xv[j] = row < M;
+    xr[j] = reinterpret_cast<const uint4*>(x + (size_t)(xv[j] ? row : 0) * K + 16 * t);
+  }
+  float acc[RBW][NB][4];
+#pragma unroll
+  for (int r = 0; r < RBW; ++r)
+#pragma unroll
+    for (int j = 0; j < NB; ++j) acc[r][j][0] = acc[r][j][1] = acc[r][j][2] = acc[r][j][3] = 0.f;
+
+  uint4 wa[D][RBW][3];
+  uint4 xb[D][NB][2];
+  auto load = [&](int d, int c) {
+#pragma unroll
+    for (int r = 0; r < RBW; ++r)
+#pragma unroll
+      for (int q = 0; q < 3; ++q) wa[d][r][q] = ldg_w(wb + ((size_t)r * NCH + c) * CHU + q * 32, pol);
+#pragma unroll
+    for (int j = 0; j < NB; ++j) {
+      if (xv[j]) {
+        xb[d][j][0] = ldg_x(xr[j] + c * 8);
+        xb[d][j][1] = ldg_x(xr[j] + c * 8 + 1);
+      } else {
+        xb[d][j][0] = make_uint4(0, 0, 0, 0);
+        xb[d][j][1] = make_uint4(0, 0, 0, 0);
+      }
+    }
+  };
+  auto compute = [&](int d) {
+#pragma unroll
+    for (int i = 0; i < 4; ++i) {
+      uint32_t a[RBW][4];
+#pragma unroll
+      for (int r = 0; r < RBW; ++r) {
+        const uint4& s = wa[d][r][i >> 1];
+        const uint4& cc = wa[d][r][2];
+        const uint32_t c = i == 0 ? cc.x : i == 1 ? cc.y : i == 2 ? cc.z : cc.w;
+        dec8((i & 1) ? s.z : s.x, (i & 1) ? s.w : s.y, c, q4, a[r]);
+      }
+#pragma unroll
+      for (int j = 0; j < NB; ++j) {
+        const uint4& xx = xb[d][j][i >> 1];
+        const uint32_t b0 = (i & 1) ? xx.z : xx.x, b1 = (i & 1) ? xx.w : xx.y;
+#pragma unroll
+        for (int r = 0; r < RBW; ++r) mma16816(acc[r][j], a[r], b0, b1);
+      }
+    }
+  };
+  const int c0 = c_lo + warp;
+#pragma unroll
+  for (int d = 0; d < D; ++d)
+    if (d < nj) load(d, c0 + d * WK);
+  unsigned short exg[RBW][2][NB];
+  if (dop) {  // x at the exception columns: token warp + 8u of this CTA row (zero past M)
+#pragma unroll
+    for (int r = 0; r < RBW; ++r)
+#pragma unroll
+      for (int h = 0; h < 2; ++h)
+#pragma unroll
+        for (int u = 0; u < NB; ++u) {
+          const int row = m0 + warp + 8 * u;
+          exg[r][h][u] = row < M ? ldg_h(x + (size_t)row * K + (erc[r][h] & 0xFFFF)) : (unsigned short)0;
+        }
+  }
+  for (int j0 = 0; j0 < nj; j0 += D) {
+#pragma unroll
+    for (int d = 0; d < D; ++d) {
+      if (j0 + d < nj) {
+        compute(d);
+        if (j0 + d + D < nj) load(d, c0 + (j0 + d + D) * WK);
+      }
+    }
+  }
+
+  // ---- epilogue: per-warp partials -> smem [warp][tok][n], summed over warps (fixed order)
+  float* red = smem;
+#pragma unroll
+  for (int r = 0; r < RBW; ++r)
+#pragma unroll
+    for (int j = 0; j < NB; ++j) {
+      const int na = r * 16 + g, tk = j * 8 + 2 * t;
+      float* p = red + (warp * MT + tk) * BN + na;
+      p[0] = acc[r][j][0];
+      p[BN] = acc[r][j][1];
+      p[8] = acc[r][j][2];
+      p[BN + 8] = acc[r][j][3];
+    }
+  float* rbuf = smem + WK * E;
+  float* pw = rbuf + (S > 1 ? S * E : 0);  // patch area: [RBW][CAP] values, [RBW][32] row starts, [RBW][MT][CAP] x
+  int* prp = reinterpret_cast<int*>(pw + RBW * CAP);
+  float* px = pw + RBW * (CAP + 32);
+  if (dop) {
+#pragma unroll
+    for (int r = 0; r < RBW; ++r) {
+      if (warp == 0) {
+        pw[r * CAP + lane] = __int_as_float(ew[r][0]);
+        pw[r * CAP + 32 + lane] = __int_as_float(ew[r][1]);
+        prp[r * 32 + lane] = erp[r];
+      }
+#pragma unroll
+      for (int h = 0; h < 2; ++h)
+#pragma unroll
+        for (int u = 0; u < NB; ++u)
+          px[(r * MT + warp + 8 * u) * CAP + h * 32 + lane] = __uint_as_float(((uint32_t)exg[r][h][u]) << 16);
+    }
+  }
+  __syncthreads();
+  auto fix = [&](float v, int tok, int nl) {
+    const int r = nl >> 4, rl = nl & 15;
+    const int e1 = prp[r * 32 + rl + 1];
+    for (int e = prp[r * 32 + rl]; e < e1; ++e) {
+      const float xe = px[(r * MT + tok) * CAP + e];
+      v = __fadd_rn(v, __fmul_rn(xe, neg_wa));  // removes x * Wa exactly (the decoded placeholder)
+      v = __fadd_rn(v, __fmul_rn(xe, pw[r * CAP + e]));  // adds x * W (exact product)
+    }
+    return v;
+  };
+  const size_t obase = (size_t)m0 * N + (size_t)tile * BN;
+  if (S > 1) asm volatile("barrier.cluster.wait.aligned;" ::: "memory");  // every CTA of the cluster has started
+  for (int q = threadIdx.x; q < E; q += WK * 32) {
+    float v = red[q];
+#pragma unroll
+    for (int w = 1; w < WK; ++w) v += red[w * E + q];
+    const int tok = q / BN, nl = q - tok * BN;
+    if (S == 1) {
+      if (dop) v = fix(v, tok, nl);
+      if (m0 + tok < M) out[obase + (size_t)tok * N + nl] = __float2bfloat16_rn(v);
+    } else {
+      uint32_t loc = (uint32_t)__cvta_generic_to_shared(rbuf + rank * E + q), rem;
+      asm volatile("mapa.shared::cluster.u32 %0, %1, %2;" : "=r"(rem) : "r"(loc), "r"(0));
+      asm volatile("st.shared::cluster.f32 [%0], %1;" :: "r"(rem), "f"(v) : "memory");
+    }
+  }
+  if (S > 1) {
+    asm volatile("barrier.cluster.arrive.release.aligned;\n\tbarrier.cluster.wait.acquire.aligned;" ::: "memory");
+    if (rank == 0) {
+      for (int q = threadIdx.x; q < E; q += WK * 32) {
+        float v = rbuf[q];
+        for (int s = 1; s < S; ++s) v += rbuf[s * E + q];
+        const int tok = q / BN, nl = q - tok * BN;
+        if (dop) v = fix(v, tok, nl);
+        if (m0 + tok < M) out[obase + (size_t)tok * N + nl] = __float2bfloat16_rn(v);
+      }
+    }
+  }
+}
+
+template <int NB, int RBW, int D, int MINB>
+int smem_bytes(int S, int patch) {
+  constexpr int E = NB * 8 * RBW * 16;
+  return ((WK + (S > 1 ? S : 0)) * E + (patch ? patch_floats<NB, RBW>() : 0)) * 4;
+}
+
+// the kernel's max-dynamic-smem attribute only ever grows (launch and occupancy queries share this)
+template <int NB, int RBW, int D, int MINB>
+int ensure_smem(int smem) {
+  static int smem_set = 48 * 1024;
+  if (smem > smem_set) {
+    cudaError_t e = cudaFuncSetAttribute(lzk_kernel<NB, RBW, D, MINB>, cudaFuncAttributeMaxDynamicSharedMemorySize, smem);
+    if (e != cudaSuccess) { cudaGetLastError(); return (int)e; }
+    smem_set = smem;
+  }
+  return 0;
+}
+
+template <int NB, int RBW, int D, int MINB>
+int launch(const void* wz, const void* rec, const void* x, void* out, int M, int N, int K, int S, int evict,
+           int minsmem, uint32_t q4, float neg_wa, int patch, cudaStream_t stream) {
+  int smem = smem_bytes<NB, RBW, D, MINB>(S, patch);
+  if (smem < minsmem) smem = minsmem;
+  auto kern = lzk_kernel<NB, RBW, D, MINB>;
+  cudaError_t e;
+  int es = ensure_smem<NB, RBW, D, MINB>(smem);
+  if (es) return es;
+  cudaLaunchConfig_t cfg = {};
+  cudaLaunchAttribute at[1];
+  cfg.gridDim = dim3((unsigned)(N / (RBW * 16) * S), (unsigned)((M + NB * 8 - 1) / (NB * 8)), 1);
+  cfg.blockDim = dim3(WK * 32, 1, 1);
+  cfg.dynamicSmemBytes = (size_t)smem;
+  cfg.stream = stream;
+  at[0].id = cudaLaunchAttributeClusterDimension;
+  at[0].val.clusterDim.x = (unsigned)S;
+  at[0].val.clusterDim.y = 1;
+  at[0].val.clusterDim.z = 1;
+  cfg.attrs = at;
+  cfg.numAttrs = S > 1 ? 1 : 0;
+  e = cudaLaunchKernelEx(&cfg, kern, (const uint4*)wz, (const int*)rec, (const __nv_bfloat16*)x,
+                         (__nv_bfloat16*)out, M, N, K, S, evict, q4, neg_wa, patch);
+  if (e != cudaSuccess) cudaGetLastError();
+  return (int)e;
+}
+
+// planes -> lsk fragment pack [N/16][K/64][4][32] uint4 (bit-exact decode check in prepare)
+__global__ void lzk_decode(const uint4* __restrict__ wz, uint4* __restrict__ outp, int nblk, uint32_t q4) {
+  const int i = blockIdx.x * blockDim.x + threadIdx.x;  // (row block, chunk) * 32 + lane
+  if (i >= nblk * 32) return;
+  const int bc = i >> 5, lane = i & 31;
+  const uint4* p = wz + (size_t)bc * CHU + lane;
+  const uint4 s0 = p[0], s1 = p[32], cc = p[64];
+#pragma unroll
+  for (int k = 0; k < 4; ++k) {
+    const uint4& s = k < 2 ? s0 : s1;
+    const uint32_t c = k == 0 ? cc.x : k == 1 ? cc.y : k == 2 ? cc.z : cc.w;
+    uint32_t a[4];
+    dec8((k & 1) ? s.z : s.x, (k & 1) ? s.w : s.y, c, q4, a);
+    outp[((size_t)bc * 4 + k) * 32 + lane] = make_uint4(a[0], a[1], a[2], a[3]);
+  }
+}
+
+}  // namespace lzk
+
+// variant id -> (NB, RBW, D, MINB)
+#define LZK_VARIANTS(X) \
+  X(0, 1, 1, 2, 2) X(1, 1, 1, 3, 2) X(2, 1, 1, 4, 2) X(3, 1, 2, 2, 2) \
+  X(4, 2, 1, 2, 2) X(5, 2, 1, 3, 2) X(6, 2, 2, 2, 2) \
+  X(7, 4, 1, 1, 2) X(8, 4, 1, 2, 2) X(9, 4, 2, 1, 2) X(10, 4, 2, 2, 1)
+
+int64_t lzk_launch(int64_t var, int64_t wz, int64_t rec, int64_t x, int64_t out, int64_t M, int64_t N, int64_t K,
+                   int64_t S, int64_t evict, int64_t minsmem, int64_t q4, double neg_wa, int64_t patch,
+                   int64_t stream) {
+#define X(VID, NB_, RBW_, D_, MB_) \
+  if (var == VID) return lzk::launch<NB_, RBW_, D_, MB_>((const void*)wz, (const void*)rec, (const void*)x, (void*)out, \
+      (int)M, (int)N, (int)K, (int)S, (int)evict, (int)minsmem, (uint32_t)q4, (float)neg_wa, (int)patch, \
+      (cudaStream_t)stream);
+  LZK_VARIANTS(X)
+#undef X
+  return -1000;
+}
+
+int64_t lzk_occupancy(int64_t var, int64_t S, int64_t smem_extra) {
+  // CTAs per SM (S == 1) or max co-resident clusters (S > 1) at this variant's smem (patch area included)
+#define X(VID, NB_, RBW_, D_, MB_)                                                                   \
+  if (var == VID) {                                                                                  \
+    int smem = lzk::smem_bytes<NB_, RBW_, D_, MB_>((int)S, 1);                                       \
+    if (smem < smem_extra) smem = (int)smem_extra;                                                  \
+    auto kern = lzk::lzk_kernel<NB_, RBW_, D_, MB_>;                                                 \
+    if (lzk::ensure_smem<NB_, RBW_, D_, MB_>(smem)) return -1;                                       \
+    if (S == 1) {                                                                                   \
+      int nb_ = 0;                                                                                  \
+      if (cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb_, kern, lzk::WK * 32, smem) != cudaSuccess) { \
+        cudaGetLastError(); return -2; }                                                            \
+      return nb_;                                                                                   \
+    }                                                                                               \
+    cudaLaunchConfig_t cfg = {};                                                                    \
+    cudaLaunchAttribute at[1];                                                                      \
+    cfg.gridDim = dim3((unsigned)(16 * S), 1, 1);                                                   \
+    cfg.blockDim = dim3(lzk::WK * 32, 1, 1);                                                        \
+    cfg.dynamicSmemBytes = (size_t)smem;                                                            \
+    at[0].id = cudaLaunchAttributeClusterDimension;                                                 \
+    at[0].val.clusterDim.x = (unsigned)S; at[0].val.clusterDim.y = 1; at[0].val.clusterDim.z = 1;   \
+    cfg.attrs = at; cfg.numAttrs = 1;                                                               \
+    int n = 0;                                                                                      \
+    if (cudaOccupancyMaxActiveClusters(&n, (void*)kern, &cfg) != cudaSuccess) { cudaGetLastError(); return -3; } \
+    return n;                                                                                       \
+  }
+  LZK_VARIANTS(X)
+#undef X
+  return -1000;
+}
+
+int64_t lzk_decode_launch(int64_t wz, int64_t outp, int64_t nblk, int64_t q4, int64_t stream) {
+  lzk::lzk_decode<<<(unsigned)((nblk * 32 + 255) / 256), 256, 0, (cudaStream_t)stream>>>(
+      (const uint4*)wz, (uint4*)outp, (int)nblk, (uint32_t)q4);
+  cudaError_t e = cudaGetLastError();
+  return (int)e;
+}
+"""
+_LZK_CPP = """
+int64_t lzk_launch(int64_t var, int64_t wz, int64_t rec, int64_t x, int64_t out, int64_t M, int64_t N, int64_t K,
+                   int64_t S, int64_t evict, int64_t minsmem, int64_t q4, double neg_wa, int64_t patch,
+                   int64_t stream);
+int64_t lzk_occupancy(int64_t var, int64_t S, int64_t smem_extra);
+int64_t lzk_decode_launch(int64_t wz, int64_t outp, int64_t nblk, int64_t q4, int64_t stream);
+"""
+# variant id -> (NB, RBW, D); keep in sync with LZK_VARIANTS above
+LZK_VARS = {0: (1, 1, 2), 1: (1, 1, 3), 2: (1, 1, 4), 3: (1, 2, 2), 4: (2, 1, 2), 5: (2, 1, 3), 6: (2, 2, 2),
+            7: (4, 1, 1), 8: (4, 1, 2), 9: (4, 2, 1), 10: (4, 2, 2)}
+LZK_CAP = 64  # exception slots per 16-row block (lzk::CAP)
+LZK_RECW = 160  # int32 per exception record (lzk::RECW)
+LZK_MAX_RATE = 1e-3  # a layer with more exceptions than this keeps the plain-BF16 path
+LZK_MAX_ROWS = 2  # CTA rows of MT = 8*NB tokens (grid.y); W is re-read from L2 by the second row
+_LZK = None
+_LZK_ERR = ""
+
+
+def _lzk_build():
+    global _LZK, _LZK_ERR
+    if _LZK is not None or _LZK_ERR:
+        return _LZK
+    t0 = time.time()
+    try:
+        import hashlib
+        import tempfile
+
+        from torch.utils.cpp_extension import load_inline
+
+        cc = torch.cuda.get_device_capability()
+        arch = f"{cc[0]}{cc[1]}" + ("a" if cc[0] >= 9 else "")
+        tag = hashlib.md5((_LZK_SRC + _LZK_CPP).encode()).hexdigest()[:10]
+        bdir = os.path.join(tempfile.gettempdir(), f"okc_lzk_{arch}_{tag}")
+        os.makedirs(bdir, exist_ok=True)
+        _LZK = load_inline("okc_lzk", _LZK_CPP, cuda_sources=_LZK_SRC,
+                           functions=["lzk_launch", "lzk_occupancy", "lzk_decode_launch"],
+                           extra_cuda_cflags=["-O3", f"-gencode=arch=compute_{arch},code=sm_{arch}"],
+                           build_directory=bdir, verbose=False)
+        print(f"[lzk] built in {time.time() - t0:.1f}s for sm_{arch}", flush=True)
+    except Exception as e:  # noqa: BLE001
+        _LZK = None
+        _LZK_ERR = f"{type(e).__name__}: {str(e)[-300:]}"
+        print(f"[lzk] BUILD FAILED after {time.time() - t0:.1f}s: {_LZK_ERR}", flush=True)
+    return _LZK
+
+
+def _lzk_frag(t):
+    """[N, K] (any dtype) -> lsk fragment order [N/16, K/64, 4, 32, 8] (same permutation as _lsk_pack)."""
+    n, k = t.shape
+    v = t.contiguous().view(n // 16, 2, 8, k // 64, 4, 4, 2, 2)  # rb, h, g, c, t, i, p, e
+    return v.permute(0, 3, 5, 2, 4, 6, 1, 7).contiguous().view(n // 16, k // 64, 4, 32, 8)
+
+
+def _lzk_encode(w, q=None, max_rate=LZK_MAX_RATE, planes_only=False):
+    """BF16 [N, K] -> (dict(wz planes, rec exception records, q4, neg_wa, ...), None) or (None, reason) if it does not
+    compress. The decision depends on the weights only (fixed in prepare). q / max_rate / planes_only: tests only."""
+    n, k = w.shape
+    if w.dtype != torch.bfloat16 or n % 16 or k % 64 or k > 65535:
+        return None, "shape/dtype"
+    b = w.contiguous().view(torch.int16).to(torch.int32) & 0xFFFF
+    if not planes_only and bool(((b >> 7) & 0xFF).eq(255).any()):
+        return None, "non-finite weights"
+    hi7 = (b >> 8) & 0x7F  # exponent >> 1
+    h = torch.bincount(hi7.flatten(), minlength=128).to(torch.int64)
+    cs = torch.cat([torch.zeros(1, dtype=torch.int64, device=h.device), h.cumsum(0)])
+    win = cs[8:128] - cs[:120]  # win[q] = weights with exponent in [2q, 2q + 16), q = 0..119
+    if q is None:
+        q = int(win.argmax())
+    if 2 * q - 127 < -100 and not planes_only:
+        return None, f"window too low (q={q})"
+    inw = (hi7 >= q) & (hi7 < q + 8)
+    nexc = int((~inw).sum())
+    if nexc > max_rate * n * k:
+        return None, f"{nexc} exceptions"
+    code = torch.where(inw, (hi7 - q) | (((b >> 15) & 1) << 3), torch.zeros_like(b)).to(torch.uint8)
+    low = torch.where(inw, b & 0xFF, torch.zeros_like(b)).to(torch.uint8)
+    del hi7
+    fl = _lzk_frag(low)  # [rb, c, i, lane, 8]
+    fc = _lzk_frag(code)
+    nrb, nch = n // 16, k // 64
+    s = fl.view(nrb, nch, 2, 2, 32, 8).permute(0, 1, 2, 4, 3, 5).reshape(nrb, nch, 2, 32, 16)
+    cpl = (fc[..., :4] | (fc[..., 4:] << 4)).permute(0, 1, 3, 2, 4).reshape(nrb, nch, 1, 32, 16)
+    wz = torch.cat([s, cpl], dim=2).contiguous().view(-1).view(torch.int32)  # [rb][c][3][32][16 B]
+    del fl, fc, s, cpl, code, low
+    if planes_only:
+        return dict(wz=wz, q=q, q4=q * 0x01010101, nexc=nexc, n=n, k=k), None
+    rows, cols = (~inw).nonzero(as_tuple=True)
+    rb = rows // 16
+    counts = torch.bincount(rb, minlength=nrb)
+    if nexc and int(counts.max()) > LZK_CAP:
+        return None, f"{int(counts.max())} exceptions in one 16-row block"
+    rec = torch.zeros((nrb, LZK_RECW), dtype=torch.int32, device=w.device)
+    if nexc:
+        starts = torch.cumsum(counts, 0) - counts
+        slot = torch.arange(nexc, device=w.device) - starts[rb]  # nonzero() is row-major: sorted by (row, col)
+        rl = rows - rb * 16
+        rec[rb, slot] = (cols | (rl << 16)).to(torch.int32)
+        rec[rb, LZK_CAP + slot] = w[rows, cols].float().view(torch.int32)
+        per = torch.bincount(rows, minlength=n).view(nrb, 16)
+        rec[:, 2 * LZK_CAP + 1:2 * LZK_CAP + 17] = per.cumsum(1).to(torch.int32)
+    wa = 2.0 ** (2 * q - 127)
+    return dict(wz=wz, rec=rec, q=q, q4=q * 0x01010101, neg_wa=-wa, nexc=nexc, n=n, k=k,
+                maxblk=int(counts.max()) if nexc else 0), None
+
+
+def _lzk_verify(w, enc):
+    """Bit-exact check of the encoding on this GPU: decoded planes == the lsk pack of W with exceptions replaced by Wa,
+    and the records restore every exception's exact BF16 bits."""
+    n, k = w.shape
+    nblk = (n // 16) * (k // 64)
+    dec = torch.empty((n // 16, k // 64, 4, 32, 8), dtype=torch.bfloat16, device=w.device)
+    err = _LZK.lzk_decode_launch(enc["wz"].data_ptr(), dec.data_ptr(), nblk, enc["q4"],
+                                 torch.cuda.current_stream().cuda_stream)
+    if err:
+        return f"decode launch error {err}"
+    b = w.contiguous().view(torch.int16)
+    hi7 = (b.to(torch.int32) >> 8) & 0x7F
+    q = enc["q"]
+    inw = (hi7 >= q) & (hi7 < q + 8)
+    wa_bits = torch.tensor(q << 8, dtype=torch.int16, device=w.device)  # sign 0, exponent 2q, mantissa 0
+    exp_pack = _lzk_frag(torch.where(inw, b, wa_bits))
+    if not torch.equal(dec.view(torch.int16), exp_pack):
+        return "decoded planes differ from the weights"
+    # records -> exceptions: rebuild W from (decoded with Wa) + records and compare bitwise
+    rec = enc["rec"]
+    nrb = n // 16
+    rp = rec[:, 2 * LZK_CAP:2 * LZK_CAP + 17].long()
+    cnt = rp[:, 16] - rp[:, 0]
+    if int(cnt.sum()) != enc["nexc"] or int((~inw).sum()) != enc["nexc"]:
+        return "exception count mismatch"
+    if enc["nexc"]:
+        slot = torch.arange(LZK_CAP, device=w.device)[None, :].expand(nrb, LZK_CAP)
+        valid = slot < cnt[:, None]
+        # row of each slot from the CSR starts
+        rl = (slot[:, :, None] >= rp[:, None, 1:17]).sum(-1)
+        rcol = rec[:, :LZK_CAP].long()
+        if not torch.equal((rcol >> 16)[valid], rl[valid]):
+            return "record rows inconsistent with the CSR starts"
+        rows = (torch.arange(nrb, device=w.device)[:, None] * 16 + rl)[valid]
+        cols = (rcol & 0xFFFF)[valid]
+        vals = rec[:, LZK_CAP:2 * LZK_CAP].contiguous().view(torch.float32)[valid]
+        rebuilt = torch.where(inw, b, wa_bits).clone()
+        rebuilt[rows, cols] = vals.to(torch.bfloat16).view(torch.int16)
+        if not torch.equal(rebuilt, b) or not torch.equal(vals.to(torch.bfloat16).float(), vals):
+            return "records do not restore the weights"
+        if bool(inw[rows, cols].any()):
+            return "record points at an in-window weight"
+    return None
+
+
+def _lzk_ok(m, n, k, cfg):
+    var, s, ev, mins = cfg
+    if _LZK is None or var not in LZK_VARS:
+        return False
+    nb, rbw, d = LZK_VARS[var]
+    return m <= LZK_MAX_ROWS * nb * 8 and n % (rbw * 16) == 0 and k % 64 == 0 and 1 <= s <= min(8, k // 64)
+
+
+def _lzk_run(cfg, x, enc, n):
+    var, s, ev, mins = cfg
+    m, k = x.shape
+    out = torch.empty((m, n), dtype=torch.bfloat16, device=x.device)
+    err = _LZK.lzk_launch(var, enc["wz"].data_ptr(), enc["rec"].data_ptr(), x.data_ptr(), out.data_ptr(), m, n, k, s,
+                          ev, mins, enc["q4"], enc["neg_wa"], 1 if enc["nexc"] else 0,
+                          torch.cuda.current_stream().cuda_stream)
+    if err:
+        raise RuntimeError(f"lzk_launch {cfg} m={m} n={n}: cuda error {err}")
+    return out
+
+
+def _lzk_fmt(c):
+    var, s, ev, mins = c[1]
+    nb, rbw, d = LZK_VARS[var]
+    return f"Z{var}:{rbw * 16}x{s}d{d}{'e' if ev else ''}{'P' if mins else ''}"

@@ -1,0 +1,134 @@
+# Exact commands of plan 'next' (h200/order_next.txt order), generated 2026-10-26 from the manifests
+# (h200/experiments/r9_session.py, next_session.py). run_all.py runs them for you; use these only for a manual
+# re-run on the rental, inside the judge container, while holding the GPU lock:
+#   bash h200/gpu.sh sudo -n docker exec okc_h200_<stamp> <command>          (RUNBOOK.md section 5)
+# or the whole entry through the runner (resume semantics, logs in results/<stamp>/; an entry that already
+# finished ok is not re-run on the same stamp, a failed one needs --retry-failed):
+#   bash h200/go.sh <minutes left> --resume --day next -- --only <name> [--retry-failed]
+# <out> = any scratch dir, e.g. /tmp/r9/<name>.
+
+# attention.nx.r9.nearby.r10e  (est 450 s, P2)
+python3 h200/judge_replica.py h200/candidates/attention_decode/round10/52_r10_frozen_e.py --problem attention --out <out> --no-tests --shapes 7,9 --nearby --max-reps 20 --check all --compare problems/attention_decode/profiles/cand_r10_frozen_e.5ac71a4903ea4d8e.json --label nearby_r10e --shape 'batch 16, ctx 64000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 16, ctx 96000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 16, ctx 100000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 32, ctx 64000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 1, ctx 70000, heads tp8, layer full, page 1, q_len 8, dist coherent' --shape 'batch 1, ctx 100000, heads tp8, layer full, page 1, q_len 8, dist soft' --shape 'batch 16, ctx 20000, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft' --shape 'batch 16, ctx 16600, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft' --shape 'batch 16, ctx 25900, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft' --shape 'batch 32, ctx 16600, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft' --shape 'batch 32, ctx 20000, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft' --shape 'batch 32, ctx 25900, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft' --shape 'batch 16, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent, kv_scale 0.015625' --shape 'batch 4, ctx 80000, heads tp8, layer full, page 1, q_len 8, dist edges' --shape 'batch 8, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 16, ctx 80000, heads tp8, layer full, page 16, q_len 8, spread agentic, dist coherent' --shape 'batch 2, ctx 80000, heads dp, layer full, page 1, q_len 8, dist soft' --shape 'batch 1, ctx 100000, heads tp8, layer full, page 1, dist coherent' --shape 'batch 40, ctx 50000, heads tp8, layer sliding, page 1, q_len 8, spread agentic, dist soft' --shape 'batch 48, ctx 40000, heads tp8, layer sliding, page 1, q_len 8, spread agentic, dist soft' --shape 'batch 2, ctx 120000, heads tp8, layer sliding, page 64, dist soft, kv_scale 0.015625'
+
+# attention.nx.r9.san.wv9  (est 280 s, P2)
+bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round10/52_r10_frozen_e.py --problem attention --index 9 --kns wv9 --tools memcheck,synccheck --out <out> --name fB16 ; bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round10/52_r10_frozen_e.py --problem attention --index 7 --kns wv9 --tools memcheck,synccheck --out <out> --name fB1 ; bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round9/_r9b_wv9_wide_lab.py --problem attention --shape 'batch 2, ctx 3000, heads tp8, layer full, page 1, q_len 8, dist coherent' --kns wv9 --tools racecheck,memcheck --out <out> --name B2_bn128 ; bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round9/_r9b_wv9_wide_lab.py --problem attention --shape 'batch 1, ctx 3000, heads tp8, layer full, page 1, q_len 8, dist coherent' --kns wv9 --tools racecheck --out <out> --name B1_bn64 ; bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round10/52_r10_frozen_e.py --problem attention --shape 'batch 16, ctx 16600, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft' --kns wv9 --tools memcheck,synccheck --out <out> --name mxB16 ; bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round10/52_r10_frozen_e.py --problem attention --shape 'batch 32, ctx 20000, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft' --kns wv9 --tools memcheck,synccheck --out <out> --name mxB32
+
+# attention.nx.r9.wide_vs_r10e  (est 300 s, P2)
+python3 h200/judge_replica.py h200/candidates/attention_decode/round9/_r9b_wv9_wide_lab.py --problem attention --out <out> --vs h200/candidates/attention_decode/round10/52_r10_frozen_e.py --no-tests --shapes-re '^$' --max-reps 20 --check all --label wv9_wide_vs_r10e --shape 'batch 16, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 2, ctx 80000, heads tp8, layer full, page 1, q_len 8, dist coherent' --shape 'batch 4, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 8, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 24, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 40, ctx 50000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 64, ctx 20000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist soft' --shape 'batch 16, ctx 40000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 16, ctx 120000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent' --shape 'batch 16, ctx 80000, heads tp8, layer full, page 16, q_len 8, spread agentic, dist coherent' --shape 'batch 16, ctx 80000, heads tp8, layer full, page 64, q_len 8, spread agentic, dist soft, kv_scale 0.015625' --shape 'batch 16, ctx 80000, heads tp8, layer full, page 1, q_len 4, spread agentic, dist coherent' --shape 'batch 1, ctx 30000, heads tp8, layer full, page 1, q_len 8, dist coherent' --shape 'batch 1, ctx 300000, heads tp8, layer full, page 1, q_len 8, dist soft'
+
+# env.ncu_smoke  (est 60 s, P3)
+python3 h200/env_probe.py --ncu-late '{results}'
+
+# moe.nx.ncu.board_multi  (est 180 s, P3)
+python3 h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/moe_w4a16/round6/10_r15_f1.py --problem moe --indices 0,1,2,5 --out <out> --name r15f1_multi
+
+# moe.nx.r9.ncu_full_bs256  (est 240 s, P3)
+bash h200/ncu.sh --cand h200/candidates/moe_w4a16/round6/10_r15_f1.py --problem moe --kernel moe_gemm --count 1 --full-count 2 --set full --mode graph --graph-profiling node --out <out> --name r9_full_bs256 --index 5 --no-graph-totals
+
+# bf16.nx.r9.ncu_m128  (est 220 s, P3)
+python3 h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/bf16_cz7/10_cz7_f3_frozen.py --problem bf16 --indices 20,21,22,23,25,26,27,28 --out <out> --name cz7f3_m128_m256
+
+# attention.nx.r9.ncu_full_wv9_fB16  (est 200 s, P3)
+bash h200/ncu.sh --cand h200/candidates/attention_decode/round10/52_r10_frozen_e.py --problem attention --kernel wv9_kernel --count 1 --full-count 1 --set both --mode graph --graph-profiling node --out <out> --name r9_full_wv9_fB16 --index 9 --no-graph-totals
+
+# decode.nx.r9.nearby.o9i  (est 500 s, P2)
+python3 h200/judge_replica.py h200/candidates/decode_layer/round10/10_cand_o9i_frozen_CHECKED_1.715.py --problem decode --out <out> --no-tests --shapes 7,9 --nearby --max-reps 12 --check all --compare problems/decode_layer/profiles/cand_o9i_frozen.0ce7724fd4824463.json --label nearby_o9i --shape 'batch 33, ctx 40000, layer sliding, page 1, spread agentic, dist soft' --shape 'batch 64, ctx 20000, layer full, page 1, spread agentic, dist soft' --shape 'batch 20, ctx 40000, layer full, page 1, q_len 8, spread agentic, dist soft' --shape 'batch 16, ctx 64000, layer full, page 1, q_len 8, spread agentic, dist soft' --shape 'batch 1, ctx 100000, layer full, page 1, q_len 8, dist soft' --shape 'batch 16, ctx 20000, layer full, page 1, q_len 8, spread mixed, dist soft' --shape 'batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, kv_scale 0.015625' --shape 'batch 8, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft'
+
+# attention.nx.r9.ncu_multi_verify  (est 220 s, P3)
+python3 h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/attention_decode/round10/52_r10_frozen_e.py --problem attention --indices 7,9,11,0,5 --out <out> --name r10e_multi
+
+# prefill.nx.r9.ncu_ck  (est 300 s, P3)
+python3 h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/prefill_layer/round10/10_cand_r10_f4.py --problem prefill --indices 2,0 --out <out> --name r10f4_ck_fx
+
+# moe.nx.r9.nearby.r17fe  (est 240 s, P2)
+python3 h200/judge_replica.py h200/candidates/moe_w4a16/round10/08_r17_fe.py --problem moe --out <out> --no-tests --shapes 1,5 --max-reps 30 --check all --compare problems/moe_w4a16/profiles/cand_r17_fe.0c5cbce7f30d48c7.json --label nearby_r17fe --shape 'bs 384, sharding ep8' --shape 'bs 512, sharding ep8' --shape 'bs 700, sharding ep8' --shape 'bs 1024, sharding ep8' --shape 'bs 1100, sharding ep8'
+
+# moe.nx.r9.san.r17fe  (est 280 s, P2)
+bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/moe_w4a16/round10/08_r17_fe.py --problem moe --index 1 --kns moe_gemm --tools racecheck,synccheck --out <out> --name bs16 ; bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/moe_w4a16/round10/08_r17_fe.py --problem moe --index 4 --kns moe_gemm --tools racecheck,synccheck --out <out> --name bs128 ; bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/moe_w4a16/round10/08_r17_fe.py --problem moe --index 5 --kns moe_gemm --tools racecheck,synccheck --out <out> --name bs256
+
+# prefill.nx.r9.san.r10f4  (est 240 s, P2)
+bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/prefill_layer/round10/10_cand_r10_f4.py --problem prefill --index 0 --kns ckw --tools racecheck,memcheck --out <out> --name t753 ; bash h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/prefill_layer/round10/10_cand_r10_f4.py --problem prefill --index 2 --kns ckw --tools racecheck,memcheck --out <out> --name t3012
+
+# prefill.nx.r9.lab4  (est 360 s, P2)
+python3 h200/judge_replica.py h200/candidates/prefill_layer/round9/_lab_r9_lab4.py --problem prefill --out <out> --no-tests --no-baseline --shapes 2 --max-reps 4 --check ends --compare problems/prefill_layer/r10/profiles/cand_r10_f4.06a520c982fd47fa.json --label r9_lab4
+
+# moe.nx.r9.lab.r16c_dfz  (est 260 s, P2)
+python3 h200/judge_replica.py h200/candidates/moe_w4a16/round9/_lab_r16c_dfz.py --problem moe --out <out> --no-tests --no-baseline --shapes 0,1,5 --max-reps 30 --check all --compare problems/moe_w4a16/profiles/cand_r15_f1.4faa57f1d8974d4a.json --label r16c_dfz_lab
+
+# decode.nx.r9.ncu_multi  (est 330 s, P3)
+python3 h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/decode_layer/round10/10_cand_o9i_frozen_CHECKED_1.715.py --problem decode --indices 9,11,7 --out <out> --name o9i_multi
+
+# env.nsys_smoke  (est 20 s, P3)
+python3 h200/env_probe.py --nsys-late '{results}'
+
+# decode.nx.r9.nsys_T128f  (est 150 s, P3)
+bash h200/nsys.sh --cand h200/candidates/decode_layer/round10/10_cand_o9i_frozen_CHECKED_1.715.py --problem decode --iters 3 --out <out> --name r9_o9i_T128f --index 9
+
+# prefill.nx.r9.nearby.r10f4  (est 330 s, P2)
+python3 h200/judge_replica.py h200/candidates/prefill_layer/round10/10_cand_r10_f4.py --problem prefill --out <out> --no-tests --shapes 2 --nearby --max-reps 4 --check all --compare problems/prefill_layer/r10/profiles/cand_r10_f4.06a520c982fd47fa.json --label nearby_r10f4 --shape 'batch 1, ctx 0, layer sliding, q_len 1536, page 1, dist soft' --shape 'batch 1, ctx 20000, layer full, q_len 7000, page 1, dist soft' --shape 'batch 1, ctx 20000, layer full, q_len 7168, page 1, dist soft'
+
+# bf16.nx.calib.board  (est 130 s, P1)
+python3 h200/judge_replica.py h200/candidates/bf16_cz7/10_cz7_f3_frozen.py --problem bf16 --out <out> --no-tests --check all --compare 'dev/cz7/profiles/cand_cz7_f3.9f74265e3cf84621.json;dev/cz7/profiles/cand_cz7_f3.346fc3eba6b64ebb.json' --label cz7f3
+
+# bf16.nx.r9.sweep_s1  (est 360 s, P2)
+python3 h200/judge_replica.py h200/candidates/bf16_proj/round9/_sweep_r9_s1.py --problem bf16 --out <out> --no-tests --no-baseline --check all --compare dev/cz7/profiles/cand_cz7_f3.9f74265e3cf84621.json --label sweep_r9_s1
+
+# moe.nx.r9.ncu_dfz_k1  (est 260 s, P3)
+python3 h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/moe_w4a16/round9/_lab_r16c_dfz.py --problem moe --indices 5,0 --out <out> --name r16c_dfz_multi
+
+# decode.nx.r9.nsys_T8f  (est 150 s, P3)
+bash h200/nsys.sh --cand h200/candidates/decode_layer/round10/10_cand_o9i_frozen_CHECKED_1.715.py --problem decode --iters 3 --out <out> --name r9_o9i_T8f --index 7
+
+# attention.nx.duel_r4a_vs_board_d1  (est 140 s, P2)
+python3 h200/judge_replica.py h200/candidates/attention_decode/round4/21_r4_frozen_a.py --problem attention --out <out> --vs h200/candidates/attention_decode/round4/24_r4_frozen_d.py --shapes 0,1 --no-tests --check all --label r4a_vs_board_d1
+
+# moe.nx.nearby.board  (est 280 s, P2)
+python3 h200/judge_replica.py h200/candidates/moe_w4a16/round6/10_r15_f1.py --problem moe --out <out> --no-tests --shapes 1,2 --nearby --max-reps 30 --check all --compare 'problems/moe_w4a16/profiles/cand_r15_f1.4faa57f1d8974d4a.json;problems/moe_w4a16/profiles/cand_r15_f1.6d87ac45ffac4ea3.json' --label nearby_r15f1 --shape 'bs 40, sharding ep8' --shape 'bs 300, sharding ep8' --shape 'bs 362, sharding ep8' --shape 'bs 489, sharding ep8' --shape 'bs 724, sharding ep8' --shape 'bs 1100, sharding ep8'
+
+# moe.nx.stress.board_512  (est 120 s, P2)
+python3 problems/moe_w4a16/r11/judgelike.py h200/candidates/moe_w4a16/round6/10_r15_f1.py 400,489,600,724,1100:skewed 100
+
+# bf16.nx.nearby.board  (est 200 s, P2)
+python3 h200/judge_replica.py h200/candidates/bf16_cz7/10_cz7_f3_frozen.py --problem bf16 --out <out> --no-tests --nearby-only --max-reps 30 --check all --label nearby_cz7f3
+
+# attention.nx.r9.nsys_sv1  (est 100 s, P3)
+bash h200/nsys.sh --cand h200/candidates/attention_decode/round10/52_r10_frozen_e.py --problem attention --iters 3 --out <out> --name r9_sv1 --index 6
+
+# decode.nx.lab.chain_tax  (est 110 s, P2)
+python3 h200/candidates/decode_layer/lab/chain_tax.py --reps 30
+
+# prefill.nx.ncu.board_fa3_s7  (est 170 s, P3)
+bash h200/ncu.sh --cand h200/candidates/prefill_layer/round8/02_cand_r8_f2.py --problem prefill --kernel 'flash|fwd' --count 1 --full-count 1 --set full --mode graph --graph-profiling node --out <out> --name board_fa3_s7 --index 7 --no-graph-totals
+
+# decode.nx.nearby.board  (est 320 s, P2)
+python3 h200/judge_replica.py h200/candidates/decode_layer/round8/10_cand_o8a_frozen.py --problem decode --out <out> --no-tests --shapes 0,4 --nearby --max-reps 12 --check all --compare 'problems/decode_layer/profiles/cand_o8a_frozen.d31ad0dd05b24509.json;problems/decode_layer/profiles/cand_o8a_frozen.84932a1581d742a4.json' --label nearby_o8a --shape 'batch 33, ctx 40000, layer sliding, page 1, spread agentic, dist soft' --shape 'batch 64, ctx 20000, layer full, page 1, spread agentic, dist soft' --shape 'batch 20, ctx 40000, layer full, page 1, q_len 8, spread agentic, dist soft' --shape 'batch 1, ctx 150000, layer full, page 1, dist soft'
+
+# prefill.nx.nearby.board  (est 290 s, P2)
+python3 h200/judge_replica.py h200/candidates/prefill_layer/round8/02_cand_r8_f2.py --problem prefill --out <out> --no-tests --shapes 2 --nearby --max-reps 4 --check all --compare 'problems/prefill_layer/profiles/cand_r8_f2.25f816511f41480a.json;problems/prefill_layer/profiles/cand_r8_f2.773bf78c3cb44b0e.json' --label nearby_r8f2 --shape 'batch 1, ctx 0, layer sliding, q_len 1536, page 1, dist soft' --shape 'batch 1, ctx 20000, layer full, q_len 7000, page 1, dist soft' --shape 'batch 1, ctx 20000, layer full, q_len 7168, page 1, dist soft'
+
+# attention.nx.nearby.board  (est 340 s, P2)
+python3 h200/judge_replica.py h200/candidates/attention_decode/round4/24_r4_frozen_d.py --problem attention --out <out> --no-tests --shapes 1,7 --nearby --max-reps 20 --check all --compare 'problems/attention_decode/profiles/cand_r4_frozen_d.b33a05d037b74a2e.json;problems/attention_decode/profiles/cand_r4_frozen_d.1c880d5cd9734ffe.json' --label nearby_r4d --shape 'batch 1, ctx 100000, heads tp8, layer full, page 1, dist coherent' --shape 'batch 1, ctx 120000, heads tp8, layer full, page 1, dist coherent' --shape 'batch 1, ctx 100000, heads tp8, layer full, page 1, q_len 8, dist coherent' --shape 'batch 1, ctx 200000, heads tp8, layer sliding, page 1, q_len 8, dist soft' --shape 'batch 40, ctx 50000, heads tp8, layer sliding, page 1, q_len 8, spread agentic, dist soft' --shape 'batch 48, ctx 40000, heads tp8, layer sliding, page 1, q_len 8, spread agentic, dist soft' --shape 'batch 48, ctx 40000, heads tp8, layer sliding, page 1, spread agentic, dist soft' --shape 'batch 4, ctx 50000, heads tp8, layer sliding, page 1, q_len 4, dist soft' --shape 'batch 2, ctx 120000, heads tp8, layer sliding, page 64, dist soft, kv_scale 0.015625' --shape 'batch 3, ctx 70000, heads dp, layer sliding, page 1, dist soft'
+
+# decode.nx.nsys.board_d1s  (est 80 s, P3)
+bash h200/nsys.sh --cand h200/candidates/decode_layer/round8/10_cand_o8a_frozen.py --problem decode --iters 3 --out <out> --name board_d1s --index 0
+
+# prefill.nx.ncu.board_multi  (est 260 s, P3)
+python3 h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/prefill_layer/round8/02_cand_r8_f2.py --problem prefill --indices 0,2,5 --out <out> --name r8f2_multi
+
+# bf16.nx.nearby.board_edges  (est 120 s, P2)
+python3 h200/judge_replica.py h200/candidates/bf16_cz7/10_cz7_f3_frozen.py --problem bf16 --out <out> --no-tests --shapes-re '^$' --max-reps 30 --check all --label edges_board --shape 'm 33, layer qkv_gate' --shape 'm 33, layer o' --shape 'm 33, layer pooler' --shape 'm 33, layer unpooler' --shape 'm 33, layer router' --shape 'm 129, layer qkv_gate' --shape 'm 129, layer o' --shape 'm 129, layer pooler' --shape 'm 129, layer unpooler' --shape 'm 129, layer router' --shape 'm 257, layer qkv_gate' --shape 'm 257, layer o' --shape 'm 257, layer pooler' --shape 'm 257, layer unpooler' --shape 'm 257, layer router' --shape 'm 300, layer qkv_gate' --shape 'm 300, layer o' --shape 'm 300, layer pooler' --shape 'm 300, layer unpooler' --shape 'm 300, layer router'
+
+# moe.nx.calib.board  (est 240 s, P1)
+python3 h200/judge_replica.py h200/candidates/moe_w4a16/round6/10_r15_f1.py --problem moe --out <out> --no-tests --check all --compare 'problems/moe_w4a16/profiles/cand_r15_f1.4faa57f1d8974d4a.json;problems/moe_w4a16/profiles/cand_r15_f1.6d87ac45ffac4ea3.json' --label r15f1
+
+# attention.nx.calib.board  (est 200 s, P1)
+python3 h200/judge_replica.py h200/candidates/attention_decode/round4/24_r4_frozen_d.py --problem attention --out <out> --no-tests --check all --compare 'problems/attention_decode/profiles/cand_r4_frozen_d.b33a05d037b74a2e.json;problems/attention_decode/profiles/cand_r4_frozen_d.1c880d5cd9734ffe.json' --label r4d
+
+# decode.nx.calib.board  (est 330 s, P1)
+python3 h200/judge_replica.py h200/candidates/decode_layer/round8/10_cand_o8a_frozen.py --problem decode --out <out> --no-tests --check ends --compare 'problems/decode_layer/profiles/cand_o8a_frozen.d31ad0dd05b24509.json;problems/decode_layer/profiles/cand_o8a_frozen.84932a1581d742a4.json' --label o8a
+
+# prefill.nx.calib.board  (est 230 s, P1)
+python3 h200/judge_replica.py h200/candidates/prefill_layer/round8/02_cand_r8_f2.py --problem prefill --out <out> --no-tests --shapes 0,2,5 --check ends --compare 'problems/prefill_layer/profiles/cand_r8_f2.25f816511f41480a.json;problems/prefill_layer/profiles/cand_r8_f2.773bf78c3cb44b0e.json' --label r8f2
+
+# bf16.nx.ncu.sglang_poo256  (est 120 s, P3)
+bash h200/ncu.sh --cand baseline.py --problem bf16 --kernel '.*' --count 1 --full-count 2 --set fast --mode graph --graph-profiling node --out <out> --name sglang_poo256 --index 27 --no-graph-totals

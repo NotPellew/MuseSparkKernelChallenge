@@ -1,0 +1,39 @@
+[build] 61.3s arch=sm_90 variants=34
+[regs] K1k1r1a2d2m2:128r32L2o K1k1r1a4d1m2:128r24L2o K1k1r1n1d2m2:128r8L2o K1k1r2a2d1m2:128r56L2o K1k1r2a4d1m1:243r0L1o K1k1r2n2d1m2:128r56L2o K1k2r1a4d1m2:128r24L2o K1k2r1n1d1m3:80r0L3o K1k2r1n1d2m2:128r8L2o K1k2r2n2d1m2:128r56L2o K1k4r1n1d1m3:80r0L3o K1k4r1n1d2m2:128r8L2o K1k8r1n1d1m3:80r0L3o K1w4k2r1n1d1m6:80r0L6o K1w4k2r1n1d2m4:128r8L4o K1w4k4r1n1d1m6:80r0L6o K1k2r1n2d2m2g:128r32L2o K2k1r1a2d2m2:128r16L2o K2k1r1a4d1m2:128r24L2o K2k1r1n1d2m2:128r0L2o K2k1r2a2d1m2:128r56L2o K2k1r2a4d1m1:244r0L1o K2k2r1a4d1m2:128r24L2o K2k2r1n1d2m2:128r0L2o K2k2r1n2d2m2:128r32L2o K2k2r2n2d1m2:128r56L2o K2k4r1n1d1m3:80r0L3o K2k4r1n1d2m2:128r0L2o K2k8r1n1d1m3:80r0L3o K2k8r1n1d2m2:128r8L2o K2w4k2r1n1d2m4:128r0L4o K2w4k4r1n1d1m6:80r0L6o K2w4k4r1n1d2m4:128r0L4o K2k2r1n2d2m2g:128r32L2o
+[prepare] fused path ok, self-test worst rel err 4.89e-04, sf_fast=True, 62.3s
+[tune] 13.6s NVIDIA H200 torch 2.14.1+cu130
+[cal] empty=4.96
+bs1 K1 44MB base=26.2:k4r1n1d2m2 | 26.2:k4r1n1d2m2c2(1.68) 26.5:k4r1n1d2m2c2e1(1.66) 26.8:k2r1n1d2m2c2(1.64) 26.9:k2r1n1d2m2c2e1(1.63) 29.3:k4r1n1d2m2c2p1b(1.50) 29.3:k4r1n1d2m2c2p1be1(1.50)
+bs1 K2 22MB base=18.8:k4r1n1d1m3 | 18.8:k4r1n1d1m3c3(1.17) 18.9:k4r1n1d1m3c3e1(1.16) 19.1:k8r1n1d1m3c3(1.16) 19.1:k8r1n1d1m3c3e1(1.15) 20.4:k4r1n1d1m3c3p1b(1.08) 20.5:k4r1n1d1m3c3p1be1(1.08)
+bs1 experts=[3, 2, 2] FULL dflt=39.8 | 39.9:k4r1n1d2m2c2+k4r1n1d1m3c3 | 39.9:k4r1n1d2m2c2+k4r1n1d1m3c3e1+w2:16MB@2 | 40.2:k4r1n1d2m2c2+k4r1n1d1m3c3e1+w2:32MB@2 | 40.4:k4r1n1d2m2c2e1+k4r1n1d1m3c3e1+w2:16MB@2
+bs1 W2pf best-by-option | 0@0:39.9 8@0:41.4 16@0:43.4 16@1:41.1 16@2:39.9 32@0:44.7 32@1:41.7 32@2:40.2 48@0:44.7
+bs8 K1 157MB base=60.8:k4r1n1d1m3 | 60.8:k4r1n1d1m3c3(2.59) 61.7:k4r1n1d1m3c3e1(2.55) 63.1:w4k4r1n1d1m6c6(2.49) 64.1:w4k4r1n1d1m6c6e1(2.46) 69.0:k4r1n1d1m3c3p1l(2.28) 69.3:k4r1n1d1m3c3p1le1(2.27)
+bs8 K2 79MB base=38.6:k4r1n1d1m3 | 38.6:k4r1n1d1m3c3e1(2.03) 38.6:k4r1n1d1m3c3(2.03) 39.4:k8r1n1d1m3c3(2.00) 39.9:k8r1n1d1m3c3e1(1.97) 43.3:k4r1n1d1m3c3p1b(1.82) 43.7:k4r1n1d1m3c3p1le1(1.80)
+bs8 experts=[6, 9, 10] FULL dflt=91.9 | 91.9:k4r1n1d1m3c3+k4r1n1d1m3c3e1 | 92.0:k4r1n1d1m3c3+k4r1n1d1m3c3 | 92.4:k4r1n1d1m3c3e1+k4r1n1d1m3c3 | 92.4:k4r1n1d1m3c3+k4r1n1d1m3c3+w2:8MB@0
+bs8 W2pf best-by-option | 0@0:91.9 8@0:92.4 16@0:94.7 16@1:95.4 16@2:92.7 32@0:98.1 32@1:98.7 32@2:95.0 48@0:100.9
+bs16 K1 220MB base=83.9:k4r1n1d1m3 | 83.9:k4r1n1d1m3c3(2.63) 85.1:k4r1n1d1m3c3e1(2.59) 85.7:k2r1n1d2m2c2(2.57) 86.9:k2r1n1d2m2c2e1(2.53) 93.5:k4r1n1d1m3c3p1l(2.35) 94.3:k4r1n1d1m3c3p1b(2.33)
+bs16 K2 110MB base=52.1:k1r1n1d2m2 | 52.1:k1r1n1d2m2c2(2.11) 53.4:k1r1n1d2m2c2e1(2.06) 55.2:w4k2r1n1d2m4c4(1.99) 55.6:w4k2r1n1d2m4c4e1(1.98) 62.9:k1r1n1d2m2c2p2l(1.75) 63.2:k1r1n1d2m2c2p1b(1.74)
+bs16 experts=[7, 14, 14] FULL dflt=127.2 | 125.4:k4r1n1d1m3c3+k1r1n1d2m2c2 | 126.0:k4r1n1d1m3c3+k1r1n1d2m2c2e1 | 126.1:k4r1n1d1m3c3e1+k1r1n1d2m2c2 | 126.1:k4r1n1d1m3c3+k1r1n1d2m2c2+w2:16MB@2
+bs16 W2pf best-by-option | 0@0:125.4 8@0:126.5 16@0:128.6 16@1:129.0 16@2:126.1 32@0:132.1 32@1:131.9 32@2:128.9 48@0:134.3
+bs32 K1 283MB base=111.3:k2r1n1d1m3 | 111.3:k2r1n1d1m3c3(2.54) 113.2:k2r1n1d1m3c3e1(2.50) 114.6:w4k2r1n1d1m6c6(2.47) 116.7:w4k2r1n1d1m6c6e1(2.43) 125.9:k2r1n1d1m3c3p1l(2.25) 126.4:k2r1n1d1m3c3p1b(2.24)
+bs32 K2 142MB base=67.0:k4r1n1d1m3 | 67.0:k4r1n1d1m3c3(2.11) 67.7:k4r1n1d1m3c3e1(2.09) 68.1:k1r1n1d2m2c2(2.08) 69.3:k1r1n1d2m2c2e1(2.04) 75.9:k4r1n1d1m3c3p1b(1.87) 76.1:k4r1n1d1m3c3p1l(1.86)
+bs32 experts=[13, 20, 12] FULL dflt=169.0 | 171.4:k2r1n1d1m3c3+k4r1n1d1m3c3+w2:16MB@2 | 171.8:k2r1n1d1m3c3+k4r1n1d1m3c3 | 172.1:k2r1n1d1m3c3+k4r1n1d1m3c3e1+w2:16MB@2 | 172.2:k2r1n1d1m3c3+k4r1n1d1m3c3e1
+bs32 W2pf best-by-option | 0@0:171.8 8@0:172.8 16@0:174.7 16@1:174.6 16@2:171.4 32@0:177.2 32@1:178.0 32@2:173.6 48@0:180.0
+bs128 K1 497MB base=195.2:k2r1a4d1m2 | 195.2:k2r1a4d1m2c2(2.55) 197.7:k2r1a4d1m2c2e1(2.51) 197.8:k1r1a4d1m2c2(2.51) 201.4:k1r1a4d1m2c2e1(2.47) 219.0:k2r1a4d1m2c2p1l(2.27) 219.9:k2r1a4d1m2c2p2l(2.26)
+bs128 K2 249MB base=116.1:k1r2a2d1m2 | 116.1:k1r2a2d1m2c2(2.14) 116.6:k1r2a2d1m2c2e1(2.13) 117.6:k2r1a4d1m2c2(2.11) 118.4:k2r1a4d1m2c2e1(2.10) 123.7:k1r2a2d1m2c2p1l(2.01) 124.0:k1r2a2d1m2c2p1le1(2.00)
+bs128 experts=[25, 27, 27] FULL dflt=293.6 | 292.0:k2r1a4d1m2c2+k1r2a2d1m2c2 | 292.6:k2r1a4d1m2c2+k1r2a2d1m2c2e1 | 292.7:k2r1a4d1m2c2+k1r2a2d1m2c2+w2:16MB@2 | 293.5:k2r1a4d1m2c2+k1r2a2d1m2c2+w2:8MB@0
+bs128 W2pf best-by-option | 0@0:292.0 8@0:293.5 16@0:294.0 16@1:295.2 16@2:292.7 32@0:298.4 32@1:299.0 32@2:295.8 48@0:300.1
+bs256 K1 478MB base=246.2:k1r2a2d1m2 | 246.2:k1r2a2d1m2c2(1.94) 248.2:k1r2a2d1m2c2e1(1.93) 248.9:k2r2n2d1m2c2(1.92) 252.0:k2r2n2d1m2c2e1(1.90) 268.6:k1r2a2d1m2c2p1l(1.78) 268.9:k1r2a2d1m2c2p1b(1.78)
+bs256 K2 239MB base=144.0:k2r2n2d1m2 | 144.0:k2r2n2d1m2c2(1.66) 145.6:k2r2n2d1m2c2e1(1.64) 151.6:k2r1a4d1m2c2(1.58) 153.1:k2r1a4d1m2c2e1(1.56) 154.3:k2r2n2d1m2c2p1l(1.55) 156.2:k2r2n2d1m2c2p1le1(1.53)
+bs256 experts=[27, 23, 26] FULL dflt=389.9 | 376.0:k1r2a2d1m2c2+k2r2n2d1m2c2+w2:16MB@2 | 376.2:k1r2a2d1m2c2+k2r2n2d1m2c2 | 376.6:k1r2a2d1m2c2+k2r2n2d1m2c2e1 | 376.9:k1r2a2d1m2c2+k2r2n2d1m2c2+w2:32MB@2
+bs256 W2pf best-by-option | 0@0:376.2 8@0:377.7 16@0:379.5 16@1:378.3 16@2:376.0 32@0:382.0 32@1:381.3 32@2:376.9 48@0:385.0
+[table] {1: ((8, 4, 1, 1, 2, 0, 2), 2, (8, 4, 1, 1, 1, 0, 3), 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0), 8: ((8, 4, 1, 1, 1, 0, 3), 3, (8, 4, 1, 1, 1, 0, 3), 3, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0), 16: ((8, 4, 1, 1, 1, 0, 3), 3, (8, 1, 1, 1, 2, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0), 32: ((8, 2, 1, 1, 1, 0, 3), 3, (8, 1, 1, 1, 2, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0), 128: ((8, 2, 1, 4, 1, 1, 2), 2, (8, 1, 2, 2, 1, 1, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0), 256: ((8, 1, 2, 2, 1, 1, 2), 2, (8, 2, 2, 2, 1, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 16384, 2)}
+LAB warmcold e1 n1 cfg1 K1 cold/warm=17.4/16.3 (19MB) K2=16.3/14.3 (9MB)
+LAB warmcold e1 n8 cfg8 K1 cold/warm=20.3/18.0 (19MB) K2=18.8/14.5 (9MB)
+LAB warmcold e1 n32 cfg32 K1 cold/warm=38.8/34.0 (19MB) K2=33.4/29.6 (9MB)
+LAB warmcold e1 n128 cfg128 K1 cold/warm=63.1/56.9 (19MB) K2=56.2/53.9 (9MB)
+LAB warmcold e2 n1 cfg1 K1 cold/warm=24.1/22.2 (38MB) K2=18.1/16.4 (19MB)
+LAB warmcold e2 n8 cfg8 K1 cold/warm=27.8/24.5 (38MB) K2=20.2/17.5 (19MB)
+LAB warmcold e2 n32 cfg32 K1 cold/warm=58.3/53.7 (38MB) K2=34.5/31.1 (19MB)
+LAB warmcold e2 n128 cfg128 K1 cold/warm=107.8/102.6 (38MB) K2=60.9/55.2 (19MB)
+LAB total 0.1s

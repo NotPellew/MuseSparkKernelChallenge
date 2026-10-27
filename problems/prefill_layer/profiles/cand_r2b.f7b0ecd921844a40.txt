@@ -1,0 +1,165 @@
+okc run f7b0ecd921844a40 on muse_prefill_layer
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/prefill_layer/cand_r2b.py
+status      ok
+passed      true
+speedup     1.0094124017166373
+speedup_ci  [0.9942712156908877 1.0245535877423868]
+score_us    383791.50022445654
+tests       5/5 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753    1147.18    1128.40   1.017x     256.95  
+batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753    1513.57    1486.75   1.018x     496.69  
+batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753    3413.54    3382.32   1.009x    1036.28  
+batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753    4926.72    4911.73   1.003x    1992.42  
+batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384   15676.88   15651.96   1.002x    5518.43  
+batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384   17531.65   17500.91   1.002x    5663.35  
+batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384   20978.40   20774.50   1.010x    7710.00  
+batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384   24577.95   24216.27   1.015x    9847.68  
+
+profile 0: batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...     840.7 µs  71.3%      2
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN                   154.1 µs  13.1%      3
+_boundary_kernel                                                  41.0 µs   3.5%      2
+nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN                          38.2 µs   3.2%      1
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...      25.7 µs   2.2%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...      14.2 µs   1.2%      1
+nvjet_sm90_tss_64x96_64x10_2x1_v_bz_splitK_NNT                    12.5 µs   1.1%      1
+_routing_kernel                                                   11.3 µs   1.0%      1
+_post_expert_norm_weighted_sum_kernel                              9.1 µs   0.8%      1
+void cutlass::device_kernel<flash::FlashAttnFwdCombine<cu...       6.9 µs   0.6%      1
+void moe_align_block_size_kernel<int>(int const*, int*, i...       4.9 µs   0.4%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...       4.9 µs   0.4%      1
+... 6 more
+total                                                           1179.5 µs
+
+profile 1: batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...     726.9 µs  47.4%      2
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...     419.5 µs  27.3%      1
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN                   152.1 µs   9.9%      3
+nvjet_sm90_tss_64x96_64x10_2x1_v_bz_splitK_NNT                    78.3 µs   5.1%      1
+_boundary_kernel                                                  41.6 µs   2.7%      2
+nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN                          39.7 µs   2.6%      1
+_rownorm_kernel                                                   14.4 µs   0.9%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...      13.5 µs   0.9%      1
+_routing_kernel                                                   11.3 µs   0.7%      1
+_post_expert_norm_weighted_sum_kernel                              8.0 µs   0.5%      1
+void cutlass::device_kernel<flash::FlashAttnFwdCombine<cu...       7.5 µs   0.5%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...       5.1 µs   0.3%      1
+... 6 more
+total                                                           1534.6 µs
+GPU busy (kernels overlap: PDL or streams)                      1453.9 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 2: batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...    2345.1 µs  67.3%      2
+nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT                   321.2 µs   9.2%      2
+nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN                   252.7 µs   7.2%      1
+_boundary_kernel                                                 165.4 µs   4.7%      2
+nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT                   150.2 µs   4.3%      1
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...      64.1 µs   1.8%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...      53.9 µs   1.5%      1
+nvjet_sm90_tss_128x104_64x7_4x2_h_bz_NNT                          38.0 µs   1.1%      1
+_post_expert_norm_weighted_sum_kernel                             24.0 µs   0.7%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...      16.5 µs   0.5%      1
+_rownorm_kernel                                                   12.8 µs   0.4%      1
+_routing_kernel                                                   12.4 µs   0.4%      1
+... 6 more
+total                                                           3486.3 µs
+
+profile 3: batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...    2212.7 µs  44.0%      2
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...    1640.3 µs  32.6%      1
+nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT                   321.3 µs   6.4%      2
+nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN                   254.4 µs   5.1%      1
+_boundary_kernel                                                 164.9 µs   3.3%      2
+nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT                   150.0 µs   3.0%      1
+nvjet_sm90_tss_128x104_64x7_4x2_h_bz_NNT                         119.9 µs   2.4%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...      52.6 µs   1.0%      1
+_rownorm_kernel                                                   36.2 µs   0.7%      1
+_post_expert_norm_weighted_sum_kernel                             24.7 µs   0.5%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...      16.7 µs   0.3%      1
+_routing_kernel                                                   12.9 µs   0.3%      1
+... 6 more
+total                                                           5033.0 µs
+GPU busy (kernels overlap: PDL or streams)                      4915.5 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 4: batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...    9269.3 µs  58.3%      2
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2478.7 µs  15.6%      3
+nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1362.0 µs   8.6%      1
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...     894.3 µs   5.6%      1
+_boundary_kernel                                                 880.2 µs   5.5%      2
+nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT                   283.2 µs   1.8%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...     270.7 µs   1.7%      1
+_rownorm_kernel                                                  121.0 µs   0.8%      1
+_post_expert_norm_weighted_sum_kernel                            109.7 µs   0.7%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...      87.3 µs   0.5%      1
+_routing_kernel                                                   52.0 µs   0.3%      1
+_qkpost_kernel                                                    28.2 µs   0.2%      1
+... 5 more
+total                                                          15897.7 µs
+GPU busy (kernels overlap: PDL or streams)                     15676.9 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 5: batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...   11494.2 µs  65.3%      2
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2493.1 µs  14.2%      3
+nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1368.8 µs   7.8%      1
+_boundary_kernel                                                 883.3 µs   5.0%      2
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...     300.3 µs   1.7%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...     289.8 µs   1.6%      1
+nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT                   288.4 µs   1.6%      1
+_rownorm_kernel                                                  123.6 µs   0.7%      1
+_post_expert_norm_weighted_sum_kernel                            123.3 µs   0.7%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...      83.6 µs   0.5%      1
+_routing_kernel                                                   52.7 µs   0.3%      1
+_qkpost_kernel                                                    33.0 µs   0.2%      1
+... 5 more
+total                                                          17591.6 µs
+GPU busy (kernels overlap: PDL or streams)                     17366.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 6: batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...   10887.3 µs  51.3%      2
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...    4528.6 µs  21.3%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2501.2 µs  11.8%      3
+nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1371.8 µs   6.5%      1
+_boundary_kernel                                                 887.3 µs   4.2%      2
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...     285.6 µs   1.3%      1
+nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT                   280.5 µs   1.3%      1
+_rownorm_kernel                                                  119.5 µs   0.6%      1
+_post_expert_norm_weighted_sum_kernel                            116.8 µs   0.6%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...      84.9 µs   0.4%      1
+_routing_kernel                                                   54.1 µs   0.3%      1
+void moe_align_block_size_kernel<int>(int const*, int*, i...      28.4 µs   0.1%      1
+... 6 more
+total                                                          21213.2 µs
+GPU busy (kernels overlap: PDL or streams)                     20996.7 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 7: batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...   10894.9 µs  44.6%      2
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...    7748.2 µs  31.7%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2488.1 µs  10.2%      3
+nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1367.9 µs   5.6%      1
+_boundary_kernel                                                 881.0 µs   3.6%      2
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...     285.9 µs   1.2%      1
+nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT                   282.7 µs   1.2%      1
+_rownorm_kernel                                                  120.1 µs   0.5%      1
+_post_expert_norm_weighted_sum_kernel                            118.7 µs   0.5%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...      85.1 µs   0.3%      1
+_routing_kernel                                                   54.8 µs   0.2%      1
+void moe_align_block_size_kernel<int>(int const*, int*, i...      28.0 µs   0.1%      1
+... 6 more
+total                                                          24426.2 µs

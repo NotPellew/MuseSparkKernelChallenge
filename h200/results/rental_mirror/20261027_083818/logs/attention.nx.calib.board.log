@@ -1,0 +1,47 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/judge_replica.py h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py --problem attention --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.calib.board --no-tests --check all --compare 'problems/attention_decode/profiles/cand_r10_frozen_fp.d5d5790440d34a73.json;problems/attention_decode/profiles/cand_r10_frozen_fp.14b598ee5af748d9.json' --label r10fp
+[replica] muse_attention_decode  candidate=/home/okc/MuseSparkKernelChallenge/h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py  gpu=NVIDIA H200 (132 SMs, 60.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[replica] comparing with okc profile /home/okc/MuseSparkKernelChallenge/problems/attention_decode/profiles/cand_r10_frozen_fp.d5d5790440d34a73.json (judge speedup 2.0485390774305863)
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[replica] candidate import 1.2s prepare 0.0s
+[replica] SGLang baseline import 3.7s prepare 0.0s
+[replica] timer: read flush 512 MB, gate 300 us (1805 cycles/us), order gate_flush
+  [1/12] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1: ours 7.74 us  sglang 23.42 us  x3.045 (paired)  ov 2.05  [0.8s]
+  [2/12] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1: ours 16.90 us  sglang 34.43 us  x2.034 (paired)  ov 2.11  [0.9s]
+  [3/12] batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic: ours 10.11 us  sglang 29.39 us  x2.902 (paired)  ov 1.98  [1.8s]
+  [4/12] batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 16 page=1 spread=agentic: ours 93.66 us  sglang 201.54 us  x2.153 (paired)  ov 2.14  [9.7s]
+  [5/12] batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic: ours 14.21 us  sglang 34.50 us  x2.444 (paired)  ov 2.05  [3.4s]
+  [6/12] batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 32 page=1 spread=agentic: ours 184.67 us  sglang 385.15 us  x2.105 (paired)  ov 2.05  [19.2s]
+  [7/12] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 1 page=1 q_len=8: ours 10.50 us  sglang 25.94 us  x2.469 (paired)  ov 2.11  [0.5s]
+  [8/12] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 1 page=1 q_len=8: ours 19.04 us  sglang 39.55 us  x2.074 (paired)  ov 2.05  [4.1s]
+  [9/12] batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 16 page=1 q_len=8 spread=agentic: ours 16.78 us  sglang 31.89 us  x1.888 (paired)  ov 2.05  [3.5s]
+  [10/12] batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 16 page=1 q_len=8 spread=agentic: ours 117.82 us  sglang 206.18 us  x1.745 (paired)  ov 2.11  [62.0s]
+  [11/12] batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 32 page=1 q_len=8 spread=agentic: ours 19.78 us  sglang 38.21 us  x1.925 (paired)  ov 1.98  [6.6s]
+  [12/12] batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic: ours 215.65 us  sglang 389.68 us  x1.808 (paired)  ov 2.11  [125.0s]
+[replica] cached SGLang timings for 12 shapes -> /home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_attention_decode__NVIDIA_H200__37f51207.json
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol | judge_sgl judge_you  judge_x  d_you%  d_sgl%
+batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=dec      23.42       7.69   3.045x      0.10 |     20.42      6.99   2.907x   +10.8   +14.7
+batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=de      34.43      16.93   2.034x      4.30 |     31.68     17.65   1.783x    -4.3    +8.7
+batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=de      29.39      10.13   2.902x      1.60 |     26.90      9.74   2.766x    +3.8    +9.3
+batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=d     201.54      93.60   2.153x     63.20 |    201.26     94.32   2.124x    -0.7    +0.1
+batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=de      34.50      14.12   2.444x      3.30 |     31.55     13.95   2.267x    +1.8    +9.3
+batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=d     385.15     182.96   2.105x    126.40 |    384.13    186.27   2.080x    -0.9    +0.3
+batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=ver      25.94      10.51   2.469x      0.10 |     22.62     10.37   2.161x    +1.2   +14.6
+batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=ve      39.55      19.07   2.074x      4.30 |     35.94     18.45   1.943x    +3.2   +10.1
+batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=ve      31.89      16.89   1.888x      1.90 |     29.33     16.03   1.828x    +4.7    +8.7
+batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=v     206.18     118.13   1.745x     63.40 |    205.73    120.10   1.711x    -1.9    +0.2
+batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=ve      38.21      19.85   1.925x      3.70 |     34.32     18.38   1.870x    +7.6   +11.3
+batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=v     389.68     215.49   1.808x    126.80 |    390.91    221.06   1.767x    -2.4    -0.3
+
+speedup 2.1538  ci [2.1215 2.1921]  ci_raw [2.1491 2.1921]  score_us~1851.1  baseline=paired
+  load decode 1     sglang    1628.4 us  ours     624.7 us  x2.607
+  load decode 16    sglang    4576.6 us  ours    1963.5 us  x2.331
+  load decode 32    sglang    7749.2 us  ours    3576.7 us  x2.167
+  load verify 1     sglang    1825.9 us  ours     788.4 us  x2.316
+  load verify 16    sglang    4765.7 us  ours    2667.0 us  x1.787
+  load verify 32    sglang    7992.4 us  ours    4360.9 us  x1.833
+vs judge: judge speedup 2.0485390774305863, replica 2.1538440489807407; our times median 1.53% (mean |d| 3.6%), SGLang times median 9.0% over 12 shapes
+REPLICA_SUMMARY {"candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py", "label": "r10fp", "status": "ok", "candidate_sha256": "11d7955a64fedf2458027947db5b07e15a94b977ec1ac8e5dc7195279d133523", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "all", "fields": "per input, cached", "problem": "muse_attention_decode", "track": "attention", "small_weights": false, "compare_profile": "/home/okc/MuseSparkKernelChallenge/problems/attention_decode/profiles/cand_r10_frozen_fp.d5d5790440d34a73.json", "weights_s": 0.1, "router": "default", "import_s": 1.2, "prepare_s": 0.0, "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_attention_decode__NVIDIA_H200__37f51207.json", "n_shapes": 12, "n_cases": 12, "total_s": 246.9, "speedup": 2.1538440489807407, "speedup_ci": [2.1215363882460294, 2.192065711286761], "speedup_ci_raw": [2.1490953001419886, 2.192065711286761], "score_us_approx": 1851.0866233779263, "loads": {"decode 1": {"sglang_us": 1628.415978513658, "ours_us": 624.7278383327204, "speedup": 2.6066006324603532}, "decode 16": {"sglang_us": 4576.607909053564, "ours_us": 1963.530404580693, "speedup": 2.3308057254305097}, "decode 32": {"sglang_us": 7749.247900210321, "ours_us": 3576.658774704343, "speedup": 2.1666164955450347}, "verify 1": {"sglang_us": 1825.8879575878382, "ours_us": 788.4105669124594, "speedup": 2.3159100527258336}, "verify 16": {"sglang_us": 4765.664032660425, "ours_us": 2667.024605245198, "speedup": 1.7868841642060083}, "verify 32": {"sglang_us": 7992.448002099991, "ours_us": 4360.888649182711, "speedup": 1.8327567257645716}}, "baseline_mode": "paired", "nearby": {}, "compare": {"profile": "/home/okc/MuseSparkKernelChallenge/problems/attention_decode/profiles/cand_r10_frozen_fp.d5d5790440d34a73.json", "judge_speedup": 2.0485390774305863, "matched_shapes": 12, "ours_time_median_dpct": 1.53, "ours_time_mean_abs_dpct": 3.6, "sglang_time_median_dpct": 9.0, "sglang_time_mean_abs_dpct": 7.31, "shape_speedup_median_dpct": 4.03}, "failed_shapes": [], "scored_complete": true, "json": "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.calib.board/replica.json"}

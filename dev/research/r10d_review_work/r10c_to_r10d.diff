@@ -1,0 +1,30 @@
+--- /home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/r10/cand_r10_c.py
++++ /home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/r10/cand_r10_d.py
+@@ -3426,7 +3426,7 @@
+ 
+ constexpr int WK = 8;     // warps per CTA, all splitting K
+ constexpr int CAP = 64;    // exception slots per 16-row block (2 per lane)
+-constexpr int RECW = 160; // int32 per record: col | row_local << 16 [64], fp32 value bits [64], CSR row starts [17] + pad
++constexpr int RECW = 160; // int32 per record: col | row_local << 16 [64], BF16 bit pattern in the low 16 bits [64], CSR row starts [17] + pad
+ constexpr int CHU = 96;   // uint4 per (16-row block, 64-wide chunk): 2 x 32 low-byte uint4 + 32 code uint4
+ 
+ __device__ __forceinline__ uint4 ldg_w(const uint4* p, uint64_t pol) {
+@@ -4199,10 +4199,17 @@
+         torch.cuda.synchronize()
+ 
+ 
+-# ======== appended: r10 FROZEN tables (r10_a lzk entries with qkv1/qkv8 on Z17 S3 (L1 sweep + L3 paired A/B: -0.26..-0.35 us) + qkv16 lskc C138 S4)
++# ======== appended: r10 FROZEN tables (r10_d = r10_c lzk entries (qkv1/qkv8 on Z17 S3) + the board's FULL lskc table (cz7_f3): lskc is applied before lzk, lzk overrides where it is adopted, every other shape keeps the board's lskc entry (lzk build failure / failed check = board path); qkv16 lskc C138 S4 as in r10_c)
+ LSKC_TUNE = False
+ LSKC_TABLE = {
++    ('pooler', 1): ('lskc', (132, 2, 1, 0)),
++    ('pooler', 8): ('lskc', (102, 2, 1, 0)),
++    ('pooler', 16): ('lskc', (138, 2, 1, 0)),
++    ('pooler', 32): ('lskc', (108, 2, 0, 0)),
++    ('qkv_gate', 1): ('lskc', (132, 3, 0, 0)),
++    ('qkv_gate', 8): ('lskc', (132, 3, 0, 0)),
+     ('qkv_gate', 16): ('lskc', (138, 4, 0, 0)),
++    ('unpooler', 16): ('lskc', (104, 1, 1, 0)),
+ }
+ LZK_TABLE = {
+     ('pooler', 1): ('lzk', (2, 1, 0, 0)),

@@ -1,0 +1,13 @@
+========= COMPUTE-SANITIZER
+[m1] C1 + SL + WV built as one module in 0.1s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c66/p/q; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16/p; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+PASS sl/n16/p | batch 1, ctx 3000, heads tp8, layer sliding, page 1, dist edges | relative L2 error 3.976e-03 (worst row 3.976e-03)
+PASS sl/n16 | batch 1, ctx 2100, heads tp8, layer sliding, page 64, kv_scale 0.015625 | relative L2 error 5.387e-03 (worst row 5.387e-03)
+PASS sl/n2/c132/p | batch 1, ctx 9000, heads tp8, layer full, page 1|sl=2,0,8,132,1 | relative L2 error 7.581e-03 (worst row 7.581e-03)
+PASS sl/n2/c40/p | batch 1, ctx 5000, heads tp8, layer full, page 16, kv_scale 0.015625|sl=2,0,8,40,1 | relative L2 error 4.966e-03 (worst row 4.966e-03)
+PASS sl/n8/p | batch 1, ctx 3000, heads tp8, layer sliding, page 1|sl=8,0,8,1,1 | relative L2 error 5.765e-03 (worst row 5.765e-03)
+PASS sl/n6/p | batch 3, ctx 2500, heads tp8, layer sliding, page 1|sl=6,0,8,1,1 | relative L2 error 6.133e-03 (worst row 6.854e-03)
+done ALL OK
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

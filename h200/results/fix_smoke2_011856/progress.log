@@ -1,0 +1,32 @@
+[01:18:56Z] run_all stamp=fix_smoke2_011856 budget=8.0m  caps: gpu=y, h200=n, sglang=n, torch=y, ncu=n, nsys=n, docker=n, clock_lock=n, nvcc=n, root=n
+[01:18:56Z] == phase P0: 3 experiments, runs in full, left 8.0m
+[01:18:56Z] >> P0 env.selftest_stats  (est 10s, timeout 190s, left 8.0m)
+[01:18:58Z]    ok       env.selftest_stats  2.0s  
+[01:18:58Z] >> P0 env.triton_smoke  (est 30s, timeout 210s, left 8.0m)
+[01:19:00Z]    ok       env.triton_smoke  1.5s  triton_ok=1
+[01:19:00Z]    skipped  moe.lab.sat_imports (needs sglang)
+[01:19:00Z] == ordered (order_saturday.txt): 11 experiments in file order, left 7.9m
+[01:19:00Z] >> P1 bf16.sat.calib.submission  (est 130s, timeout 390s, left 7.9m)  [order]
+[01:19:16Z]    ok       bf16.sat.calib.submission  16.5s  speedup=0.2641 ci_raw_lo=0.264 judge_speedup=1.192 ours_time_median_dpct=330.1 ours_time_mean_abs_dpct=324.4
+[01:19:16Z] >> P1 moe.calib.sat_bf16nw  (est 210s, timeout 490s, left 7.7m)  [order]
+[01:19:22Z]    ok       moe.calib.sat_bf16nw  5.5s  speedup=0.4984 ci_raw_lo=0.4805 judge_speedup=1.578 ours_time_median_dpct=215.8 ours_time_mean_abs_dpct=218.2
+[01:19:22Z]    reuse    moe.tournament_sat_hyb/cand_tune3_frozen_bf16nw.296cb762: reused P1 calibration moe.calib.sat_bf16nw (same file sha256, all shapes)
+[01:19:22Z] >> P2 moe.tournament_sat_hyb/10_hyb_r6_c6big  (est 120s, timeout 360s, left 7.6m)  [order]
+[01:19:28Z]    ok       moe.tournament_sat_hyb/10_hyb_r6_c6big  6.0s  speedup=0.497 ci_raw_lo=0.4774 judge_speedup=1.578 ours_time_median_dpct=222.6 tests_passed=5 ours_time_mean_abs_dpct=219.3 fused=fused path ok
+[01:19:28Z]    ok       moe.tournament_sat_hyb  best=10_hyb_r6_c6big best_vs_incumbent=0.9973 n=2 incumbent=cand_tune3_frozen_bf16nw.296cb best_speedup=0.497 incumbent_speedup=0.4984  -> /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke2_011856/exp/moe.tournament_sat_hyb/ranking.md
+[01:19:28Z]    reuse    bf16.sat.tournament/submission.4b1fbcd4: reused P1 calibration bf16.sat.calib.submission (same file sha256, all shapes)
+[01:19:28Z] >> P2 bf16.sat.tournament/10_r2g  (est 140s, timeout 420s, left 7.5m)  [order]
+[01:19:45Z]    ok       bf16.sat.tournament/10_r2g  17.0s  speedup=0.2621 ci_raw_lo=0.2618 judge_speedup=1.279 ours_time_median_dpct=366 tests_passed=9 ours_time_mean_abs_dpct=354.4
+[01:19:45Z]    ok       bf16.sat.tournament  best=10_r2g best_vs_incumbent=0.9972 n=2 incumbent=submission.4b1fbcd4 best_speedup=0.2621 incumbent_speedup=0.2641  -> /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke2_011856/exp/bf16.sat.tournament/ranking.md
+[01:19:45Z]    skipped  bf16.sat.ncu.r2g_multi (needs ncu)
+[01:19:45Z]    skipped  moe.lab.sat_bulkring (needs h200)
+[01:19:45Z]    skipped  moe.ncu.sat_inc_bs32 (needs ncu)
+[01:19:45Z] >> P3 env.nsys_smoke  (est 20s, timeout 360s, left 7.2m)  [order]
+[01:19:48Z]    ok       env.nsys_smoke  3.5s  nsys_status=ok
+[01:19:48Z]    ---- @cut 30-min test block ends about here (calibration + 30 min)  (elapsed 0.9m)
+[01:19:48Z]    skipped  bf16.sat.battery_topo (needs nvcc)
+[01:19:48Z]    skipped  bf16.sat.nearby.r2g (needs sglang)
+[01:19:48Z]    ---- @cut 40-min test block ends about here  (elapsed 0.9m)
+[01:19:48Z] >> P2 moe.sat_xd_r7_vs_r6  (est 90s, timeout 270s, left 7.1m)  [order]
+[01:20:16Z]    ok       moe.sat_xd_r7_vs_r6  27.5s  speedup=1.002 ci_raw_lo=1.001 tests_passed=5
+[01:20:16Z] run_all finished: 18 result lines, 1.3 min, results in /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke2_011856

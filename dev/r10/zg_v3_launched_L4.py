@@ -1,0 +1,792 @@
+
+
+# ======== appended: zg.py (dev/r10)
+# ================================================================ zg: swap-AB wgmma GEMM on LOSSLESSLY compressed BF16 weights (m 65..128)
+# out[m, N] = x[m, K] @ W[N, K]^T with W rows on the wgmma M side (64 rows per consumer warpgroup) and all m tokens on
+# the N side (NT = 128), so every weight byte is read from DRAM once. The weights are the same lossless 12-bit planes as
+# lzk (exact low byte + 4-bit sign/exponent code in a per-matrix window, out-of-window weights listed with their own
+# BF16 bits), but laid out in the natural m16n8k16 / wgmma A-fragment order: every consumer warp streams its 16 rows'
+# planes global -> registers (D chunks in flight, as lsk / lzk), decodes them in registers to the original BF16 bits
+# and feeds them to wgmma as the register A operand. x arrives by TMA (128B swizzle) in an mbarrier ring driven by one
+# producer thread and is the shared-memory B operand. Split-K over a thread-block cluster of S CTAs, reduced over DSMEM
+# in fixed rank order. Exceptions (weights outside the window, decoded as Wa = 2^(2Q-127)): while a chunk's x tile is
+# in smem the consumers copy x at the CTA's exception columns of that chunk into a small smem buffer; after the main loop
+# each rank adds x * (-Wa) and then x * W (both exact FP32 products) to its own FP32 partial, so a one-hot probe row is
+# exactly its weight column. Off Hopper (the local test GPU) the MMA runs as mma.sync + ldmatrix on the same smem
+# tiles, register fragments and accumulator layout. Every mbarrier wait is bounded (error flag instead of a hang).
+def _zg_gen_mma():
+    src = []
+    for n in (64, 128, 256):
+        nr = n // 2
+        regs = ", ".join("%" + str(i) for i in range(nr))
+        cons = ", ".join('"+f"(d[' + str(i) + '])' for i in range(nr))
+        src.append(
+            "__device__ __forceinline__ void wgmma_rs_n" + str(n)
+            + "(float* d, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint64_t db) {\n"
+            '  asm volatile("{\\n.reg .pred p;\\nsetp.ne.b32 p, %' + str(nr + 5) + ', 0;\\n"\n'
+            '               "wgmma.mma_async.sync.aligned.m64n' + str(n) + 'k16.f32.bf16.bf16 {' + regs + '}, {%'
+            + str(nr) + ', %' + str(nr + 1) + ', %' + str(nr + 2) + ', %' + str(nr + 3) + '}, %' + str(nr + 4)
+            + ', p, 1, 1, 0;\\n}\\n"\n'
+            "               : " + cons + '\n               : "r"(a0), "r"(a1), "r"(a2), "r"(a3), "l"(db), "r"(1));\n}\n')
+    return "\n".join(src)
+
+
+_ZG_SRC = r"""
+#include <cuda.h>
+#include <cuda_runtime.h>
+#include <cuda_bf16.h>
+#include <stdint.h>
+
+namespace zg {
+
+#if defined(__CUDA_ARCH__) && defined(__CUDA_ARCH_FEAT_SM90_ALL)
+#define ZG_HOPPER 1
+#else
+#define ZG_HOPPER 0
+#endif
+
+constexpr int MAXST = 8;
+constexpr int CHU = 96;  // uint4 per (16-row block, 64-k chunk): 2 x 32 low-byte words + 32 code words
+constexpr long long TIMEOUT = 1ll << 29;  // cycles (~0.27 s)
+
+__device__ __forceinline__ uint32_t su32(const void* p) { return (uint32_t)__cvta_generic_to_shared(p); }
+__device__ __forceinline__ void mb_init(uint32_t bar, uint32_t cnt) {
+  asm volatile("mbarrier.init.shared::cta.b64 [%0], %1;" :: "r"(bar), "r"(cnt) : "memory");
+}
+__device__ __forceinline__ void mb_expect(uint32_t bar, uint32_t bytes) {
+  asm volatile("mbarrier.arrive.expect_tx.shared::cta.b64 _, [%0], %1;" :: "r"(bar), "r"(bytes) : "memory");
+}
+__device__ __forceinline__ void mb_arrive(uint32_t bar) {
+  asm volatile("mbarrier.arrive.shared::cta.b64 _, [%0];" :: "r"(bar) : "memory");
+}
+__device__ __forceinline__ uint32_t mb_try(uint32_t bar, uint32_t ph) {
+  uint32_t ok;
+  asm volatile("{\n\t.reg .pred p;\n\tmbarrier.try_wait.parity.shared::cta.b64 p, [%1], %2;\n\tselp.u32 %0, 1, 0, p;\n\t}"
+               : "=r"(ok) : "r"(bar), "r"(ph) : "memory");
+  return ok;
+}
+__device__ __forceinline__ void mb_wait(uint32_t bar, uint32_t ph, int* err, bool& dead) {
+  if (dead || mb_try(bar, ph)) return;
+  const long long t0 = clock64();
+  while (!mb_try(bar, ph)) {
+    if (clock64() - t0 > TIMEOUT) { dead = true; atomicOr(err, 1); return; }
+  }
+}
+__device__ __forceinline__ void tma2d(uint32_t dst, const CUtensorMap* map, uint32_t bar, int c0, int c1) {
+  asm volatile("cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes [%0], [%1, {%3, %4}], [%2];"
+               :: "r"(dst), "l"(reinterpret_cast<uint64_t>(map)), "r"(bar), "r"(c0), "r"(c1) : "memory");
+}
+// x half-tile multicast into the same smem offset of every CTA in ctamask (each CTA's mbarrier at that offset gets the bytes)
+__device__ __forceinline__ void tma2d_mc(uint32_t dst, const CUtensorMap* map, uint32_t bar, int c0, int c1, uint16_t mask) {
+  asm volatile("cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster"
+               " [%0], [%1, {%3, %4}], [%2], %5;"
+               :: "r"(dst), "l"(reinterpret_cast<uint64_t>(map)), "r"(bar), "r"(c0), "r"(c1), "h"(mask) : "memory");
+}
+__device__ __forceinline__ void mb_arrive_cluster(uint32_t cluster_addr) {
+  asm volatile("mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%0];" :: "r"(cluster_addr) : "memory");
+}
+__device__ __forceinline__ void cluster_sync_all() {
+  asm volatile("barrier.cluster.arrive.release;\n\tbarrier.cluster.wait.acquire;" ::: "memory");
+}
+__device__ __forceinline__ uint32_t mapa_rank(uint32_t addr, int rank) {
+  uint32_t r;
+  asm volatile("mapa.shared::cluster.u32 %0, %1, %2;" : "=r"(r) : "r"(addr), "r"(rank));
+  return r;
+}
+__device__ __forceinline__ float4 ld_dsmem4(uint32_t addr) {
+  float4 v;
+  asm volatile("ld.shared::cluster.v4.f32 {%0, %1, %2, %3}, [%4];" : "=f"(v.x), "=f"(v.y), "=f"(v.z), "=f"(v.w) : "r"(addr)
+               : "memory");
+  return v;
+}
+__device__ __forceinline__ void bar_consumers(int n) { asm volatile("bar.sync 1, %0;" :: "r"(n) : "memory"); }
+__device__ __forceinline__ uint4 ldg_w(const uint4* p, uint64_t pol) {
+  uint4 v;
+  asm volatile("ld.global.nc.L1::no_allocate.L2::cache_hint.v4.u32 {%0,%1,%2,%3}, [%4], %5;"
+               : "=r"(v.x), "=r"(v.y), "=r"(v.z), "=r"(v.w) : "l"(p), "l"(pol));
+  return v;
+}
+__device__ __forceinline__ uint32_t prmt(uint32_t a, uint32_t b, uint32_t s) {
+  uint32_t d;
+  asm("prmt.b32 %0, %1, %2, %3;" : "=r"(d) : "r"(a), "r"(b), "r"(s));
+  return d;
+}
+// 8 weights of one k16 block of a lane: low bytes sw0 (elements 0..3), sw1 (4..7); codes in c (lo nibbles 0..3, hi
+// 4..7) -> the A-fragment registers a0..a3 holding the original BF16 bits (Wa at exceptions)
+__device__ __forceinline__ void dec8(uint32_t sw0, uint32_t sw1, uint32_t c, uint32_t q4, uint32_t (&a)[4]) {
+  const uint32_t ra = ((c << 4) & 0x80808080u) | ((c & 0x07070707u) + q4);
+  const uint32_t rb = (c & 0x80808080u) | (((c >> 4) & 0x07070707u) + q4);
+  a[0] = prmt(sw0, ra, 0x5140);
+  a[1] = prmt(sw0, ra, 0x7362);
+  a[2] = prmt(sw1, rb, 0x5140);
+  a[3] = prmt(sw1, rb, 0x7362);
+}
+__device__ __forceinline__ float bf2f(uint16_t b) { return __uint_as_float(((uint32_t)b) << 16); }
+
+#if ZG_HOPPER
+__device__ __forceinline__ void wg_fence() { asm volatile("wgmma.fence.sync.aligned;\n" ::: "memory"); }
+__device__ __forceinline__ void wg_commit() { asm volatile("wgmma.commit_group.sync.aligned;\n" ::: "memory"); }
+template <int N>
+__device__ __forceinline__ void wg_wait() { asm volatile("wgmma.wait_group.sync.aligned %0;\n" :: "n"(N) : "memory"); }
+__device__ __forceinline__ void reg_fence(float& r) { asm volatile("" : "+f"(r) :: "memory"); }
+__device__ __forceinline__ void reg_fence_u(uint32_t& r) { asm volatile("" : "+r"(r) :: "memory"); }
+// K-major operand tile in smem, 128B swizzle, rows of 128 B, 8-row groups 1024 B apart (SBO), tile 1024-B aligned
+__device__ __forceinline__ uint64_t wg_desc(uint32_t saddr) {
+  return (uint64_t)((saddr & 0x3FFFFu) >> 4) | ((uint64_t)1 << 16) | ((uint64_t)(1024 >> 4) << 32) | ((uint64_t)1 << 62);
+}
+@@WGMMA@@
+template <int NT>
+__device__ __forceinline__ void wgmma_rs(float* d, const uint32_t (&a)[4], uint64_t db) {
+  if constexpr (NT == 64) wgmma_rs_n64(d, a[0], a[1], a[2], a[3], db);
+  else if constexpr (NT == 128) wgmma_rs_n128(d, a[0], a[1], a[2], a[3], db);
+  else wgmma_rs_n256(d, a[0], a[1], a[2], a[3], db);
+}
+#endif
+__device__ __forceinline__ void ldsm_x4(uint32_t addr, uint32_t& r0, uint32_t& r1, uint32_t& r2, uint32_t& r3) {
+  asm volatile("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%0, %1, %2, %3}, [%4];"
+               : "=r"(r0), "=r"(r1), "=r"(r2), "=r"(r3) : "r"(addr));
+}
+__device__ __forceinline__ void mma16816(float* c, const uint32_t (&a)[4], uint32_t b0, uint32_t b1) {
+  asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0, %1, %2, %3}, {%4, %5, %6, %7}, {%8, %9}, "
+               "{%0, %1, %2, %3};"
+               : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
+               : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+}
+// byte address of element (row, col) of a 128B-swizzled [rows x 64] bf16 tile whose base is 1024-B aligned (TMA)
+__device__ __forceinline__ uint32_t swz(uint32_t base, int row, int ch) {
+  return base + row * 128 + ((ch ^ (row & 7)) << 4);
+}
+
+// exception list of one (row tile, K split) group, int32 words at ex + group * stride:
+//  [0] slots ns, [1] patch rows np, [2 .. 2 + nch] gather CSR over the rank's local chunks (slot = column order),
+//  then gcol[cap] (column % 64 of slot e), prow[cap] (tile row of patch row p), pptr[cap + 1] (CSR of patch row p
+//  into the two lists below), pslot[cap] (slot of each entry, column order within a row), pbits[cap] (its BF16 bits)
+// planes of one (64-row tile, 64-k chunk): [4 row blocks of 16][3 words][32 lanes] uint4 = 6144 B, contiguous, so one
+// 1-D bulk copy per 64 rows lands a chunk's weights in smem next to its x tile (deep TMA ring, no register prefetch)
+constexpr int PB = 6144;
+// CN = 2: the two CTAs of an N-pair (adjacent row tiles, same K split) share every x tile: each loads one half with a
+// cluster multicast into both, and a stage is refilled only after the consumers of BOTH CTAs released it (empty barrier
+// count CN x T, every consumer arrives on its own and on the peer's barrier). Cluster = CN x S CTAs (rank = n_sub*S + k).
+template <int NT, int RW, int NCW, int EMU, int CN>
+__global__ void __launch_bounds__(128 * (NCW + 1), 1)
+zg_kernel(const __grid_constant__ CUtensorMap tmX, const uint4* __restrict__ wz, const int* __restrict__ ex,
+          __nv_bfloat16* __restrict__ out, int* err, int M, int N, int nkb, int S, int stages, int cap, int stride,
+          int chmax, uint32_t q4, float neg_wa, int evict) {
+  constexpr int BM = 64 * RW * NCW, XB = NT * 128, T = 128 * NCW, NBLK = RW * NCW, SB = XB + NBLK * PB;
+  extern __shared__ uint8_t zg_smem_raw[];
+  __shared__ __align__(8) uint64_t bars[2 * MAXST];
+  const uint32_t sbase = (su32(zg_smem_raw) + 1023u) & ~1023u;
+  uint8_t* sgen = zg_smem_raw + (sbase - su32(zg_smem_raw));
+  const int ring = stages * SB > NT * BM * 4 ? stages * SB : NT * BM * 4;
+  __nv_bfloat16* xe = reinterpret_cast<__nv_bfloat16*>(sgen + ring);  // [cap][NT]
+  int* sg = reinterpret_cast<int*>(sgen + ring + cap * NT * 2);        // gather CSR [chmax + 1], gcol [cap]
+  const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31;
+  const int CS = CN * S, cid = blockIdx.x / CS, crank = blockIdx.x - cid * CS;  // crank = %cluster_ctarank
+  const int n_sub = crank / S, rank = crank - n_sub * S;
+  const int tile = cid * CN + n_sub;
+  const int kb0 = (int)((long long)rank * nkb / S), kb1 = (int)((long long)(rank + 1) * nkb / S);
+  const int nk = kb1 - kb0;
+  const int n0 = tile * BM;
+  const int* exg = ex + (size_t)(tile * S + rank) * stride;
+  const uint32_t full0 = su32(&bars[0]), empty0 = su32(&bars[MAXST]);
+  bool dead = false;
+  if (tid == 0) {
+    for (int i = 0; i < stages; ++i) {
+      mb_init(full0 + 8 * i, 1);
+      mb_init(empty0 + 8 * i, T * CN);
+    }
+    asm volatile("fence.mbarrier_init.release.cluster;" ::: "memory");
+    asm volatile("fence.proxy.async.shared::cta;" ::: "memory");
+  }
+  __syncthreads();
+  if (CS > 1) cluster_sync_all();  // every CTA's barriers exist before any peer multicasts or arrives remotely
+  if (warp < 4) {  // producer warpgroup: one thread drives the TMA ring (x tile + the chunk's weight planes)
+    if (tid == 0) {
+      asm volatile("prefetch.tensormap [%0];" :: "l"(reinterpret_cast<uint64_t>(&tmX)) : "memory");
+      uint64_t pol;
+      if (evict) asm volatile("createpolicy.fractional.L2::evict_first.b64 %0, 1.0;" : "=l"(pol));
+      else asm volatile("createpolicy.fractional.L2::evict_normal.b64 %0, 1.0;" : "=l"(pol));
+      int s = 0;
+      uint32_t ph = 0;
+      for (int i = 0; i < nk; ++i) {
+        mb_wait(empty0 + 8 * s, ph ^ 1u, err, dead);
+        const uint32_t fb = full0 + 8 * s, dst = sbase + s * SB;
+        mb_expect(fb, SB);
+        if constexpr (CN == 1) {
+          tma2d(dst, &tmX, fb, (kb0 + i) * 64, 0);
+        } else {
+          uint16_t mask = 0;
+#pragma unroll
+          for (int z = 0; z < CN; ++z) mask |= (uint16_t)(1u << (z * S + rank));
+          tma2d_mc(dst + n_sub * (XB / CN), &tmX, fb, (kb0 + i) * 64, n_sub * (NT / CN), mask);
+        }
+#pragma unroll
+        for (int b = 0; b < NBLK; ++b) {
+          const uint4* src = wz + ((size_t)(n0 / 64 + b) * nkb + (kb0 + i)) * (PB / 16);
+          asm volatile("cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%0], [%1], %2, [%3], %4;"
+                       :: "r"(dst + XB + b * PB), "l"(src), "r"(PB), "r"(fb), "l"(pol) : "memory");
+        }
+        if (++s == stages) { s = 0; ph ^= 1u; }
+      }
+    }
+    if (CS > 1) {  // every thread of every CTA takes part in both cluster barriers
+      cluster_sync_all();
+      cluster_sync_all();
+    }
+    return;
+  }
+  // ---- consumer warpgroups
+  const int cw = warp - 4, c = cw >> 2, w4 = cw & 3, ctid = tid - 128;
+  const int g = lane >> 2, q = lane & 3;
+  const int ns = exg[0], np = exg[1];
+  for (int i = ctid; i <= nk; i += T) sg[i] = exg[2 + i];
+  for (int e = ctid; e < ns; e += T) sg[chmax + 1 + e] = exg[2 + chmax + 1 + e];
+  // patch lists (prow[cap], pptr[cap + 1], pslot[cap], pbits[cap], contiguous) -> smem: the epilogue patch then runs on
+  // smem only (from global, every (row, token) item paid ~3 dependent L2 round trips: ~10-20 us per call in lab L3)
+  int* spl = sg + chmax + 1 + cap;
+  for (int e = ctid; e < 4 * cap + 1; e += T) spl[e] = exg[2 + chmax + 1 + cap + e];
+  float acc[RW][NT / 2];
+#pragma unroll
+  for (int r = 0; r < RW; ++r)
+#pragma unroll
+    for (int e = 0; e < NT / 2; ++e) acc[r][e] = 0.f;
+  bar_consumers(T);  // sg[] visible
+  int s = 0, prev = -1;
+  uint32_t ph = 0;
+#pragma unroll 2  // two A-register sets: chunk i+1 decodes while chunk i's wgmma group runs (no wait-0 per chunk)
+  for (int i = 0; i < nk; ++i) {
+    mb_wait(full0 + 8 * s, ph, err, dead);
+    const uint32_t sx = sbase + s * SB;
+    uint32_t a[RW][4][4];
+#pragma unroll
+    for (int r = 0; r < RW; ++r) {
+      const uint4* pp = reinterpret_cast<const uint4*>(sgen + s * SB + XB + (c * RW + r) * PB) + w4 * 96 + lane;
+      const uint4 s0 = pp[0], s1 = pp[32], cv = pp[64];
+#pragma unroll
+      for (int kk = 0; kk < 4; ++kk) {
+        const uint4& sv = kk < 2 ? s0 : s1;
+        const uint32_t cw32 = kk == 0 ? cv.x : kk == 1 ? cv.y : kk == 2 ? cv.z : cv.w;
+        dec8((kk & 1) ? sv.z : sv.x, (kk & 1) ? sv.w : sv.y, cw32, q4, a[r][kk]);
+      }
+    }
+    // x at this chunk's exception columns -> xe[slot][token] (before this stage can be released)
+    const int e_lo = sg[i], e_hi = sg[i + 1];
+    for (int e = e_lo; e < e_hi; ++e) {
+      const int col = sg[chmax + 1 + e];
+      for (int t = ctid; t < NT; t += T)
+        xe[e * NT + t] = *reinterpret_cast<const __nv_bfloat16*>(sgen + (swz(sx, t, col >> 3) - sbase) + 2 * (col & 7));
+    }
+#if ZG_HOPPER
+    if constexpr (!EMU) {
+      wg_fence();
+#pragma unroll
+      for (int kk = 0; kk < 4; ++kk) {
+        const uint64_t db = wg_desc(sx + kk * 32);
+#pragma unroll
+        for (int r = 0; r < RW; ++r) wgmma_rs<NT>(acc[r], a[r][kk], db);
+      }
+      wg_commit();
+      wg_wait<1>();
+    } else
+#endif
+    {
+#pragma unroll
+    for (int kk = 0; kk < 4; ++kk) {
+#pragma unroll
+      for (int j = 0; j < NT / 8; j += 2) {
+        uint32_t b0, b1, b2, b3;
+        const int rb = 8 * (j + (lane >> 4)) + (lane & 7);
+        ldsm_x4(swz(sx, rb, 2 * kk + ((lane >> 3) & 1)), b0, b1, b2, b3);
+#pragma unroll
+        for (int r = 0; r < RW; ++r) {
+          mma16816(&acc[r][4 * j], a[r][kk], b0, b1);
+          mma16816(&acc[r][4 * j + 4], a[r][kk], b2, b3);
+        }
+      }
+    }
+    __syncwarp();
+    }
+    if (prev >= 0) {
+      if constexpr (CN == 1) {
+        mb_arrive(empty0 + 8 * prev);
+      } else {
+#pragma unroll
+        for (int z = 0; z < CN; ++z) mb_arrive_cluster(mapa_rank(empty0 + 8 * prev, z * S + rank));
+      }
+    }
+    prev = s;
+    if (++s == stages) { s = 0; ph ^= 1u; }
+  }
+#if ZG_HOPPER
+  if constexpr (!EMU) {
+    wg_wait<0>();
+#pragma unroll
+    for (int r = 0; r < RW; ++r)
+#pragma unroll
+      for (int e = 0; e < NT / 2; ++e) reg_fence(acc[r][e]);
+  }
+#endif
+  // (the last stage needs no release: the producers are done)
+  // ---- epilogue: FP32 partial tile part[t][row] (over the ring), exact exception patch, then store / cluster reduce
+  float* part = reinterpret_cast<float*>(sgen);
+  bar_consumers(T);  // every consumer is done reading the ring
+#pragma unroll
+  for (int r = 0; r < RW; ++r) {
+    const int row = (c * RW + r) * 64 + 16 * w4 + g;
+#pragma unroll
+    for (int j = 0; j < NT / 8; ++j) {
+      const int t = 8 * j + 2 * q;
+      if (t < M) {
+        part[t * BM + row] = acc[r][4 * j];
+        part[t * BM + row + 8] = acc[r][4 * j + 2];
+      }
+      if (t + 1 < M) {
+        part[(t + 1) * BM + row] = acc[r][4 * j + 1];
+        part[(t + 1) * BM + row + 8] = acc[r][4 * j + 3];
+      }
+    }
+  }
+  bar_consumers(T);
+  if (np > 0) {
+    const int* prow = spl;
+    const int* pptr = prow + cap;
+    const int* pslot = pptr + cap + 1;
+    const int* pbits = pslot + cap;
+    for (int it = ctid; it < np * M; it += T) {
+      const int p = it / M, t = it - p * M;
+      const int row = prow[p];
+      float v = part[t * BM + row];
+      const int j1 = pptr[p + 1];
+      for (int j = pptr[p]; j < j1; ++j) {
+        const float xv = __bfloat162float(xe[pslot[j] * NT + t]);
+        v = __fadd_rn(v, __fmul_rn(xv, neg_wa));                     // removes x * Wa (the decoded placeholder)
+        v = __fadd_rn(v, __fmul_rn(xv, bf2f((uint16_t)pbits[j])));   // adds x * W (exact product)
+      }
+      part[t * BM + row] = v;
+    }
+    bar_consumers(T);
+  }
+  constexpr int R4 = BM / 4;
+  const int e4 = M * R4;
+  if (S == 1) {
+    for (int e = ctid; e < e4; e += T) {
+      const float4 a = reinterpret_cast<const float4*>(part)[e];
+      const int t = e / R4, row = (e - t * R4) * 4;
+      __nv_bfloat162 lo = __floats2bfloat162_rn(a.x, a.y), hi = __floats2bfloat162_rn(a.z, a.w);
+      uint2 v2;
+      v2.x = *reinterpret_cast<uint32_t*>(&lo);
+      v2.y = *reinterpret_cast<uint32_t*>(&hi);
+      *reinterpret_cast<uint2*>(out + (size_t)t * N + n0 + row) = v2;
+    }
+    if (CS > 1) {  // match the producers' two cluster barriers; peers may still arrive on / multicast into this CTA
+      cluster_sync_all();
+      cluster_sync_all();
+    }
+    return;
+  }
+  cluster_sync_all();  // all partial tiles of the cluster written and patched
+  constexpr int SMAX = 8;
+  uint32_t pb[SMAX];
+#pragma unroll
+  for (int z = 0; z < SMAX; ++z) pb[z] = z < S ? mapa_rank(sbase, n_sub * S + z) : 0u;
+  const int f0 = (int)((long long)rank * e4 / S), f1 = (int)((long long)(rank + 1) * e4 / S);
+  for (int e = f0 + ctid; e < f1; e += T) {
+    float4 v[SMAX];
+#pragma unroll
+    for (int z = 0; z < SMAX; ++z)
+      if (z < S) v[z] = ld_dsmem4(pb[z] + (uint32_t)e * 16u);
+    float4 a = v[0];
+#pragma unroll
+    for (int z = 1; z < SMAX; ++z)
+      if (z < S) { a.x += v[z].x; a.y += v[z].y; a.z += v[z].z; a.w += v[z].w; }
+    const int t = e / R4, row = (e - t * R4) * 4;
+    __nv_bfloat162 lo = __floats2bfloat162_rn(a.x, a.y), hi = __floats2bfloat162_rn(a.z, a.w);
+    uint2 v2;
+    v2.x = *reinterpret_cast<uint32_t*>(&lo);
+    v2.y = *reinterpret_cast<uint32_t*>(&hi);
+    *reinterpret_cast<uint2*>(out + (size_t)t * N + n0 + row) = v2;
+  }
+  cluster_sync_all();  // no CTA leaves (and frees its smem) while a peer may still read it
+}
+
+typedef CUresult (*EncodeFn)(CUtensorMap*, CUtensorMapDataType, cuuint32_t, void*, const cuuint64_t*, const cuuint64_t*,
+                             const cuuint32_t*, const cuuint32_t*, CUtensorMapInterleave, CUtensorMapSwizzle,
+                             CUtensorMapL2promotion, CUtensorMapFloatOOBfill);
+
+static EncodeFn get_encode() {
+  static EncodeFn fn = nullptr;
+  if (!fn) {
+    void* p = nullptr;
+    cudaDriverEntryPointQueryResult qr;
+    if (cudaGetDriverEntryPointByVersion("cuTensorMapEncodeTiled", &p, 12000, cudaEnableDefault, &qr) == cudaSuccess &&
+        qr == cudaDriverEntryPointSuccess)
+      fn = (EncodeFn)p;
+    else
+      cudaGetLastError();
+  }
+  return fn;
+}
+
+template <int NT, int RW, int NCW, int EMU, int CN>
+int smem_bytes(int stages, int cap, int chmax) {
+  constexpr int BM = 64 * RW * NCW, SB = NT * 128 + RW * NCW * PB;
+  const int ring = stages * SB > NT * BM * 4 ? stages * SB : NT * BM * 4;
+  return 1024 + ring + cap * NT * 2 + (chmax + 1 + cap + 4 * cap + 1) * 4;
+}
+
+template <int NT, int RW, int NCW, int EMU, int CN>
+int ensure_smem(int smem) {
+  static int smem_set = 48 * 1024;
+  if (smem > smem_set) {
+    cudaError_t e = cudaFuncSetAttribute(zg_kernel<NT, RW, NCW, EMU, CN>, cudaFuncAttributeMaxDynamicSharedMemorySize, smem);
+    if (e != cudaSuccess) { cudaGetLastError(); return 2000 + (int)e; }
+    smem_set = smem;
+  }
+  return 0;
+}
+
+template <int NT, int RW, int NCW, int EMU, int CN>
+int launch(const void* wz, const void* ex, const void* x, void* out, int* err, int M, int N, int K, int S, int stages,
+           int cap, int stride, int chmax, uint32_t q4, float neg_wa, int evict, cudaStream_t st) {
+  constexpr int BM = 64 * RW * NCW;
+  if (M < 1 || M > NT || N % (BM * CN) || K % 64 || S < 1 || CN * S > 8 || S > K / 64 || stages < 2 || stages > MAXST)
+    return -1;
+  if (chmax < (K / 64 + S - 1) / S) return -7;
+  if (((uintptr_t)x | (uintptr_t)wz | (uintptr_t)out) & 15) return -3;
+  EncodeFn enc = get_encode();
+  if (!enc) return -2;
+  CUtensorMap mx;
+  {
+    cuuint64_t dims[2] = {(cuuint64_t)K, (cuuint64_t)M};
+    cuuint64_t strides[1] = {(cuuint64_t)K * 2};
+    cuuint32_t box[2] = {64u, (cuuint32_t)(NT / CN)};  // CN = 2: each CTA of an N-pair loads (and multicasts) one half
+    cuuint32_t es[2] = {1u, 1u};
+    int r = (int)enc(&mx, CU_TENSOR_MAP_DATA_TYPE_BFLOAT16, 2, const_cast<void*>(x), dims, strides, box, es,
+                     CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_SWIZZLE_128B, CU_TENSOR_MAP_L2_PROMOTION_L2_256B,
+                     CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE);
+    if (r) return 1000 + r;
+  }
+  const int smem = smem_bytes<NT, RW, NCW, EMU, CN>(stages, cap, chmax);
+  int e2 = ensure_smem<NT, RW, NCW, EMU, CN>(smem);
+  if (e2) return e2;
+  auto kern = zg_kernel<NT, RW, NCW, EMU, CN>;
+  cudaLaunchConfig_t cfg = {};
+  cfg.gridDim = dim3((unsigned)(N / BM * S), 1, 1);
+  cfg.blockDim = dim3((unsigned)(128 * (NCW + 1)), 1, 1);
+  cfg.dynamicSmemBytes = (size_t)smem;
+  cfg.stream = st;
+  cudaLaunchAttribute at[1];
+  cfg.attrs = at;
+  cfg.numAttrs = 0;
+  if (CN * S > 1) {
+    at[0].id = cudaLaunchAttributeClusterDimension;
+    at[0].val.clusterDim.x = (unsigned)(CN * S);
+    at[0].val.clusterDim.y = 1;
+    at[0].val.clusterDim.z = 1;
+    cfg.numAttrs = 1;
+  }
+  cudaError_t e = cudaLaunchKernelEx(&cfg, kern, mx, (const uint4*)wz, (const int*)ex, (__nv_bfloat16*)out, err, M, N,
+                                     K / 64, S, stages, cap, stride, chmax, q4, neg_wa, evict);
+  if (e != cudaSuccess) cudaGetLastError();
+  return (int)e;
+}
+
+template <int NT, int RW, int NCW, int EMU, int CN>
+int occupancy(int S, int stages, int cap, int chmax) {
+  const int smem = smem_bytes<NT, RW, NCW, EMU, CN>(stages, cap, chmax);
+  if (ensure_smem<NT, RW, NCW, EMU, CN>(smem)) return -1;
+  auto kern = zg_kernel<NT, RW, NCW, EMU, CN>;
+  if (CN * S == 1) {
+    int nb = 0;
+    if (cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb, kern, 128 * (NCW + 1), smem) != cudaSuccess) {
+      cudaGetLastError();
+      return -2;
+    }
+    return nb;
+  }
+  cudaLaunchConfig_t cfg = {};
+  cudaLaunchAttribute at[1];
+  cfg.gridDim = dim3((unsigned)(16 * CN * S), 1, 1);
+  cfg.blockDim = dim3((unsigned)(128 * (NCW + 1)), 1, 1);
+  cfg.dynamicSmemBytes = (size_t)smem;
+  at[0].id = cudaLaunchAttributeClusterDimension;
+  at[0].val.clusterDim.x = (unsigned)(CN * S);
+  at[0].val.clusterDim.y = 1;
+  at[0].val.clusterDim.z = 1;
+  cfg.attrs = at;
+  cfg.numAttrs = 1;
+  int n = 0;
+  if (cudaOccupancyMaxActiveClusters(&n, (void*)kern, &cfg) != cudaSuccess) {
+    cudaGetLastError();
+    return -3;
+  }
+  return n;
+}
+
+// planes -> [N/16][K/64][4 k16 blocks][32 lanes] uint4 A fragments (bit-exact decode check in prepare)
+__global__ void zg_decode(const uint4* __restrict__ wz, uint4* __restrict__ outp, int nblk, int nch, uint32_t q4) {
+  const int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i >= nblk * 32) return;
+  const int bc = i >> 5, lane = i & 31;
+  const int rb = bc / nch, ch = bc - rb * nch;  // planes are stored [N/64][K/64][4 row blocks][96 uint4]
+  const uint4* p = wz + ((size_t)((rb >> 2) * nch + ch) * 4 + (rb & 3)) * CHU + lane;
+  const uint4 s0 = p[0], s1 = p[32], cc = p[64];
+#pragma unroll
+  for (int k = 0; k < 4; ++k) {
+    const uint4& sv = k < 2 ? s0 : s1;
+    const uint32_t cw = k == 0 ? cc.x : k == 1 ? cc.y : k == 2 ? cc.z : cc.w;
+    uint32_t a[4];
+    dec8((k & 1) ? sv.z : sv.x, (k & 1) ? sv.w : sv.y, cw, q4, a);
+    outp[((size_t)bc * 4 + k) * 32 + lane] = make_uint4(a[0], a[1], a[2], a[3]);
+  }
+}
+
+}  // namespace zg
+
+// variant id -> (NT, RW, NCW, D)
+#define ZG_VARIANTS(X) @@VARIANTS@@
+
+int64_t zg_launch(int64_t var, int64_t wz, int64_t ex, int64_t x, int64_t out, int64_t err, int64_t M, int64_t N,
+                  int64_t K, int64_t S, int64_t stages, int64_t cap, int64_t stride, int64_t chmax, int64_t q4,
+                  double neg_wa, int64_t evict, int64_t stream) {
+#define X(VID, NT_, RW_, NCW_, D_, CN_)                                                                             \
+  if (var == VID)                                                                                                   \
+    return zg::launch<NT_, RW_, NCW_, D_, CN_>((const void*)wz, (const void*)ex, (const void*)x, (void*)out, (int*)err,  \
+                                          (int)M, (int)N, (int)K, (int)S, (int)stages, (int)cap, (int)stride,       \
+                                          (int)chmax, (uint32_t)q4, (float)neg_wa, (int)evict, (cudaStream_t)stream);
+  ZG_VARIANTS(X)
+#undef X
+  return -1000;
+}
+
+int64_t zg_occupancy(int64_t var, int64_t S, int64_t stages, int64_t cap, int64_t chmax) {
+#define X(VID, NT_, RW_, NCW_, D_, CN_) \
+  if (var == VID) return zg::occupancy<NT_, RW_, NCW_, D_, CN_>((int)S, (int)stages, (int)cap, (int)chmax);
+  ZG_VARIANTS(X)
+#undef X
+  return -1000;
+}
+
+int64_t zg_decode_launch(int64_t wz, int64_t outp, int64_t nblk, int64_t nch, int64_t q4, int64_t stream) {
+  zg::zg_decode<<<(unsigned)((nblk * 32 + 255) / 256), 256, 0, (cudaStream_t)stream>>>(
+      (const uint4*)wz, (uint4*)outp, (int)nblk, (int)nch, (uint32_t)q4);
+  return (int)cudaGetLastError();
+}
+"""
+_ZG_CPP = """
+int64_t zg_launch(int64_t var, int64_t wz, int64_t ex, int64_t x, int64_t out, int64_t err, int64_t M, int64_t N,
+                  int64_t K, int64_t S, int64_t stages, int64_t cap, int64_t stride, int64_t chmax, int64_t q4,
+                  double neg_wa, int64_t evict, int64_t stream);
+int64_t zg_occupancy(int64_t var, int64_t S, int64_t stages, int64_t cap, int64_t chmax);
+int64_t zg_decode_launch(int64_t wz, int64_t outp, int64_t nblk, int64_t nch, int64_t q4, int64_t stream);
+"""
+# variant id -> (NT, RW, NCW, EMU, CN): BM = 64 * RW * NCW rows per CTA; EMU 1 = the mma.sync path also on Hopper (a
+# diagnostic twin of the wgmma path: same planes, smem tiles and accumulator layout); CN 2 = x tiles multicast across
+# an N-pair of CTAs (half the x L2->SM traffic)
+ZG_VARS = {0: (128, 1, 1, 0, 1), 1: (128, 1, 2, 0, 1), 2: (128, 2, 1, 0, 1), 3: (128, 1, 2, 1, 1),
+           4: (128, 1, 1, 0, 2), 5: (128, 1, 2, 0, 2), 6: (128, 2, 1, 0, 2)}
+_ZG_SRC = _ZG_SRC.replace("@@WGMMA@@", _zg_gen_mma()).replace(
+    "@@VARIANTS@@", " ".join(f"X({v}, {a}, {b}, {c}, {d}, {e})" for v, (a, b, c, d, e) in sorted(ZG_VARS.items())))
+ZG_CAP_MAX = 192  # max exceptions per (row tile, K split) group (xe smem: cap x NT x 2 B)
+ZG_MAX_RATE = 1e-3
+ZG_WEXP_MIN, ZG_WEXP_MAX = -100, 0  # window-position guard on the placeholder's exponent 2q-127 (= lzk / lskc)
+_ZG = None
+_ZG_ERR = ""
+
+
+def _zg_build():
+    global _ZG, _ZG_ERR
+    if _ZG is not None or _ZG_ERR:
+        return _ZG
+    t0 = time.time()
+    try:
+        import hashlib
+        import tempfile
+
+        from torch.utils.cpp_extension import load_inline
+
+        cc = torch.cuda.get_device_capability()
+        arch = f"{cc[0]}{cc[1]}" + ("a" if cc[0] >= 9 else "")
+        tag = hashlib.md5((_ZG_SRC + _ZG_CPP).encode()).hexdigest()[:10]
+        bdir = os.path.join(tempfile.gettempdir(), f"okc_zg_{arch}_{tag}")
+        os.makedirs(bdir, exist_ok=True)
+        _ZG = load_inline("okc_zg", _ZG_CPP, cuda_sources=_ZG_SRC,
+                          functions=["zg_launch", "zg_occupancy", "zg_decode_launch"],
+                          extra_cuda_cflags=["-O3", f"-gencode=arch=compute_{arch},code=sm_{arch}"],
+                          build_directory=bdir, verbose=False)
+        print(f"[zg] built in {time.time() - t0:.1f}s for sm_{arch}", flush=True)
+    except Exception as e:  # noqa: BLE001
+        _ZG = None
+        _ZG_ERR = f"{type(e).__name__}: {str(e)[-400:]}"
+        print(f"[zg] BUILD FAILED after {time.time() - t0:.1f}s: {_ZG_ERR}", flush=True)
+    return _ZG
+
+
+def _zg_frag(t):
+    """[N, K] -> natural m16n8k16 A-fragment order [N/16, K/64, 4 (k16 block), 32 (lane = 4g + q), 8]: element
+    4p + 2h + e of lane (g, q) in k16 block i = row 16 rb + 8h + g, column 64c + 16i + 8p + 2q + e, i.e. registers
+    a0..a3 = (row g, k 2q), (row g + 8, k 2q), (row g, k 2q + 8), (row g + 8, k 2q + 8) (a lossless permutation; the low
+    bytes / codes of the planes use it)."""
+    n, k = t.shape
+    v = t.contiguous().view(n // 16, 2, 8, k // 64, 4, 2, 4, 2)  # rb, h, g, c, i, p, q, e
+    return v.permute(0, 3, 4, 2, 6, 5, 1, 7).contiguous().view(n // 16, k // 64, 4, 32, 8)
+
+
+def _zg_encode(w):
+    """BF16 [N, K] -> (planes, q, exceptions) or (None, reason). Same 12-bit format and guards as lzk."""
+    n, k = w.shape
+    if w.dtype != torch.bfloat16 or n % 64 or k % 64 or k > 65535:
+        return None, "shape/dtype"
+    b = w.contiguous().view(torch.int16).to(torch.int32) & 0xFFFF
+    if bool(((b >> 7) & 0xFF).eq(255).any()):
+        return None, "non-finite weights"
+    hi7 = (b >> 8) & 0x7F
+    h = torch.bincount(hi7.flatten(), minlength=128).to(torch.int64)
+    cs = torch.cat([torch.zeros(1, dtype=torch.int64, device=h.device), h.cumsum(0)])
+    q = int((cs[8:128] - cs[:120]).argmax())
+    if not (ZG_WEXP_MIN <= 2 * q - 127 <= ZG_WEXP_MAX):
+        return None, f"window position (q={q}, 2q-127={2 * q - 127})"
+    inw = (hi7 >= q) & (hi7 < q + 8)
+    nexc = int((~inw).sum())
+    if nexc > ZG_MAX_RATE * n * k:
+        return None, f"{nexc} exceptions"
+    code = torch.where(inw, (hi7 - q) | (((b >> 15) & 1) << 3), torch.zeros_like(b)).to(torch.uint8)
+    low = torch.where(inw, b & 0xFF, torch.zeros_like(b)).to(torch.uint8)
+    fl, fc = _zg_frag(low), _zg_frag(code)
+    nrb, nch = n // 16, k // 64
+    s = fl.view(nrb, nch, 2, 2, 32, 8).permute(0, 1, 2, 4, 3, 5).reshape(nrb, nch, 2, 32, 16)
+    cpl = (fc[..., :4] | (fc[..., 4:] << 4)).permute(0, 1, 3, 2, 4).reshape(nrb, nch, 1, 32, 16)
+    # [N/64][K/64][4 row blocks][3 words][32 lanes][16 B]: one contiguous 6 KB block per (64-row tile, chunk)
+    wz = torch.cat([s, cpl], dim=2).view(nrb // 4, 4, nch, 3 * 32 * 16).permute(0, 2, 1, 3).contiguous()
+    wz = wz.view(-1).view(torch.int32)
+    del fl, fc, s, cpl, code, low
+    rows, cols = (~inw).nonzero(as_tuple=True)  # row-major: sorted by (row, col)
+    vals = (b[rows, cols]).to(torch.int32)
+    return dict(wz=wz, q=q, q4=q * 0x01010101, neg_wa=-(2.0 ** (2 * q - 127)), nexc=nexc, n=n, k=k, rows=rows,
+                cols=cols, vals=vals, geo={}), None
+
+
+def _zg_verify(w, enc):
+    """Decoded planes == the natural-order fragments of W with exceptions at Wa; the exception list holds exactly the
+    out-of-window weights with their own BF16 bits."""
+    n, k = w.shape
+    nblk = (n // 16) * (k // 64)
+    dec = torch.empty((n // 16, k // 64, 4, 32, 8), dtype=torch.bfloat16, device=w.device)
+    e = _ZG.zg_decode_launch(enc["wz"].data_ptr(), dec.data_ptr(), nblk, k // 64, enc["q4"],
+                             torch.cuda.current_stream().cuda_stream)
+    if e:
+        return f"decode launch error {e}"
+    b = w.contiguous().view(torch.int16)
+    hi7 = (b.to(torch.int32) >> 8) & 0x7F
+    q = enc["q"]
+    inw = (hi7 >= q) & (hi7 < q + 8)
+    wa_bits = torch.tensor(q << 8, dtype=torch.int16, device=w.device)
+    want = torch.where(inw, b, wa_bits)
+    if not torch.equal(dec.view(torch.int16), _zg_frag(want)):
+        return "decoded planes differ from the weights"
+    rebuilt = want.clone()
+    rebuilt[enc["rows"], enc["cols"]] = torch.where(enc["vals"] >= 32768, enc["vals"] - 65536, enc["vals"]).to(torch.int16)
+    if not torch.equal(rebuilt, b) or bool(inw[enc["rows"], enc["cols"]].any()) or int((~inw).sum()) != enc["nexc"]:
+        return "exception list does not restore the weights"
+    if bool((enc["vals"] >> 16).any()):
+        return "exception values wider than 16 bits"
+    return None
+
+
+def _zg_geo(enc, bm, s):
+    """Exception lists of one geometry (row tile bm, K split s): int32 [G, stride] (see the kernel comment), or None
+    when a group holds more than ZG_CAP_MAX exceptions."""
+    key = (bm, s)
+    if key in enc["geo"]:
+        return enc["geo"][key]
+    n, k = enc["n"], enc["k"]
+    nkb = k // 64
+    chmax = -(-nkb // s)
+    dev = enc["wz"].device
+    rows, cols, vals = enc["rows"], enc["cols"], enc["vals"]
+    ng = (n // bm) * s
+    clo = torch.tensor([(r * nkb) // s for r in range(s)], device=dev)
+    rank = torch.searchsorted(clo, cols // 64, right=True) - 1
+    grp = (rows // bm) * s + rank
+    cnt = torch.bincount(grp, minlength=ng) if len(rows) else torch.zeros(ng, dtype=torch.int64, device=dev)
+    cap = max(int(cnt.max()) if len(rows) else 0, 1)
+    if cap > ZG_CAP_MAX:
+        enc["geo"][key] = None
+        return None
+    stride = 2 + chmax + 1 + 5 * cap + 1
+    exl = torch.zeros((ng, stride), dtype=torch.int32, device="cpu")
+    g_c, r_c, c_c, v_c, rk_c = (t.cpu().tolist() for t in (grp, rows, cols, vals, rank))
+    per = {}
+    for gg, rr, cc, vv, rk in zip(g_c, r_c, c_c, v_c, rk_c):
+        per.setdefault(gg, []).append((rr % bm, cc, vv, rk))
+    for gg, lst in per.items():
+        rk = gg % s
+        kb0 = (rk * nkb) // s
+        nk = ((rk + 1) * nkb) // s - kb0
+        byc = sorted(lst, key=lambda z: (z[1], z[0]))  # slot order = column order
+        slot = {(z[0], z[1]): i for i, z in enumerate(byc)}
+        row = exl[gg]
+        row[0] = len(byc)
+        gptr = [0] * (nk + 1)
+        for z in byc:
+            gptr[z[1] // 64 - kb0 + 1] += 1
+        for i in range(nk):
+            gptr[i + 1] += gptr[i]
+        base = 2
+        row[base:base + nk + 1] = torch.tensor(gptr, dtype=torch.int32)
+        base += chmax + 1
+        row[base:base + len(byc)] = torch.tensor([z[1] % 64 for z in byc], dtype=torch.int32)
+        base += cap
+        byr = sorted(lst, key=lambda z: (z[0], z[1]))
+        prow, pptr, pslot, pbits = [], [0], [], []
+        for z in byr:
+            if not prow or prow[-1] != z[0]:
+                if prow:
+                    pptr.append(len(pslot))
+                prow.append(z[0])
+            pslot.append(slot[(z[0], z[1])])
+            pbits.append(z[2])
+        pptr.append(len(pslot))
+        row[1] = len(prow)
+        row[base:base + len(prow)] = torch.tensor(prow, dtype=torch.int32)
+        base += cap
+        row[base:base + len(pptr)] = torch.tensor(pptr, dtype=torch.int32)
+        base += cap + 1
+        row[base:base + len(pslot)] = torch.tensor(pslot, dtype=torch.int32)
+        base += cap
+        row[base:base + len(pbits)] = torch.tensor(pbits, dtype=torch.int32)
+    for gg in range(ng):  # empty groups still need their (all-zero) gather CSR: already zero
+        pass
+    r = (exl.to(dev).contiguous(), cap, stride, chmax)
+    enc["geo"][key] = r
+    return r
+
+
+# zg cfg = (var, S, stages, evict)
+def _zg_ok(m, n, k, cfg):
+    var, s, st, ev = cfg
+    if _ZG is None or var not in ZG_VARS:
+        return False
+    nt, rw, ncw, d, cn = ZG_VARS[var]
+    return (1 <= m <= nt and n % (64 * rw * ncw * cn) == 0 and k % 64 == 0 and 1 <= s <= k // 64 and cn * s <= 8
+            and 2 <= st <= 8)
+
+
+def _zg_run(cfg, x, enc, n, state):
+    var, s, st, ev = cfg
+    m, k = x.shape
+    nt, rw, ncw, d, cn = ZG_VARS[var]
+    exl, cap, stride, chmax = enc["geo"][(64 * rw * ncw, s)]
+    out = torch.empty((m, n), dtype=torch.bfloat16, device=x.device)
+    e = _ZG.zg_launch(var, enc["wz"].data_ptr(), exl.data_ptr(), x.data_ptr(), out.data_ptr(), state["zg_err"].data_ptr(),
+                      m, n, k, s, st, cap, stride, chmax, enc["q4"], enc["neg_wa"], ev,
+                      torch.cuda.current_stream().cuda_stream)
+    if e:
+        raise RuntimeError(f"zg_launch {cfg} m={m} n={n}: error {e}")
+    return out
+
+
+def _zg_fmt(c):
+    var, s, st, ev = c[1]
+    nt, rw, ncw, d, cn = ZG_VARS.get(var, (0, 0, 0, 0, 1))
+    return f"G{var}:{64 * rw * ncw}x{nt}s{s}st{st}{'e' if ev else ''}{'M' if d else ''}{'X' if cn > 1 else ''}"

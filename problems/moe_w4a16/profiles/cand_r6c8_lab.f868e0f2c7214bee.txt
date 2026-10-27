@@ -1,0 +1,101 @@
+okc run f868e0f2c7214bee on muse_moe_w4a16
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/cand_r6c8_lab.py
+status      ok
+passed      true
+speedup     1.0016483198020711
+speedup_ci  [0.98662359500504 1.0166730445991021]
+score_us    13426.369050024929
+tests       5/5 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+bs=1 load=decode 1 sharding=ep8                               77.70      77.31   1.005x      11.42  
+bs=16 load=decode 16 sharding=ep8                            187.66     187.25   1.002x      52.52  
+bs=32 load=decode 32 sharding=ep8                            212.62     212.57   1.000x      70.76  
+bs=8 load=verify 1 sharding=ep8                              143.97     143.80   1.001x      37.32  
+bs=128 load=verify 16 sharding=ep8                           472.13     471.84   1.001x     101.34  
+bs=256 load=verify 32 sharding=ep8                           613.18     612.77   1.001x     108.94  
+
+profile 0: bs=1 load=decode 1 sharding=ep8
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...      40.5 µs  54.2%      2
+void at::native::unrolled_elementwise_kernel<at::native::...       5.6 µs   7.4%      2
+void at::native::reduce_kernel<512, 1, at::native::Reduce...       5.3 µs   7.1%      1
+void at::native::elementwise_kernel<128, 2, at::native::g...       4.7 µs   6.3%      3
+void at::native::reduce_kernel<128, 4, at::native::Reduce...       4.4 µs   6.0%      1
+void at::native::elementwise_kernel<128, 4, at::native::g...       2.8 µs   3.7%      1
+void at::native::index_elementwise_kernel<128, 4, at::nat...       2.0 µs   2.7%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...       1.6 µs   2.1%      1
+_moe_align_small_numel_kernel                                      1.3 µs   1.7%      1
+void at::native::unrolled_elementwise_kernel<at::native::...       1.2 µs   1.5%      1
+void at::native::vectorized_elementwise_kernel<4, at::nat...       1.1 µs   1.5%      1
+void at::native::vectorized_elementwise_kernel<8, at::nat...       1.0 µs   1.3%      1
+... 4 more
+total                                                             74.8 µs
+
+profile 1: bs=16 load=decode 16 sharding=ep8
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...      96.1 µs  66.9%      2
+void at::native::reduce_kernel<512, 1, at::native::Reduce...       9.0 µs   6.2%      1
+void at::native::elementwise_kernel<128, 2, at::native::g...       8.5 µs   5.9%      3
+void at::native::unrolled_elementwise_kernel<at::native::...       6.0 µs   4.2%      2
+void at::native::reduce_kernel<128, 4, at::native::Reduce...       5.1 µs   3.6%      1
+void at::native::elementwise_kernel<128, 4, at::native::g...       3.1 µs   2.2%      1
+void moe_align_block_size_kernel<int>(int const*, int*, i...       2.7 µs   1.8%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...       2.2 µs   1.6%      1
+void at::native::index_elementwise_kernel<128, 4, at::nat...       1.7 µs   1.2%      1
+void at::native::vectorized_elementwise_kernel<4, at::nat...       1.6 µs   1.1%      1
+void at::native::unrolled_elementwise_kernel<at::native::...       1.3 µs   0.9%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...       1.2 µs   0.9%      1
+... 5 more
+total                                                            143.7 µs
+
+profile 2: bs=32 load=decode 32 sharding=ep8
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...     230.8 µs  93.7%      2
+_post_expert_norm_weighted_sum_kernel                              5.1 µs   2.1%      1
+void moe_align_block_size_kernel<int>(int const*, int*, i...       2.7 µs   1.1%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...       2.3 µs   0.9%      1
+void at::native::index_elementwise_kernel<128, 4, at::nat...       2.2 µs   0.9%      1
+void at::native::unrolled_elementwise_kernel<at::native::...       2.1 µs   0.8%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...       1.3 µs   0.5%      1
+total                                                            246.5 µs
+
+profile 3: bs=8 load=verify 1 sharding=ep8
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...      86.4 µs  66.5%      2
+void at::native::reduce_kernel<512, 1, at::native::Reduce...       9.0 µs   6.9%      1
+void at::native::elementwise_kernel<128, 2, at::native::g...       6.5 µs   5.0%      3
+void at::native::unrolled_elementwise_kernel<at::native::...       6.0 µs   4.6%      2
+void at::native::reduce_kernel<128, 4, at::native::Reduce...       4.4 µs   3.3%      1
+_moe_align_small_numel_kernel                                      3.4 µs   2.6%      1
+void at::native::elementwise_kernel<128, 4, at::native::g...       2.9 µs   2.2%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...       2.0 µs   1.6%      1
+void at::native::index_elementwise_kernel<128, 4, at::nat...       1.6 µs   1.2%      1
+void at::native::vectorized_elementwise_kernel<4, at::nat...       1.6 µs   1.2%      1
+void at::native::unrolled_elementwise_kernel<at::native::...       1.2 µs   0.9%      1
+void at::native::vectorized_elementwise_kernel<8, at::nat...       1.2 µs   0.9%      1
+... 4 more
+total                                                            130.0 µs
+
+profile 4: bs=128 load=verify 16 sharding=ep8
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...     474.0 µs  95.9%      2
+_post_expert_norm_weighted_sum_kernel                              5.6 µs   1.1%      1
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...       4.2 µs   0.9%      1
+void at::native::index_elementwise_kernel<128, 4, at::nat...       3.0 µs   0.6%      1
+void at::native::unrolled_elementwise_kernel<at::native::...       2.9 µs   0.6%      1
+void moe_align_block_size_kernel<int>(int const*, int*, i...       2.7 µs   0.6%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...       1.8 µs   0.4%      1
+total                                                            494.4 µs
+
+profile 5: bs=256 load=verify 32 sharding=ep8
+kernel                                                           GPU time  share  calls
+void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...     591.2 µs  96.3%      2
+void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...       5.6 µs   0.9%      1
+_post_expert_norm_weighted_sum_kernel                              5.3 µs   0.9%      1
+void at::native::index_elementwise_kernel<128, 4, at::nat...       3.2 µs   0.5%      1
+void at::native::unrolled_elementwise_kernel<at::native::...       3.1 µs   0.5%      1
+void moe_align_block_size_kernel<int>(int const*, int*, i...       2.9 µs   0.5%      1
+void count_and_sort_expert_tokens_kernel<int>(int const*,...       2.7 µs   0.4%      1
+total                                                            614.0 µs

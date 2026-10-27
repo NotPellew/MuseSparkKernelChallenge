@@ -1,0 +1,246 @@
+okc run 1aeb0cf4902947c0 on muse_decode_layer
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/o15/cand_o12att_lab_cz.py
+status      ok
+passed      true
+speedup     1.8235522770277939
+speedup_ci  [1.796198992872377 1.8509055611832106]
+score_us    12404.525104631935
+tests       13/13 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1     172.29      81.48   2.114x      40.02  
+batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1     181.89      93.37   1.948x      44.18  
+batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic     260.29     144.21   1.805x      76.72  
+batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic     427.09     225.36   1.895x     137.46  
+batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic     250.80     169.17   1.483x      84.51  
+batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic     601.44     336.97   1.785x     208.10  
+batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8     260.59     119.01   2.190x      62.29  
+batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8     280.53     134.80   2.081x      66.44  
+batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic     520.26     317.03   1.641x     126.61  
+batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic     698.37     410.57   1.701x     188.68  
+batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic     726.13     442.58   1.641x     143.81  
+batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic    1079.73     609.66   1.771x     267.18  
+
+profile 0: batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<1, 1, 2, false, 4, true>(uint4 const...      27.4 µs  26.0%      2
+void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, fals...      18.8 µs  17.9%      1
+void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, fa...      14.6 µs  13.8%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       7.5 µs   7.1%      1
+void sl::sl_kernel<false, 8>(sl::Params)                           6.8 µs   6.4%      1
+_skinny_kernel                                                     6.8 µs   6.4%      1
+void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __n...       5.6 µs   5.3%      1
+void lsk::lsk_kernel<1, 1, 2, true, 2>(uint4 const*, __nv...       5.6 µs   5.3%      1
+_routing_kernel                                                    4.3 µs   4.1%      1
+void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, f...       3.0 µs   2.9%      1
+void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons...       3.0 µs   2.8%      1
+_row_norm_kernel                                                   2.0 µs   1.9%      1
+total                                                            105.3 µs
+GPU busy (kernels overlap: PDL or streams)                        95.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 1: batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<1, 1, 2, false, 4, true>(uint4 const...      27.4 µs  23.9%      2
+void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, fals...      17.9 µs  15.6%      1
+void sl::sl_kernel<false, 8, 0, false, false, false>(sl::...      14.4 µs  12.6%      1
+void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, fa...      14.0 µs  12.3%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       7.0 µs   6.2%      1
+_skinny_kernel                                                     6.3 µs   5.5%      1
+sl::sl_merge(sl::Params, int)                                      5.8 µs   5.1%      1
+void lsk::lsk_kernel<1, 1, 2, true, 2>(uint4 const*, __nv...       5.0 µs   4.4%      1
+void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __n...       4.7 µs   4.1%      1
+_routing_kernel                                                    3.9 µs   3.4%      1
+void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons...       2.8 µs   2.5%      1
+void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, f...       2.7 µs   2.4%      1
+... 1 more
+total                                                            114.2 µs
+GPU busy (kernels overlap: PDL or streams)                       101.2 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 2: batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 4, 2, 1, 67110913, true, 2, false, ...      55.9 µs  28.9%      1
+void moe::moe_gemm<8, 2, 2, 1, 67127809, false, 2, false,...      43.4 µs  22.4%      1
+void lsk::lsk_kernel<2, 2, 1, false, 3, true>(uint4 const...      29.2 µs  15.1%      2
+void lsk::lsk_kernel<2, 2, 2, false, 2, true>(uint4 const...      16.1 µs   8.3%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      14.0 µs   7.3%      1
+void sl::sl_kernel<false, 8>(sl::Params)                          10.4 µs   5.4%      1
+_skinny_kernel                                                     6.8 µs   3.5%      1
+void lsk::lsk_kernel<2, 1, 2, true, 2>(uint4 const*, __nv...       5.5 µs   2.8%      1
+_routing_kernel                                                    3.9 µs   2.0%      1
+void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, f...       3.2 µs   1.7%      1
+void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons...       3.1 µs   1.6%      1
+_row_norm_kernel                                                   2.0 µs   1.0%      1
+total                                                            193.8 µs
+GPU busy (kernels overlap: PDL or streams)                       169.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 3: batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void c1::dec_kernel<4, 3>(c1::Params)                             95.4 µs  34.2%      1
+void moe::moe_gemm<8, 4, 2, 1, 67110913, true, 2, false, ...      53.8 µs  19.3%      1
+void moe::moe_gemm<8, 2, 2, 1, 67127809, false, 2, false,...      48.3 µs  17.3%      1
+void lsk::lsk_kernel<2, 2, 1, false, 3, true>(uint4 const...      28.3 µs  10.1%      2
+void lsk::lsk_kernel<2, 2, 2, false, 2, true>(uint4 const...      16.3 µs   5.8%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      12.7 µs   4.5%      1
+_skinny_kernel                                                     6.3 µs   2.3%      1
+void lsk::lsk_kernel<2, 1, 2, true, 2>(uint4 const*, __nv...       5.5 µs   2.0%      1
+_routing_kernel                                                    4.0 µs   1.4%      1
+void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, f...       3.4 µs   1.2%      1
+void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons...       3.2 µs   1.1%      1
+_row_norm_kernel                                                   1.8 µs   0.7%      1
+total                                                            279.0 µs
+GPU busy (kernels overlap: PDL or streams)                       249.1 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 4: batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, ...      56.1 µs  26.0%      1
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false,...      45.2 µs  20.9%      1
+_skinny_kernel                                                    20.8 µs   9.7%      2
+void moe::moe_combine<true>(int const*, float const*, flo...      19.9 µs   9.2%      1
+void lsk::lsk_kernel<4, 1, 1, false, 2>(uint4 const*, __n...      19.6 µs   9.1%      1
+void lsk::lsk_kernel<4, 2, 1, false, 2>(uint4 const*, __n...      18.9 µs   8.8%      1
+void sl::sl_kernel<false, 8, 0, true, true, false>(sl::Pa...      13.3 µs   6.2%      1
+void lsk::lsk_kernel<4, 1, 1, true, 2>(uint4 const*, __nv...       6.4 µs   3.0%      1
+void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, f...       6.0 µs   2.8%      1
+_routing_kernel                                                    3.8 µs   1.8%      1
+void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons...       3.7 µs   1.7%      1
+_row_norm_kernel                                                   2.0 µs   0.9%      1
+total                                                            215.6 µs
+GPU busy (kernels overlap: PDL or streams)                       180.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 5: batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void c1::dec_kernel<4, 3>(c1::Params)                            190.0 µs  48.5%      1
+void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, ...      49.3 µs  12.6%      1
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false,...      48.9 µs  12.5%      1
+_skinny_kernel                                                    20.9 µs   5.3%      2
+void lsk::lsk_kernel<4, 1, 1, false, 2>(uint4 const*, __n...      19.5 µs   5.0%      1
+void lsk::lsk_kernel<4, 2, 1, false, 2>(uint4 const*, __n...      18.8 µs   4.8%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      18.6 µs   4.7%      1
+void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons...       8.6 µs   2.2%      1
+void lsk::lsk_kernel<4, 1, 1, true, 2>(uint4 const*, __nv...       6.2 µs   1.6%      1
+void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, f...       5.1 µs   1.3%      1
+_routing_kernel                                                    3.8 µs   1.0%      1
+_row_norm_kernel                                                   1.9 µs   0.5%      1
+total                                                            391.6 µs
+GPU busy (kernels overlap: PDL or streams)                       344.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 6: batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 1, 67110913, true, 2, false, ...      53.0 µs  30.5%      1
+void moe::moe_gemm<8, 4, 2, 1, 67127809, false, 2, false,...      40.7 µs  23.4%      1
+void lsk::lsk_kernel<1, 2, 2, false, 2, true>(uint4 const...      15.9 µs   9.1%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      15.4 µs   8.9%      1
+void lsk::lsk_kernel<1, 1, 2, false, 4, true>(uint4 const...      11.1 µs   6.4%      1
+void wv8::wv_kernel<3>(wv8::Params)                                6.7 µs   3.9%      1
+_skinny_kernel                                                     6.1 µs   3.5%      1
+void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __n...       5.2 µs   3.0%      1
+void lsk::lsk_kernel<1, 1, 2, true, 2>(uint4 const*, __nv...       5.2 µs   3.0%      1
+_routing_kernel                                                    4.1 µs   2.4%      1
+void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, f...       2.9 µs   1.7%      1
+void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons...       2.9 µs   1.7%      1
+... 2 more
+total                                                            173.9 µs
+GPU busy (kernels overlap: PDL or streams)                       145.2 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 7: batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 1, 67110913, true, 2, false, ...      44.3 µs  25.1%      1
+void moe::moe_gemm<8, 4, 2, 1, 67127809, false, 2, false,...      43.8 µs  24.8%      1
+void lsk::lsk_kernel<1, 2, 2, false, 2, true>(uint4 const...      16.1 µs   9.1%      1
+void wv9::wv9_kernel<64, 6, 2, 1, 0>(wv9::Params)                 14.2 µs   8.0%      1
+void lsk::lsk_kernel<1, 1, 2, false, 4, true>(uint4 const...      11.7 µs   6.6%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      11.3 µs   6.4%      1
+_skinny_kernel                                                     6.3 µs   3.6%      1
+wv9::wv_merge(wv9::Params)                                         5.5 µs   3.1%      1
+void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __n...       5.2 µs   2.9%      1
+void lsk::lsk_kernel<1, 1, 2, true, 2>(uint4 const*, __nv...       5.1 µs   2.9%      1
+_routing_kernel                                                    3.8 µs   2.2%      1
+void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, f...       3.0 µs   1.7%      1
+... 3 more
+total                                                            176.6 µs
+GPU busy (kernels overlap: PDL or streams)                       145.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 8: batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, ...     159.0 µs  38.9%      1
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false,...     105.8 µs  25.9%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      26.0 µs   6.4%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_splitK_NNT                    22.3 µs   5.5%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT                           22.0 µs   5.4%      1
+void sl::sl_kernel<true, 16, 1, false, false, false>(sl::...      18.8 µs   4.6%      1
+nvjet_sm90_tst_96x64_64x10_4x2_h_bz_splitK_TNN                    15.4 µs   3.8%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT                            7.8 µs   1.9%      1
+_skinny_kernel                                                     6.8 µs   1.7%      1
+void cublasLt::splitKreduce_kernel<32, 16, int, float, __...       6.4 µs   1.6%      2
+_ffn_boundary_kernel                                               6.1 µs   1.5%      1
+_attn_boundary_kernel                                              5.7 µs   1.4%      1
+... 3 more
+total                                                            409.2 µs
+GPU busy (kernels overlap: PDL or streams)                       340.8 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 9: batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, ...     143.9 µs  29.4%      1
+void wv9::wv9_kernel<128, 4, 2, 1, 32>(wv9::Params)              115.3 µs  23.5%      1
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false,...      95.4 µs  19.5%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      23.6 µs   4.8%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT                           21.8 µs   4.4%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_splitK_NNT                    21.2 µs   4.3%      1
+nvjet_sm90_tst_96x64_64x10_4x2_h_bz_splitK_TNN                    16.2 µs   3.3%      1
+void wv9t::merge_tu<8>(wv9t::MParams)                             10.9 µs   2.2%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT                            7.5 µs   1.5%      1
+_skinny_kernel                                                     6.8 µs   1.4%      1
+_ffn_boundary_kernel                                               6.5 µs   1.3%      1
+void cublasLt::splitKreduce_kernel<32, 16, int, float, __...       6.4 µs   1.3%      2
+... 5 more
+total                                                            489.7 µs
+GPU busy (kernels overlap: PDL or streams)                       420.4 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 10: batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 4, 67110913, true, 1, false, ...     176.3 µs  37.7%      1
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false,...     118.3 µs  25.3%      1
+nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT                          35.8 µs   7.7%      2
+nvjet_sm90_tst_80x128_64x8_4x2_h_bz_TNN                           31.3 µs   6.7%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      28.5 µs   6.1%      1
+nvjet_sm90_tst_96x64_64x10_2x4_h_bz_TNN                           23.0 µs   4.9%      1
+void wv9::wv9_kernel<64, 6, 2, 1, 0>(wv9::Params)                 13.2 µs   2.8%      1
+_skinny_kernel                                                     9.1 µs   1.9%      1
+_ffn_boundary_kernel                                               8.2 µs   1.8%      1
+_attn_boundary_kernel                                              8.2 µs   1.8%      1
+_qkv_post_kernel                                                   5.3 µs   1.1%      1
+_routing_kernel                                                    3.9 µs   0.8%      1
+... 3 more
+total                                                            466.9 µs
+GPU busy (kernels overlap: PDL or streams)                       419.1 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 11: batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void wv9::wv9_kernel<128, 4, 2, 1, 15136>(wv9::Params)           194.0 µs  29.1%      1
+void moe::moe_gemm<8, 2, 2, 4, 67110913, true, 1, false, ...     193.3 µs  29.0%      1
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false,...     117.6 µs  17.6%      1
+nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT                          36.0 µs   5.4%      2
+nvjet_sm90_tst_80x128_64x8_4x2_h_bz_TNN                           31.0 µs   4.6%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      28.3 µs   4.2%      1
+nvjet_sm90_tst_96x64_64x10_2x4_h_bz_TNN                           22.6 µs   3.4%      1
+void wv9t::merge_tu<8>(wv9t::MParams)                             10.4 µs   1.6%      1
+_skinny_kernel                                                     9.2 µs   1.4%      1
+_attn_boundary_kernel                                              7.9 µs   1.2%      1
+_ffn_boundary_kernel                                               7.9 µs   1.2%      1
+_routing_kernel                                                    3.9 µs   0.6%      1
+... 3 more
+total                                                            667.3 µs
+GPU busy (kernels overlap: PDL or streams)                       618.8 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more

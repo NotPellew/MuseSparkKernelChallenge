@@ -1,0 +1,25 @@
+== stress 08:39:28
+stress exit 0
+ALL OK
+== DFSLOW / NOPOLL 08:41:53
+dfslow exit 0
+[ms] dfl check: T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0
+ALL OK
+dfslow stress exit 0
+SOME FAILED
+nopoll exit 0 (DF check must turn T32 DF OFF, layer passes)
+[ms] dfl check: T8 DF OFF bs6 e0e+00 g4e-01 bs8 e0e+00 g4e-01; T32 DF OFF bs24 e0e+00 g4e-01 bs32 e0e+00 g3e-01; T128 DF OFF bs96 e0e+00 g3e-01 bs128 e0e+00 g4e-01; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+ALL OK
+nopoll+nocheck exit 1 (must FAIL: the polls are what keeps T32 DF correct)
+6
+== sanitizers 08:43:33
+racecheck exit 0
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+memcheck exit 0
+      1 ========= CUDA API Error: Invalid CUfunction_attribute value 17
+      1 ========= ERROR SUMMARY: 2 errors
+      1 ========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+== cz twin: tests + nearby, eager + graph, every cz config on (CZ_CORES off locally) 08:48:49
+cz exit 0 20 pass
+[cz] setup 0.1s: pooler: Q=54 exc 4602 (0.0137%); qkv: Q=54 exc 2577 (0.0137%); unpooler: Q=54 exc 3353 (0.0100%) | adopted T1:pooler=C132s2p0 T1:qkv=C132s3p2 T8:pooler=C102s2p0 T8:qkv=C132s3p2 T16:pooler=C138s2p0 T16:qkv=C138s4p2 T16:unpooler=C104s1
+GATE DONE 08:48:57

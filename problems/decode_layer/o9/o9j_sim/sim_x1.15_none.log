@@ -1,0 +1,63 @@
+[budget] ms (mandatory) at 3.9s: +67.5 +147.8 reserve (c1+lsk+sl, warm x7) -> 219.3 <= 250: BUILD f1.35
+[build] 56.4s arch=sm_120 variants=14
+[ms] ready in 57.1s, 14 variants, sf_fast=True (r15)
+[budget] lsk (mandatory) at 61.1s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 208.9 <= 250: BUILD f1.35
+[lsk] built in 25.2s for sm_120a
+[budget] csl2 at 86.2s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 217.1 <= 250; late failure + c1 alone -> 265.1 <= 290: ADMIT f1.35
+[csl2] C1 + SL2 built as one module in 52.0s
+[budget] swv at 138.2s: +54.0 +18.1 reserve (-, a9 x8, warm x7) -> 210.3 <= 250; late failure + sl alone -> 253.0 <= 290: ADMIT f1.35
+[swv] SL + WV8 + WV9 built as one module in 45.4s (emulation)
+[budget] lt at 183.6s: +20.2 +18.1 reserve (-, a9 x8, warm x7) -> 222.0 <= 250: ADMIT f1.35
+[lt] built in 15.9s
+[lt] T256 o: kept (rejected by cuBLASLt); T256 pooler: kept (rejected by cuBLASLt); T256 qkv: kept (rejected by cuBLASLt)
+[budget] a9 T1f at 199.6s: +1.1 +9.5 warm -> 210.1 <= 250: ADMIT
+[budget] a9 T8s at 200.6s: +1.4 +9.5 warm -> 211.5 <= 250: ADMIT
+[budget] a9 T8f at 201.3s: +1.2 +9.5 warm -> 211.9 <= 250: ADMIT
+[budget] a9 T32s at 202.1s: +1.1 +9.5 warm -> 212.6 <= 250: ADMIT
+[budget] a9 T128s at 202.8s: +1.1 +9.5 warm -> 213.3 <= 250: ADMIT
+[budget] a9 T128f at 203.5s: +1.1 +9.5 warm -> 214.0 <= 250: ADMIT
+[budget] a9 T256s at 204.2s: +1.1 +9.5 warm -> 214.8 <= 250: ADMIT
+[budget] a9 T256f at 204.9s: +1.1 +9.5 warm -> 215.5 <= 250: ADMIT
+[a9] T1f sl2(2, 0, 8, 132): ok k0e+00 v0e+00 h4e-02 ids1.00 out4e-02 st4e-02
+[a9] T8s wv8(33, 3): ok k0e+00 v0e+00 h3e-02 ids0.62 out4e-02 st4e-02
+[a9] T8f wv9(132, (64, 6, 2, 1, 0)): ok k0e+00 v0e+00 h2e-03 ids1.00 out4e-03 st3e-03
+[a9] T32s sl2(7, 0, 8, 1, 1): ok k0e+00 v0e+00 h5e-04 ids1.00 out2e-03 st2e-03
+[a9] T128s sl2(6, 0, 16): ok k0e+00 v0e+00 h0e+00 ids1.00 out4e-05 st3e-05
+[a9] T128f wv9(8, (128, 4, 2, 0, 0)): ok k0e+00 v0e+00 h3e-03 ids0.97 out5e-03 st4e-03
+[a9] T256s sl2(7, 0): ok k2e-02 v0e+00 h4e-02 ids0.67 out4e-02 st4e-02
+[a9] T256f wv9(4, (128, 4, 2, 0, 0)): ok k0e+00 v0e+00 h4e-03 ids0.98 out5e-03 st5e-03
+[budget] warm T1 at 205.8s: -> 207.1 <= 290: ADMIT
+[budget] warm T8 at 207.0s: -> 208.6 <= 290: ADMIT
+[budget] warm T16 at 208.2s: -> 209.8 <= 290: ADMIT
+[budget] warm T32 at 209.4s: -> 211.0 <= 290: ADMIT
+[budget] warm T64 at 210.6s: -> 212.3 <= 290: ADMIT
+[budget] warm T128 at 211.8s: -> 213.5 <= 290: ADMIT
+[budget] warm T256 at 213.1s: -> 214.7 <= 290: ADMIT
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st2/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st2/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st2 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st2/ef o=F64/32/128/s1/w4/st2 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=82116503c3/81112521802c2 h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st2 pool=64/64/128/s2/w4/st2/ef unp=cublas rt=64/64/64/s32/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st2/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st2/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 214.3s (deadline 250, failsafe 290; builds at x1.13 of the slow-node estimates, factor 1.35)
+PASS batch 1, ctx 10, layer sliding: update relative L2 error 8.179e-03 (worst row 8.179e-03) [bound 0.150]; attention input relative L2 error 5.636e-03 (worst row 5.636e-03) [bound 0.090] | graph 
+PASS batch 1, ctx 3000, layer full: update relative L2 error 3.955e-02 (worst row 3.955e-02) [bound 0.112]; attention input relative L2 error 2.023e-02 (worst row 2.023e-02) [bound 0.057] | graph 
+PASS batch 8, ctx 2047, layer sliding: update relative L2 error 7.799e-03 (worst row 9.235e-03) [bound 0.149]; attention input relative L2 error 5.695e-03 (worst row 7.591e-03) [bound 0.094] | graph 
+PASS batch 9, ctx 5000, layer sliding, spread mixed, page 1: update relative L2 error 8.464e-03 (worst row 9.783e-03) [bound 0.150]; attention input relative L2 error 6.153e-03 (worst row 7.028e-03) [bound 0.104] | graph 
+PASS batch 3, ctx 6000, layer full, q_len 8, dist outliers: update relative L2 error 6.534e-02 (worst row 1.097e-01) [bound 0.150]; attention input relative L2 error 3.382e-02 (worst row 5.876e-02) [bound 0.085] | graph 
+PASS batch 5, ctx 5000, layer sliding, q_len 8, spread mixed, page 1: update relative L2 error 7.084e-02 (worst row 1.063e-01) [bound 0.150]; attention input relative L2 error 4.653e-02 (worst row 7.133e-02) [bound 0.117] | graph 
+PASS batch 33, ctx 20000, layer full, spread mixed, page 1: update relative L2 error 6.989e-02 (worst row 9.258e-02) [bound 0.150]; attention input relative L2 error 4.681e-02 (worst row 6.686e-02) [bound 0.114] | graph 
+PASS batch 2, ctx 300000, layer sliding, q_len 8: update relative L2 error 8.756e-03 (worst row 1.088e-02) [bound 0.150]; attention input relative L2 error 6.386e-03 (worst row 8.083e-03) [bound 0.118] | graph 
+PASS batch 1, ctx 1048576, layer full, q_len 8: update relative L2 error 8.520e-02 (worst row 1.101e-01) [bound 0.150]; attention input relative L2 error 5.654e-02 (worst row 7.870e-02) [bound 0.146] | graph 
+PASS batch 4, ctx 7000, layer sliding, q_len 8, page 1, kv_scale 0.015625: update relative L2 error 8.511e-03 (worst row 1.131e-02) [bound 0.150]; attention input relative L2 error 6.267e-03 (worst row 8.156e-03) [bound 0.118] | graph 
+PASS batch 1, ctx 80000, layer full, dist soft, page 1: update relative L2 error 7.147e-03 (worst row 7.147e-03) [bound 0.150]; attention input relative L2 error 4.901e-03 (worst row 4.901e-03) [bound 0.090] | graph 
+PASS batch 4, ctx 6000, layer sliding, q_len 8, dist soft: update relative L2 error 1.116e-02 (worst row 1.951e-02) [bound 0.139]; attention input relative L2 error 8.038e-03 (worst row 1.203e-02) [bound 0.093] | graph 
+PASS batch 16, ctx 20000, layer full, spread mixed, dist soft, page 1: update relative L2 error 5.478e-02 (worst row 7.145e-02) [bound 0.139]; attention input relative L2 error 3.391e-02 (worst row 4.917e-02) [bound 0.086] | graph 
+PASS batch 1, ctx 80000, layer sliding, page 1, dist soft: update relative L2 error 1.718e-02 (worst row 1.718e-02) [bound 0.096]; attention input relative L2 error 1.123e-02 (worst row 1.123e-02) [bound 0.060] | graph 
+PASS batch 1, ctx 80000, layer full, page 1, dist soft: update relative L2 error 8.817e-03 (worst row 8.817e-03) [bound 0.150]; attention input relative L2 error 6.853e-03 (worst row 6.853e-03) [bound 0.116] | graph 
+PASS batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 9.684e-03 (worst row 1.661e-02) [bound 0.137]; attention input relative L2 error 6.882e-03 (worst row 1.039e-02) [bound 0.085] | graph 
+PASS batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft: update relative L2 error 6.346e-02 (worst row 7.532e-02) [bound 0.150]; attention input relative L2 error 4.519e-02 (worst row 5.772e-02) [bound 0.112] | graph 
+PASS batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 8.276e-03 (worst row 1.140e-02) [bound 0.146]; attention input relative L2 error 6.027e-03 (worst row 7.620e-03) [bound 0.095] | graph 
+PASS batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft: update relative L2 error 6.359e-02 (worst row 7.790e-02) [bound 0.150]; attention input relative L2 error 4.251e-02 (worst row 5.841e-02) [bound 0.108] | graph 
+PASS batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft: update relative L2 error 5.684e-02 (worst row 8.964e-02) [bound 0.141]; attention input relative L2 error 3.763e-02 (worst row 4.737e-02) [bound 0.092] | graph 
+PASS batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft: update relative L2 error 6.339e-02 (worst row 8.252e-02) [bound 0.150]; attention input relative L2 error 4.207e-02 (worst row 5.616e-02) [bound 0.103] | graph 
+PASS batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 1.636e-02 (worst row 4.031e-02) [bound 0.134]; attention input relative L2 error 1.110e-02 (worst row 2.838e-02) [bound 0.088] | graph 
+PASS batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 6.629e-02 (worst row 1.051e-01) [bound 0.150]; attention input relative L2 error 4.303e-02 (worst row 7.448e-02) [bound 0.103] | graph 
+PASS batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 1.321e-02 (worst row 4.555e-02) [bound 0.150]; attention input relative L2 error 9.249e-03 (worst row 3.211e-02) [bound 0.100] | graph 
+PASS batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 6.456e-02 (worst row 1.211e-01) [bound 0.150]; attention input relative L2 error 4.248e-02 (worst row 6.945e-02) [bound 0.103] | graph 
+SIM_RESULT {"tag": "sim_x1.15_none", "cand": "cand_o9j_frozen.py", "scale": 1.15, "fail": [], "sim_prepare_s": 214.3, "real_prepare_s": 1.6, "lean": false, "modules": {"ms": true, "lsk": true, "c1": true, "sl": true, "sl2": true, "wv8": true, "wv9": true, "lt": false, "cz": false}, "routes": {"1": ["f:sl2"], "8": ["s:wv8", "f:wv9"], "16": [], "32": ["s:sl2"], "64": [], "128": ["s:sl2", "f:wv9"], "256": ["s:sl2", "f:wv9"]}, "charged": [["ms", 56.3, "ok"], ["lsk", 25.2, "ok"], ["csl2", 52.0, "ok"], ["swv", 45.4, "ok"], ["lt", 15.9, "ok"]], "tests": "25/25"}

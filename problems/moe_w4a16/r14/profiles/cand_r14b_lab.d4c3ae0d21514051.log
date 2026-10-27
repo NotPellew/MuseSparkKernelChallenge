@@ -1,0 +1,30 @@
+[build] 58.7s arch=sm_90 variants=40
+[regs] K1k1r2a4d1m1:239r0L1o K1k2r1n1d1m3x2:80r0L3o K1k2r1n1d2m2xsu2u2:124r0L2o K1k2r1n1d1m3x2lhlh:80r0L3o K1k2r1n1d2m2xsu2lhu2lh:124r0L2o K1k2r1n1d1m3x2PRload:79r0L3o K1k2r1n1d2m2xsu2u2PRload:125r0L2o K1k2r1n1d1m3x2PRcomp:80r0L3o K1k2r1n1d2m2xsu2u2PRcomp:85r0L2o K1k2r2n2s2m2x4:128r16L1o K1k2r2n2d1m2xs:128r16L2o K1k2r2n2d1m2xslhlh:128r16L2o K1k2r2n2d1m2xsPRload:128r0L2o K1k2r2n2d1m2xsPRcomp:119r0L2o K1k4r1n1d1m3:80r0L3o K1k4r1n1d1m3xs:79r0L3o K1k4r1n1d2m2xs:127r0L2o K1k4r1n1d1m3xslhlh:79r0L3o K1k4r1n1d2m2xslhlh:127r0L2o K1k2r1n2d2m2g:128r16L2o K2k1r1n1d1m2x4capwpw:96r0L2o K2k1r1n1d2m2x4cau2pwu2pw:128r8L2o K2k1r1n1d1m2x4capwlhpwlh:96r0L2o K2k1r1n1d2m2x4cau2pwlhu2pwlh:128r8L2o K2k1r1n1d1m2x4capwpwPRload:96r0L2o K2k1r1n1d2m2x4cau2pwu2pwPRload:128r0L2o K2k1r1n1d1m2x4capwpwPRcomp:90r0L2o K2k1r1n1d2m2x4cau2pwu2pwPRcomp:125r0L2o K2k1r2n1d1m2x4capwpw:127r0L2o K2k2r2n2d1m2ca:128r32L2o K2k2r2n2s2m2x4ca:128r16L1o K2k2r2n2d1m2caxspwpw:128r16L2o K2k2r2n2d1m2caxspwlhpwlh:128r16L2o K2k2r2n2d1m2caxspwpwPRload:128r0L2o K2k2r2n2d1m2caxspwpwPRcomp:119r0L2o K2k4r1n1d1m3ca:80r0L3o K2k4r1n1d1m3caxspwpw:79r0L3o K2k4r1n1d2m2caxsu2pwu2pw:123r0L2o K2k4r1n1d1m3caxspwlhpwlh:79r0L3o K2k2r1n2d2m2cag:128r16L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 4.93e-04, sf_fast=True, 59.9s
+[tune] 6.6s NVIDIA H200 torch 2.14.1+cu130
+[cal] empty=4.80
+bs16 experts=[7, 14, 14] FULL M=114.90 d=+0.00 med_d=+0.00 | M+LH=115.48 d=+0.58 med_d=+0.58 | M+l2_4=115.41 d=+0.51 med_d=+0.26 | M+l2_15=121.55 d=+6.65 med_d=+6.74 | Mk2d2=114.18 d=-0.72 med_d=-0.80 | Mk2r2=116.40 d=+1.50 med_d=-2.99
+bs16 best=Mk2d2 k2r1n1d2m2xsu2u2c2+k1r1n1d2m2x4cau2pwu2pwc2 pf2=0
+bs16 PROBE K1 k2r1n1d2m2xsu2u2 220MB full=76.57 loads=77.39
+bs16 PROBE K1 k2r1n1d2m2xsu2u2 220MB full=76.49 compute=68.62
+bs16 PROBE K2 k1r1n1d1m2x4capwpw 110MB full=45.13 loads=47.43
+bs16 PROBE K2 k1r1n1d1m2x4capwpw 110MB full=44.98 compute=41.69
+bs32 experts=[13, 20, 12] FULL M=154.21 d=+0.00 med_d=+0.00 | M+LH=155.07 d=+0.86 med_d=+0.94 | M+l2_4=154.81 d=+0.60 med_d=+0.69 | M+l2_15=160.41 d=+6.20 med_d=+5.97 | Mk1xsd2m2=158.15 d=+3.94 med_d=+3.44 | Mk2r2=152.50 d=-1.72 med_d=-2.45
+bs32 best=Mk2r2 k2r1n1d1m3x2c3+k1r2n1d1m2x4capwpwc2 pf2=0
+bs32 PROBE K1 k2r1n1d1m3x2 283MB full=103.62 loads=99.41
+bs32 PROBE K1 k2r1n1d1m3x2 283MB full=103.80 compute=92.30
+bs32 PROBE K2 k1r1n1d2m2x4cau2pwu2pw 142MB full=60.78 loads=57.98
+bs32 PROBE K2 k1r1n1d2m2x4cau2pwu2pw 142MB full=60.83 compute=54.19
+bs1 experts=[3, 2, 2] FULL M=37.12 d=+0.00 med_d=+0.00 | M+LH=37.21 d=+0.09 med_d=+0.11 | M+l2_3=37.89 d=+0.77 med_d=+0.83 | Mk2d2m2=37.11 d=-0.01 med_d=-1.01
+bs1 best=Mk2d2m2 k4r1n1d2m2xsc2+k4r1n1d2m2caxsu2pwu2pwc2 pf2=0
+bs8 experts=[6, 9, 10] FULL M=88.13 d=+0.00 med_d=+0.00 | M+LH=88.25 d=+0.12 med_d=+0.02 | M+l2_3=91.09 d=+2.96 med_d=+2.96 | Mk2d2m2=89.39 d=+1.26 med_d=+1.25 | Mk1d2m2=91.73 d=+3.60 med_d=+3.18
+bs8 best=M k4r1n1d1m3xsc3+k4r1n1d1m3caxspwpwc3 pf2=0
+bs128 experts=[25, 27, 27] FULL M=268.50 d=+0.00 med_d=+0.00 | M+LH=268.92 d=+0.42 med_d=+0.16 | M+l2_4=271.85 d=+3.34 med_d=+3.42 | M+l2_15=274.47 d=+5.97 med_d=+5.95
+bs128 best=M k2r2n2d1m2xsc2+k2r2n2d1m2caxspwpwc2 pf2=0
+bs256 experts=[27, 23, 26] FULL M=335.12 d=+0.00 med_d=+0.00 | M+LH=335.42 d=+0.29 med_d=+0.29 | M+l2_4=336.97 d=+1.85 med_d=+1.70 | M+l2_15=339.71 d=+4.59 med_d=+5.34
+bs256 best=M k2r2n2d1m2xsc2+k2r2n2d1m2caxspwpwc2 pf2=0
+bs256 PROBE K1 k2r2n2d1m2xs 478MB full=223.22 loads=157.52
+bs256 PROBE K1 k2r2n2d1m2xs 478MB full=223.68 compute=206.39
+bs256 PROBE K2 k2r2n2d1m2caxspwpw 239MB full=121.47 loads=86.47
+bs256 PROBE K2 k2r2n2d1m2caxspwpw 239MB full=120.84 compute=111.07

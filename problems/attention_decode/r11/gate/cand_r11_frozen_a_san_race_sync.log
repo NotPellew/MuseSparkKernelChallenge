@@ -1,0 +1,12 @@
+========= COMPUTE-SANITIZER
+[m1] C1 + SL + WV built as one module in 0.1s
+[m2] WV8 + WV9 + merge_t built as one module in 0.1s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 6944 ok; (64, 6, 2, 1, 0) -> 6656 ok; (128, 4, 2, 0, 0) -> 4864 ok
+syncload WV9 build ok; merge_t off: True
+PASS c1/c224/st3/g16 up=None | batch 16, ctx 3000, heads tp8, layer full, page 1, spread agentic, q_len 8 | relative L2 error 5.416e-03 (worst row 8.293e-03)
+PASS c1/c192/st3/g16 up=None | batch 6, ctx 2000, heads tp8, layer full, page 16, spread mixed, q_len 8, kv_scale 0.015625 | relative L2 error 5.327e-03 (worst row 7.649e-03)
+PASS c1/c96/st3/g16 up=None | batch 36, ctx 600, heads tp8, layer full, page 1, spread agentic, q_len 8 | relative L2 error 5.162e-03 (worst row 8.899e-03)
+PASS wv9/s132/bn64/st6/ld2/ovl up=(64, 6, 2, 1, 6656) | batch 1, ctx 3000, heads tp8, layer full, page 1, q_len 8 | relative L2 error 7.084e-02 (worst row 9.449e-02)
+done ALL OK
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

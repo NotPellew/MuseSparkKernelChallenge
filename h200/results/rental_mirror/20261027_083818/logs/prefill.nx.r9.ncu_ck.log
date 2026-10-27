@@ -1,0 +1,120 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/prefill_layer/round10/10_cand_r10_f4.py --problem prefill --indices 2,0 --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.r9.ncu_ck --name r10f4_ck_fx
+ncu_multi: /opt/nvidia/nsight-compute/2025.3.1/ncu; shapes 2,0; log /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.r9.ncu_ck/r10f4_ck_fx.fast.log
+ncu_multi: ncu rc=0 in 158s
+  [ncu_multi] NVIDIA H200 10_cand_r10_f4.py: import 8.9s prepare 123.0s (weights+import+prepare 132.3s)
+  [ncu_multi] 2 ranges (2 shapes x 1) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.r9.ncu_ck/r10f4_ck_fx.order.json
+shape   n kernel                                       us   rdMB  TB/s dram%   sm% tens%  occ%   grid regs noinst  ni%  top stalls
+batch_4_ctx_80000_dist_s 0 nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coo 146.53  146.1  1.05  23.1  93.9  96.2  14.4   2x66  168   0.10    1  gmma:4.03 barrier:2.63 mio_throttle:1.90
+batch_4_ctx_80000_dist_s 1 _qkpost_kernel                             9.06    7.4  0.86  17.9  49.0   1.8  53.3   3012   46   0.26    2  long_scoreboard:5.07 not_selected:3.09 wait:1.13
+batch_4_ctx_80000_dist_s 2 void flash::prepare_varlen_num_blocks_ke   2.88    0.0  0.00   0.1   0.0   0.0   1.6      1   17   1.24    9  long_scoreboard:5.28 wait:2.64 short_scoreboard:2.52
+batch_4_ctx_80000_dist_s 3 void cutlass::device_kernel<flash::enabl  62.40    6.0  0.10   2.1  47.3  23.3  24.9    132  128   0.27    3  wait:1.54 long_scoreboard:1.17 selected:1.00
+batch_4_ctx_80000_dist_s 4 _onorm_kernel                              7.10   11.8  1.74  36.2  31.8   0.5  64.3   3012   30   0.22    1  long_scoreboard:16.25 not_selected:1.38 selected:1.00
+batch_4_ctx_80000_dist_s 5 nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coo  72.00   26.5  0.39  16.0  78.3  83.8  14.7   2x66  168   0.21    1  barrier:6.05 long_scoreboard:5.27 gmma:3.44
+batch_4_ctx_80000_dist_s 6 _boundary_kernel                          78.91  141.3  1.88  71.4  21.6   0.0  70.1   3012   40   0.10    0  long_scoreboard:23.92 barrier:10.20 short_scoreboard:6.92
+batch_4_ctx_80000_dist_s 7 void native::vectorized_elementwise_kern   1.79    0.0  0.00   0.1   0.0   0.0   8.2      1   16   8.04   43  no_instruction:8.04 wait:4.01 short_scoreboard:2.34
+batch_4_ctx_80000_dist_s 8 nvjet_sm90_tss_128x104_64x7_4x2_h_bz_NNT  37.82   55.1  1.53  33.1  75.8  88.5  13.9   8x15  168   0.37    2  long_scoreboard:7.57 barrier:3.14 wait:1.78
+batch_4_ctx_80000_dist_s 9 _routing_kernel                           13.98    6.0  0.45   9.3  26.2   0.0   9.0    189  203   0.93   18  selected:1.00 wait:0.97 short_scoreboard:0.95
+batch_4_ctx_80000_dist_s 10 nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coo 254.66  247.1  1.02  22.8  92.5  97.2  14.6   2x66  168   0.10    0  barrier:6.43 gmma:4.37 mio_throttle:3.19
+batch_4_ctx_80000_dist_s 11 _rownorm_kernel                           13.12   23.5  1.88  45.2  34.3   0.0  83.7   3012   32   0.29    1  long_scoreboard:17.32 barrier:3.66 short_scoreboard:3.22
+batch_4_ctx_80000_dist_s 12 _hsplit_kernel                             2.98    0.1  0.03   0.7   0.8   0.0   5.4     24   32   0.89    7  long_scoreboard:8.47 wait:1.28 selected:1.00
+batch_4_ctx_80000_dist_s 13 _hcnt_kernel                               2.21    0.0  0.00   0.0   0.0   0.0   1.2      1   16   7.94   13  long_scoreboard:41.81 no_instruction:7.94 imc_miss:6.81
+batch_4_ctx_80000_dist_s 14 ck::ck_setup(const int *, int, int *, in   2.30    0.0  0.00   0.1   0.0   0.0   1.5      1   16   1.23   21  long_scoreboard:2.63 no_instruction:1.23 selected:1.00
+batch_4_ctx_80000_dist_s 15 ck::ck_scatter(const int *, int, const i   3.20    0.1  0.03   0.7   1.3   0.0   9.4     95   20   4.84   10  long_scoreboard:29.80 imc_miss:7.28 no_instruction:4.84
+batch_4_ctx_80000_dist_s 16 void ckw::ckw_gemm<2, 1, 128, 8, 1>(ckw: 181.89  201.9  1.16  24.9  40.0  27.8  12.5    132  199   0.04    1  wait:1.20 selected:1.00 long_scoreboard:0.49
+batch_4_ctx_80000_dist_s 17 void ckw::ckw_gemm<2, 1, 128, 8, 0>(ckw:  97.15  103.3  1.11  25.2  36.3  29.1  12.5    132  199   0.04    1  wait:1.03 selected:1.00 long_scoreboard:0.55
+batch_4_ctx_80000_dist_s 18 void native::vectorized_elementwise_kern   1.92    0.0  0.00   0.0   0.3   0.0   6.2     24   16  10.14   44  no_instruction:10.14 short_scoreboard:3.80 imc_miss:3.76
+batch_4_ctx_80000_dist_s 19 _qalign_kernel                             2.43    0.0  0.00   0.0   0.0   0.0   1.1      1   16  15.44   37  long_scoreboard:17.56 no_instruction:15.44 short_scoreboard:3.59
+batch_4_ctx_80000_dist_s 20 _qscatter_kernel                           5.82    0.1  0.02   0.4   0.9   0.0   6.3     24   72   0.33    3  long_scoreboard:7.96 wait:1.65 selected:1.00
+batch_4_ctx_80000_dist_s 21 _dequant_p_kernel                         90.37   72.0  0.84  73.0  33.9   0.0  47.7   2112   63   0.04    0  long_scoreboard:10.56 short_scoreboard:2.74 barrier:2.22
+batch_4_ctx_80000_dist_s 22 _dequant_p_kernel                         44.19   36.0  0.85  68.4  35.3   0.0  47.3   2112   63   0.06    0  long_scoreboard:9.11 short_scoreboard:2.59 barrier:1.97
+batch_4_ctx_80000_dist_s 23 _qgather_kernel                           15.46   19.4  1.32  32.6   6.3   0.0  38.0   6024   72   1.24    1  long_scoreboard:55.07 lg_throttle:53.45 drain:10.41
+batch_4_ctx_80000_dist_s 24 void native::vectorized_elementwise_kern   1.89    0.0  0.00   0.1   0.0   0.0   4.0      1   16   8.40   46  no_instruction:8.40 wait:4.02 short_scoreboard:1.85
+batch_4_ctx_80000_dist_s 25 kernel_cutlass_kernel_quackepiloguefront 353.89  448.7  1.33  29.3  91.6  97.0  13.9 2x1x66  168   0.12    1  long_scoreboard:8.71 barrier:3.95 wait:1.71
+batch_4_ctx_80000_dist_s 26 void native::vectorized_elementwise_kern   1.82    0.0  0.00   0.1   0.0   0.0   6.0      1   16   8.40   46  no_instruction:8.40 wait:4.01 short_scoreboard:1.84
+batch_4_ctx_80000_dist_s 27 kernel_cutlass_kernel_quackgemm_default_ 180.96  229.7  1.33  30.6  91.0  95.7  13.9 2x1x66  168   0.14    1  long_scoreboard:11.18 barrier:4.89 wait:1.77
+batch_4_ctx_80000_dist_s 28 _wsum_hc_kernel                           23.62   36.8  1.63  42.0  39.9   0.0  44.4   3012   64   0.37    2  long_scoreboard:7.62 not_selected:1.35 wait:1.23
+batch_4_ctx_80000_dist_s 29 nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coo 253.92  213.5  0.88  21.9  91.2  95.5  14.7   2x66  168   0.11    0  barrier:7.54 gmma:4.81 long_scoreboard:4.27
+batch_4_ctx_80000_dist_s 30 _boundary_kernel                          81.79  141.3  1.81  68.9  24.6   0.0  67.7   3012   40   0.10    0  long_scoreboard:19.66 barrier:8.48 short_scoreboard:6.06
+batch_1_ctx_80000_dist_s 0 nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN  39.42   47.8  1.27  27.7  82.8  91.9  14.0   2x63  168   0.36    2  long_scoreboard:8.34 barrier:3.64 wait:1.77
+batch_1_ctx_80000_dist_s 1 _qkpost_kernel                             4.93    1.9  0.40   8.3  22.2   1.1  30.6    753   46   0.62    5  long_scoreboard:5.16 not_selected:1.59 wait:1.12
+batch_1_ctx_80000_dist_s 2 void flash::prepare_varlen_num_blocks_ke   3.10    0.0  0.00   0.1   0.0   0.0   1.6      1   17   0.66    6  long_scoreboard:3.15 wait:2.60 short_scoreboard:2.51
+batch_1_ctx_80000_dist_s 3 void cutlass::device_kernel<flash::enabl  26.69    1.5  0.06   1.2  33.7  14.8  24.5    132  128   0.71    7  long_scoreboard:1.96 wait:1.54 barrier:1.16
+batch_1_ctx_80000_dist_s 4 void cutlass::device_kernel<flash::Flash   8.13    6.0  0.77  16.1  42.8   2.1  45.9    753   48   0.51    4  not_selected:2.49 wait:2.30 math_pipe_throttle:1.42
+batch_1_ctx_80000_dist_s 5 _onorm_kernel                              3.58    2.9  0.86  18.1  15.9   0.4  28.8    753   30   0.75    5  long_scoreboard:8.21 selected:1.00 not_selected:0.78
+batch_1_ctx_80000_dist_s 6 nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coo  21.41   17.5  0.86  18.3  65.2  74.6  14.4   2x66  168   0.38    3  gmma:2.89 long_scoreboard:2.74 barrier:1.80
+batch_1_ctx_80000_dist_s 7 _boundary_kernel                          20.70   35.4  1.79  50.9  20.6   0.0  67.6    753   40   0.66    1  long_scoreboard:20.03 barrier:7.67 short_scoreboard:7.27
+batch_1_ctx_80000_dist_s 8 void native::vectorized_elementwise_kern   1.76    0.0  0.00   0.1   0.0   0.0   5.9      1   16   8.05   44  no_instruction:8.05 wait:4.01 short_scoreboard:2.34
+batch_1_ctx_80000_dist_s 9 nvjet_sm90_tss_64x96_64x10_2x1_v_bz_spli  12.77   19.8  1.62  34.0  55.1  67.0  13.9   2x64  168   0.69    6  long_scoreboard:5.52 wait:1.68 selected:1.00
+batch_1_ctx_80000_dist_s 10 void cublasLt::splitKreduce_kernel<32, 1   5.25    2.9  0.59  12.3  35.8   0.8  72.8  16x48   32   1.64    6  long_scoreboard:13.19 mio_throttle:3.90 short_scoreboard:3.64
+batch_1_ctx_80000_dist_s 11 _routing_kernel                           12.74    1.5  0.13   2.6   7.3   0.0   6.5     48  203   1.35   30  no_instruction:1.35 selected:1.00 wait:0.96
+batch_1_ctx_80000_dist_s 12 nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coo  66.75   75.8  1.19  25.5  86.9  93.2  14.2   2x64  168   0.14    1  gmma:3.63 barrier:2.18 wait:1.65
+batch_1_ctx_80000_dist_s 13 _rownorm_kernel                            5.38    5.9  1.15  24.0  20.9   0.0  58.5    753   32   1.01    4  long_scoreboard:12.75 barrier:2.90 short_scoreboard:2.44
+batch_1_ctx_80000_dist_s 14 ck::ck_setup(const int *, int, int *, in   2.34    0.0  0.00   0.1   0.0   0.0   1.5      1   16   2.51   28  long_scoreboard:2.63 no_instruction:2.51 imc_miss:1.83
+batch_1_ctx_80000_dist_s 15 ck::ck_scatter(const int *, int, const i   3.23    0.0  0.01   0.2   0.4   0.0   9.8     24   20   4.81    9  long_scoreboard:34.44 no_instruction:4.81 imc_miss:3.86
+batch_1_ctx_80000_dist_s 16 void ckw::ckw_gemm<2, 1, 128, 8, 1>(ckw: 271.01  257.8  1.00  21.5  39.7  36.1  12.5    132  199   0.04    1  wait:1.26 selected:1.00 long_scoreboard:0.51
+batch_1_ctx_80000_dist_s 17 void ckw::ckw_gemm<2, 1, 128, 8, 0>(ckw: 133.95  134.2  1.05  24.7  39.5  37.9  12.5    132  199   0.03    1  wait:1.04 selected:1.00 long_scoreboard:0.62
+batch_1_ctx_80000_dist_s 18 _wsum_hc_kernel                           10.94   15.7  1.51  31.5  17.0   0.0  41.6    753   63   1.04    4  long_scoreboard:13.56 barrier:1.60 imc_miss:1.45
+batch_1_ctx_80000_dist_s 19 nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coo  67.94   76.5  1.18  27.0  85.2  91.1  14.4   2x66  168   0.17    1  gmma:3.49 barrier:2.14 long_scoreboard:1.86
+batch_1_ctx_80000_dist_s 20 _boundary_kernel                          20.90   35.4  1.78  50.2  24.0   0.0  65.6    753   40   0.28    1  long_scoreboard:16.22 barrier:6.78 short_scoreboard:6.43
+METRIC ncu_multi_shapes=2 ncu_multi_kernels=52
+METRIC ncu_batch_4_ctx_80000_dist_s_us=2048.06 ncu_batch_4_ctx_80000_dist_s_tbps=1.33 ncu_batch_4_ctx_80000_dist_s_noinst_pct=0.7
+METRIC ncu_batch_1_ctx_80000_dist_s_us=742.91 ncu_batch_1_ctx_80000_dist_s_tbps=1.00 ncu_batch_1_ctx_80000_dist_s_noinst_pct=0.8
+
+# h200/ncu_summary.py (all kernel results, incl. markers; SASS sizes from the warm caches)
+kernel                                            us    rdMB  TB/s dram%   sm%  occ% regs sassKB noinst  top stalls
+cuda::<unnamed>::spin_kernel(long)              1.92    0.00  0.00   0.0   0.0   1.5   16    0.0   8.23  no_instruction:8.23 short_scoreboard:6.92 wait:4.62
+nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_T  146.53  146.11  1.05  23.1  93.9  14.4  168    0.0   0.10  gmma:4.03 barrier:2.63 mio_throttle:1.90
+_qkpost_kernel                                  9.06    7.41  0.86  17.9  49.0  53.3   46    9.8   0.26  long_scoreboard:5.07 not_selected:3.09 wait:1.13
+void flash::prepare_varlen_num_blocks_kernel    2.88    0.01  0.00   0.1   0.0   1.6   17    0.0   1.24  long_scoreboard:5.28 wait:2.64 short_scoreboard:2.52
+void cutlass::device_kernel<flash::enable_sm   62.40    6.00  0.10   2.1  47.3  24.9  128    0.0   0.27  wait:1.54 long_scoreboard:1.17 selected:1.00
+_onorm_kernel                                   7.10   11.77  1.74  36.2  31.8  64.3   30    3.0   0.22  long_scoreboard:16.25 not_selected:1.38 selected:1.00
+nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_T   72.00   26.53  0.39  16.0  78.3  14.7  168    0.0   0.21  barrier:6.05 long_scoreboard:5.27 gmma:3.44
+_boundary_kernel                               78.91  141.29  1.88  71.4  21.6  70.1   40    6.4   0.10  long_scoreboard:23.92 barrier:10.20 short_scoreboard:6.92
+void native::vectorized_elementwise_kernel<4    1.79    0.00  0.00   0.1   0.0   8.2   16    0.0   8.04  no_instruction:8.04 wait:4.01 short_scoreboard:2.34
+nvjet_sm90_tss_128x104_64x7_4x2_h_bz_NNT       37.82   55.09  1.53  33.1  75.8  13.9  168    0.0   0.37  long_scoreboard:7.57 barrier:3.14 wait:1.78
+_routing_kernel                                13.98    5.96  0.45   9.3  26.2   9.0  203   72.4   0.93  selected:1.00 wait:0.97 short_scoreboard:0.95
+nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_T  254.66  247.12  1.02  22.8  92.5  14.6  168    0.0   0.10  barrier:6.43 gmma:4.37 mio_throttle:3.19
+_rownorm_kernel                                13.12   23.55  1.88  45.2  34.3  83.7   32    5.0   0.29  long_scoreboard:17.32 barrier:3.66 short_scoreboard:3.22
+_hsplit_kernel                                  2.98    0.10  0.03   0.7   0.8   5.4   32    2.8   0.89  long_scoreboard:8.47 wait:1.28 selected:1.00
+_hcnt_kernel                                    2.21    0.00  0.00   0.0   0.0   1.2   16    0.4   7.94  long_scoreboard:41.81 no_instruction:7.94 imc_miss:6.81
+ck::ck_setup(const int *, int, int *, int *,    2.30    0.01  0.00   0.1   0.0   1.5   16    0.0   1.23  long_scoreboard:2.63 no_instruction:1.23 selected:1.00
+ck::ck_scatter(const int *, int, const int *    3.20    0.10  0.03   0.7   1.3   9.4   20    0.0   4.84  long_scoreboard:29.80 imc_miss:7.28 no_instruction:4.84
+void ckw::ckw_gemm<2, 1, 128, 8, 1>(ckw::Arg  181.89  201.85  1.16  24.9  40.0  12.5  199    0.0   0.04  wait:1.20 selected:1.00 long_scoreboard:0.49
+void ckw::ckw_gemm<2, 1, 128, 8, 0>(ckw::Arg   97.15  103.27  1.11  25.2  36.3  12.5  199    0.0   0.04  wait:1.03 selected:1.00 long_scoreboard:0.55
+void native::vectorized_elementwise_kernel<4    1.92    0.00  0.00   0.0   0.3   6.2   16    0.0  10.14  no_instruction:10.14 short_scoreboard:3.80 imc_miss:3.76
+_qalign_kernel                                  2.43    0.00  0.00   0.0   0.0   1.1   16    0.8  15.44  long_scoreboard:17.56 no_instruction:15.44 short_scoreboard:3.59
+_qscatter_kernel                                5.82    0.10  0.02   0.4   0.9   6.3   72    8.5   0.33  long_scoreboard:7.96 wait:1.65 selected:1.00
+_dequant_p_kernel                              90.37   72.03  0.84  73.0  33.9  47.7   63    8.4   0.04  long_scoreboard:10.56 short_scoreboard:2.74 barrier:2.22
+_dequant_p_kernel                              44.19   36.02  0.85  68.4  35.3  47.3   63    8.4   0.06  long_scoreboard:9.11 short_scoreboard:2.59 barrier:1.97
+_qgather_kernel                                15.46   19.42  1.32  32.6   6.3  38.0   72    2.0   1.24  long_scoreboard:55.07 lg_throttle:53.45 drain:10.41
+void native::vectorized_elementwise_kernel<4    1.89    0.00  0.00   0.1   0.0   4.0   16    0.0   8.40  no_instruction:8.40 wait:4.02 short_scoreboard:1.85
+kernel_cutlass_kernel_quackepiloguefrontendG  353.89  448.71  1.33  29.3  91.6  13.9  168    0.0   0.12  long_scoreboard:8.71 barrier:3.95 wait:1.71
+void native::vectorized_elementwise_kernel<4    1.82    0.00  0.00   0.1   0.0   6.0   16    0.0   8.40  no_instruction:8.40 wait:4.01 short_scoreboard:1.84
+kernel_cutlass_kernel_quackgemm_default_epiG  180.96  229.73  1.33  30.6  91.0  13.9  168    0.0   0.14  long_scoreboard:11.18 barrier:4.89 wait:1.77
+_wsum_hc_kernel                                23.62   36.75  1.63  42.0  39.9  44.4   64   22.0   0.37  long_scoreboard:7.62 not_selected:1.35 wait:1.23
+nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_T  253.92  213.50  0.88  21.9  91.2  14.7  168    0.0   0.11  barrier:7.54 gmma:4.81 long_scoreboard:4.27
+_boundary_kernel                               81.79  141.30  1.81  68.9  24.6  67.7   40    6.4   0.10  long_scoreboard:19.66 barrier:8.48 short_scoreboard:6.06
+cuda::<unnamed>::spin_kernel(long)              1.60    0.00  0.00   0.0   0.0   2.0   16    0.0   9.00  no_instruction:9.00 short_scoreboard:6.92 wait:4.62
+nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN       39.42   47.79  1.27  27.7  82.8  14.0  168    0.0   0.36  long_scoreboard:8.34 barrier:3.64 wait:1.77
+_qkpost_kernel                                  4.93    1.86  0.40   8.3  22.2  30.6   46    9.8   0.62  long_scoreboard:5.16 not_selected:1.59 wait:1.12
+void flash::prepare_varlen_num_blocks_kernel    3.10    0.01  0.00   0.1   0.0   1.6   17    0.0   0.66  long_scoreboard:3.15 wait:2.60 short_scoreboard:2.51
+void cutlass::device_kernel<flash::enable_sm   26.69    1.52  0.06   1.2  33.7  24.5  128    0.0   0.71  long_scoreboard:1.96 wait:1.54 barrier:1.16
+void cutlass::device_kernel<flash::FlashAttn    8.13    5.99  0.77  16.1  42.8  45.9   48    0.0   0.51  not_selected:2.49 wait:2.30 math_pipe_throttle:1.42
+_onorm_kernel                                   3.58    2.95  0.86  18.1  15.9  28.8   30    3.0   0.75  long_scoreboard:8.21 selected:1.00 not_selected:0.78
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_T   21.41   17.49  0.86  18.3  65.2  14.4  168    0.0   0.38  gmma:2.89 long_scoreboard:2.74 barrier:1.80
+_boundary_kernel                               20.70   35.39  1.79  50.9  20.6  67.6   40    6.4   0.66  long_scoreboard:20.03 barrier:7.67 short_scoreboard:7.27
+void native::vectorized_elementwise_kernel<4    1.76    0.00  0.00   0.1   0.0   5.9   16    0.0   8.05  no_instruction:8.05 wait:4.01 short_scoreboard:2.34
+nvjet_sm90_tss_64x96_64x10_2x1_v_bz_splitK_N   12.77   19.78  1.62  34.0  55.1  13.9  168    0.0   0.69  long_scoreboard:5.52 wait:1.68 selected:1.00
+void cublasLt::splitKreduce_kernel<32, 16, i    5.25    2.95  0.59  12.3  35.8  72.8   32    0.0   1.64  long_scoreboard:13.19 mio_throttle:3.90 short_scoreboard:3.64
+_routing_kernel                                12.74    1.54  0.13   2.6   7.3   6.5  203   72.4   1.35  no_instruction:1.35 selected:1.00 wait:0.96
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_T   66.75   75.79  1.19  25.5  86.9  14.2  168    0.0   0.14  gmma:3.63 barrier:2.18 wait:1.65
+_rownorm_kernel                                 5.38    5.90  1.15  24.0  20.9  58.5   32    5.0   1.01  long_scoreboard:12.75 barrier:2.90 short_scoreboard:2.44
+ck::ck_setup(const int *, int, int *, int *,    2.34    0.01  0.00   0.1   0.0   1.5   16    0.0   2.51  long_scoreboard:2.63 no_instruction:2.51 imc_miss:1.83
+ck::ck_scatter(const int *, int, const int *    3.23    0.03  0.01   0.2   0.4   9.8   20    0.0   4.81  long_scoreboard:34.44 no_instruction:4.81 imc_miss:3.86
+void ckw::ckw_gemm<2, 1, 128, 8, 1>(ckw::Arg  271.01  257.79  1.00  21.5  39.7  12.5  199    0.0   0.04  wait:1.26 selected:1.00 long_scoreboard:0.51
+void ckw::ckw_gemm<2, 1, 128, 8, 0>(ckw::Arg  133.95  134.19  1.05  24.7  39.5  12.5  199    0.0   0.03  wait:1.04 selected:1.00 long_scoreboard:0.62
+_wsum_hc_kernel                                10.94   15.75  1.51  31.5  17.0  41.6   63   22.0   1.04  long_scoreboard:13.56 barrier:1.60 imc_miss:1.45
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_T   67.94   76.54  1.18  27.0  85.2  14.4  168    0.0   0.17  gmma:3.49 barrier:2.14 long_scoreboard:1.86
+_boundary_kernel                               20.90   35.41  1.78  50.2  24.0  65.6   40    6.4   0.28  long_scoreboard:16.22 barrier:6.78 short_scoreboard:6.43
+METRIC ncu_kernels=54
+METRIC ncu_total_us=2794.50

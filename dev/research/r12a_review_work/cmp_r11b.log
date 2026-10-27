@@ -1,0 +1,414 @@
+[table] o1:T64/16/256/s1/st3e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:T64/16/256/s2/st3; poo16:T64/16/128/s4/st3; poo32:T64/32/256/s2/st3e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st3ea; rou256:T64/64/128/s8/st3ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=3.7e-03 (F.linear<=2.3e-04) bad 16; poo64:addmm m33-64 err<=3.7e-03 (F.linear<=2.2e-04) bad 32; poo128:cublas_t m65-128 err<=3.7e-03 (F.linear<=2.6e-03) bad 13 -> cublas at m 65..77; poo256:cublas_t m129-256 err<=3.3e-03 (F.linear<=3.3e-03) bad 64 -> cublas at m 193..256; qkv64:cublas_t m33-64 err<=2.7e-03 (F.linear<=4.7e-03) bad 0; qkv128:addmm m65-128 err<=4.5e-03 (F.linear<=3.7e-03) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=2.6e-03 (F.linear<=2.6e-03) bad 0; unp16:cublas_t m9-16 err<=1.8e-04 (F.linear<=1.8e-04) bad 0; unp32:cublas_t m17-32 err<=3.2e-03 (F.linear<=3.3e-03) bad 0; unp64:cublas_t m33-64 err<=1.7e-04 (F.linear<=1.7e-04) bad 0; unp128:cublas_t m65-128 err<=1.6e-04 (F.linear<=1.6e-04) bad 0
+[lsk] built in 0.1s for sm_120a (with lskc)
+[table+sk] 
+[table+] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st3ea; rou256:D128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[rk] built in 0.0s for sm_120a
+[rk] frozen ('router', 32) PD32/64/128/s16/w4/st5Sa does not run here; keeping T32/32/128/s16/st4ea
+[rk-table] {('router', 64): ('tmap', (64, 64, 64, 33, 4, 4, 0, 1)), ('router', 128): ('tmap', (128, 64, 64, 33, 4, 4, 0, 1)), ('router', 256): ('tmap', (128, 64, 64, 16, 4, 4, 0, 1))}
+[table+r3] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[cz] packed in 0.1s: qkv_gate: Q=54 window 2^-19..2^-4 exc 2599 (0.0138%); pooler: Q=54 window 2^-19..2^-4 exc 4604 (0.0137%); unpooler: Q=54 window 2^-19..2^-4 exc 3242 (0.0097%)
+[cz] frozen ('pooler', 1) C132:16x2d2e cannot run here; keeping T64/16/256/s2/st3e
+[cz] frozen ('pooler', 8) C102:32x2d2e cannot run here; keeping L1:16x1d4e
+[cz] frozen ('pooler', 16) C138:32x2d1e cannot run here; keeping T64/16/128/s4/st3
+[cz] frozen ('pooler', 32) C108:32x2d1 cannot run here; keeping L5:16x1d1e
+[cz] frozen ('qkv_gate', 1) C132:16x3d2 cannot run here; keeping T64/16/256/s2/st3
+[cz] frozen ('qkv_gate', 8) C132:16x3d2 cannot run here; keeping T64/16/256/s2/st3
+[cz] frozen ('qkv_gate', 16) C138:32x4d1 cannot run here; keeping T64/16/256/s2/st3
+[cz-table] {('unpooler', 16): ('lskc', (104, 1, 1, 0))}
+[table+cz] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st3e; poo8:L1:16x1d4e; poo16:T64/16/128/s4/st3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:C104:32x1d2e; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lzk] built in 0.0s for sm_120a
+[lzk] poo:q54 exc 4604 (0.0137%) max/blk 31 48.0MB 0.02s; qkv:q54 exc 2599 (0.0138%) max/blk 30 27.0MB 0.01s; unp:q54 exc 3242 (0.0097%) max/blk 15 48.0MB 0.02s
+[lzk] frozen ('pooler', 32) Z39:32x2d1ie: clusters not co-resident here; keeping L5:16x1d1e
+[lzk] frozen ('qkv_gate', 1) Z17:16x3d2: clusters not co-resident here; keeping T64/16/256/s2/st3
+[lzk] frozen ('qkv_gate', 8) Z17:16x3d2: clusters not co-resident here; keeping T64/16/256/s2/st3
+[lzk-table] {('pooler', 1): ('lzk', (2, 1, 0, 0)), ('pooler', 8): ('lzk', (0, 1, 0, 0)), ('pooler', 16): ('lzk', (5, 1, 0, 0)), ('unpooler', 16): ('lzk', (36, 1, 1, 0)), ('unpooler', 32): ('lzk', (39, 1, 1, 0))}
+[table+lzk] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lt] built in 0.0s
+[lt] poo128: rejected here; poo256: rejected here; qkv128: rejected here
+[lt-table] {}
+[table+lt] o1:L0:16x1d2e; o8:T64/16/256/s1/st3e; o16:T64/16/256/s1/st3; o32:T64/32/128/s1/st4; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:L5:16x1d1e; poo64:T64/64/128/s2/st4e; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st3; qkv8:T64/16/256/s2/st3; qkv16:T64/16/256/s2/st3; qkv32:T64/32/256/s2/st3e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:T32/32/128/s16/st4ea; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:tg; unp8:tg; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 1.0s
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:26 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+### r11b cand=/tmp/opencode/rev/cand_r11_b.py md5=2543c8d7b04ef121db8fa597a56650bc
+TABLE [("('o', 1)", "('lsk', (0, 1, 1, 0))"), ("('o', 128)", "('cublas',)"), ("('o', 16)", "('skinny', (64, 16, 256, 1, 4, 3, 0, 0))"), ("('o', 256)", "('cublas',)"), ("('o', 32)", "('skinny', (64, 32, 128, 1, 4, 4, 0, 0))"), ("('o', 64)", "('tma', (64, 64, 128, 1, 4, 4, 0, 0))"), ("('o', 8)", "('skinny', (64, 16, 256, 1, 4, 3, 1, 0))"), ("('pooler', 1)", "('lzk', (2, 1, 0, 0))"), ("('pooler', 128)", "('cublas_t',)"), ("('pooler', 16)", "('lzk', (5, 1, 0, 0))"), ("('pooler', 256)", "('cublas_t',)"), ("('pooler', 32)", "('lsk', (5, 1, 1, 0))"), ("('pooler', 64)", "('skinny', (64, 64, 128, 2, 4, 4, 1, 0))"), ("('pooler', 8)", "('lzk', (0, 1, 0, 0))"), ("('qkv_gate', 1)", "('skinny', (64, 16, 256, 2, 4, 3, 0, 0))"), ("('qkv_gate', 128)", "('addmm',)"), ("('qkv_gate', 16)", "('skinny', (64, 16, 256, 2, 4, 3, 0, 0))"), ("('qkv_gate', 256)", "('cublas',)"), ("('qkv_gate', 32)", "('skinny', (64, 32, 256, 2, 4, 3, 1, 0))"), ("('qkv_gate', 64)", "('cublas_t',)"), ("('qkv_gate', 8)", "('skinny', (64, 16, 256, 2, 4, 3, 0, 0))"), ("('router', 1)", "('lsk', (10, 8, 0, 0))"), ("('router', 128)", "('tmap', (128, 64, 64, 33, 4, 4, 0, 1))"), ("('router', 16)", "('lsk', (12, 8, 1, 0))"), ("('router', 256)", "('tmap', (128, 64, 64, 16, 4, 4, 0, 1))"), ("('router', 32)", "('skinny', (32, 32, 128, 16, 4, 4, 1, 1))"), ("('router', 64)", "('tmap', (64, 64, 64, 33, 4, 4, 0, 1))"), ("('router', 8)", "('lsk', (10, 8, 1, 0))"), ("('unpooler', 1)", "('tg',)"), ("('unpooler', 128)", "('cublas_t',)"), ("('unpooler', 16)", "('lzk', (36, 1, 1, 0))"), ("('unpooler', 256)", "('cublas',)"), ("('unpooler', 32)", "('lzk', (39, 1, 1, 0))"), ("('unpooler', 64)", "('cublas_t',)"), ("('unpooler', 8)", "('tg',)")]
+PRECALT [("('pooler', 128)", '(65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)', "('cublas',)"), ("('pooler', 256)", '(193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256)', "('cublas',)")]
+LT algos []
+LT ws 0 LS tb 0
+LT_FROZEN [("('pooler', 128)", '(1, (66, 21, 4, 2, 0, 3, 35, 0, 5))'), ("('pooler', 256)", '(0, (66, 135, 1, 0, 0, 2, 35, 0, 7))'), ("('qkv_gate', 128)", '(1, (66, 28, 4, 2, 0, 0, 35, 0, 4))')]
+LT_WS_BYTES 33554432 R12_LT None R12_QK None R12_LIB None
+SHAPE qkv_gate  m=1    ours=True  bucket=1   entry=T64/16/256/s2/st3        eq_r10=True  eq_flinear=True  hash=7f8f70371227219b us=  58.94
+SHAPE qkv_gate  m=2    ours=True  bucket=8   entry=T64/16/256/s2/st3        eq_r10=True  eq_flinear=False hash=b12a9f1bdad7e2ce us=  59.17
+SHAPE qkv_gate  m=3    ours=True  bucket=8   entry=T64/16/256/s2/st3        eq_r10=True  eq_flinear=False hash=b98573ae79f6349e us=  58.94
+SHAPE qkv_gate  m=7    ours=True  bucket=8   entry=T64/16/256/s2/st3        eq_r10=True  eq_flinear=False hash=ee529e72d5cdca8a us=  59.39
+SHAPE qkv_gate  m=8    ours=True  bucket=8   entry=T64/16/256/s2/st3        eq_r10=True  eq_flinear=False hash=7f8b355f5edff6ef us=  59.25
+SHAPE qkv_gate  m=9    ours=True  bucket=16  entry=T64/16/256/s2/st3        eq_r10=True  eq_flinear=False hash=60acf20d2e97e974 us=  59.60
+SHAPE qkv_gate  m=15   ours=True  bucket=16  entry=T64/16/256/s2/st3        eq_r10=True  eq_flinear=False hash=3764492aca11af26 us=  59.55
+SHAPE qkv_gate  m=16   ours=True  bucket=16  entry=T64/16/256/s2/st3        eq_r10=True  eq_flinear=False hash=b04ed8500a7c3623 us=  59.60
+SHAPE qkv_gate  m=17   ours=False bucket=32  entry=T64/32/256/s2/st3e       eq_r10=False eq_flinear=True  hash=de854f0dfa5fa961 us=  62.77
+SHAPE qkv_gate  m=31   ours=False bucket=32  entry=T64/32/256/s2/st3e       eq_r10=False eq_flinear=True  hash=a92663b05c7bbd20 us=  57.06
+SHAPE qkv_gate  m=32   ours=True  bucket=32  entry=T64/32/256/s2/st3e       eq_r10=True  eq_flinear=False hash=a02a5273db717001 us=  65.17
+SHAPE qkv_gate  m=33   ours=False bucket=64  entry=cublas_t                 eq_r10=False eq_flinear=True  hash=7123fb94c2bb2b43 us=  64.48
+SHAPE qkv_gate  m=48   ours=False bucket=64  entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=597c632a9d7a2d31 us=  57.65
+SHAPE qkv_gate  m=64   ours=False bucket=64  entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=c1fd661d30117cf4 us=  58.96
+SHAPE qkv_gate  m=96   ours=False bucket=128 entry=addmm                    eq_r10=False eq_flinear=True  hash=d096d2f9b80f2928 us=  71.90
+SHAPE qkv_gate  m=112  ours=False bucket=128 entry=addmm                    eq_r10=False eq_flinear=True  hash=cd3de2c79e5b316d us=  73.39
+SHAPE qkv_gate  m=127  ours=False bucket=128 entry=addmm                    eq_r10=False eq_flinear=True  hash=099445aefadd36bc us=  74.37
+SHAPE qkv_gate  m=128  ours=True  bucket=128 entry=addmm                    eq_r10=True  eq_flinear=False hash=140671d47df8664d us=  79.59
+SHAPE qkv_gate  m=129  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=4f9b72166ac20368 us=  84.94
+SHAPE qkv_gate  m=144  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=1ad9528b19460129 us=  87.19
+SHAPE qkv_gate  m=192  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=f7a966da2be3a905 us=  96.66
+SHAPE qkv_gate  m=224  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=dddf822a07ed5a00 us= 113.89
+SHAPE qkv_gate  m=255  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=70c2da205130da9d us= 116.18
+SHAPE qkv_gate  m=256  ours=True  bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=da7a30a6f34fa23f us= 117.46
+SHAPE qkv_gate  m=257  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=9215b150c90cbaf1 us= 145.78
+SHAPE o         m=1    ours=True  bucket=1   entry=L0:16x1d2e               eq_r10=True  eq_flinear=True  hash=f0fc35b1e5941682 us=  23.25
+SHAPE o         m=2    ours=True  bucket=8   entry=T64/16/256/s1/st3e       eq_r10=True  eq_flinear=True  hash=2336eb8012eafbf7 us=  24.58
+SHAPE o         m=3    ours=True  bucket=8   entry=T64/16/256/s1/st3e       eq_r10=True  eq_flinear=True  hash=664485b0c7659e26 us=  25.06
+SHAPE o         m=7    ours=True  bucket=8   entry=T64/16/256/s1/st3e       eq_r10=True  eq_flinear=True  hash=d47b94fe29048542 us=  25.55
+SHAPE o         m=8    ours=True  bucket=8   entry=T64/16/256/s1/st3e       eq_r10=True  eq_flinear=True  hash=de7c2eff40ad712c us=  25.28
+SHAPE o         m=9    ours=True  bucket=16  entry=T64/16/256/s1/st3        eq_r10=True  eq_flinear=True  hash=2ac92ce64697488f us=  25.26
+SHAPE o         m=15   ours=True  bucket=16  entry=T64/16/256/s1/st3        eq_r10=True  eq_flinear=True  hash=3c53924dc15c701f us=  25.84
+SHAPE o         m=16   ours=True  bucket=16  entry=T64/16/256/s1/st3        eq_r10=True  eq_flinear=True  hash=a6dfe7875f08ba82 us=  25.78
+SHAPE o         m=17   ours=True  bucket=32  entry=T64/32/128/s1/st4        eq_r10=True  eq_flinear=True  hash=3581405fdd431510 us=  24.91
+SHAPE o         m=31   ours=True  bucket=32  entry=T64/32/128/s1/st4        eq_r10=True  eq_flinear=True  hash=86830e6e73459c84 us=  25.57
+SHAPE o         m=32   ours=True  bucket=32  entry=T64/32/128/s1/st4        eq_r10=True  eq_flinear=True  hash=c6da98f97fc89172 us=  26.06
+SHAPE o         m=33   ours=False bucket=64  entry=D64/64/128/s1/w4/st4     eq_r10=True  eq_flinear=True  hash=3bd437ef3647a056 us=  25.58
+SHAPE o         m=48   ours=True  bucket=64  entry=D64/64/128/s1/w4/st4     eq_r10=True  eq_flinear=True  hash=1ec4a38bc8070759 us=  27.31
+SHAPE o         m=64   ours=True  bucket=64  entry=D64/64/128/s1/w4/st4     eq_r10=True  eq_flinear=True  hash=110fba5c8100571a us=  27.60
+SHAPE o         m=96   ours=False bucket=128 entry=cublas                   eq_r10=True  eq_flinear=True  hash=2785f20ab6fde5d4 us=  31.63
+SHAPE o         m=112  ours=False bucket=128 entry=cublas                   eq_r10=True  eq_flinear=True  hash=d21bb1efee977542 us=  29.78USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:27 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+
+SHAPE o         m=127  ours=False bucket=128 entry=cublas                   eq_r10=True  eq_flinear=True  hash=941b284dbf2cbdab us=  29.55
+SHAPE o         m=128  ours=True  bucket=128 entry=cublas                   eq_r10=True  eq_flinear=True  hash=ea9b4b18340be7ca us=  29.74
+SHAPE o         m=129  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=49629721371cd6c8 us=  40.90
+SHAPE o         m=144  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=c8fe5248dcd2e1f4 us=  41.52
+SHAPE o         m=192  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=0b2fa420580612d0 us=  42.45
+SHAPE o         m=224  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=8498af6af1068a9e us=  53.06
+SHAPE o         m=255  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=0fa486f49504e3ef us=  53.38
+SHAPE o         m=256  ours=True  bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=1752401e9d37544d us=  53.38
+SHAPE o         m=257  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=d14133700aaa3f65 us=  64.88
+SHAPE pooler    m=1    ours=True  bucket=1   entry=Z2:16x1d4                eq_r10=True  eq_flinear=True  hash=c79f1a0c79bf6c15 us=  68.64
+SHAPE pooler    m=2    ours=True  bucket=8   entry=Z0:16x1d2                eq_r10=True  eq_flinear=False hash=382fd3098a41ede3 us=  69.62
+SHAPE pooler    m=3    ours=True  bucket=8   entry=Z0:16x1d2                eq_r10=True  eq_flinear=False hash=a4c30e223525696f us=  69.22
+SHAPE pooler    m=7    ours=True  bucket=8   entry=Z0:16x1d2                eq_r10=True  eq_flinear=False hash=3b1544dfe5e971c6 us=  71.33
+SHAPE pooler    m=8    ours=True  bucket=8   entry=Z0:16x1d2                eq_r10=True  eq_flinear=False hash=196e210d17d98188 us=  69.95
+SHAPE pooler    m=9    ours=True  bucket=16  entry=Z5:16x1d3                eq_r10=True  eq_flinear=False hash=d3aa1329d6abc7e4 us=  70.43
+SHAPE pooler    m=15   ours=True  bucket=16  entry=Z5:16x1d3                eq_r10=True  eq_flinear=False hash=21d6bccbaf078717 us=  71.62
+SHAPE pooler    m=16   ours=True  bucket=16  entry=Z5:16x1d3                eq_r10=True  eq_flinear=False hash=2982e7aef0555669 us=  72.06
+SHAPE pooler    m=17   ours=True  bucket=32  entry=L5:16x1d1e               eq_r10=True  eq_flinear=False hash=29f96c19b3ba9147 us=  88.42
+SHAPE pooler    m=31   ours=True  bucket=32  entry=L5:16x1d1e               eq_r10=True  eq_flinear=False hash=fede8bd5efb964ad us=  89.03
+SHAPE pooler    m=32   ours=True  bucket=32  entry=L5:16x1d1e               eq_r10=True  eq_flinear=False hash=ef12a465784e5091 us=  87.55
+SHAPE pooler    m=33   ours=True  bucket=64  entry=T64/64/128/s2/st4e       eq_r10=True  eq_flinear=False hash=5f0737fdeec070df us=  94.26
+SHAPE pooler    m=48   ours=True  bucket=64  entry=T64/64/128/s2/st4e       eq_r10=True  eq_flinear=False hash=1757288ecd4e83ce us=  94.91
+SHAPE pooler    m=64   ours=True  bucket=64  entry=T64/64/128/s2/st4e       eq_r10=True  eq_flinear=False hash=e3f2370c62725f3f us=  95.15
+SHAPE pooler    m=96   ours=False bucket=128 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=db5999fc7855297e us= 112.48
+SHAPE pooler    m=112  ours=False bucket=128 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=c8f849f217a361e8 us= 113.12
+SHAPE pooler    m=127  ours=False bucket=128 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=415ddae78aee2441 us= 114.58
+SHAPE pooler    m=128  ours=True  bucket=128 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=1d11975d71053656 us= 114.53
+SHAPE pooler    m=129  ours=False bucket=256 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=1aacd523e778ec01 us= 146.35
+SHAPE pooler    m=144  ours=False bucket=256 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=a910e5ddeb8ec59c us= 149.27
+SHAPE pooler    m=192  ours=False bucket=256 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=8fc27a361f2dbb15 us= 162.29
+SHAPE pooler    m=224  ours=False bucket=256 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=fd2fa859c6f746ca us= 201.95
+SHAPE pooler    m=255  ours=False bucket=256 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=5fbffd8ca8e8fc1a us= 203.41
+SHAPE pooler    m=256  ours=True  bucket=256 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=11185c6d9eeb0f39 us= 202.26
+SHAPE pooler    m=257  ours=False bucket=256 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=2c36d7609801f72e us= 247.97
+SHAPE unpooler  m=1    ours=True  bucket=1   entry=tg                       eq_r10=True  eq_flinear=True  hash=4ebf3d22ba91da8c us=  23.20
+SHAPE unpooler  m=2    ours=True  bucket=8   entry=tg                       eq_r10=True  eq_flinear=True  hash=4b147cbc8b775644 us=  16.75
+SHAPE unpooler  m=3    ours=True  bucket=8   entry=tg                       eq_r10=True  eq_flinear=True  hash=e6412650f42631e2 us=  17.30
+SHAPE unpooler  m=7    ours=True  bucket=8   entry=tg                       eq_r10=True  eq_flinear=True  hash=6d7ccfdb0376c243 us=  17.47
+SHAPE unpooler  m=8    ours=True  bucket=8   entry=tg                       eq_r10=True  eq_flinear=True  hash=e884ea2aabe6f913 us=  17.25
+SHAPE unpooler  m=9    ours=True  bucket=16  entry=Z36:32x1d2ie             eq_r10=True  eq_flinear=False hash=5bca06590bd3f135 us=  68.56
+SHAPE unpooler  m=15   ours=True  bucket=16  entry=Z36:32x1d2ie             eq_r10=True  eq_flinear=False hash=ee28ef9abaf737dd us=  69.19
+SHAPE unpooler  m=16   ours=True  bucket=16  entry=Z36:32x1d2ie             eq_r10=True  eq_flinear=False hash=d6a69e47460ca494 us=  69.20
+SHAPE unpooler  m=17   ours=True  bucket=32  entry=Z39:32x1d1ie             eq_r10=True  eq_flinear=False hash=9534effcff9aac16 us=  69.75
+SHAPE unpooler  m=31   ours=True  bucket=32  entry=Z39:32x1d1ie             eq_r10=True  eq_flinear=False hash=246141267fee9827 us=  70.37
+SHAPE unpooler  m=32   ours=True  bucket=32  entry=Z39:32x1d1ie             eq_r10=True  eq_flinear=False hash=37f2af86ce9f9335 us=  70.50
+SHAPE unpooler  m=33   ours=False bucket=64  entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=16843520b1d48d6f us=  91.81
+SHAPE unpooler  m=48   ours=False bucket=64  entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=127cc92127d5b92d us=  91.44
+SHAPE unpooler  m=64   ours=True  bucket=64  entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=0ddc05bc8be12820 us=  88.66
+SHAPE unpooler  m=96   ours=False bucket=128 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=d798d97e1ca63188 us= 112.56
+SHAPE unpooler  m=112  ours=False bucket=128 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=0966a0ebfd72c794 us= 113.97
+SHAPE unpooler  m=127  ours=False bucket=128 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=cf04774e7e6193d6 us= 114.80
+SHAPE unpooler  m=128  ours=True  bucket=128 entry=cublas_t                 eq_r10=True  eq_flinear=True  hash=6eb920ba003a9223 us= 110.98
+SHAPE unpooler  m=129  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=f9ef7e6efae85007 us= 150.77
+SHAPE unpooler  m=144  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=ea96d050ad08856e us= 159.83
+SHAPE unpooler  m=192  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=5af539e373f517d2 us= 157.33
+SHAPE unpooler  m=224  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=537f20ac03487147 us= 198.98
+SHAPE unpooler  m=255  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=c27a6d9189f4493a us= 200.02
+SHAPE unpooler  m=256  ours=True  bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=c634b3f17705880d us= 199.75
+SHAPE unpooler  m=257  ours=False bucket=256 entry=cublas                   eq_r10=True  eq_flinear=True  hash=acaafd9a8920b64f us= 248.10USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 16:19:28 2409313:2409313 SyncActivityProfilerHandler.cpp:46] profiler_stop
+
+SHAPE router    m=1    ours=True  bucket=1   entry=L10:16x8d2               eq_r10=True  eq_flinear=-     hash=2348066ea00aade7 us=  12.83
+SHAPE router    m=2    ours=True  bucket=8   entry=L10:16x8d2e              eq_r10=True  eq_flinear=-     hash=83de6f48192aef24 us=  12.75
+SHAPE router    m=3    ours=True  bucket=8   entry=L10:16x8d2e              eq_r10=True  eq_flinear=-     hash=61f650804e265375 us=  13.10
+SHAPE router    m=7    ours=True  bucket=8   entry=L10:16x8d2e              eq_r10=True  eq_flinear=-     hash=c120c8077a8004e3 us=  12.82
+SHAPE router    m=8    ours=True  bucket=8   entry=L10:16x8d2e              eq_r10=True  eq_flinear=-     hash=9fe78f7a3f7f2460 us=  12.86
+SHAPE router    m=9    ours=True  bucket=16  entry=L12:16x8d2e              eq_r10=True  eq_flinear=-     hash=356ffac50fc07102 us=  13.28
+SHAPE router    m=15   ours=True  bucket=16  entry=L12:16x8d2e              eq_r10=True  eq_flinear=-     hash=7ae74cbeeafb952e us=  13.47
+SHAPE router    m=16   ours=True  bucket=16  entry=L12:16x8d2e              eq_r10=True  eq_flinear=-     hash=29401a296ff86118 us=  13.68
+SHAPE router    m=17   ours=True  bucket=32  entry=T32/32/128/s16/st4ea     eq_r10=False eq_flinear=-     hash=5bc0ff3ae6f4725c us=  18.51
+SHAPE router    m=31   ours=True  bucket=32  entry=T32/32/128/s16/st4ea     eq_r10=False eq_flinear=-     hash=e36e108c77d13909 us=  18.70
+SHAPE router    m=32   ours=True  bucket=32  entry=T32/32/128/s16/st4ea     eq_r10=False eq_flinear=-     hash=b3623dd24fddc17f us=  18.80
+SHAPE router    m=33   ours=True  bucket=64  entry=PD64/64/64/s33/w4/st4a   eq_r10=False eq_flinear=-     hash=240db5ca0d17e18b us=  19.09
+SHAPE router    m=48   ours=True  bucket=64  entry=PD64/64/64/s33/w4/st4a   eq_r10=False eq_flinear=-     hash=50889e4a73a9ae75 us=  20.06
+SHAPE router    m=64   ours=True  bucket=64  entry=PD64/64/64/s33/w4/st4a   eq_r10=False eq_flinear=-     hash=4432cd04e1e81197 us=  20.67
+SHAPE router    m=96   ours=True  bucket=128 entry=PD128/64/64/s33/w4/st4a  eq_r10=False eq_flinear=-     hash=fe2310555a6c3942 us=  24.58
+SHAPE router    m=112  ours=True  bucket=128 entry=PD128/64/64/s33/w4/st4a  eq_r10=False eq_flinear=-     hash=bcac3bc09b3788b7 us=  25.12
+SHAPE router    m=127  ours=True  bucket=128 entry=PD128/64/64/s33/w4/st4a  eq_r10=False eq_flinear=-     hash=5719303f6c2401c0 us=  26.03
+SHAPE router    m=128  ours=True  bucket=128 entry=PD128/64/64/s33/w4/st4a  eq_r10=False eq_flinear=-     hash=635fa06656e87424 us=  25.74
+SHAPE router    m=129  ours=True  bucket=256 entry=PD128/64/64/s16/w4/st4a  eq_r10=False eq_flinear=-     hash=690304485b552a61 us=  34.14
+SHAPE router    m=144  ours=True  bucket=256 entry=PD128/64/64/s16/w4/st4a  eq_r10=False eq_flinear=-     hash=dafac1a29a881bc6 us=  33.98
+SHAPE router    m=192  ours=True  bucket=256 entry=PD128/64/64/s16/w4/st4a  eq_r10=False eq_flinear=-     hash=d39799b55b2d99a0 us=  34.40
+SHAPE router    m=224  ours=True  bucket=256 entry=PD128/64/64/s16/w4/st4a  eq_r10=False eq_flinear=-     hash=2c41037a80d4d53c us=  35.02
+SHAPE router    m=255  ours=True  bucket=256 entry=PD128/64/64/s16/w4/st4a  eq_r10=False eq_flinear=-     hash=6675689bb35d34d7 us=  35.34
+SHAPE router    m=256  ours=True  bucket=256 entry=PD128/64/64/s16/w4/st4a  eq_r10=False eq_flinear=-     hash=58bce47984d68edc us=  36.40
+SHAPE router    m=257  ours=False bucket=256 entry=PD128/64/64/s16/w4/st4a  eq_r10=True  eq_flinear=-     hash=74d2e139c7acc99c us=  40.59
+### r11b END

@@ -1,0 +1,931 @@
+"""CUDA source for the fused W4A16 (NVFP4) MoE pipeline. Imported by the candidates (kept as a separate
+module only while developing; the candidates inline it before a check).
+
+K1: route (in every CTA) + gemm1 (W13) + SwiGLU -> inter bf16 [pairs, 4096]
+K2: route + gemm2 (W2) -> y fp32 [pairs, 4096]
+K3: per-token RMSNorm of each local slot's y*(1+w), weighted sum -> out bf16 [bs, 4096]
+
+MMA: mma.sync m16n8k16 bf16 -> fp32, weights as A (16 rows), tokens as B (8 per n-tile).
+Weights repacked losslessly in prepare: per (expert, 16-row block, k64 step, lane) 16 bytes = 4 words, one
+per k16 MMA step, each word holding the lane's 8 E2M1 codes in a bit layout that dequantizes in 11 ops.
+Scales: per (expert, row block, k256, lane-pair) 16 bytes. Exact dequant: code bits placed into a bf16
+denormal (value*2^-126), times bf16 {sf*2^118} (exact), global scale*2^8 in the fp32 epilogue.
+"""
+
+CUDA_SRC = r"""
+#include <cuda_bf16.h>
+#include <cuda_fp8.h>
+#include <cuda_runtime.h>
+#include <stdint.h>
+
+#define DEV __device__ __forceinline__
+
+namespace moe {
+
+constexpr int HD = 4096;    // K of both GEMMs, width of inter and out
+constexpr int NSTEP = 64;   // k64 steps per row
+constexpr int NSUP = 16;    // k256 super-steps per row
+
+struct GemmArgs {
+  const int* ids;            // [bs*8] global expert ids
+  const uint4* wq;           // codes
+  const uint4* wsf;          // scales
+  const float* gsc;          // [32] global scale * 256
+  const __nv_bfloat16* x;    // K1: hidden [bs, HD]; K2: inter [bs*8, HD]
+  void* out;                 // K1: inter bf16 [bs*8, HD]; K2: y fp32 [bs*8, HD]
+  const __nv_bfloat16* zrow; // HD zeros: x source for padded token slots (keeps every x load unconditional)
+  const float* nw;           // SSQ epilogue: (1 + post_norm_w) fp32 [HD]
+  float* ssq;                // SSQ epilogue: per-pair sum of z^2, z = y * nw (atomics)
+  int bs, lstart, lcount, nrb, pdl;
+  int xpf;                   // x L1 prefetch distance in k256 super-steps (0 = off)
+};
+
+DEV void griddep_wait() { asm volatile("griddepcontrol.wait;" ::: "memory"); }
+DEV void griddep_launch() { asm volatile("griddepcontrol.launch_dependents;" :::); }
+
+DEV uint4 ldg_w(const uint4* p) {
+  uint4 r;
+  asm volatile("ld.global.nc.L1::no_allocate.v4.u32 {%0,%1,%2,%3}, [%4];"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+DEV uint4 ldg_x(const void* p) {
+  uint4 r;
+  asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+
+template <bool CG>
+DEV uint4 ldg_xx(const void* p) {
+  uint4 r;
+  if (CG)
+    asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  else
+    asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+
+DEV void prefetch_l1(const void* p) { asm volatile("prefetch.global.L1 [%0];" ::"l"(p)); }
+
+DEV void mma16816(float (&d)[4], uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t b0, uint32_t b1) {
+  asm("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
+      : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3])
+      : "r"(a0), "r"(a1), "r"(a2), "r"(a3), "r"(b0), "r"(b1));
+}
+
+DEV uint32_t hmul2(uint32_t a, uint32_t b) {
+  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), *reinterpret_cast<__nv_bfloat162*>(&b));
+  return *reinterpret_cast<uint32_t*>(&r);
+}
+
+// Layout L11: a0 = q&M, a1 = (q<<3)&M, a2 = mag(q<<6)|sign(q<<1), a3 = mag(q>>3)|sign(q<<2)
+DEV void dequant(uint32_t q, uint32_t& a0, uint32_t& a1, uint32_t& a2, uint32_t& a3) {
+  const uint32_t M = 0x81C081C0u, MM = 0x01C001C0u, MS = 0x80008000u;
+  a0 = q & M;
+  a1 = (q << 3) & M;
+  a2 = ((q << 6) & MM) | ((q << 1) & MS);
+  a3 = ((q >> 3) & MM) | ((q << 2) & MS);
+}
+
+DEV int warp_sum(int v) {
+#pragma unroll
+  for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
+  return v;
+}
+DEV int warp_incl_scan(int v) {
+  const int lane = threadIdx.x & 31;
+#pragma unroll
+  for (int o = 1; o < 32; o <<= 1) {
+    int t = __shfl_up_sync(0xffffffffu, v, o);
+    if (lane >= o) v += t;
+  }
+  return v;
+}
+
+// s_int layout
+constexpr int SI_CNT = 0, SI_TOKB = 32, SI_ACTE = 65, SI_ACTTB = 97, SI_NACT = 130, SI_T = 131, SI_ACTW = 132, SI_N = 164;
+
+// Deterministic routing: per local expert the sorted list of pairs p = t*8+s. Same result in every CTA.
+template <int NW>
+DEV void build_routing(const int* __restrict__ ids, int bs, int lstart, int lcount, int NTMAX, bool adapt, int NRBG,
+                       uint32_t* s_mask, uint8_t* s_ids8, uint16_t* s_tok, int* s_int) {
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  const int MW = (bs + 31) >> 5;
+  const int np = bs * 8;
+  for (int i = tid; i < 32 * MW; i += NW * 32) s_mask[i] = 0u;
+  __syncthreads();
+  for (int p = tid; p < np; p += NW * 32) {
+    const int e = __ldg(ids + p) - lstart;
+    const bool loc = (unsigned)e < (unsigned)lcount;
+    s_ids8[p] = loc ? (uint8_t)e : (uint8_t)0xFF;
+    if (loc) {
+      const int t = p >> 3;
+      atomicOr(&s_mask[e * MW + (t >> 5)], 1u << (t & 31));
+    }
+  }
+  __syncthreads();
+  for (int e = warp; e < 32; e += NW) {
+    int c = 0;
+    for (int w = lane; w < MW; w += 32) c += __popc(s_mask[e * MW + w]);
+    c = warp_sum(c);
+    if (lane == 0) s_int[SI_CNT + e] = c;
+  }
+  __syncthreads();
+  if (warp == 0) {
+    const int c = s_int[SI_CNT + lane];
+    const int incl = warp_incl_scan(c);
+    s_int[SI_TOKB + lane] = incl - c;
+    if (lane == 31) s_int[SI_TOKB + 32] = incl;
+    int w = NTMAX;
+    if (adapt) w = min(NTMAX, c <= 8 ? 1 : (c <= 16 ? 2 : 4));
+    const int nt = (c + 8 * w - 1) / (8 * w);
+    const unsigned act = __ballot_sync(0xffffffffu, c > 0);
+    const int idx = __popc(act & ((1u << lane) - 1u));
+    const int tincl = warp_incl_scan(nt);
+    if (c > 0) {
+      s_int[SI_ACTE + idx] = lane;
+      s_int[SI_ACTTB + idx] = tincl - nt;
+      s_int[SI_ACTW + idx] = w;
+    }
+    if (lane == 31) {
+      const int na = __popc(act);
+      s_int[SI_NACT] = na;
+      s_int[SI_ACTTB + na] = tincl;
+      s_int[SI_T] = tincl * NRBG;
+    }
+  }
+  __syncthreads();
+  for (int e = warp; e < 32; e += NW) {
+    if (s_int[SI_CNT + e] == 0) continue;
+    int pos = s_int[SI_TOKB + e];
+    const uint32_t ee = 0x01010101u * (uint32_t)e;
+    for (int w0 = 0; w0 < MW; w0 += 32) {
+      const int w = w0 + lane;
+      uint32_t m = (w < MW) ? s_mask[e * MW + w] : 0u;
+      const int pc = __popc(m);
+      const int incl = warp_incl_scan(pc);
+      int q = pos + incl - pc;
+      while (m) {
+        const int b = __ffs(m) - 1;
+        m &= m - 1u;
+        const int t = w * 32 + b;
+        const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+        const uint32_t mx = __vcmpeq4(v.x, ee), my = __vcmpeq4(v.y, ee);
+        const int s = mx ? ((__ffs(mx) - 1) >> 3) : (4 + ((__ffs(my) - 1) >> 3));
+        s_tok[q++] = (uint16_t)(t * 8 + s);
+      }
+      pos += __shfl_sync(0xffffffffu, incl, 31);
+    }
+  }
+  __syncthreads();
+}
+
+struct TaskInfo { int e, rbg, tt, tb, cnt, w; };
+
+DEV TaskInfo decode_task(const int* s_int, int t, int NRBG) {
+  const int na = s_int[SI_NACT];
+  int lo = 0, hi = na - 1;   // find largest i with acttb[i]*NRBG <= t
+  while (lo < hi) {
+    const int mid = (lo + hi + 1) >> 1;
+    if (s_int[SI_ACTTB + mid] * NRBG <= t) lo = mid; else hi = mid - 1;
+  }
+  TaskInfo ti;
+  const int nt = s_int[SI_ACTTB + lo + 1] - s_int[SI_ACTTB + lo];
+  const int local = t - s_int[SI_ACTTB + lo] * NRBG;
+  ti.rbg = local / nt;
+  ti.tt = local - ti.rbg * nt;
+  ti.e = s_int[SI_ACTE + lo];
+  ti.w = s_int[SI_ACTW + lo];
+  ti.tb = s_int[SI_TOKB + ti.e];
+  ti.cnt = s_int[SI_CNT + ti.e];
+  return ti;
+}
+
+DEV uint32_t sel_word(const uint4& v, int i) { return i == 0 ? v.x : (i == 1 ? v.y : (i == 2 ? v.z : v.w)); }
+
+// SFGEN: scales through a 256-entry LUT of bf16x2 {sf*2^118, sf*2^118} (any E4M3 byte); else PRMT+IMAD fast path.
+template <bool SFGEN>
+DEV uint32_t scale2(uint32_t sw, int byte, const uint32_t* lut) {
+  if (SFGEN) {
+    return lut[(sw >> (8 * byte)) & 0xFFu];
+  } else {
+    const uint32_t sel = 0x4040u | ((uint32_t)byte << 8) | (uint32_t)byte;
+    return __byte_perm(sw, 0u, sel) * 16u + 0x77007700u;
+  }
+}
+
+template <bool SFGEN>
+DEV void scale2x(uint32_t sw, int cp, const uint32_t* lut, uint32_t& Sg, uint32_t& Sg8) {
+  if (SFGEN) {
+    Sg = lut[(sw >> (16 * cp)) & 0xFFu];
+    Sg8 = lut[(sw >> (16 * cp + 8)) & 0xFFu];
+  } else {
+    // {b_g, 0, b_g8, 0} -> {S_g, S_g8} with one IMAD, then half-broadcasts (folded into HMUL2 operand selects)
+    const uint32_t x = __byte_perm(sw, 0u, cp ? 0x4342u : 0x4140u);
+    const uint32_t t = x * 16u + 0x77007700u;
+    __nv_bfloat162 tt = *reinterpret_cast<const __nv_bfloat162*>(&t);
+    __nv_bfloat162 lo = __low2bfloat162(tt), hi = __high2bfloat162(tt);
+    Sg = *reinterpret_cast<uint32_t*>(&lo);
+    Sg8 = *reinterpret_cast<uint32_t*>(&hi);
+  }
+}
+
+// Load pipeline state: ring of DSS k256 super-steps (RB row blocks each), cursor runs DSS super-steps ahead.
+template <int KS, int RB, int DSS>
+struct LoadRing {
+  static constexpr int NSS = NSUP / KS;
+  uint4 rc[DSS][RB][4];
+  uint4 rs[DSS][RB];
+  const uint4* wp;
+  const uint4* sp;
+  int tl, ss;
+  DEV void set_task(const GemmArgs& a, const int* s_int, int tl_, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    const TaskInfo ti = decode_task(s_int, (int)blockIdx.x + tl_ * G, NRBG);
+    const size_t blk = (size_t)ti.e * a.nrb + (size_t)((ti.rbg * RBG + r) * RB);
+    const int g = lane >> 2, tig = lane & 3;
+    wp = a.wq + (blk * NSTEP + (size_t)ks * (NSTEP / KS)) * 32 + lane;
+    sp = a.wsf + (blk * NSUP + (size_t)ks * NSS) * 16 + (g * 2 + (tig >> 1));
+  }
+  DEV void issue_dyn(int slot, const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    if (slot == 0) issue<0>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 1 && slot == 1) issue<(DSS > 1 ? 1 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 2 && slot == 2) issue<(DSS > 2 ? 2 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 3 && slot == 3) issue<(DSS > 3 ? 3 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+  template <int SLOT>
+  DEV void issue(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    constexpr size_t WS = (size_t)NSTEP * 32, SS = (size_t)NSUP * 16;
+#pragma unroll
+    for (int b = 0; b < RB; b++) {
+      rc[SLOT][b][0] = ldg_w(wp + b * WS);
+      rc[SLOT][b][1] = ldg_w(wp + b * WS + 32);
+      rc[SLOT][b][2] = ldg_w(wp + b * WS + 64);
+      rc[SLOT][b][3] = ldg_w(wp + b * WS + 96);
+      rs[SLOT][b] = ldg_w(sp + b * SS);
+    }
+    wp += 128;
+    sp += 16;
+    if (++ss == NSS) {
+      ss = 0;
+      if (++tl < my_nt) set_task(a, s_int, tl, G, NRBG, RBG, r, ks, lane);
+    }
+  }
+};
+
+// x row pointers (lane's 8-element column offset included) for a task's NTS tile slots; padded -> zero row.
+template <int NTS, bool GATED>
+DEV void setup_xp(const GemmArgs& a, const uint16_t* s_tok, const TaskInfo& ti, int lane, const __nv_bfloat16* (&xp)[NTS]) {
+  const int g = lane >> 2, tig = lane & 3;
+#pragma unroll
+  for (int n = 0; n < NTS; n++) {
+    const int idx = ti.tt * 8 * ti.w + n * 8 + g;
+    const __nv_bfloat16* ptr = a.zrow + tig * 8;
+    if (n < ti.w && idx < ti.cnt) {
+      const int p = s_tok[ti.tb + idx];
+      ptr = a.x + (size_t)(GATED ? (p >> 3) : p) * HD + tig * 8;
+    }
+    xp[n] = ptr;
+  }
+}
+
+template <int W, int NTS, int NW, int KS, int RB, int DSS, bool GATED, bool SFGEN, bool XCG = false, bool SSQ = false>
+DEV void task_body(const GemmArgs& a, const int* s_int, const uint16_t* s_tok, float* s_red, const uint32_t* s_lut,
+                   LoadRing<KS, RB, DSS>& ring, const TaskInfo& ti, int tl, int my_nt, int G, int NRBG,
+                   int r, int ks, int lane, const __nv_bfloat16* const (&xp)[NTS],
+                   const __nv_bfloat16* const (&xpn)[NTS], uint4 (&xc)[NTS]) {
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  constexpr int TT = W * 8;
+  const int g = lane >> 2, tig = lane & 3;
+  const int total = my_nt * NSS;
+  const int rb0 = (ti.rbg * RBG + r) * RB;
+  float acc[RB][W][4];
+#pragma unroll
+  for (int b = 0; b < RB; b++)
+#pragma unroll
+    for (int n = 0; n < W; n++) acc[b][n][0] = acc[b][n][1] = acc[b][n][2] = acc[b][n][3] = 0.f;
+  const int c_begin = ks * NSS * 8;
+  int cabs = c_begin;
+  for (int ss0 = 0; ss0 < NSS; ss0 += DSS) {
+#pragma unroll
+    for (int i = 0; i < DSS; i++) {
+      uint4 wv4[RB][4], sc[RB];
+#pragma unroll
+      for (int b = 0; b < RB; b++) {
+        wv4[b][0] = ring.rc[i][b][0]; wv4[b][1] = ring.rc[i][b][1];
+        wv4[b][2] = ring.rc[i][b][2]; wv4[b][3] = ring.rc[i][b][3];
+        sc[b] = ring.rs[i][b];
+      }
+      if (tl * NSS + ss0 + i + DSS < total) ring.issue_dyn(i, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      const __nv_bfloat16* xs[W];
+#pragma unroll
+      for (int n = 0; n < W; n++) xs[n] = xp[n] + cabs * 32;
+      const bool last_ss = (ss0 + i == NSS - 1);   // then chunk 7 prefetches the next task's chunk 0
+      if (a.xpf > 0) {
+        // L1 prefetch of the x lines a.xpf super-steps ahead (lane (g,tig) -> line tig of token g's 512 B);
+        // past the task's k-range it targets the next task's first super-steps.
+        const int ahead = ss0 + i + a.xpf;
+        if (ahead < NSS) {
+          const int csel = cabs + 8 * a.xpf + 2 * (lane & 3);
+#pragma unroll
+          for (int n = 0; n < W; n++) prefetch_l1(xp[n] + csel * 32);
+        } else {
+          const int csel = c_begin + 8 * min(ahead - NSS, NSS - 1) + 2 * (lane & 3);
+#pragma unroll
+          for (int n = 0; n < NTS; n++) prefetch_l1(xpn[n] + csel * 32);
+        }
+      }
+#pragma unroll
+      for (int cc = 0; cc < 8; cc++) {
+        uint4 xv[W];
+#pragma unroll
+        for (int n = 0; n < W; n++) xv[n] = xc[n];
+        if (cc < 7) {
+#pragma unroll
+          for (int n = 0; n < W; n++) xc[n] = ldg_xx<XCG>(xs[n] + (cc + 1) * 32);
+        } else if (!last_ss) {
+#pragma unroll
+          for (int n = 0; n < W; n++) xc[n] = ldg_xx<XCG>(xs[n] + 8 * 32);
+        } else {
+#pragma unroll
+          for (int n = 0; n < NTS; n++) xc[n] = ldg_xx<XCG>(xpn[n] + c_begin * 32);
+        }
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          const uint32_t sw = sel_word(sc[b], cc >> 1);
+          uint32_t Sg, Sg8;
+          scale2x<SFGEN>(sw, cc & 1, s_lut, Sg, Sg8);
+          const uint4 wv = wv4[b][cc >> 1];
+#pragma unroll
+          for (int j = 0; j < 2; j++) {
+            const uint32_t q = sel_word(wv, (cc & 1) * 2 + j);
+            uint32_t a0, a1, a2, a3;
+            dequant(q, a0, a1, a2, a3);
+            a0 = hmul2(a0, Sg);
+            a2 = hmul2(a2, Sg);
+            a1 = hmul2(a1, Sg8);
+            a3 = hmul2(a3, Sg8);
+#pragma unroll
+            for (int n = 0; n < W; n++)
+              mma16816(acc[b][n], a0, a1, a2, a3, j ? xv[n].z : xv[n].x, j ? xv[n].w : xv[n].y);
+          }
+        }
+      }
+      cabs += 8;
+    }
+  }
+  // ---- reduction over k-slices (buffer sized for the widest tile; parity double-buffered)
+  if (KS > 1) {
+    constexpr int RED_PER = (KS - 1) * RBG * RB * NTS * 4 * 32;   // sized for the widest tile (NTS)
+    float* red = s_red + (tl & 1) * RED_PER;
+    if (ks > 0) {
+#pragma unroll
+      for (int b = 0; b < RB; b++)
+#pragma unroll
+        for (int n = 0; n < W; n++)
+#pragma unroll
+          for (int v = 0; v < 4; v++)
+            red[(((((ks - 1) * RBG + r) * RB + b) * NTS + n) * 4 + v) * 32 + lane] = acc[b][n][v];
+    }
+    __syncthreads();
+    if (ks == 0) {
+#pragma unroll
+      for (int k2 = 1; k2 < KS; k2++)
+#pragma unroll
+        for (int b = 0; b < RB; b++)
+#pragma unroll
+          for (int n = 0; n < W; n++)
+#pragma unroll
+            for (int v = 0; v < 4; v++)
+              acc[b][n][v] += red[(((((k2 - 1) * RBG + r) * RB + b) * NTS + n) * 4 + v) * 32 + lane];
+    }
+  }
+  if (SSQ && !GATED && ks == 0) {
+    // z = y * (1 + w) stored; per-token partial sum of z^2 over this warp's rows -> atomics into ssq[p]
+    const float gs = a.gsc[ti.e];
+#pragma unroll
+    for (int n = 0; n < W; n++) {
+#pragma unroll
+      for (int h = 0; h < 2; h++) {
+        const int idx = ti.tt * TT + n * 8 + 2 * tig + h;
+        const bool valid = idx < ti.cnt;
+        const int p = valid ? (int)s_tok[ti.tb + idx] : 0;
+        float part = 0.f;
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          const int row = (rb0 + b) * 16 + g;
+          const float z0 = acc[b][n][h] * gs * __ldg(a.nw + row);
+          const float z1 = acc[b][n][2 + h] * gs * __ldg(a.nw + row + 8);
+          if (valid) {
+            float* y = reinterpret_cast<float*>(a.out) + (size_t)p * HD + row;
+            y[0] = z0;
+            y[8] = z1;
+          }
+          part += z0 * z0 + z1 * z1;
+        }
+        part += __shfl_xor_sync(0xffffffffu, part, 4);
+        part += __shfl_xor_sync(0xffffffffu, part, 8);
+        part += __shfl_xor_sync(0xffffffffu, part, 16);
+        if (valid && g == 0) atomicAdd(a.ssq + p, part);
+      }
+    }
+  } else if (ks == 0) {
+    const float gs = a.gsc[ti.e];
+#pragma unroll
+    for (int n = 0; n < W; n++) {
+#pragma unroll
+      for (int h = 0; h < 2; h++) {
+        const int idx = ti.tt * TT + n * 8 + 2 * tig + h;
+        if (idx < ti.cnt) {
+          const int p = s_tok[ti.tb + idx];
+#pragma unroll
+          for (int b = 0; b < RB; b++) {
+            const int rb = rb0 + b;
+            if (GATED) {
+              const float gt = acc[b][n][h] * gs, up = acc[b][n][2 + h] * gs;
+              const float v = gt / (1.f + __expf(-gt)) * up;
+              reinterpret_cast<__nv_bfloat16*>(a.out)[(size_t)p * HD + rb * 8 + g] = __float2bfloat16_rn(v);
+            } else {
+              float* y = reinterpret_cast<float*>(a.out) + (size_t)p * HD + rb * 16 + g;
+              y[0] = acc[b][n][h] * gs;
+              y[8] = acc[b][n][2 + h] * gs;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+template <int NW, int KS, int RB, int DSS>
+DEV void phase_start(LoadRing<KS, RB, DSS>& ring, const GemmArgs& a, const int* s_int, int my_nt, int NRBG, int lane) {
+  constexpr int RBG = NW / KS, NSS = NSUP / KS;
+  const int warp = threadIdx.x >> 5, r = warp % RBG, ks = warp / RBG, G = gridDim.x;
+  ring.tl = 0;
+  ring.ss = 0;
+  ring.set_task(a, s_int, 0, G, NRBG, RBG, r, ks, lane);
+  const int total = my_nt * NSS;
+  if (0 < total) ring.template issue<0>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 1 && 1 < total) ring.template issue<(DSS > 1 ? 1 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 2 && 2 < total) ring.template issue<(DSS > 2 ? 2 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 3 && 3 < total) ring.template issue<(DSS > 3 ? 3 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+}
+
+template <int NW, int KS, int RB, int NT8, int DSS, bool GATED, bool SFGEN, bool ADAPT, bool XCG, bool SSQ>
+DEV void phase_loop(LoadRing<KS, RB, DSS>& ring, const GemmArgs& a, const int* s_int, const uint16_t* s_tok, float* s_red,
+                    const uint32_t* s_lut, int my_nt, int NRBG, int lane) {
+  constexpr int RBG = NW / KS, NSS = NSUP / KS;
+  const int warp = threadIdx.x >> 5, r = warp % RBG, ks = warp / RBG, G = gridDim.x;
+  const __nv_bfloat16* xp[NT8];
+  {
+    const TaskInfo t0 = decode_task(s_int, (int)blockIdx.x, NRBG);
+    setup_xp<NT8, GATED>(a, s_tok, t0, lane, xp);
+  }
+  uint4 xc[NT8];
+  {
+    const int c_begin = ks * NSS * 8;
+#pragma unroll
+    for (int n = 0; n < NT8; n++) xc[n] = ldg_xx<XCG>(xp[n] + c_begin * 32);
+  }
+  for (int tl = 0; tl < my_nt; tl++) {
+    const TaskInfo ti = decode_task(s_int, (int)blockIdx.x + tl * G, NRBG);
+    const __nv_bfloat16* xpn[NT8];
+    if (tl + 1 < my_nt) {
+      const TaskInfo tn = decode_task(s_int, (int)blockIdx.x + (tl + 1) * G, NRBG);
+      setup_xp<NT8, GATED>(a, s_tok, tn, lane, xpn);
+    } else {
+#pragma unroll
+      for (int n = 0; n < NT8; n++) xpn[n] = a.zrow + (lane & 3) * 8;
+    }
+    if (!ADAPT || NT8 == 1) {
+      task_body<NT8, NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc);
+    } else if (ti.w == 1) {
+      task_body<1, NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc);
+    } else if (NT8 >= 4 && ti.w == 4) {
+      task_body<(NT8 >= 4 ? 4 : 1), NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc);
+    } else {
+      task_body<(NT8 >= 2 ? 2 : 1), NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc);
+    }
+#pragma unroll
+    for (int n = 0; n < NT8; n++) xp[n] = xpn[n];
+  }
+}
+
+template <bool SFGEN>
+DEV void init_lut(uint32_t* s_lut, int nthreads) {
+  if (SFGEN) {
+    for (int b = threadIdx.x; b < 256; b += nthreads) {
+      const __nv_fp8_e4m3 f = *reinterpret_cast<const __nv_fp8_e4m3*>(&b);
+      const float v = float(f) * __int_as_float((118 + 127) << 23);  // exact 2^118
+      const __nv_bfloat16 h = __float2bfloat16_rn(v);
+      const uint32_t u = *reinterpret_cast<const unsigned short*>(&h);
+      s_lut[b] = u | (u << 16);
+    }
+  }
+}
+
+// NT8: tile width in 8-token units; ADAPT: per expert width min(NT8, {1,2,4} by its token count).
+template <int NW, int KS, int RB, int NT8, int DSS, bool GATED, int MINB, bool SFGEN, bool ADAPT>
+__global__ void __launch_bounds__(NW * 32, MINB) moe_gemm(GemmArgs a) {
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  static_assert(NSS % DSS == 0, "DSS must divide NSS");
+  extern __shared__ __align__(16) unsigned char smem[];
+  griddep_launch();
+  const int bs = a.bs;
+  const int MW = (bs + 31) >> 5;
+  int* s_int = reinterpret_cast<int*>(smem);
+  uint32_t* s_lut = reinterpret_cast<uint32_t*>(smem + SI_N * 4);
+  float* s_red = reinterpret_cast<float*>(smem + SI_N * 4 + (SFGEN ? 1024 : 0));
+  constexpr int RED_PER = (KS > 1) ? (KS - 1) * RBG * RB * NT8 * 4 * 32 : 0;
+  uint32_t* s_mask = reinterpret_cast<uint32_t*>(s_red + 2 * RED_PER);
+  uint16_t* s_tok = reinterpret_cast<uint16_t*>(s_mask + 32 * MW);
+  uint8_t* s_ids8 = reinterpret_cast<uint8_t*>(s_tok + ((bs * 8 + 7) & ~7));
+  const int NRBG = a.nrb / (RBG * RB);
+  init_lut<SFGEN>(s_lut, NW * 32);
+  build_routing<NW>(a.ids, bs, a.lstart, a.lcount, NT8, ADAPT, NRBG, s_mask, s_ids8, s_tok, s_int);
+  const int T = s_int[SI_T];
+  const int G = gridDim.x;
+  const int my_nt = (T > (int)blockIdx.x) ? (T - (int)blockIdx.x + G - 1) / G : 0;
+  if (my_nt == 0) return;
+  const int lane = threadIdx.x & 31;
+  LoadRing<KS, RB, DSS> ring;
+  phase_start<NW, KS, RB, DSS>(ring, a, s_int, my_nt, NRBG, lane);
+  if (a.pdl) griddep_wait();
+  phase_loop<NW, KS, RB, NT8, DSS, GATED, SFGEN, ADAPT, false, false>(ring, a, s_int, s_tok, s_red, s_lut, my_nt, NRBG, lane);
+}
+
+// ------------------------------------------------------------------ single-kernel path for small batches
+DEV void grid_sync(unsigned* bar, unsigned nblocks) {
+  __syncthreads();
+  if (threadIdx.x == 0) {
+    volatile unsigned* vgen = bar + 1;
+    const unsigned gen = *vgen;
+    __threadfence();
+    const unsigned prev = atomicAdd(bar, 1u);
+    if (prev == nblocks - 1) {
+      atomicExch(bar, 0u);
+      __threadfence();
+      atomicAdd(bar + 1, 1u);
+    } else {
+      while (*vgen == gen) __nanosleep(32);
+    }
+    __threadfence();
+  }
+  __syncthreads();
+}
+
+struct MegaArgs {
+  GemmArgs g1, g2;
+  const float* topw;
+  const float* z;            // = g2.out
+  __nv_bfloat16* out;
+  unsigned* bar;
+};
+
+// gemm1+SwiGLU -> grid barrier (W2 loads already in flight) -> gemm2 (z and per-pair sum z^2) -> barrier -> combine.
+template <int NW, int KS, int DSS, int MINB>
+__global__ void __launch_bounds__(NW * 32, MINB) moe_mega(MegaArgs m) {
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  static_assert(NSS % DSS == 0, "DSS must divide NSS");
+  extern __shared__ __align__(16) unsigned char smem[];
+  const GemmArgs& a1 = m.g1;
+  const int bs = a1.bs;
+  const int MW = (bs + 31) >> 5;
+  int* s_int = reinterpret_cast<int*>(smem);
+  float* s_red = reinterpret_cast<float*>(smem + SI_N * 4);
+  constexpr int RED_PER = (KS > 1) ? (KS - 1) * RBG * 4 * 32 : 0;
+  uint32_t* s_mask = reinterpret_cast<uint32_t*>(s_red + 2 * RED_PER);
+  uint16_t* s_tok = reinterpret_cast<uint16_t*>(s_mask + 32 * MW);
+  uint8_t* s_ids8 = reinterpret_cast<uint8_t*>(s_tok + ((bs * 8 + 7) & ~7));
+  const int G = gridDim.x;
+  const int NRBG1 = a1.nrb / RBG, NRBG2 = m.g2.nrb / RBG;
+  const int lane = threadIdx.x & 31;
+  build_routing<NW>(a1.ids, bs, a1.lstart, a1.lcount, 1, false, NRBG1, s_mask, s_ids8, s_tok, s_int);
+  for (int i = blockIdx.x * NW * 32 + threadIdx.x; i < bs * 8; i += G * NW * 32) m.g2.ssq[i] = 0.f;
+  const int tiles = s_int[SI_ACTTB + s_int[SI_NACT]];
+  const int T1 = tiles * NRBG1, T2 = tiles * NRBG2;
+  const int nt1 = (T1 > (int)blockIdx.x) ? (T1 - (int)blockIdx.x + G - 1) / G : 0;
+  const int nt2 = (T2 > (int)blockIdx.x) ? (T2 - (int)blockIdx.x + G - 1) / G : 0;
+  LoadRing<KS, 1, DSS> ring;
+  if (nt1 > 0) {
+    phase_start<NW, KS, 1, DSS>(ring, a1, s_int, nt1, NRBG1, lane);
+    phase_loop<NW, KS, 1, 1, DSS, true, false, false, false, false>(ring, a1, s_int, s_tok, s_red, nullptr, nt1, NRBG1, lane);
+  }
+  if (nt2 > 0) phase_start<NW, KS, 1, DSS>(ring, m.g2, s_int, nt2, NRBG2, lane);
+  grid_sync(m.bar, G);
+  if (nt2 > 0)
+    phase_loop<NW, KS, 1, 1, DSS, false, false, false, true, true>(ring, m.g2, s_int, s_tok, s_red, nullptr, nt2, NRBG2, lane);
+  grid_sync(m.bar, G);
+  // combine: item = (token, 8-column group); out = sum_s g_s * z_s * rsqrt(ssq_s / HD + eps)
+  const int* ids = a1.ids;
+  for (int it = blockIdx.x * NW * 32 + threadIdx.x; it < bs * (HD / 8); it += G * NW * 32) {
+    const int t = it / (HD / 8), c = (it % (HD / 8)) * 8;
+    float o[8];
+#pragma unroll
+    for (int i = 0; i < 8; i++) o[i] = 0.f;
+#pragma unroll
+    for (int s = 0; s < 8; s++) {
+      const int e = __ldg(ids + t * 8 + s) - a1.lstart;
+      if ((unsigned)e < (unsigned)a1.lcount) {
+        const int p = t * 8 + s;
+        const float f = __ldg(m.topw + p) * rsqrtf(__ldcg(m.g2.ssq + p) * (1.f / HD) + 1e-8f);
+        const float4 z0 = __ldcg(reinterpret_cast<const float4*>(m.z + (size_t)p * HD + c));
+        const float4 z1 = __ldcg(reinterpret_cast<const float4*>(m.z + (size_t)p * HD + c + 4));
+        o[0] += f * z0.x; o[1] += f * z0.y; o[2] += f * z0.z; o[3] += f * z0.w;
+        o[4] += f * z1.x; o[5] += f * z1.y; o[6] += f * z1.z; o[7] += f * z1.w;
+      }
+    }
+    uint4 pk;
+    __nv_bfloat162 b0 = __floats2bfloat162_rn(o[0], o[1]), b1 = __floats2bfloat162_rn(o[2], o[3]);
+    __nv_bfloat162 b2 = __floats2bfloat162_rn(o[4], o[5]), b3 = __floats2bfloat162_rn(o[6], o[7]);
+    pk.x = *reinterpret_cast<uint32_t*>(&b0); pk.y = *reinterpret_cast<uint32_t*>(&b1);
+    pk.z = *reinterpret_cast<uint32_t*>(&b2); pk.w = *reinterpret_cast<uint32_t*>(&b3);
+    *reinterpret_cast<uint4*>(m.out + (size_t)t * HD + c) = pk;
+  }
+}
+
+// K3: one CTA per token, 512 threads x 8 elements.
+template <bool PDLWAIT>
+__global__ void __launch_bounds__(512) moe_combine(const int* __restrict__ ids, const float* __restrict__ topw,
+                                                   const float* __restrict__ y, const float* __restrict__ nw,
+                                                   __nv_bfloat16* __restrict__ out, int lstart, int lcount) {
+  __shared__ float s_red[16][8];
+  __shared__ float s_fin[8];
+  const int t = blockIdx.x;
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  int lid[8];
+  float gw[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    const int e = __ldg(ids + t * 8 + s) - lstart;
+    lid[s] = ((unsigned)e < (unsigned)lcount) ? 1 : 0;
+    gw[s] = __ldg(topw + t * 8 + s);
+  }
+  const float4 n0 = __ldg(reinterpret_cast<const float4*>(nw) + tid * 2);
+  const float4 n1 = __ldg(reinterpret_cast<const float4*>(nw) + tid * 2 + 1);
+  if (PDLWAIT) griddep_wait();
+  float z[8][8];
+  float ss[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    ss[s] = 0.f;
+    if (lid[s]) {
+      const float4* yp = reinterpret_cast<const float4*>(y + ((size_t)t * 8 + s) * HD) + tid * 2;
+      const float4 v0 = yp[0], v1 = yp[1];
+      z[s][0] = v0.x * n0.x; z[s][1] = v0.y * n0.y; z[s][2] = v0.z * n0.z; z[s][3] = v0.w * n0.w;
+      z[s][4] = v1.x * n1.x; z[s][5] = v1.y * n1.y; z[s][6] = v1.z * n1.z; z[s][7] = v1.w * n1.w;
+#pragma unroll
+      for (int i = 0; i < 8; i++) ss[s] += z[s][i] * z[s][i];
+    } else {
+#pragma unroll
+      for (int i = 0; i < 8; i++) z[s][i] = 0.f;
+    }
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) ss[s] += __shfl_xor_sync(0xffffffffu, ss[s], o);
+  }
+  if (lane == 0) {
+#pragma unroll
+    for (int s = 0; s < 8; s++) s_red[warp][s] = ss[s];
+  }
+  __syncthreads();
+  if (warp == 0) {
+    const int s = lane & 7;
+    float v = 0.f;
+    for (int w = lane >> 3; w < 16; w += 4) v += s_red[w][s];
+    v += __shfl_xor_sync(0xffffffffu, v, 8);
+    v += __shfl_xor_sync(0xffffffffu, v, 16);
+    if (lane < 8) s_fin[s] = rsqrtf(v * (1.f / HD) + 1e-8f);
+  }
+  __syncthreads();
+  float o[8];
+#pragma unroll
+  for (int i = 0; i < 8; i++) o[i] = 0.f;
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    if (lid[s]) {
+      const float f = gw[s] * s_fin[s];
+#pragma unroll
+      for (int i = 0; i < 8; i++) o[i] += f * z[s][i];
+    }
+  }
+  uint4 pk;
+  __nv_bfloat162 b0 = __floats2bfloat162_rn(o[0], o[1]), b1 = __floats2bfloat162_rn(o[2], o[3]);
+  __nv_bfloat162 b2 = __floats2bfloat162_rn(o[4], o[5]), b3 = __floats2bfloat162_rn(o[6], o[7]);
+  pk.x = *reinterpret_cast<uint32_t*>(&b0); pk.y = *reinterpret_cast<uint32_t*>(&b1);
+  pk.z = *reinterpret_cast<uint32_t*>(&b2); pk.w = *reinterpret_cast<uint32_t*>(&b3);
+  reinterpret_cast<uint4*>(out + (size_t)t * HD)[tid] = pk;
+}
+
+}  // namespace moe
+"""
+
+# Host side: variant tables generated from Python lists so the sweep and the instantiations agree.
+HOST_TMPL = r"""
+#include <torch/extension.h>
+#include <ATen/cuda/CUDAContext.h>
+#include <vector>
+
+namespace moe {
+typedef void (*GemmFn)(GemmArgs);
+struct Variant { GemmFn fn; int nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt; };
+static const Variant VARIANTS[] = {
+%(variants)s
+};
+static const int NVAR = sizeof(VARIANTS) / sizeof(VARIANTS[0]);
+typedef void (*MegaFn)(MegaArgs);
+struct MVariant { MegaFn fn; int nw, ks, dss, minb; };
+static const MVariant MVARIANTS[] = {
+%(mvariants)s
+};
+static const int NMVAR = sizeof(MVARIANTS) / sizeof(MVARIANTS[0]);
+
+static size_t mega_smem(const MVariant& v, int bs) {
+  const int rbg = v.nw / v.ks;
+  const size_t red = v.ks > 1 ? (size_t)(v.ks - 1) * rbg * 4 * 32 * 4 : 0;
+  const int mw = (bs + 31) / 32;
+  size_t b = SI_N * 4 + 2 * red + 32 * (size_t)mw * 4 + (size_t)((bs * 8 + 7) & ~7) * 2 + (size_t)bs * 8;
+  return (b + 15) & ~(size_t)15;
+}
+
+static size_t smem_bytes(const Variant& v, int bs) {
+  const int rbg = v.nw / v.ks;
+  const size_t red = v.ks > 1 ? (size_t)(v.ks - 1) * rbg * v.rb * v.nt8 * 4 * 32 * 4 : 0;
+  const int mw = (bs + 31) / 32;
+  size_t b = SI_N * 4 + (v.sfgen ? 1024 : 0) + 2 * red + 32 * (size_t)mw * 4 + (size_t)((bs * 8 + 7) & ~7) * 2 + (size_t)bs * 8;
+  return (b + 15) & ~(size_t)15;
+}
+
+static void launch(const void* fn, int grid, int block, size_t smem, bool pdl, cudaStream_t st, void** args,
+                   bool coop = false) {
+  cudaLaunchConfig_t cfg = {};
+  cfg.gridDim = dim3(grid);
+  cfg.blockDim = dim3(block);
+  cfg.dynamicSmemBytes = smem;
+  cfg.stream = st;
+  cudaLaunchAttribute attr[2];
+  int na = 0;
+  if (pdl) {
+    attr[na].id = cudaLaunchAttributeProgrammaticStreamSerialization;
+    attr[na].val.programmaticStreamSerializationAllowed = 1;
+    na++;
+  }
+  if (coop) {
+    attr[na].id = cudaLaunchAttributeCooperative;
+    attr[na].val.cooperative = 1;
+    na++;
+  }
+  cfg.attrs = attr;
+  cfg.numAttrs = na;
+  C10_CUDA_CHECK(cudaLaunchKernelExC(&cfg, fn, args));
+}
+}  // namespace moe
+
+int num_variants() { return moe::NVAR; }
+
+std::vector<int64_t> variant_info(int i) {
+  const moe::Variant& v = moe::VARIANTS[i];
+  cudaFuncAttributes at;
+  C10_CUDA_CHECK(cudaFuncGetAttributes(&at, (const void*)v.fn));
+  return {v.nw, v.ks, v.rb, v.nt8, v.dss, v.gated, v.minb, v.sfgen, v.adapt, at.numRegs, (int64_t)at.localSizeBytes, at.maxThreadsPerBlock};
+}
+
+int64_t variant_smem(int i, int bs) { return (int64_t)moe::smem_bytes(moe::VARIANTS[i], bs); }
+
+void set_max_smem(int i, int64_t bytes) {
+  C10_CUDA_CHECK(cudaFuncSetAttribute((const void*)moe::VARIANTS[i].fn, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)bytes));
+}
+
+int max_blocks_per_sm(int i, int bs) {
+  const moe::Variant& v = moe::VARIANTS[i];
+  int nb = 0;
+  C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb, (const void*)v.fn, v.nw * 32, moe::smem_bytes(v, bs)));
+  return nb;
+}
+
+void gemm(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor wq, torch::Tensor wsf, torch::Tensor gsc,
+          torch::Tensor x, torch::Tensor out, torch::Tensor zrow, int64_t lstart, int64_t lcount, int64_t nrb, bool pdl,
+          int64_t xpf) {
+  const moe::Variant& v = moe::VARIANTS[vi];
+  moe::GemmArgs a;
+  a.ids = ids.data_ptr<int>();
+  a.wq = reinterpret_cast<const uint4*>(wq.data_ptr());
+  a.wsf = reinterpret_cast<const uint4*>(wsf.data_ptr());
+  a.gsc = gsc.data_ptr<float>();
+  a.x = reinterpret_cast<const __nv_bfloat16*>(x.data_ptr());
+  a.out = out.data_ptr();
+  a.zrow = reinterpret_cast<const __nv_bfloat16*>(zrow.data_ptr());
+  a.bs = (int)ids.size(0);
+  a.lstart = (int)lstart;
+  a.lcount = (int)lcount;
+  a.nrb = (int)nrb;
+  a.pdl = pdl ? 1 : 0;
+  a.xpf = (int)xpf;
+  a.nw = nullptr;
+  a.ssq = nullptr;
+  void* args[] = {&a};
+  moe::launch((const void*)v.fn, (int)grid, v.nw * 32, moe::smem_bytes(v, a.bs), pdl,
+              at::cuda::getCurrentCUDAStream(), args);
+}
+
+int num_mvariants() { return moe::NMVAR; }
+
+std::vector<int64_t> mvariant_info(int i) {
+  const moe::MVariant& v = moe::MVARIANTS[i];
+  cudaFuncAttributes at;
+  C10_CUDA_CHECK(cudaFuncGetAttributes(&at, (const void*)v.fn));
+  return {v.nw, v.ks, v.dss, v.minb, at.numRegs, (int64_t)at.localSizeBytes};
+}
+
+int mega_max_blocks(int i, int bs) {
+  const moe::MVariant& v = moe::MVARIANTS[i];
+  const size_t sm = moe::mega_smem(v, bs);
+  if (sm > 48 * 1024)
+    C10_CUDA_CHECK(cudaFuncSetAttribute((const void*)v.fn, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm));
+  int nb = 0;
+  C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb, (const void*)v.fn, v.nw * 32, sm));
+  return nb;
+}
+
+void mega(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor topw, torch::Tensor w13q, torch::Tensor w13s,
+          torch::Tensor gs13, torch::Tensor w2q, torch::Tensor w2s, torch::Tensor gs2, torch::Tensor x, torch::Tensor inter,
+          torch::Tensor z, torch::Tensor ssq, torch::Tensor nw, torch::Tensor out, torch::Tensor zrow, torch::Tensor bar,
+          int64_t lstart, int64_t lcount, bool coop, int64_t xpf) {
+  const moe::MVariant& v = moe::MVARIANTS[vi];
+  moe::MegaArgs m;
+  moe::GemmArgs& a = m.g1;
+  a.ids = ids.data_ptr<int>();
+  a.wq = reinterpret_cast<const uint4*>(w13q.data_ptr());
+  a.wsf = reinterpret_cast<const uint4*>(w13s.data_ptr());
+  a.gsc = gs13.data_ptr<float>();
+  a.x = reinterpret_cast<const __nv_bfloat16*>(x.data_ptr());
+  a.out = inter.data_ptr();
+  a.zrow = reinterpret_cast<const __nv_bfloat16*>(zrow.data_ptr());
+  a.nw = nw.data_ptr<float>();
+  a.ssq = ssq.data_ptr<float>();
+  a.bs = (int)ids.size(0);
+  a.lstart = (int)lstart;
+  a.lcount = (int)lcount;
+  a.nrb = 512;
+  a.pdl = 0;
+  a.xpf = (int)xpf;
+  m.g2 = a;
+  m.g2.wq = reinterpret_cast<const uint4*>(w2q.data_ptr());
+  m.g2.wsf = reinterpret_cast<const uint4*>(w2s.data_ptr());
+  m.g2.gsc = gs2.data_ptr<float>();
+  m.g2.x = reinterpret_cast<const __nv_bfloat16*>(inter.data_ptr());
+  m.g2.out = z.data_ptr();
+  m.g2.nrb = 256;
+  m.topw = topw.data_ptr<float>();
+  m.z = z.data_ptr<float>();
+  m.out = reinterpret_cast<__nv_bfloat16*>(out.data_ptr());
+  m.bar = reinterpret_cast<unsigned*>(bar.data_ptr());
+  void* args[] = {&m};
+  moe::launch((const void*)v.fn, (int)grid, v.nw * 32, moe::mega_smem(v, a.bs), false,
+              at::cuda::getCurrentCUDAStream(), args, coop);
+}
+
+void combine(torch::Tensor ids, torch::Tensor topw, torch::Tensor y, torch::Tensor nw, torch::Tensor out,
+             int64_t lstart, int64_t lcount, bool pdl) {
+  const int* ip = ids.data_ptr<int>();
+  const float* tp = topw.data_ptr<float>();
+  const float* yp = y.data_ptr<float>();
+  const float* np_ = nw.data_ptr<float>();
+  __nv_bfloat16* op = reinterpret_cast<__nv_bfloat16*>(out.data_ptr());
+  int ls = (int)lstart, lc = (int)lcount;
+  void* args[] = {(void*)&ip, (void*)&tp, (void*)&yp, (void*)&np_, (void*)&op, &ls, &lc};
+  const void* fn = pdl ? (const void*)moe::moe_combine<true> : (const void*)moe::moe_combine<false>;
+  moe::launch(fn, (int)ids.size(0), 512, 0, pdl, at::cuda::getCurrentCUDAStream(), args);
+}
+"""
+
+PYBIND = r"""
+m.def("num_variants", &num_variants);
+m.def("variant_info", &variant_info);
+m.def("variant_smem", &variant_smem);
+m.def("set_max_smem", &set_max_smem);
+m.def("max_blocks_per_sm", &max_blocks_per_sm);
+m.def("gemm", &gemm);
+m.def("combine", &combine);
+m.def("num_mvariants", &num_mvariants);
+m.def("mvariant_info", &mvariant_info);
+m.def("mega_max_blocks", &mega_max_blocks);
+m.def("mega", &mega);
+"""
+
+
+def build_source(variants, mvariants=()):
+    """variants: list of (nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt)."""
+    lines = []
+    for nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt in variants:
+        tf = lambda v: "true" if v else "false"
+        fn = f"moe_gemm<{nw},{ks},{rb},{nt8},{dss},{tf(gated)},{minb},{tf(sfgen)},{tf(adapt)}>"
+        lines.append(f"  {{(GemmFn){fn}, {nw}, {ks}, {rb}, {nt8}, {dss}, {int(gated)}, {minb}, {int(sfgen)}, {int(adapt)}}},")
+    mlines = [f"  {{(MegaFn)moe_mega<{nw},{ks},{dss},{minb}>, {nw}, {ks}, {dss}, {minb}}},"
+              for nw, ks, dss, minb in mvariants] or ["  {nullptr, 0, 0, 0, 0},"]
+    return CUDA_SRC + HOST_TMPL % {"variants": "\n".join(lines), "mvariants": "\n".join(mlines)}

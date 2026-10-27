@@ -1,0 +1,77 @@
+[c1] built in 41.8s
+[sl] built in 37.2s
+[build] 50.2s arch=sm_90 variants=18
+[ms] ready in 50.5s, 18 variants, sf_fast=True (r15)
+[lsk] built in 21.9s for sm_90a
+[tune8] 10.3s NVIDIA H200
+[o8] T16s r15=141.3(141.1-141.6) m14=143.7(143.4-143.8)
+[o8] T16f r15=228.2(228.1-228.4) m14=230.6(230.3-230.9)
+[o8] T16 score r15=2.0000 m14=2.0279 -> r15
+[o8] T32s r15=210.1(210.1-210.5) m14=206.3(205.9-206.5)
+[o8] T32f r15=363.5(363.3-363.9) m14=359.7(359.3-359.8)
+[o8] T32 score r15=2.0000 m14=1.9714 -> m14
+[o8] T8s (loc 6) r15=117.7(117.1-118.2) m14=115.2(114.9-115.5)
+[o8] T8f (loc 11) r15=148.4(148.1-148.7) m14=154.0(153.9-154.3)
+[o8] T8 score r15=2.0000 m14=2.0170 -> r15
+[o8] T128s np=331.4(330.2-331.9) p=329.2(328.6-329.7)
+[o8] T128f np=458.5(458.3-459.2) p=464.7(464.0-466.4)
+[o8] T128 score np=2.0000 p=2.0068 -> np
+[o8] T256s np=507.0(505.7-508.6) p=506.3(505.4-507.5)
+[o8] T256f np=680.3(672.9-697.7) p=699.2(681.2-703.7)
+[o8] T256 score np=2.0000 p=2.0266 -> np
+[o8] T1s (loc 3) r15=93.3(92.9-93.4) m14=94.0(93.7-94.0)
+[o8] T1f (loc 1) r15=94.4(94.3-94.6) m14=95.0(94.7-95.0)
+[o8] T1 score r15=2.0000 m14=2.0136 -> r15
+[o8] STG T1s: qkv15.6 att5.3 o6.1 bnd2.5 pool22.1 moe33.2 unp6.7 ffn2.2 =93.7
+[o8] STG T16s: qkv16.8 att8.8 o6.3 bnd2.8 pool23.7 moe61.7 unp18.6 ffn2.3 =141.1
+[o8] STG T32s: qkv17.0 att14.2 o6.8 bnd3.3 pool28.4 moe114.8 unp17.7 ffn4.7 =206.9
+[o8] STG T128s: qkv21.1 att19.8 o7.6 bnd6.1 pool33.3 moe217.1 unp22.6 ffn5.4 =333.1
+[o8] STG T8s: qkv15.4 att11.0 o6.5 bnd2.2 pool24.0 moe49.0 unp8.1 ffn1.1 =117.2
+[o8] STG T256s: qkv30.6 att23.8 o11.3 bnd8.3 pool49.5 moe348.9 unp25.7 ffn7.1 =505.2
+[plans_o8] {1: {'qkv': ('lsk', (0, 2, 0, 0, 2), ('skinny', (64, 16, 128, 4, 4, 4, 0, 0))), 'o': ('skinny', (64, 16, 256, 1, 4, 4, 1, 0)), 'pooler': ('lsk', (0, 2, 1, 0, 0), ('skinny', (64, 16, 256, 2, 4, 4, 1, 0))), 'unpooler': ('lsk', (0, 4, 0, 0, 2), ('skinny', (64, 16, 256, 4, 4, 4, 0, 0))), 'router': ('lsk', (10, 8, 0, 0, 0), ('skinny', (32, 16, 128, 16, 4, 4, 0, 1))), 'pdl': True, 'align': 'sglang', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 8: {'qkv': ('lsk', (0, 2, 1, 0, 2), ('skinny', (64, 16, 256, 2, 4, 4, 0, 0))), 'o': ('skinny_fused', (64, 16, 256, 1, 4, 4, 1, 0)), 'pooler': ('lsk', (1, 1, 1, 0, 0), ('skinny', (64, 16, 256, 2, 4, 4, 0, 0))), 'unpooler': ('lsk', (0, 4, 1, 0, 2), ('skinny', (64, 16, 256, 8, 4, 4, 0, 0))), 'router': ('lsk', (10, 8, 1, 0, 0), ('skinny', (32, 16, 128, 33, 4, 4, 0, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': True, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 16: {'qkv': ('lsk', (4, 2, 0, 0, 2), ('skinny', (64, 16, 128, 4, 4, 4, 0, 0))), 'o': ('skinny_fused', (64, 16, 256, 1, 4, 4, 0, 0)), 'pooler': ('lsk', (4, 2, 1, 0, 0), ('skinny', (64, 16, 128, 4, 4, 3, 0, 0))), 'unpooler': ('lsk', (4, 1, 1, 0, 0), ('skinny', (64, 16, 256, 1, 4, 4, 0, 0))), 'router': ('lsk', (12, 8, 1, 0, 0), ('skinny', (32, 16, 128, 32, 4, 4, 1, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 32: {'qkv': ('skinnyR', (64, 32, 256, 3, 4, 4, 1, 0)), 'o': ('skinny_fused', (64, 32, 128, 1, 4, 4, 0, 0)), 'pooler': ('lsk', (5, 1, 1, 0, 0), ('skinny', (64, 32, 128, 4, 4, 3, 0, 0))), 'unpooler': ('lsk', (8, 1, 1, 0, 0), ('skinny', (64, 32, 256, 1, 4, 4, 0, 0))), 'router': ('lsk', (13, 8, 1, 0, 0), ('skinny', (32, 32, 128, 16, 4, 4, 1, 1))), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': ((8, 2, 1, 1, 65, 0, 3), 3), 'mk2': ((8, 1, 1, 1, 25218, 0, 2), 2), 'h128_s': 0, 'h128_f': 0, 'cbnd': (1, 0, 1, 1), 'sl': 1, 'sl_pdl': 1}, 128: {'qkv': ('cublas',), 'o': ('cublas',), 'pooler': ('cublasT',), 'unpooler': ('cublasT',), 'router': ('skinny', (64, 128, 64, 33, 4, 4, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 0, 'h128_f': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'sl': 1}, 256: {'qkv': ('cublas',), 'o': ('cublas',), 'pooler': ('cublas',), 'unpooler': ('cublas',), 'router': ('skinny', (64, 128, 64, 16, 4, 3, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'k1pdl': 0, 'h128_f': 1, 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0, 'mkn': None, 'pfa_r': 0, 'mk1': None, 'mk2': None, 'h128_s': 0, 'sl': 0}}
+[warm] T1 sliding kv1.0: ok k3e-02 v0e+00 h3e-02 ids1.00 out3e-02 st3e-02
+[warm] T1 full kv1.0: ok k1e-02 v0e+00 h2e-02 ids0.00 (inconclusive)
+[warm] T1 sliding kv0.5: ok k3e-02 v0e+00 h2e-02 ids1.00 out3e-02 st3e-02
+[warm] T8 sliding kv1.0: ok k2e-02 v0e+00 h3e-02 ids0.62 out3e-02 st3e-02
+[warm] T8 full kv1.0: ok k1e-02 v0e+00 h2e-02 ids1.00 out2e-02 st2e-02
+[warm] T8 sliding kv0.5: ok k2e-02 v0e+00 h2e-02 ids1.00 out2e-02 st2e-02
+[warm] T16 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T16 full kv1.0: ok k1e-02 v0e+00 h2e-02 ids0.94 out2e-02 st2e-02
+[warm] T16 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.62 out3e-02 st3e-02
+[warm] T32 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.84 out4e-02 st4e-02
+[warm] T32 full kv1.0: ok k1e-02 v0e+00 h2e-02 ids0.66 out2e-02 st2e-02
+[warm] T32 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.75 out3e-02 st3e-02
+[warm] T64 sliding kv1.0: ok k1e-02 v0e+00 h2e-02 ids0.77 out2e-02 st3e-02
+[warm] T64 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.89 out2e-02 st2e-02
+[warm] T64 sliding kv0.5: ok k1e-02 v0e+00 h2e-02 ids0.88 out2e-02 st2e-02
+[warm] T128 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.59 out4e-02 st4e-02
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st5e-03
+[warm] T128 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.81 out3e-02 st3e-02
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st4e-03
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st2e-03
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st4/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st4/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st4 pool=L4:s2e unp=L4:s1e rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st4/ef o=F64/32/128/s1/w4/st4 pool=L5:s1e unp=L8:s1e rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=82116503c3/81112521802c2 h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st4/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-24 19:41:23 77:77 SyncActivityProfilerHandler.cpp:46] profiler_stop

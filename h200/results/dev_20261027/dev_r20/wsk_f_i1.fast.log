@@ -1,0 +1,23 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 4883 (/usr/bin/python3.12)
+[build] 0.1s arch=sm_90 variants=25
+[regs] K1k1r2a4d1m1:238r0L1o K1k2r2n1d1m2xs:127r0L2o K1k2r2n2s2m2x4:128r16L1o K1k2r2n2d1m2xs:128r16L2o K1k4r1n1d1m3:80r0L3o K1k4r2n1d1m2xs:127r0L2o K1k8r2n1d1m2xs:125r0L2o K1k4r2n1d1m2xs:127r0L2o K1k2r2n1d1m2xs:126r0L2o K1k2r2n2d1m2xs:128r24L2o K1k2r2a4d1m1xs:221r0L1o K1k2r2a2d1m2xs:128r16L2o K1k2r1n2d2m2g:128r32L2o K2k2r2n1d1m2caxs:127r0L2o K2k2r2n2d1m2ca:128r32L2o K2k2r2n2s2m2x4ca:128r16L1o K2k2r2n2d1m2caxs:128r16L2o K2k4r1n1d1m3ca:80r0L3o K2k4r1n1d1m3caxs:79r0L3o K2k4r2n1d1m2caxs:127r0L2o K2k4r2n1d1m2caxs:127r0L2o K2k2r2n1d1m2caxs:128r0L2o K2k2r2n2d1m2caxs:128r16L2o K2k2r2a2d1m2caxs:128r16L2o K2k2r1n2d2m2cag:128r32L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 5.32e-04, sf_fast=True, 4.7s
+[mkw] build 0.2s sm_90a variants=2
+[mkw] #0(2, 1, 128, 8, 0, 1):187r0L/176KB@256/occ1 #1(2, 1, 128, 8, 1, 1):187r0L/176KB@256/occ1
+[mkw] repack 1.1s
+[mkw] prepare 3.2s buckets [256, 512, 1024, 2048] worst rel err 5.17e-04
+[wsk] build 0.1s sm_90a variants=18
+[wsk] #0(2, 2, 2, 5, 16, 2, 0, 2, 1, 0):52r0L/95KB@32/occ2 #1(4, 1, 2, 4, 32, 1, 0, 2, 2, 0):96r0L/178KB@32/occ1 #2(4, 1, 2, 5, 32, 1, 0, 2, 1, 1):58r0L/196KB@32/occ1 #3(4, 1, 2, 8, 32, 1, 0, 0, 1, 0):58r0L/210KB@32/occ1 #4(4, 1, 2, 8, 32, 1, 0, 1, 1, 0):58r0L/210KB@32/occ1 #5(4, 1, 2, 8, 32, 1, 0, 2, 1, 0):66r0L/210KB@32/occ1 #6(4, 1, 2, 8, 32, 1, 1, 1, 1, 0):47r0L/210KB@32/occ1 #7(4, 1, 4, 4, 32, 1, 0, 2, 1, 0):66r0L/210KB@32/occ1 #8(4, 2, 2, 3, 16, 1, 0, 2, 2, 1):75r0L/198KB@32/occ1 #9(4, 2, 2, 4, 16, 1, 0, 2, 2, 0):88r0L/210KB@32/occ1 #10(4, 2, 2, 6, 16, 1, 0, 2, 1, 1):86r0L/190KB@32/occ1 #11(4, 2, 2, 7, 16, 1, 0, 2, 1, 0):92r0L/200KB@32/occ1 #12(4, 4, 2, 5, 16, 1, 0, 0, 1, 0):88r0L/196KB@32/occ1 #13(4, 4, 2, 5, 16, 1, 0, 1, 1, 0):88r0L/196KB@32/occ1 #14(4, 4, 2, 5, 16, 1, 0, 2, 1, 0):96r8L/196KB@32/occ1 #15(4, 4, 2, 5, 16, 1, 0, 2, 1, 1):96r0L/204KB@32/occ1 #16(4, 4, 2, 5, 16, 1, 1, 1, 1, 0):56r0L/196KB@32/occ1 #17(4, 4, 2, 5, 16, 1, 2, 1, 1, 0):35r0L/196KB@32/occ1
+[wsk] repack 0.2s
+[wsk] prepare 2.6s buckets [1, 8, 16, 32, 128, 256] worst rel err 5.07e-04
+[profile_one] muse_moe_w4a16 cand_r20_ncu.py shape: bs=16 load=decode 16 sharding=ep8 mode=graph iters=3
+==PROF== Profiling "void wsk::wsk_gemm<(int)4, (int)4, (int)2, (int)5, (int)16, (int)1, (int)0, (int)1, (int)0, (int)2>(wsk::WArgs)": 0%....50%....100% - 15 passes
+[profile_one] iter 0: 1054574.4 us wall
+==PROF== Profiling "void wsk::wsk_gemm<(int)4, (int)4, (int)2, (int)5, (int)16, (int)1, (int)0, (int)1, (int)0, (int)2>(wsk::WArgs)": 0%....50%....100% - 15 passes
+[profile_one] iter 1: 468745.4 us wall
+==PROF== Profiling "void wsk::wsk_gemm<(int)4, (int)4, (int)2, (int)5, (int)16, (int)1, (int)0, (int)1, (int)0, (int)2>(wsk::WArgs)": 0%....50%....100% - 15 passes
+[profile_one] iter 2: 374392.8 us wall
+==PROF== Disconnected from process 4883
+==PROF== Report: /home/okc/MuseSparkKernelChallenge/h200/results/dev_r20/wsk_f_i1.fast.ncu-rep

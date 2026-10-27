@@ -1,0 +1,61 @@
+--- EP 0 kernels (the r19-style done barrier + release warp)
+GT0 (4, 4, 2, 5, 16, 1, 0, 1, 0, 0): unmutated A=n/a B=n/a C=['PASS', 'PASS', 'no w']
+GT1 (4, 4, 2, 5, 16, 1, 0, 1, 0, 1): unmutated A=PASS B=PASS C=[]
+GT2 (4, 4, 2, 5, 16, 1, 0, 1, 0, 2): unmutated A=PASS B=PASS C=['PASS']
+  OK   EP0 GT1: MEMBAR.ALL.GPU removed -> A FAILs
+  OK   EP0 GT1: done try_wait removed -> A FAILs
+  OK   EP0 GT1: all done arrives removed -> B not PASS (UNSURE)
+  OK   EP0 GT1: the first done arrive removed -> B FAILs
+  OK   EP0 GT1: an STG.E.U16 right after the first done arrive -> B FAILs
+  OK   EP0 GT2: MEMBAR.ALL.GPU removed -> A FAILs
+  OK   EP0 GT2: done try_wait removed -> A FAILs
+  OK   EP0 GT2: all done arrives removed -> B not PASS (UNSURE)
+  OK   EP0 GT2: the first done arrive removed -> B FAILs
+  OK   EP0 GT2: an STG.E.U16 right after the first done arrive -> B FAILs
+  OK   EP0 GT0: acquire CCTL.IVALL removed -> C (dflow=1) not PASS
+  OK   EP0 GT0: ACQBULK removed -> C (dflow=0 pdl=1) not PASS
+  OK   EP0 GT0: strong (poll / acquire) loads removed -> C (dflow=1) not PASS
+  OK   EP0 GT2: acquire CCTL.IVALL removed -> C (dflow=1) not PASS
+  OK   EP0 GT2: strong (poll / acquire) loads removed -> C (dflow=1) not PASS
+--- EP 1 kernels (epilogue warp; consumers hand partials over through red_full)
+EP1 GT2 (4, 4, 2, 5, 16, 1, 1): unmutated A-EP=PASS B-EP=PASS C=['PASS']
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): unmutated A-EP is PASS or WEAK, B-EP is PASS
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): MEMBAR.ALL.GPU removed -> A-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): warp sync(s) removed (WARPSYNC / BAR.WARP and the BSYNC reconvergences that stand in for an elided __syncwarp) -> A-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): all red_full try_waits removed -> A-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): the K1-phase red_full try_waits (before the fence) removed -> A-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): [positive control] every epilogue BSYNC replaced by WARPSYNC.ALL -> A-EP PASS (PASS)
+  MISS EP1 GT2 (4, 4, 2, 5, 16, 1, 1): ... and the (last) warp sync before the fence removed -> A-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): ... and an output store between the warp sync and the fence -> A-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): the last explicit warp sync before the fence removed -> A-EP not PASS (WEAK)
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): an output store after the last reconvergence, right before the fence -> A-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): all red_empty arrives removed -> A-EP not PASS/WEAK (UNSU)
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): an LDS (buffer read) right before the first red_empty arrive -> A-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): all red_full arrives removed -> B-EP not PASS (UNSURE)
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): the first red_full arrive removed -> B-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): an STS right after the first red_full arrive -> B-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): all consumer partial STS removed -> B-EP not PASS (UNSURE)
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): a global store (STG) in consumer code -> B-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): a done-barrier arrive in an EP 1 kernel -> B-EP FAILs
+  OK   EP1 GT2 (4, 4, 2, 5, 16, 1, 1): acquire CCTL.IVALL removed -> C (dflow=1) not PASS
+EP1 GT2 (4, 2, 2, 3, 16, 2, 1): unmutated A-EP=PASS B-EP=PASS C=['PASS']
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): unmutated A-EP is PASS or WEAK, B-EP is PASS
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): MEMBAR.ALL.GPU removed -> A-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): warp sync(s) removed (WARPSYNC / BAR.WARP and the BSYNC reconvergences that stand in for an elided __syncwarp) -> A-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): all red_full try_waits removed -> A-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): the K1-phase red_full try_waits (before the fence) removed -> A-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): [positive control] every epilogue BSYNC replaced by WARPSYNC.ALL -> A-EP PASS (PASS)
+  MISS EP1 GT2 (4, 2, 2, 3, 16, 2, 1): ... and the (last) warp sync before the fence removed -> A-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): ... and an output store between the warp sync and the fence -> A-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): the last explicit warp sync before the fence removed -> A-EP not PASS (WEAK)
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): an output store after the last reconvergence, right before the fence -> A-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): all red_empty arrives removed -> A-EP not PASS/WEAK (UNSU)
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): an LDS (buffer read) right before the first red_empty arrive -> A-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): all red_full arrives removed -> B-EP not PASS (UNSURE)
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): the first red_full arrive removed -> B-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): an STS right after the first red_full arrive -> B-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): all consumer partial STS removed -> B-EP not PASS (UNSURE)
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): a global store (STG) in consumer code -> B-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): a done-barrier arrive in an EP 1 kernel -> B-EP FAILs
+  OK   EP1 GT2 (4, 2, 2, 3, 16, 2, 1): acquire CCTL.IVALL removed -> C (dflow=1) not PASS
+selftest: 2 NOT DETECTED

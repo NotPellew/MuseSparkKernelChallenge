@@ -1,0 +1,39 @@
+$ bash -c 'bash /home/okc/MuseSparkKernelChallenge/h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py --problem attention --index 9 --kns wv9 --tools memcheck,synccheck --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9 --name fB16 ; bash /home/okc/MuseSparkKernelChallenge/h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py --problem attention --index 7 --kns wv9 --tools memcheck,synccheck --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9 --name fB1 ; bash /home/okc/MuseSparkKernelChallenge/h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round9/_r9b_wv9_wide_lab.py --problem attention --shape '"'"'batch 2, ctx 3000, heads tp8, layer full, page 1, q_len 8, dist coherent'"'"' --kns wv9 --tools racecheck,memcheck --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9 --name B2_bn128 ; bash /home/okc/MuseSparkKernelChallenge/h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round9/_r9b_wv9_wide_lab.py --problem attention --shape '"'"'batch 1, ctx 3000, heads tp8, layer full, page 1, q_len 8, dist coherent'"'"' --kns wv9 --tools racecheck --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9 --name B1_bn64 ; bash /home/okc/MuseSparkKernelChallenge/h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py --problem attention --shape '"'"'batch 16, ctx 16600, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft'"'"' --kns wv9 --tools memcheck,synccheck --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9 --name mxB16 ; bash /home/okc/MuseSparkKernelChallenge/h200/experiments/r9tools/sanitize_one.sh --py python3 --cand h200/candidates/attention_decode/round12/cand_r10_frozen_fp.py --problem attention --shape '"'"'batch 32, ctx 20000, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft'"'"' --kns wv9 --tools memcheck,synccheck --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9 --name mxB32'
+[san] Version 2025.3.1.0 (build 36400806) (public-release)  cand=cand_r10_frozen_fp.py  shape=index 9  kns=wv9
+[san] memcheck: ========= ERROR SUMMARY: 0 errors (5s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/fB16_memcheck.log
+METRIC san_fB16_memcheck=0
+[san] synccheck: ========= ERROR SUMMARY: 0 errors (6s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/fB16_synccheck.log
+METRIC san_fB16_synccheck=0
+METRIC san_fB16_verdict=CLEAN
+[san] Version 2025.3.1.0 (build 36400806) (public-release)  cand=cand_r10_frozen_fp.py  shape=index 7  kns=wv9
+[san] memcheck: ========= ERROR SUMMARY: 0 errors (5s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/fB1_memcheck.log
+METRIC san_fB1_memcheck=0
+[san] synccheck: ========= ERROR SUMMARY: 0 errors (6s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/fB1_synccheck.log
+METRIC san_fB1_synccheck=0
+METRIC san_fB1_verdict=CLEAN
+[san] Version 2025.3.1.0 (build 36400806) (public-release)  cand=_r9b_wv9_wide_lab.py  shape=batch 2, ctx 3000, heads tp8, layer full, page 1, q_len 8, dist coherent  kns=wv9
+[san] racecheck: ========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings) (212s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/B2_bn128_racecheck.log
+METRIC san_B2_bn128_racecheck=0
+METRIC san_B2_bn128_racecheck_other=0
+[san] racecheck: 0 hazard(s) outside the 'invalid memcpy_async synchronization' class
+[san] memcheck: ========= ERROR SUMMARY: 0 errors (5s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/B2_bn128_memcheck.log
+METRIC san_B2_bn128_memcheck=0
+METRIC san_B2_bn128_verdict=CLEAN
+[san] Version 2025.3.1.0 (build 36400806) (public-release)  cand=_r9b_wv9_wide_lab.py  shape=batch 1, ctx 3000, heads tp8, layer full, page 1, q_len 8, dist coherent  kns=wv9
+[san] racecheck: ========= RACECHECK SUMMARY: 2688 hazards displayed (2688 errors, 0 warnings) (10s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/B1_bn64_racecheck.log
+METRIC san_B1_bn64_racecheck=2688
+METRIC san_B1_bn64_racecheck_other=0
+[san] racecheck: 0 hazard(s) outside the 'invalid memcpy_async synchronization' class
+METRIC san_B1_bn64_verdict=CLEAN
+[san] Version 2025.3.1.0 (build 36400806) (public-release)  cand=cand_r10_frozen_fp.py  shape=batch 16, ctx 16600, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft  kns=wv9
+[san] memcheck: ========= ERROR SUMMARY: 0 errors (5s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/mxB16_memcheck.log
+METRIC san_mxB16_memcheck=0
+[san] synccheck: ========= ERROR SUMMARY: 0 errors (5s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/mxB16_synccheck.log
+METRIC san_mxB16_synccheck=0
+METRIC san_mxB16_verdict=CLEAN
+[san] Version 2025.3.1.0 (build 36400806) (public-release)  cand=cand_r10_frozen_fp.py  shape=batch 32, ctx 20000, heads tp8, layer full, page 1, q_len 8, spread mixed, dist soft  kns=wv9
+[san] memcheck: ========= ERROR SUMMARY: 0 errors (6s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/mxB32_memcheck.log
+METRIC san_mxB32_memcheck=0
+[san] synccheck: ========= ERROR SUMMARY: 0 errors (5s) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/attention.nx.r9.san.wv9/mxB32_synccheck.log
+METRIC san_mxB32_synccheck=0
+METRIC san_mxB32_verdict=CLEAN

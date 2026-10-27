@@ -1,0 +1,63 @@
+okc run 8bac3aa1cd0a4af0 on muse_moe_w4a16
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/r20/cand_r20_fc.py
+status      ok
+passed      true
+speedup     1.975358194921592
+speedup_ci  [1.945727821997768 2.0049885678454156]
+score_us    6808.132334973208
+tests       5/5 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+bs=1 load=decode 1 sharding=ep8                               76.22      32.95   2.313x      11.42  
+bs=16 load=decode 16 sharding=ep8                            185.42     104.78   1.770x      52.52  
+bs=32 load=decode 32 sharding=ep8                            205.68     135.54   1.517x      70.76  
+bs=8 load=verify 1 sharding=ep8                              141.81      75.30   1.883x      37.32  
+bs=128 load=verify 16 sharding=ep8                           462.50     211.60   2.186x     101.34  
+bs=256 load=verify 32 sharding=ep8                           623.71     268.46   2.323x     108.94  
+
+profile 0: bs=1 load=decode 1 sharding=ep8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, fals...      16.6 µs  51.5%      1
+void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, fa...      12.6 µs  39.2%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       3.0 µs   9.3%      1
+total                                                             32.2 µs
+
+profile 1: bs=16 load=decode 16 sharding=ep8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 4, 2, 1, 67110913, true, 2, false, ...      55.8 µs  54.1%      1
+void moe::moe_gemm<8, 2, 2, 1, 67127809, false, 2, false,...      33.7 µs  32.6%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      13.7 µs  13.3%      1
+total                                                            103.2 µs
+GPU busy (kernels overlap: PDL or streams)                        92.3 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 2: bs=32 load=decode 32 sharding=ep8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, ...      96.6 µs  58.0%      1
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false,...      55.0 µs  33.1%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      14.9 µs   9.0%      1
+total                                                            166.5 µs
+GPU busy (kernels overlap: PDL or streams)                       154.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 3: bs=8 load=verify 1 sharding=ep8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 1, 67110913, true, 2, false, ...      44.0 µs  55.0%      1
+void moe::moe_gemm<8, 4, 2, 1, 67127809, false, 2, false,...      27.4 µs  34.2%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       8.7 µs  10.8%      1
+total                                                             80.1 µs
+GPU busy (kernels overlap: PDL or streams)                        73.9 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 4: bs=128 load=verify 16 sharding=ep8
+kernel                                                           GPU time  share  calls
+void wsk::wsk_gemm<4, 1, 4, 4, 32, 1, 0, 1, 0, 2>(wsk::WA...     200.8 µs  97.6%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       5.0 µs   2.4%      1
+total                                                            205.8 µs
+
+profile 5: bs=256 load=verify 32 sharding=ep8
+kernel                                                           GPU time  share  calls
+void wsk::wsk_gemm<4, 1, 4, 4, 32, 1, 0, 1, 0, 2>(wsk::WA...     224.2 µs  96.6%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       7.8 µs   3.4%      1
+total                                                            232.0 µs

@@ -1,0 +1,344 @@
+# wsk SASS ordering audit of /tmp/moe_wsk_0923f44860b9/moe_wsk_0923f44860b9.so
+# cuobjdump: /usr/local/cuda-13.4/bin/cuobjdump
+# 13 wsk_gemm kernels (2 probes skipped)
+
+=== GT2 (fused K1+K2) NC2 KS2 KPS2 S5 NT16 MINB2  [_ZN3wsk8wsk_gemmILi2ELi2ELi2ELi5ELi16ELi2ELi0ELi2EEEvNS_5WArgsE]
+(D) REG 72 STACK 0 SHARED 1024 LOCAL 0; 3440 instructions
+    UBLKCP 2  LDGSTS 8  HGMMA 32  BAR 5  EXIT 10  ACQBULK 0  MEMBAR 5  CCTL 3  REDG 1  STG.E.U16 6  STL/LDL 0  BPT.TRAP 19
+    SYNCS: SYNCS 110  SYNCS.ARRIVE 34  SYNCS.ARRIVE[?] 8  SYNCS.ARRIVE[dfree] 1  SYNCS.ARRIVE[done] 2  SYNCS.ARRIVE[empty] 8  SYNCS.ARRIVE[full] 7  SYNCS.ARRIVE[rempty] 4  SYNCS.ARRIVE[rfull] 4  SYNCS.EXCH 22  SYNCS.TRYWAIT 54  SYNCS.TRYWAIT[dfree] 6  SYNCS.TRYWAIT[done] 3  SYNCS.TRYWAIT[empty] 9  SYNCS.TRYWAIT[full] 12  SYNCS.TRYWAIT[rempty] 12  SYNCS.TRYWAIT[rfull] 12
+    barrier array at smem +0x15400 (22 barriers: full/empty 5 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 411 basic blocks; with dflow=1 every instruction is reachable except padding and nothing else; up to 6 states per block, 0 widenings
+(A) DFL release (release warp)
+  reds: ['0x9b40 @P0 REDG.E.ADD.S32.STRONG.GPU desc[UR16][R6.64], R5']
+  MEMBAR: ['0x9a60 MEMBAR.ALL.CTA', '0x9a70 MEMBAR.ALL.GPU', '0xa5a0 MEMBAR.ALL.CTA', '0xb060 MEMBAR.ALL.CTA', '0xb2c0 MEMBAR.ALL.CTA']
+  dflow=1: RED ordered (try_wait done success < MEMBAR.GPU < RED on every path) at [0x9b40]; unordered []; unreached []
+  dflow=0: RED reachable at [] (expected none: the release warp exits when dflow == 0)
+  fence.acq_rel.gpu + red.relaxed.gpu compiled to: 0x9a60 MEMBAR.ALL.CTA | 0x9a70 MEMBAR.ALL.GPU | 0x9a80 ERRBAR | 0x9a90 CGAERRBAR | 0x9aa0 CCTL.IVALL | 0x9ab0 S2R R8, SR_LANEID
+  => (A) PASS
+(B) consumer epilogue: inter stores before the done arrive
+  16-bit global stores (STG.E.U16): 6 [0x43a0, 0x45d0, 0x5c60, 0x5ea0, 0x60e0, 0x6310]
+  done-barrier arrives: 2 [0x4760, 0x64a0] (expected 2: one per NTC variant of the K1 epilogue, NT16); other arrives with register-only barrier address: 8 (the x warps' full[] arrives)
+  dflow=1: 22 task boundaries (full-barrier try_wait / EXIT) checked; a store without a later done arrive (or a store after the arrive) reaches []
+  stores reachable after a done arrive before the next boundary: none
+  => (B) PASS
+(C) x-producer: LDGSTS of inter rows after ACQBULK / acquire
+  LDGSTS 8 (addresses [0xaed0, 0xaef0, 0xaf20, 0xaf40, 0xaf70, 0xafa0, 0xafb0, 0xafd0]), ACQBULK [], LDG.E.STRONG.GPU [0xa350, 0xaa90, 0xab50], CCTL.IVALL [0x9aa0, 0xaaa0, 0xaba0]
+  ld.acquire.gpu compiled to LDG.E.STRONG.GPU + CCTL.IVALL (the loop-exit path: the polling LDG.E.STRONG.GPU, then CCTL.IVALL, the final acquire's own load folded away); ld.relaxed.gpu = LDG.E.STRONG.GPU alone; griddepcontrol.wait = ACQBULK
+  GT 2: both phases share one LDGSTS group (single phz loop); phase counter candidates (registers compared with the immediates 1 and 2): ['R26', 'R3', 'R4', 'R42']
+  [dflow=1] strict: 8 of 8 LDGSTS reachable without a sync on some path: [0xaed0, 0xaef0, 0xaf20, 0xaf40, 0xaf70, 0xafa0, 0xafb0, 0xafd0]; excused: states with R42 == 0 (phz, K1 phase = hidden rows) lack a sync at [0xaed0, 0xaef0, 0xaf20, 0xaf40, 0xaf70, 0xafa0, 0xafb0, 0xafd0]
+  [dflow=1] A1    : all 8 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0xa2c0 ISETP.EQ.OR P1, PT, R21, R10, !P5']; excused: states with R42 == 0 (phz, K1 phase = hidden rows) lack a sync at [0xaed0, 0xaef0, 0xaf20, 0xaf40, 0xaf70, 0xafa0, 0xafb0, 0xafd0]
+  => (C) [dflow=1] PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+
+=== GT2 (fused K1+K2) NC4 KS1 KPS4 S4 NT32 MINB1  [_ZN3wsk8wsk_gemmILi4ELi1ELi4ELi4ELi32ELi1ELi0ELi2EEEvNS_5WArgsE]
+(D) REG 88 STACK 0 SHARED 1024 LOCAL 0; 4904 instructions
+    UBLKCP 2  LDGSTS 16  HGMMA 96  BAR 5  EXIT 10  ACQBULK 0  MEMBAR 5  CCTL 3  REDG 1  STG.E.U16 14  STL/LDL 0  BPT.TRAP 14
+    SYNCS: SYNCS 90  SYNCS.ARRIVE 31  SYNCS.ARRIVE[?] 8  SYNCS.ARRIVE[dfree] 1  SYNCS.ARRIVE[done] 3  SYNCS.ARRIVE[empty] 12  SYNCS.ARRIVE[full] 7  SYNCS.EXCH 20  SYNCS.TRYWAIT 39  SYNCS.TRYWAIT[dfree] 9  SYNCS.TRYWAIT[done] 3  SYNCS.TRYWAIT[empty] 9  SYNCS.TRYWAIT[full] 18
+    barrier array at smem +0x34000 (20 barriers: full/empty 4 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 442 basic blocks; with dflow=1 every instruction is reachable except padding and nothing else; up to 6 states per block, 0 widenings
+(A) DFL release (release warp)
+  reds: ['0xf320 @P0 REDG.E.ADD.S32.STRONG.GPU desc[UR20][R6.64], R9']
+  MEMBAR: ['0xf240 MEMBAR.ALL.CTA', '0xf250 MEMBAR.ALL.GPU', '0xfee0 MEMBAR.ALL.CTA', '0x10b60 MEMBAR.ALL.CTA', '0x10dc0 MEMBAR.ALL.CTA']
+  dflow=1: RED ordered (try_wait done success < MEMBAR.GPU < RED on every path) at [0xf320]; unordered []; unreached []
+  dflow=0: RED reachable at [] (expected none: the release warp exits when dflow == 0)
+  fence.acq_rel.gpu + red.relaxed.gpu compiled to: 0xf240 MEMBAR.ALL.CTA | 0xf250 MEMBAR.ALL.GPU | 0xf260 ERRBAR | 0xf270 CGAERRBAR | 0xf280 CCTL.IVALL | 0xf290 S2R R8, SR_LANEID
+  => (A) PASS
+(B) consumer epilogue: inter stores before the done arrive
+  16-bit global stores (STG.E.U16): 14 [0x4ac0, 0x4cf0, 0x67a0, 0x69d0, 0x6c00, 0x6e30, 0x8940, 0x8b80, 0x8dc0, 0x9000, 0x9240, 0x9480, 0x96c0, 0x98f0]
+  done-barrier arrives: 3 [0x4e90, 0x6fd0, 0x9a90] (expected 3: one per NTC variant of the K1 epilogue, NT32); other arrives with register-only barrier address: 8 (the x warps' full[] arrives)
+  dflow=1: 28 task boundaries (full-barrier try_wait / EXIT) checked; a store without a later done arrive (or a store after the arrive) reaches []
+  stores reachable after a done arrive before the next boundary: none
+  => (B) PASS
+(C) x-producer: LDGSTS of inter rows after ACQBULK / acquire
+  LDGSTS 16 (addresses [0x109c0, 0x109d0, 0x109e0, 0x109f0, 0x10a00, 0x10a10, 0x10a20, 0x10a30, 0x10a40, 0x10a50, 0x10a70, 0x10a80, 0x10a90, 0x10aa0, 0x10ab0, 0x10ac0]), ACQBULK [], LDG.E.STRONG.GPU [0xfc90, 0x103d0, 0x10490], CCTL.IVALL [0xf280, 0x103e0, 0x104e0]
+  ld.acquire.gpu compiled to LDG.E.STRONG.GPU + CCTL.IVALL (the loop-exit path: the polling LDG.E.STRONG.GPU, then CCTL.IVALL, the final acquire's own load folded away); ld.relaxed.gpu = LDG.E.STRONG.GPU alone; griddepcontrol.wait = ACQBULK
+  GT 2: both phases share one LDGSTS group (single phz loop); phase counter candidates (registers compared with the immediates 1 and 2): ['R33', 'R6', 'R62']
+  [dflow=1] strict: 16 of 16 LDGSTS reachable without a sync on some path: [0x109c0, 0x109d0, 0x109e0, 0x109f0, 0x10a00, 0x10a10, 0x10a20, 0x10a30, 0x10a40, 0x10a50, 0x10a70, 0x10a80, 0x10a90, 0x10aa0, 0x10ab0, 0x10ac0]; excused: states with R62 == 0 (phz, K1 phase = hidden rows) lack a sync at [0x109c0, 0x109d0, 0x109e0, 0x109f0, 0x10a00, 0x10a10, 0x10a20, 0x10a30, 0x10a40, 0x10a50, 0x10a70, 0x10a80, 0x10a90, 0x10aa0, 0x10ab0, 0x10ac0]
+  [dflow=1] A1    : all 16 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0xfc00 ISETP.EQ.OR P3, PT, R32, R11, !P1']; excused: states with R62 == 0 (phz, K1 phase = hidden rows) lack a sync at [0x109c0, 0x109d0, 0x109e0, 0x109f0, 0x10a00, 0x10a10, 0x10a20, 0x10a30, 0x10a40, 0x10a50, 0x10a70, 0x10a80, 0x10a90, 0x10aa0, 0x10ab0, 0x10ac0]
+  => (C) [dflow=1] PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+
+=== GT2 (fused K1+K2) NC4 KS2 KPS2 S7 NT16 MINB1  [_ZN3wsk8wsk_gemmILi4ELi2ELi2ELi7ELi16ELi1ELi0ELi2EEEvNS_5WArgsE]
+(D) REG 80 STACK 0 SHARED 1024 LOCAL 0; 3456 instructions
+    UBLKCP 2  LDGSTS 8  HGMMA 32  BAR 5  EXIT 10  ACQBULK 0  MEMBAR 5  CCTL 3  REDG 1  STG.E.U16 6  STL/LDL 0  BPT.TRAP 19
+    SYNCS: SYNCS 114  SYNCS.ARRIVE 34  SYNCS.ARRIVE[?] 8  SYNCS.ARRIVE[dfree] 1  SYNCS.ARRIVE[done] 2  SYNCS.ARRIVE[empty] 8  SYNCS.ARRIVE[full] 7  SYNCS.ARRIVE[rempty] 4  SYNCS.ARRIVE[rfull] 4  SYNCS.EXCH 26  SYNCS.TRYWAIT 54  SYNCS.TRYWAIT[dfree] 6  SYNCS.TRYWAIT[done] 3  SYNCS.TRYWAIT[empty] 9  SYNCS.TRYWAIT[full] 12  SYNCS.TRYWAIT[rempty] 12  SYNCS.TRYWAIT[rfull] 12
+    barrier array at smem +0x2d800 (26 barriers: full/empty 7 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 412 basic blocks; with dflow=1 every instruction is reachable except padding and nothing else; up to 6 states per block, 0 widenings
+(A) DFL release (release warp)
+  reds: ['0x9ab0 @P0 REDG.E.ADD.S32.STRONG.GPU desc[UR14][R6.64], R9']
+  MEMBAR: ['0x99d0 MEMBAR.ALL.CTA', '0x99e0 MEMBAR.ALL.GPU', '0xa500 MEMBAR.ALL.CTA', '0xb060 MEMBAR.ALL.CTA', '0xb2e0 MEMBAR.ALL.CTA']
+  dflow=1: RED ordered (try_wait done success < MEMBAR.GPU < RED on every path) at [0x9ab0]; unordered []; unreached []
+  dflow=0: RED reachable at [] (expected none: the release warp exits when dflow == 0)
+  fence.acq_rel.gpu + red.relaxed.gpu compiled to: 0x99d0 MEMBAR.ALL.CTA | 0x99e0 MEMBAR.ALL.GPU | 0x99f0 ERRBAR | 0x9a00 CGAERRBAR | 0x9a10 CCTL.IVALL | 0x9a20 S2R R4, SR_LANEID
+  => (A) PASS
+(B) consumer epilogue: inter stores before the done arrive
+  16-bit global stores (STG.E.U16): 6 [0x4460, 0x4680, 0x5d30, 0x5f50, 0x6170, 0x6390]
+  done-barrier arrives: 2 [0x4810, 0x6520] (expected 2: one per NTC variant of the K1 epilogue, NT16); other arrives with register-only barrier address: 8 (the x warps' full[] arrives)
+  dflow=1: 22 task boundaries (full-barrier try_wait / EXIT) checked; a store without a later done arrive (or a store after the arrive) reaches []
+  stores reachable after a done arrive before the next boundary: none
+  => (B) PASS
+(C) x-producer: LDGSTS of inter rows after ACQBULK / acquire
+  LDGSTS 8 (addresses [0xae90, 0xaec0, 0xaee0, 0xaf10, 0xaf30, 0xaf60, 0xaf90, 0xafc0]), ACQBULK [], LDG.E.STRONG.GPU [0xa2c0, 0xaa90, 0xab50], CCTL.IVALL [0x9a10, 0xaaa0, 0xaba0]
+  ld.acquire.gpu compiled to LDG.E.STRONG.GPU + CCTL.IVALL (the loop-exit path: the polling LDG.E.STRONG.GPU, then CCTL.IVALL, the final acquire's own load folded away); ld.relaxed.gpu = LDG.E.STRONG.GPU alone; griddepcontrol.wait = ACQBULK
+  GT 2: both phases share one LDGSTS group (single phz loop); phase counter candidates (registers compared with the immediates 1 and 2): ['R28', 'R4', 'R40']
+  [dflow=1] strict: 8 of 8 LDGSTS reachable without a sync on some path: [0xae90, 0xaec0, 0xaee0, 0xaf10, 0xaf30, 0xaf60, 0xaf90, 0xafc0]; excused: states with R40 == 0 (phz, K1 phase = hidden rows) lack a sync at [0xae90, 0xaec0, 0xaee0, 0xaf10, 0xaf30, 0xaf60, 0xaf90, 0xafc0]
+  [dflow=1] A1    : all 8 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0xa230 ISETP.EQ.OR P1, PT, R25, R16, !P5']; excused: states with R40 == 0 (phz, K1 phase = hidden rows) lack a sync at [0xae90, 0xaec0, 0xaee0, 0xaf10, 0xaf30, 0xaf60, 0xaf90, 0xafc0]
+  => (C) [dflow=1] PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+
+=== GT2 (fused K1+K2) NC4 KS1 KPS2 S8 NT32 MINB1  [_ZN3wsk8wsk_gemmILi4ELi1ELi2ELi8ELi32ELi1ELi0ELi2EEEvNS_5WArgsE]
+(D) REG 88 STACK 0 SHARED 1024 LOCAL 0; 4024 instructions
+    UBLKCP 2  LDGSTS 8  HGMMA 48  BAR 5  EXIT 10  ACQBULK 0  MEMBAR 5  CCTL 3  REDG 1  STG.E.U16 14  STL/LDL 0  BPT.TRAP 14
+    SYNCS: SYNCS 98  SYNCS.ARRIVE 31  SYNCS.ARRIVE[?] 8  SYNCS.ARRIVE[dfree] 1  SYNCS.ARRIVE[done] 3  SYNCS.ARRIVE[empty] 12  SYNCS.ARRIVE[full] 7  SYNCS.EXCH 28  SYNCS.TRYWAIT 39  SYNCS.TRYWAIT[dfree] 9  SYNCS.TRYWAIT[done] 3  SYNCS.TRYWAIT[empty] 9  SYNCS.TRYWAIT[full] 18
+    barrier array at smem +0x34000 (28 barriers: full/empty 8 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 442 basic blocks; with dflow=1 every instruction is reachable except padding and nothing else; up to 6 states per block, 0 widenings
+(A) DFL release (release warp)
+  reds: ['0xbe20 @P0 REDG.E.ADD.S32.STRONG.GPU desc[UR20][R6.64], R9']
+  MEMBAR: ['0xbd40 MEMBAR.ALL.CTA', '0xbd50 MEMBAR.ALL.GPU', '0xc9d0 MEMBAR.ALL.CTA', '0xd490 MEMBAR.ALL.CTA', '0xd6f0 MEMBAR.ALL.CTA']
+  dflow=1: RED ordered (try_wait done success < MEMBAR.GPU < RED on every path) at [0xbe20]; unordered []; unreached []
+  dflow=0: RED reachable at [] (expected none: the release warp exits when dflow == 0)
+  fence.acq_rel.gpu + red.relaxed.gpu compiled to: 0xbd40 MEMBAR.ALL.CTA | 0xbd50 MEMBAR.ALL.GPU | 0xbd60 ERRBAR | 0xbd70 CGAERRBAR | 0xbd80 CCTL.IVALL | 0xbd90 S2R R8, SR_LANEID
+  => (A) PASS
+(B) consumer epilogue: inter stores before the done arrive
+  16-bit global stores (STG.E.U16): 14 [0x4240, 0x4470, 0x5620, 0x5850, 0x5a80, 0x5cb0, 0x6ef0, 0x7130, 0x7370, 0x75b0, 0x77f0, 0x7a30, 0x7c70, 0x7ea0]
+  done-barrier arrives: 3 [0x4610, 0x5e50, 0x8040] (expected 3: one per NTC variant of the K1 epilogue, NT32); other arrives with register-only barrier address: 8 (the x warps' full[] arrives)
+  dflow=1: 28 task boundaries (full-barrier try_wait / EXIT) checked; a store without a later done arrive (or a store after the arrive) reaches []
+  stores reachable after a done arrive before the next boundary: none
+  => (B) PASS
+(C) x-producer: LDGSTS of inter rows after ACQBULK / acquire
+  LDGSTS 8 (addresses [0xd380, 0xd390, 0xd3a0, 0xd3b0, 0xd3c0, 0xd3d0, 0xd3e0, 0xd3f0]), ACQBULK [], LDG.E.STRONG.GPU [0xc790, 0xcec0, 0xcf80], CCTL.IVALL [0xbd80, 0xced0, 0xcfd0]
+  ld.acquire.gpu compiled to LDG.E.STRONG.GPU + CCTL.IVALL (the loop-exit path: the polling LDG.E.STRONG.GPU, then CCTL.IVALL, the final acquire's own load folded away); ld.relaxed.gpu = LDG.E.STRONG.GPU alone; griddepcontrol.wait = ACQBULK
+  GT 2: both phases share one LDGSTS group (single phz loop); phase counter candidates (registers compared with the immediates 1 and 2): ['R34', 'R46', 'R6']
+  [dflow=1] strict: 8 of 8 LDGSTS reachable without a sync on some path: [0xd380, 0xd390, 0xd3a0, 0xd3b0, 0xd3c0, 0xd3d0, 0xd3e0, 0xd3f0]; excused: states with R46 == 0 (phz, K1 phase = hidden rows) lack a sync at [0xd380, 0xd390, 0xd3a0, 0xd3b0, 0xd3c0, 0xd3d0, 0xd3e0, 0xd3f0]
+  [dflow=1] A1    : all 8 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0xc700 ISETP.EQ.OR P3, PT, R24, R31, !P1']; excused: states with R46 == 0 (phz, K1 phase = hidden rows) lack a sync at [0xd380, 0xd390, 0xd3a0, 0xd3b0, 0xd3c0, 0xd3d0, 0xd3e0, 0xd3f0]
+  => (C) [dflow=1] PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+
+=== GT2 (fused K1+K2) NC4 KS4 KPS2 S5 NT16 MINB1  [_ZN3wsk8wsk_gemmILi4ELi4ELi2ELi5ELi16ELi1ELi0ELi2EEEvNS_5WArgsE]
+(D) REG 88 STACK 0 SHARED 1024 LOCAL 0; 3816 instructions
+    UBLKCP 8  LDGSTS 16  HGMMA 32  BAR 5  EXIT 9  ACQBULK 0  MEMBAR 5  CCTL 3  REDG 1  STG.E.U16 6  STL/LDL 0  BPT.TRAP 25
+    SYNCS: SYNCS 134  SYNCS.ARRIVE 40  SYNCS.ARRIVE[?] 8  SYNCS.ARRIVE[dfree] 1  SYNCS.ARRIVE[done] 2  SYNCS.ARRIVE[empty] 8  SYNCS.ARRIVE[full] 13  SYNCS.ARRIVE[rempty] 4  SYNCS.ARRIVE[rfull] 4  SYNCS.EXCH 22  SYNCS.TRYWAIT 72  SYNCS.TRYWAIT[dfree] 6  SYNCS.TRYWAIT[done] 3  SYNCS.TRYWAIT[empty] 27  SYNCS.TRYWAIT[full] 12  SYNCS.TRYWAIT[rempty] 12  SYNCS.TRYWAIT[rfull] 12
+    barrier array at smem +0x2a800 (22 barriers: full/empty 5 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 462 basic blocks; with dflow=1 every instruction is reachable except padding and nothing else; up to 6 states per block, 0 widenings
+(A) DFL release (release warp)
+  reds: ['0xa030 @P0 REDG.E.ADD.S32.STRONG.GPU desc[UR6][R6.64], R13']
+  MEMBAR: ['0x9f60 MEMBAR.ALL.CTA', '0x9f70 MEMBAR.ALL.GPU', '0xaa50 MEMBAR.ALL.CTA', '0xb700 MEMBAR.ALL.CTA', '0xb960 MEMBAR.ALL.CTA']
+  dflow=1: RED ordered (try_wait done success < MEMBAR.GPU < RED on every path) at [0xa030]; unordered []; unreached []
+  dflow=0: RED reachable at [] (expected none: the release warp exits when dflow == 0)
+  fence.acq_rel.gpu + red.relaxed.gpu compiled to: 0x9f60 MEMBAR.ALL.CTA | 0x9f70 MEMBAR.ALL.GPU | 0x9f80 ERRBAR | 0x9f90 CGAERRBAR | 0x9fa0 CCTL.IVALL | 0x9fb0 S2R R12, SR_LANEID
+  => (A) PASS
+(B) consumer epilogue: inter stores before the done arrive
+  16-bit global stores (STG.E.U16): 6 [0x4400, 0x4640, 0x5e80, 0x60c0, 0x6300, 0x6540]
+  done-barrier arrives: 2 [0x47b0, 0x66b0] (expected 2: one per NTC variant of the K1 epilogue, NT16); other arrives with register-only barrier address: 8 (the x warps' full[] arrives)
+  dflow=1: 21 task boundaries (full-barrier try_wait / EXIT) checked; a store without a later done arrive (or a store after the arrive) reaches []
+  stores reachable after a done arrive before the next boundary: none
+  => (B) PASS
+(C) x-producer: LDGSTS of inter rows after ACQBULK / acquire
+  LDGSTS 16 (addresses [0xb4b0, 0xb4e0, 0xb510, 0xb540, 0xb570, 0xb5a0, 0xb5c0, 0xb5e0, 0xb5f0, 0xb600, 0xb610, 0xb620, 0xb630, 0xb640, 0xb650, 0xb670]), ACQBULK [], LDG.E.STRONG.GPU [0xa810, 0xaf30, 0xaff0], CCTL.IVALL [0x9fa0, 0xaf40, 0xb040]
+  ld.acquire.gpu compiled to LDG.E.STRONG.GPU + CCTL.IVALL (the loop-exit path: the polling LDG.E.STRONG.GPU, then CCTL.IVALL, the final acquire's own load folded away); ld.relaxed.gpu = LDG.E.STRONG.GPU alone; griddepcontrol.wait = ACQBULK
+  GT 2: both phases share one LDGSTS group (single phz loop); phase counter candidates (registers compared with the immediates 1 and 2): ['R20', 'R55', 'R6', 'R60', 'R8']
+  [dflow=1] strict: 16 of 16 LDGSTS reachable without a sync on some path: [0xb4b0, 0xb4e0, 0xb510, 0xb540, 0xb570, 0xb5a0, 0xb5c0, 0xb5e0, 0xb5f0, 0xb600, 0xb610, 0xb620, 0xb630, 0xb640, 0xb650, 0xb670]; excused: states with R60 == 0 (phz, K1 phase = hidden rows) lack a sync at [0xb4b0, 0xb4e0, 0xb510, 0xb540, 0xb570, 0xb5a0, 0xb5c0, 0xb5e0, 0xb5f0, 0xb600, 0xb610, 0xb620, 0xb630, 0xb640, 0xb650, 0xb670]
+  [dflow=1] A1    : all 16 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0xa720 ISETP.EQ.OR P4, PT, R19, R48, !P3']; excused: states with R60 == 0 (phz, K1 phase = hidden rows) lack a sync at [0xb4b0, 0xb4e0, 0xb510, 0xb540, 0xb570, 0xb5a0, 0xb5c0, 0xb5e0, 0xb5f0, 0xb600, 0xb610, 0xb620, 0xb630, 0xb640, 0xb650, 0xb670]
+  => (C) [dflow=1] PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+
+=== GT0 (K2) NC4 KS2 KPS2 S7 NT16 MINB1  [_ZN3wsk8wsk_gemmILi4ELi2ELi2ELi7ELi16ELi1ELi0ELi0EEEvNS_5WArgsE]
+(D) REG 66 STACK 0 SHARED 1024 LOCAL 0; 2136 instructions
+    UBLKCP 1  LDGSTS 8  HGMMA 16  BAR 5  EXIT 7  ACQBULK 1  MEMBAR 3  CCTL 2  REDG 0  STG.E.U16 0  STL/LDL 0  BPT.TRAP 9
+    SYNCS: SYNCS 72  SYNCS.ARRIVE 22  SYNCS.ARRIVE[?] 8  SYNCS.ARRIVE[empty] 4  SYNCS.ARRIVE[full] 6  SYNCS.ARRIVE[rempty] 2  SYNCS.ARRIVE[rfull] 2  SYNCS.EXCH 26  SYNCS.TRYWAIT 24  SYNCS.TRYWAIT[empty] 6  SYNCS.TRYWAIT[full] 6  SYNCS.TRYWAIT[rempty] 6  SYNCS.TRYWAIT[rfull] 6
+    barrier array at smem +0x2d800 (26 barriers: full/empty 7 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 248 basic blocks; with dflow=1 every instruction is reachable except padding and ['0x5a00 ACQBULK']; up to 2 states per block, 0 widenings
+(C) x-producer: LDGSTS of inter rows after ACQBULK / acquire
+  LDGSTS 8 (addresses [0x6bd0, 0x6c00, 0x6c30, 0x6c60, 0x6c80, 0x6c90, 0x6ca0, 0x6cc0]), ACQBULK [0x5a00], LDG.E.STRONG.GPU [0x5fa0, 0x6770, 0x6830], CCTL.IVALL [0x6780, 0x6880]
+  ld.acquire.gpu compiled to LDG.E.STRONG.GPU + CCTL.IVALL (the loop-exit path: the polling LDG.E.STRONG.GPU, then CCTL.IVALL, the final acquire's own load folded away); ld.relaxed.gpu = LDG.E.STRONG.GPU alone; griddepcontrol.wait = ACQBULK
+  [dflow=1] strict: 8 of 8 LDGSTS reachable without a sync on some path: [0x6bd0, 0x6c00, 0x6c30, 0x6c60, 0x6c80, 0x6c90, 0x6ca0, 0x6cc0]
+  [dflow=1] A1    : all 8 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0x5df0 ISETP.EQ.OR P0, PT, R17, R16, !P0']
+  [dflow=0 pdl=1] strict: all 8 reachable LDGSTS have ACQBULK / acquire on every path
+  [dflow=0 pdl=1] A1    : all 8 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0x5df0 ISETP.EQ.OR P0, PT, R17, R16, !P0']
+  [dflow=0 pdl=0] strict: 8 of 8 LDGSTS reachable without a sync on some path: [0x6bd0, 0x6c00, 0x6c30, 0x6c60, 0x6c80, 0x6c90, 0x6ca0, 0x6cc0]
+  [dflow=0 pdl=0] A1    : 8 of 8 LDGSTS reachable without a sync on some path: [0x6bd0, 0x6c00, 0x6c30, 0x6c60, 0x6c80, 0x6c90, 0x6ca0, 0x6cc0]; A1 used at ['0x5df0 ISETP.EQ.OR P0, PT, R17, R16, !P0']
+  => (C) [dflow=1] PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+  => (C) [dflow=0 pdl=1] PASS
+  => (C) [dflow=0 pdl=0] no wait by design: plain (non-PDL) launch, K2 starts after K1 completes in stream order; LDGSTS without sync at [0x6bd0, 0x6c00, 0x6c30, 0x6c60, 0x6c80, 0x6c90, 0x6ca0, 0x6cc0]
+
+=== GT0 (K2) NC4 KS1 KPS2 S8 NT32 MINB1  [_ZN3wsk8wsk_gemmILi4ELi1ELi2ELi8ELi32ELi1ELi0ELi0EEEvNS_5WArgsE]
+(D) REG 80 STACK 0 SHARED 1024 LOCAL 0; 2304 instructions
+    UBLKCP 1  LDGSTS 8  HGMMA 24  BAR 5  EXIT 7  ACQBULK 1  MEMBAR 3  CCTL 2  REDG 0  STG.E.U16 0  STL/LDL 0  BPT.TRAP 6
+    SYNCS: SYNCS 63  SYNCS.ARRIVE 20  SYNCS.ARRIVE[?] 8  SYNCS.ARRIVE[empty] 6  SYNCS.ARRIVE[full] 6  SYNCS.EXCH 28  SYNCS.TRYWAIT 15  SYNCS.TRYWAIT[empty] 6  SYNCS.TRYWAIT[full] 9
+    barrier array at smem +0x34000 (28 barriers: full/empty 8 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 247 basic blocks; with dflow=1 every instruction is reachable except padding and ['0x6440 ACQBULK']; up to 3 states per block, 0 widenings
+(C) x-producer: LDGSTS of inter rows after ACQBULK / acquire
+  LDGSTS 8 (addresses [0x76b0, 0x76e0, 0x7720, 0x7730, 0x7740, 0x7760, 0x7770, 0x7780]), ACQBULK [0x6440], LDG.E.STRONG.GPU [0x6af0, 0x7230, 0x72f0], CCTL.IVALL [0x7240, 0x7340]
+  ld.acquire.gpu compiled to LDG.E.STRONG.GPU + CCTL.IVALL (the loop-exit path: the polling LDG.E.STRONG.GPU, then CCTL.IVALL, the final acquire's own load folded away); ld.relaxed.gpu = LDG.E.STRONG.GPU alone; griddepcontrol.wait = ACQBULK
+  [dflow=1] strict: 8 of 8 LDGSTS reachable without a sync on some path: [0x76b0, 0x76e0, 0x7720, 0x7730, 0x7740, 0x7760, 0x7770, 0x7780]
+  [dflow=1] A1    : all 8 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0x6a10 ISETP.EQ.OR P0, PT, R21, R6, !P0']
+  [dflow=0 pdl=1] strict: all 8 reachable LDGSTS have ACQBULK / acquire on every path
+  [dflow=0 pdl=1] A1    : all 8 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0x6a10 ISETP.EQ.OR P0, PT, R21, R6, !P0']
+  [dflow=0 pdl=0] strict: 8 of 8 LDGSTS reachable without a sync on some path: [0x76b0, 0x76e0, 0x7720, 0x7730, 0x7740, 0x7760, 0x7770, 0x7780]
+  [dflow=0 pdl=0] A1    : 8 of 8 LDGSTS reachable without a sync on some path: [0x76b0, 0x76e0, 0x7720, 0x7730, 0x7740, 0x7760, 0x7770, 0x7780]; A1 used at ['0x6a10 ISETP.EQ.OR P0, PT, R21, R6, !P0']
+  => (C) [dflow=1] PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+  => (C) [dflow=0 pdl=1] PASS
+  => (C) [dflow=0 pdl=0] no wait by design: plain (non-PDL) launch, K2 starts after K1 completes in stream order; LDGSTS without sync at [0x76b0, 0x76e0, 0x7720, 0x7730, 0x7740, 0x7760, 0x7770, 0x7780]
+
+=== GT0 (K2) NC4 KS4 KPS2 S5 NT16 MINB1  [_ZN3wsk8wsk_gemmILi4ELi4ELi2ELi5ELi16ELi1ELi0ELi0EEEvNS_5WArgsE]
+(D) REG 72 STACK 0 SHARED 1024 LOCAL 0; 2568 instructions
+    UBLKCP 8  LDGSTS 16  HGMMA 16  BAR 5  EXIT 7  ACQBULK 1  MEMBAR 3  CCTL 2  REDG 0  STG.E.U16 0  STL/LDL 0  BPT.TRAP 16
+    SYNCS: SYNCS 96  SYNCS.ARRIVE 29  SYNCS.ARRIVE[?] 8  SYNCS.ARRIVE[empty] 4  SYNCS.ARRIVE[full] 13  SYNCS.ARRIVE[rempty] 2  SYNCS.ARRIVE[rfull] 2  SYNCS.EXCH 22  SYNCS.TRYWAIT 45  SYNCS.TRYWAIT[empty] 27  SYNCS.TRYWAIT[full] 6  SYNCS.TRYWAIT[rempty] 6  SYNCS.TRYWAIT[rfull] 6
+    barrier array at smem +0x2a800 (22 barriers: full/empty 5 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 312 basic blocks; with dflow=1 every instruction is reachable except padding and ['0x5c40 ACQBULK']; up to 4 states per block, 0 widenings
+(C) x-producer: LDGSTS of inter rows after ACQBULK / acquire
+  LDGSTS 16 (addresses [0x6f00, 0x6f30, 0x6f60, 0x6f90, 0x6fc0, 0x6fe0, 0x6ff0, 0x7010, 0x7020, 0x7030, 0x7040, 0x7050, 0x7060, 0x7070, 0x7080, 0x70a0]), ACQBULK [0x5c40], LDG.E.STRONG.GPU [0x6210, 0x6950, 0x6a10], CCTL.IVALL [0x6960, 0x6a60]
+  ld.acquire.gpu compiled to LDG.E.STRONG.GPU + CCTL.IVALL (the loop-exit path: the polling LDG.E.STRONG.GPU, then CCTL.IVALL, the final acquire's own load folded away); ld.relaxed.gpu = LDG.E.STRONG.GPU alone; griddepcontrol.wait = ACQBULK
+  [dflow=1] strict: 16 of 16 LDGSTS reachable without a sync on some path: [0x6f00, 0x6f30, 0x6f60, 0x6f90, 0x6fc0, 0x6fe0, 0x6ff0, 0x7010, 0x7020, 0x7030, 0x7040, 0x7050, 0x7060, 0x7070, 0x7080, 0x70a0]
+  [dflow=1] A1    : all 16 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0x6090 ISETP.EQ.OR P0, PT, R6, R47, !P0']
+  [dflow=0 pdl=1] strict: all 16 reachable LDGSTS have ACQBULK / acquire on every path
+  [dflow=0 pdl=1] A1    : all 16 reachable LDGSTS have ACQBULK / acquire on every path; A1 used at ['0x6090 ISETP.EQ.OR P0, PT, R6, R47, !P0']
+  [dflow=0 pdl=0] strict: 16 of 16 LDGSTS reachable without a sync on some path: [0x6f00, 0x6f30, 0x6f60, 0x6f90, 0x6fc0, 0x6fe0, 0x6ff0, 0x7010, 0x7020, 0x7030, 0x7040, 0x7050, 0x7060, 0x7070, 0x7080, 0x70a0]
+  [dflow=0 pdl=0] A1    : 16 of 16 LDGSTS reachable without a sync on some path: [0x6f00, 0x6f30, 0x6f60, 0x6f90, 0x6fc0, 0x6fe0, 0x6ff0, 0x7010, 0x7020, 0x7030, 0x7040, 0x7050, 0x7060, 0x7070, 0x7080, 0x70a0]; A1 used at ['0x6090 ISETP.EQ.OR P0, PT, R6, R47, !P0']
+  => (C) [dflow=1] PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+  => (C) [dflow=0 pdl=1] PASS
+  => (C) [dflow=0 pdl=0] no wait by design: plain (non-PDL) launch, K2 starts after K1 completes in stream order; LDGSTS without sync at [0x6f00, 0x6f30, 0x6f60, 0x6f90, 0x6fc0, 0x6fe0, 0x6ff0, 0x7010, 0x7020, 0x7030, 0x7040, 0x7050, 0x7060, 0x7070, 0x7080, 0x70a0]
+
+=== GT1 (K1) NC4 KS2 KPS2 S7 NT16 MINB1  [_ZN3wsk8wsk_gemmILi4ELi2ELi2ELi7ELi16ELi1ELi0ELi1EEEvNS_5WArgsE]
+(D) REG 70 STACK 0 SHARED 1024 LOCAL 0; 2288 instructions
+    UBLKCP 1  LDGSTS 8  HGMMA 16  BAR 5  EXIT 8  ACQBULK 0  MEMBAR 4  CCTL 1  REDG 1  STG.E.U16 6  STL/LDL 0  BPT.TRAP 11
+    SYNCS: SYNCS 77  SYNCS.ARRIVE 18  SYNCS.ARRIVE[?] 4  SYNCS.ARRIVE[dfree] 1  SYNCS.ARRIVE[done] 2  SYNCS.ARRIVE[empty] 4  SYNCS.ARRIVE[full] 3  SYNCS.ARRIVE[rempty] 2  SYNCS.ARRIVE[rfull] 2  SYNCS.EXCH 26  SYNCS.TRYWAIT 33  SYNCS.TRYWAIT[dfree] 6  SYNCS.TRYWAIT[done] 3  SYNCS.TRYWAIT[empty] 6  SYNCS.TRYWAIT[full] 6  SYNCS.TRYWAIT[rempty] 6  SYNCS.TRYWAIT[rfull] 6
+    barrier array at smem +0x2d800 (26 barriers: full/empty 7 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 287 basic blocks; with dflow=1 every instruction is reachable except padding and nothing else; up to 2 states per block, 0 widenings
+(A) DFL release (release warp)
+  reds: ['0x6760 @P0 REDG.E.ADD.S32.STRONG.GPU desc[UR16][R2.64], R5']
+  MEMBAR: ['0x6690 MEMBAR.ALL.CTA', '0x66a0 MEMBAR.ALL.GPU', '0x71e0 MEMBAR.ALL.CTA', '0x73b0 MEMBAR.ALL.CTA']
+  dflow=1: RED ordered (try_wait done success < MEMBAR.GPU < RED on every path) at [0x6760]; unordered []; unreached []
+  dflow=0: RED reachable at [] (expected none: the release warp exits when dflow == 0)
+  fence.acq_rel.gpu + red.relaxed.gpu compiled to: 0x6690 MEMBAR.ALL.CTA | 0x66a0 MEMBAR.ALL.GPU | 0x66b0 ERRBAR | 0x66c0 CGAERRBAR | 0x66d0 CCTL.IVALL | 0x66e0 S2R R0, SR_LANEID
+  => (A) PASS
+(B) consumer epilogue: inter stores before the done arrive
+  16-bit global stores (STG.E.U16): 6 [0x3f90, 0x41b0, 0x5870, 0x5a90, 0x5cb0, 0x5ed0]
+  done-barrier arrives: 2 [0x4340, 0x6060] (expected 2: one per NTC variant of the K1 epilogue, NT16); other arrives with register-only barrier address: 4 (the x warps' full[] arrives)
+  dflow=1: 14 task boundaries (full-barrier try_wait / EXIT) checked; a store without a later done arrive (or a store after the arrive) reaches []
+  stores reachable after a done arrive before the next boundary: none
+  => (B) PASS
+
+=== GT1 (K1) NC4 KS1 KPS2 S8 NT32 MINB1  [_ZN3wsk8wsk_gemmILi4ELi1ELi2ELi8ELi32ELi1ELi0ELi1EEEvNS_5WArgsE]
+(D) REG 80 STACK 0 SHARED 1024 LOCAL 0; 2680 instructions
+    UBLKCP 1  LDGSTS 8  HGMMA 24  BAR 5  EXIT 8  ACQBULK 0  MEMBAR 4  CCTL 1  REDG 1  STG.E.U16 14  STL/LDL 0  BPT.TRAP 9
+    SYNCS: SYNCS 72  SYNCS.ARRIVE 17  SYNCS.ARRIVE[?] 4  SYNCS.ARRIVE[dfree] 1  SYNCS.ARRIVE[done] 3  SYNCS.ARRIVE[empty] 6  SYNCS.ARRIVE[full] 3  SYNCS.EXCH 28  SYNCS.TRYWAIT 27  SYNCS.TRYWAIT[dfree] 9  SYNCS.TRYWAIT[done] 3  SYNCS.TRYWAIT[empty] 6  SYNCS.TRYWAIT[full] 9
+    barrier array at smem +0x34000 (28 barriers: full/empty 8 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 316 basic blocks; with dflow=1 every instruction is reachable except padding and nothing else; up to 4 states per block, 0 widenings
+(A) DFL release (release warp)
+  reds: ['0x7f10 @P0 REDG.E.ADD.S32.STRONG.GPU desc[UR16][R2.64], R7']
+  MEMBAR: ['0x7e40 MEMBAR.ALL.CTA', '0x7e50 MEMBAR.ALL.GPU', '0x8af0 MEMBAR.ALL.CTA', '0x8ca0 MEMBAR.ALL.CTA']
+  dflow=1: RED ordered (try_wait done success < MEMBAR.GPU < RED on every path) at [0x7f10]; unordered []; unreached []
+  dflow=0: RED reachable at [] (expected none: the release warp exits when dflow == 0)
+  fence.acq_rel.gpu + red.relaxed.gpu compiled to: 0x7e40 MEMBAR.ALL.CTA | 0x7e50 MEMBAR.ALL.GPU | 0x7e60 ERRBAR | 0x7e70 CGAERRBAR | 0x7e80 CCTL.IVALL | 0x7e90 S2R R0, SR_LANEID
+  => (A) PASS
+(B) consumer epilogue: inter stores before the done arrive
+  16-bit global stores (STG.E.U16): 14 [0x3d10, 0x3f40, 0x50c0, 0x52f0, 0x5520, 0x5750, 0x6960, 0x6ba0, 0x6de0, 0x7020, 0x7260, 0x74a0, 0x76d0, 0x7900]
+  done-barrier arrives: 3 [0x40e0, 0x58f0, 0x7aa0] (expected 3: one per NTC variant of the K1 epilogue, NT32); other arrives with register-only barrier address: 4 (the x warps' full[] arrives)
+  dflow=1: 17 task boundaries (full-barrier try_wait / EXIT) checked; a store without a later done arrive (or a store after the arrive) reaches []
+  stores reachable after a done arrive before the next boundary: none
+  => (B) PASS
+
+=== GT1 (K1) NC4 KS4 KPS2 S5 NT16 MINB1  [_ZN3wsk8wsk_gemmILi4ELi4ELi2ELi5ELi16ELi1ELi0ELi1EEEvNS_5WArgsE]
+(D) REG 70 STACK 0 SHARED 1024 LOCAL 0; 2720 instructions
+    UBLKCP 8  LDGSTS 16  HGMMA 16  BAR 5  EXIT 8  ACQBULK 0  MEMBAR 4  CCTL 1  REDG 1  STG.E.U16 6  STL/LDL 0  BPT.TRAP 18
+    SYNCS: SYNCS 101  SYNCS.ARRIVE 25  SYNCS.ARRIVE[?] 4  SYNCS.ARRIVE[dfree] 1  SYNCS.ARRIVE[done] 2  SYNCS.ARRIVE[empty] 4  SYNCS.ARRIVE[full] 10  SYNCS.ARRIVE[rempty] 2  SYNCS.ARRIVE[rfull] 2  SYNCS.EXCH 22  SYNCS.TRYWAIT 54  SYNCS.TRYWAIT[dfree] 6  SYNCS.TRYWAIT[done] 3  SYNCS.TRYWAIT[empty] 27  SYNCS.TRYWAIT[full] 6  SYNCS.TRYWAIT[rempty] 6  SYNCS.TRYWAIT[rfull] 6
+    barrier array at smem +0x2a800 (22 barriers: full/empty 5 each, rfull/rempty 2, done/dfree 4); init layout vs SYNCS.EXCH immediates: MATCH
+    CFG: 351 basic blocks; with dflow=1 every instruction is reachable except padding and nothing else; up to 4 states per block, 0 widenings
+(A) DFL release (release warp)
+  reds: ['0x69b0 @P0 REDG.E.ADD.S32.STRONG.GPU desc[UR12][R2.64], R5']
+  MEMBAR: ['0x68e0 MEMBAR.ALL.CTA', '0x68f0 MEMBAR.ALL.GPU', '0x7650 MEMBAR.ALL.CTA', '0x7800 MEMBAR.ALL.CTA']
+  dflow=1: RED ordered (try_wait done success < MEMBAR.GPU < RED on every path) at [0x69b0]; unordered []; unreached []
+  dflow=0: RED reachable at [] (expected none: the release warp exits when dflow == 0)
+  fence.acq_rel.gpu + red.relaxed.gpu compiled to: 0x68e0 MEMBAR.ALL.CTA | 0x68f0 MEMBAR.ALL.GPU | 0x6900 ERRBAR | 0x6910 CGAERRBAR | 0x6920 CCTL.IVALL | 0x6930 S2R R0, SR_LANEID
+  => (A) PASS
+(B) consumer epilogue: inter stores before the done arrive
+  16-bit global stores (STG.E.U16): 6 [0x4010, 0x4240, 0x5ac0, 0x5cf0, 0x5f20, 0x6150]
+  done-barrier arrives: 2 [0x43d0, 0x62e0] (expected 2: one per NTC variant of the K1 epilogue, NT16); other arrives with register-only barrier address: 4 (the x warps' full[] arrives)
+  dflow=1: 14 task boundaries (full-barrier try_wait / EXIT) checked; a store without a later done arrive (or a store after the arrive) reaches []
+  stores reachable after a done arrive before the next boundary: none
+  => (B) PASS
+
+====================================================================================================
+SUMMARY (A / B / C per kernel)
+GT2 (fused K1+K2) NC2 KS2 KPS2 S5 NT16 MINB2
+    A: PASS
+    B: PASS
+    C [dflow=1]: PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+GT2 (fused K1+K2) NC4 KS1 KPS4 S4 NT32 MINB1
+    A: PASS
+    B: PASS
+    C [dflow=1]: PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+GT2 (fused K1+K2) NC4 KS2 KPS2 S7 NT16 MINB1
+    A: PASS
+    B: PASS
+    C [dflow=1]: PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+GT2 (fused K1+K2) NC4 KS1 KPS2 S8 NT32 MINB1
+    A: PASS
+    B: PASS
+    C [dflow=1]: PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+GT2 (fused K1+K2) NC4 KS4 KPS2 S5 NT16 MINB1
+    A: PASS
+    B: PASS
+    C [dflow=1]: PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+GT0 (K2) NC4 KS2 KPS2 S7 NT16 MINB1
+    A: n/a
+    B: n/a
+    C [dflow=1]: PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+    C [dflow=0 pdl=1]: PASS
+    C [dflow=0 pdl=0]: no wait by design: plain (non-PDL) launch, K2 starts after K1 completes in stream order; LDGSTS without sync at [0x6bd0, 0x6c00, 0x6c30, 0x6c60, 0x6c80, 0x6c90, 0x6ca0, 0x6cc0]
+GT0 (K2) NC4 KS1 KPS2 S8 NT32 MINB1
+    A: n/a
+    B: n/a
+    C [dflow=1]: PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+    C [dflow=0 pdl=1]: PASS
+    C [dflow=0 pdl=0]: no wait by design: plain (non-PDL) launch, K2 starts after K1 completes in stream order; LDGSTS without sync at [0x76b0, 0x76e0, 0x7720, 0x7730, 0x7740, 0x7760, 0x7770, 0x7780]
+GT0 (K2) NC4 KS4 KPS2 S5 NT16 MINB1
+    A: n/a
+    B: n/a
+    C [dflow=1]: PASS (assuming A1: the expert id is never the -1 'nothing polled yet' sentinel, so the first task always polls)
+    C [dflow=0 pdl=1]: PASS
+    C [dflow=0 pdl=0]: no wait by design: plain (non-PDL) launch, K2 starts after K1 completes in stream order; LDGSTS without sync at [0x6f00, 0x6f30, 0x6f60, 0x6f90, 0x6fc0, 0x6fe0, 0x6ff0, 0x7010, 0x7020, 0x7030, 0x7040, 0x7050, 0x7060, 0x7070, 0x7080, 0x70a0]
+GT1 (K1) NC4 KS2 KPS2 S7 NT16 MINB1
+    A: PASS
+    B: PASS
+    C: n/a
+GT1 (K1) NC4 KS1 KPS2 S8 NT32 MINB1
+    A: PASS
+    B: PASS
+    C: n/a
+GT1 (K1) NC4 KS4 KPS2 S5 NT16 MINB1
+    A: PASS
+    B: PASS
+    C: n/a
+
+NOTES (what this audit does and does not establish)
+ * A / B / C are per-thread path properties of the SASS.  They are proven for all paths of the CFG with the runtime flags
+   (dflow, pdl) fixed per configuration; nothing here executes on a GPU.
+ * C, A1: the poll in wsk_produce_x runs only `if (e != pe)`; pe starts at -1.  The dataflow cannot know e != -1, so the strict
+   run reports the first-task shortcut path; A1 (expert id never the sentinel) closes it.  Later tasks inherit the acquire of
+   the earlier poll: that the shortcut compares the *same expert* (e == pe) is source-level logic that SASS cannot confirm.
+ * C, GT 2: one LDGSTS group serves both phases; phz == 0 states (hidden rows) are excused, phz == 1 states must hold an acquire.
+ * B: the done arrive is a plain mbarrier.arrive (release.cta, SYNCS.ARRIVE) with no MEMBAR between the inter stores and it;
+   the gpu-scope visibility of the other warps' stores comes from the release warp's acquire (try_wait) + MEMBAR.ALL.GPU
+   (PTX cumulativity).  Valid in the PTX memory model; the SASS audit only orders the instructions.
+ * Barrier kinds come from the immediate of the SYNCS address (S * STB + 8 * index, layout cross-checked against the
+   SYNCS.EXCH inits).  Arrives whose address is register-only are the x warps' full[] arrives, not done arrives (done-arrive
+   count == number of NTC variants of the K1 epilogue, cross-checked in B).
+
+
+################ SELFTEST (negative controls: SASS broken in memory)
+GT0 (4, 2, 2, 7, 16, 1, 0, 0): unmutated A=n/a B=n/a C=['PASS', 'PASS', 'no w']
+GT1 (4, 2, 2, 7, 16, 1, 0, 1): unmutated A=PASS B=PASS C=[]
+GT2 (2, 2, 2, 5, 16, 2, 0, 2): unmutated A=PASS B=PASS C=['PASS']
+  OK   GT1: MEMBAR.ALL.GPU removed -> A FAILs
+  OK   GT1: done try_wait removed -> A FAILs
+  OK   GT1: all done arrives removed -> B not PASS (UNSURE)
+  OK   GT1: the first done arrive removed -> B FAILs
+  OK   GT1: an STG.E.U16 right after the first done arrive -> B FAILs
+  OK   GT2: MEMBAR.ALL.GPU removed -> A FAILs
+  OK   GT2: done try_wait removed -> A FAILs
+  OK   GT2: all done arrives removed -> B not PASS (UNSURE)
+  OK   GT2: the first done arrive removed -> B FAILs
+  OK   GT2: an STG.E.U16 right after the first done arrive -> B FAILs
+  OK   GT0: acquire CCTL.IVALL removed -> C (dflow=1) not PASS
+  OK   GT0: ACQBULK removed -> C (dflow=0 pdl=1) not PASS
+  OK   GT0: strong (poll / acquire) loads removed -> C (dflow=1) not PASS
+  OK   GT2: acquire CCTL.IVALL removed -> C (dflow=1) not PASS
+  OK   GT2: strong (poll / acquire) loads removed -> C (dflow=1) not PASS
+selftest: all negative controls detected

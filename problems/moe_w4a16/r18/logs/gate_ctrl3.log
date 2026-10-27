@@ -1,0 +1,17 @@
+=== C1a racecheck (CTA 3 only), exact FB, bs 16 (expect 0)
+bs16 normal bucket 16 pdl=163 K1 k4r2n1d1m2xs finite=True rdy=0
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+=== C1b POSITIVE CONTROL racecheck (CTA 3 only), FB with the x-ring barrier removed, bs 16 (expect hazards)
+========= Error: Race reported between Read access at moe::lds128(unsigned int)+0x5870 in cuda.cu:177
+=========     and Write access at void moe::cp_async_x<(int)2>(unsigned int, const void *)+0x37a0 in cuda.cu:169 [1024 hazards]
+=========     and Write access at void moe::cp_async_x<(int)2>(unsigned int, const void *)+0x5160 in cuda.cu:169 [35328 hazards]
+=========     and Write access at void moe::cp_async_x<(int)2>(unsigned int, const void *)+0x5340 in cuda.cu:169 [4096 hazards]
+=== C1a racecheck (CTA 3 only), exact FB, bs 32 (expect 0)
+bs32 normal bucket 32 pdl=163 K1 k2r2a2d1m2xs finite=True rdy=0
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+=== C1b POSITIVE CONTROL racecheck (CTA 3 only), FB with the x-ring barrier removed, bs 32 (expect hazards)
+========= Error: Race reported between Read access at moe::lds128(unsigned int)+0x5cb0 in cuda.cu:177
+=========     and Write access at void moe::cp_async_x<(int)2>(unsigned int, const void *)+0x39d0 in cuda.cu:169 [1024 hazards]
+=========     and Write access at void moe::cp_async_x<(int)2>(unsigned int, const void *)+0x57a0 in cuda.cu:169 [72704 hazards]
+=========     and Write access at void moe::cp_async_x<(int)2>(unsigned int, const void *)+0x59b0 in cuda.cu:169 [8704 hazards]
+CTRL3_DONE

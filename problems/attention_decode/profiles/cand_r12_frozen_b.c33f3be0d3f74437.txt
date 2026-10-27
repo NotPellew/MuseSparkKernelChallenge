@@ -1,0 +1,101 @@
+okc run c33f3be0d3f74437 on muse_attention_decode
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/cand_r12_frozen_b.py
+status      ok
+passed      true
+speedup     2.1835934200617895
+speedup_ci  [2.1508395187608627 2.2163473213627163]
+score_us    1724.817434141849
+tests       16/16 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1      20.53       6.89   2.982x       0.11  
+batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1      31.46      17.17   1.832x       4.27  
+batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic      27.14       9.55   2.842x       1.65  
+batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 16 page=1 spread=agentic     202.22      90.98   2.223x      63.18  
+batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic      31.82      13.53   2.353x       3.29  
+batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 32 page=1 spread=agentic     386.59     178.52   2.166x     126.35  
+batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 1 page=1 q_len=8      23.34      10.36   2.253x       0.12  
+batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 1 page=1 q_len=8      36.90      18.16   2.031x       4.28  
+batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 16 page=1 q_len=8 spread=agentic      29.62      15.54   1.905x       1.86  
+batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 16 page=1 q_len=8 spread=agentic     206.48     105.09   1.965x      63.39  
+batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 32 page=1 q_len=8 spread=agentic      34.90      18.01   1.937x       3.72  
+batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic     392.30     192.67   2.036x     126.78  
+
+profile 0: batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1
+kernel                                                           GPU time  share  calls
+void sl::sl_kernel<false, 8, 0, false>(sl::Params)                 5.9 µs 100.0%      1
+total                                                              5.9 µs
+
+profile 1: batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1
+kernel                                                           GPU time  share  calls
+void sl::sl_kernel<false, 8, 0, true>(sl::Params)                  9.8 µs  80.7%      1
+sl::sl_merge(sl::Params, int)                                      2.3 µs  19.3%      1
+total                                                             12.1 µs
+
+profile 2: batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void sl::sl_kernel<false, 8, 0, false>(sl::Params)                 7.6 µs 100.0%      1
+total                                                              7.6 µs
+
+profile 3: batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 16 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void c1::dec_kernel<4, 3, false>(c1::Params)                      91.7 µs 100.0%      1
+total                                                             91.7 µs
+
+profile 4: batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void sl::sl_kernel<false, 8, 0, false>(sl::Params)                11.3 µs 100.0%      1
+total                                                             11.3 µs
+
+profile 5: batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 32 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void c1::dec_kernel<4, 3, false>(c1::Params)                     177.5 µs 100.0%      1
+total                                                            177.5 µs
+
+profile 6: batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 1 page=1 q_len=8
+kernel                                                           GPU time  share  calls
+void wv::wv_kernel<true, true>(wv::Params)                         6.0 µs  69.9%      1
+wv::wv_merge(wv::Params)                                           2.6 µs  30.1%      1
+total                                                              8.6 µs
+
+profile 7: batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 1 page=1 q_len=8
+kernel                                                           GPU time  share  calls
+void wv9::wv9_kernel<64, 6, 2, 1, 14848>(wv9::Params)             11.5 µs  64.6%      1
+wv9::wv_merge(wv9::Params)                                         5.1 µs  28.7%      1
+_pre_kernel_r                                                      1.2 µs   6.6%      1
+total                                                             17.8 µs
+GPU busy (kernels overlap: PDL or streams)                        15.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 8: batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 16 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void wv9::wv9_kernel<64, 6, 2, 1, 14848>(wv9::Params)              7.6 µs  58.8%      1
+_pre_kernel_r                                                      2.9 µs  22.9%      1
+void wv9t::merge_t<8>(wv9t::MParams)                               2.3 µs  18.2%      1
+total                                                             12.8 µs
+
+profile 9: batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 16 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void wv9::wv9_kernel<128, 4, 2, 1, 15136>(wv9::Params)            98.1 µs  89.9%      1
+void wv9t::merge_tu<8>(wv9t::MParams)                              9.2 µs   8.5%      1
+_pre_kernel_r                                                      1.8 µs   1.6%      1
+total                                                            109.2 µs
+GPU busy (kernels overlap: PDL or streams)                       105.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 10: batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 32 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void wv9::wv9_kernel<64, 6, 2, 1, 14848>(wv9::Params)             11.2 µs  67.4%      1
+_pre_kernel_r                                                      3.0 µs  18.3%      1
+void wv9t::merge_t<4>(wv9t::MParams)                               2.4 µs  14.3%      1
+total                                                             16.6 µs
+
+profile 11: batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void wv9::wv9_kernel<128, 4, 2, 1, 15136>(wv9::Params)           190.3 µs  94.4%      1
+void wv9t::merge_tu<8>(wv9t::MParams)                              9.5 µs   4.7%      1
+_pre_kernel_r                                                      1.9 µs   0.9%      1
+total                                                            201.6 µs
+GPU busy (kernels overlap: PDL or streams)                       195.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more

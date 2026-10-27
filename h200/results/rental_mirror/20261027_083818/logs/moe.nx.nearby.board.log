@@ -1,0 +1,70 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/judge_replica.py h200/candidates/moe_w4a16/round11/05_r18_fb.py --problem moe --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.nearby.board --no-tests --shapes 1,2 --nearby --max-reps 30 --check all --compare 'problems/moe_w4a16/profiles/cand_r18_fb.388ba81ab5f941aa.json;problems/moe_w4a16/profiles/cand_r18_fb.e5a844c557104e52.json' --label nearby_r18fb --shape 'bs 40, sharding ep8' --shape 'bs 300, sharding ep8' --shape 'bs 362, sharding ep8' --shape 'bs 489, sharding ep8' --shape 'bs 724, sharding ep8' --shape 'bs 1100, sharding ep8'
+[replica] muse_moe_w4a16  candidate=/home/okc/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/round11/05_r18_fb.py  gpu=NVIDIA H200 (132 SMs, 60.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[replica] comparing with okc profile /home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_r18_fb.388ba81ab5f941aa.json (judge speedup 1.9116395567399778)
+[build] 0.0s arch=sm_90 variants=25
+[regs] K1k1r2a4d1m1:238r0L1o K1k2r2n1d1m2xs:127r0L2o K1k2r2n2s2m2x4:128r16L1o K1k2r2n2d1m2xs:128r16L2o K1k4r1n1d1m3:80r0L3o K1k4r2n1d1m2xs:127r0L2o K1k8r2n1d1m2xs:125r0L2o K1k4r2n1d1m2xs:127r0L2o K1k2r2n1d1m2xs:126r0L2o K1k2r2n2d1m2xs:128r24L2o K1k2r2a4d1m1xs:221r0L1o K1k2r2a2d1m2xs:128r16L2o K1k2r1n2d2m2g:128r32L2o K2k2r2n1d1m2caxs:127r0L2o K2k2r2n2d1m2ca:128r32L2o K2k2r2n2s2m2x4ca:128r16L1o K2k2r2n2d1m2caxs:128r16L2o K2k4r1n1d1m3ca:80r0L3o K2k4r1n1d1m3caxs:79r0L3o K2k4r2n1d1m2caxs:127r0L2o K2k4r2n1d1m2caxs:127r0L2o K2k2r2n1d1m2caxs:128r0L2o K2k2r2n2d1m2caxs:128r16L2o K2k2r2a2d1m2caxs:128r16L2o K2k2r1n2d2m2cag:128r32L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 5.32e-04, sf_fast=True, 1.3s
+[replica] candidate import 0.0s prepare 1.4s
+[replica] SGLang baseline import 8.3s prepare 0.0s
+[replica] timer: read flush 512 MB, gate 300 us (1811 cycles/us), order gate_flush
+  [1/20] bs=16 load=decode 16 sharding=ep8: ours 100.48 us  sglang 191.31 us  x1.877 (paired)  ov 2.34  [0.6s]
+  [2/20] bs=32 load=decode 32 sharding=ep8: ours 134.35 us  sglang 212.42 us  x1.555 (paired)  ov 2.43  [0.7s]
+  [3/20] bs=40 load=adhoc 0 sharding=ep8: ours 146.37 us  sglang 225.95 us  x1.541 (paired)  ov 2.43  [0.8s]
+  [4/20] bs=300 load=adhoc 1 sharding=ep8: ours 330.10 us  sglang 625.50 us  x1.899 (paired)  ov 2.27  [1.1s]
+  [5/20] bs=362 load=adhoc 2 sharding=ep8: ours 379.31 us  sglang 682.22 us  x1.738 (paired)  ov 2.43  [1.2s]
+  [6/20] bs=489 load=adhoc 3 sharding=ep8: ours 468.45 us  sglang 735.66 us  x1.538 (paired)  ov 2.27  [1.2s]
+  [7/20] bs=724 load=adhoc 4 sharding=ep8: ours 633.70 us  sglang 838.02 us  x1.322 (paired)  ov 2.27  [1.3s]
+  [8/20] bs=1100 load=adhoc 5 sharding=ep8: ours 976.66 us  sglang 985.70 us  x1.004 (paired)  ov 2.18  [1.3s]
+  [9/20] bs=2 load=nearby 0 sharding=ep8: ours 46.19 us  sglang 103.41 us  x2.301 (paired)  ov 2.27  [0.2s]
+  [10/20] bs=3 load=nearby 1 sharding=ep8: ours 52.35 us  sglang 113.55 us  x2.292 (paired)  ov 2.43  [0.4s]
+  [11/20] bs=12 load=nearby 2 sharding=ep8: ours 89.78 us  sglang 168.85 us  x1.947 (paired)  ov 1.98  [0.5s]
+  [12/20] bs=24 load=nearby 3 sharding=ep8: ours 115.74 us  sglang 220.99 us  x1.933 (paired)  ov 2.43  [0.6s]
+  [13/20] bs=64 load=nearby 4 sharding=ep8: ours 172.00 us  sglang 329.02 us  x1.861 (paired)  ov 2.02  [0.9s]
+  [14/20] bs=96 load=nearby 5 sharding=ep8: ours 197.39 us  sglang 365.02 us  x1.847 (paired)  ov 2.14  [0.9s]
+  [15/20] bs=192 load=nearby 6 sharding=ep8: ours 285.12 us  sglang 580.06 us  x2.055 (paired)  ov 2.27  [1.1s]
+  [16/20] bs=300 load=nearby 7 sharding=ep8: ours 345.02 us  sglang 618.35 us  x1.800 (paired)  ov 2.35  [1.1s]
+  [17/20] bs=512 load=nearby 8 sharding=ep8: ours 466.03 us  sglang 737.18 us  x1.548 (paired)  ov 2.34  [1.2s]
+  [18/20] bs=1 dist=skewed load=nearby 9 sharding=ep8: ours 35.74 us  sglang 88.82 us  x2.622 (paired)  ov 2.21  [0.2s]
+  [19/20] bs=16 dist=skewed load=nearby 10 sharding=ep8: ours 57.60 us  sglang 122.26 us  x2.185 (paired)  ov 2.42  [0.2s]
+  [20/20] bs=256 dist=skewed load=nearby 11 sharding=ep8: ours 285.78 us  sglang 293.14 us  x1.019 (paired)  ov 2.27  [0.3s]
+[replica] cached SGLang timings for 20 shapes -> /home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_moe_w4a16__NVIDIA_H200__4fc48bd9.json
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol | judge_sgl judge_you  judge_x  d_you%  d_sgl%
+bs=16 load=decode 16 sharding=ep8                                191.31     101.92   1.877x     52.50 |    186.58    101.17   1.812x    -0.7    +2.5
+bs=32 load=decode 32 sharding=ep8                                212.42     136.56   1.555x     70.80 |    213.44    136.88   1.547x    -1.8    -0.5
+bs=40 load=adhoc 0 sharding=ep8                                  225.95     146.61   1.541x      6.03
+bs=300 load=adhoc 1 sharding=ep8                                 625.50     329.39   1.899x     30.53
+bs=362 load=adhoc 2 sharding=ep8                                 682.22     392.57   1.738x     36.85
+bs=489 load=adhoc 3 sharding=ep8                                 735.66     478.46   1.538x     49.77
+bs=724 load=adhoc 4 sharding=ep8                                 838.02     633.78   1.322x     73.69
+bs=1100 load=adhoc 5 sharding=ep8                                985.70     981.53   1.004x    111.96
+
+nearby shapes (weight 1 each) (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol
+bs=2 load=nearby 0 sharding=ep8                                  103.41      44.94   2.301x      5.91
+bs=3 load=nearby 1 sharding=ep8                                  113.55      49.55   2.292x      5.91
+bs=12 load=nearby 2 sharding=ep8                                 168.85      86.73   1.947x      5.94
+bs=24 load=nearby 3 sharding=ep8                                 220.99     114.32   1.933x      5.98
+bs=64 load=nearby 4 sharding=ep8                                 329.02     176.80   1.861x      6.51
+bs=96 load=nearby 5 sharding=ep8                                 365.02     197.64   1.847x      9.77
+bs=192 load=nearby 6 sharding=ep8                                580.06     282.27   2.055x     19.54
+bs=300 load=nearby 7 sharding=ep8                                618.35     343.57   1.800x     30.53
+bs=512 load=nearby 8 sharding=ep8                                737.18     476.29   1.548x     52.11
+bs=1 dist=skewed load=nearby 9 sharding=ep8                       88.82      33.88   2.622x      5.90
+bs=16 dist=skewed load=nearby 10 sharding=ep8                    122.26      55.96   2.185x      5.95
+bs=256 dist=skewed load=nearby 11 sharding=ep8                   293.14     287.54   1.019x     26.06
+nearby: geomean x1.905  min x1.019  (12 shapes)
+
+speedup 1.5318  ci [1.5089 1.5548]  ci_raw [1.5143 1.5486]  score_us~853.9  baseline=paired
+  load decode 16    sglang   11478.7 us  ours    6115.2 us  x1.877
+  load decode 32    sglang   12745.0 us  ours    8193.6 us  x1.555
+  load adhoc 0      sglang     226.0 us  ours     146.6 us  x1.541
+  load adhoc 1      sglang     625.5 us  ours     329.4 us  x1.899
+  load adhoc 2      sglang     682.2 us  ours     392.6 us  x1.738
+  load adhoc 3      sglang     735.7 us  ours     478.5 us  x1.538
+  load adhoc 4      sglang     838.0 us  ours     633.8 us  x1.322
+  load adhoc 5      sglang     985.7 us  ours     981.5 us  x1.004
+vs judge: judge speedup 1.9116395567399778, replica 1.531845977719049; our times median -1.26% (mean |d| 1.26%), SGLang times median 1.03% over 2 shapes
+REPLICA_SUMMARY {"candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/round11/05_r18_fb.py", "label": "nearby_r18fb", "status": "ok", "candidate_sha256": "34dd0424aa054c48ecf000b7c5eabb170708d8f401414e28302083fb0e722036", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "all", "fields": "per input, cached", "problem": "muse_moe_w4a16", "track": "moe", "small_weights": false, "compare_profile": "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_r18_fb.388ba81ab5f941aa.json", "weights_s": 0.2, "router": "default", "import_s": 0.0, "prepare_s": 1.4, "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_moe_w4a16__NVIDIA_H200__4fc48bd9.json", "n_shapes": 20, "n_cases": 20, "total_s": 33.4, "speedup": 1.531845977719049, "speedup_ci": [1.5088682880532631, 1.5548236673848346], "speedup_ci_raw": [1.5142994587264953, 1.5485621220067693], "score_us_approx": 853.925343174509, "loads": {"decode 16": {"sglang_us": 11478.720204904675, "ours_us": 6115.150112451279, "speedup": 1.8770954095685137}, "decode 32": {"sglang_us": 12744.959816336632, "ours_us": 8193.581550368972, "speedup": 1.5554809258916453}, "adhoc 0": {"sglang_us": 225.95200315117836, "ours_us": 146.60892336933674, "speedup": 1.5411886122508438}, "adhoc 1": {"sglang_us": 625.5039973184466, "ours_us": 329.392269665165, "speedup": 1.8989638037173313}, "adhoc 2": {"sglang_us": 682.2239942848682, "ours_us": 392.56930484229383, "speedup": 1.7378434479459286}, "adhoc 3": {"sglang_us": 735.6639904901385, "ours_us": 478.46102923410086, "speedup": 1.5375630313460569}, "adhoc 4": {"sglang_us": 838.0160136148334, "ours_us": 633.7773984043056, "speedup": 1.322256072439235}, "adhoc 5": {"sglang_us": 985.6960042379797, "ours_us": 981.5328896620457, "speedup": 1.0042414417486991}}, "baseline_mode": "paired", "nearby": {"geomean_speedup": 1.9047269428767664, "min_speedup": 1.0194785457683329, "n": 12}, "compare": {"profile": "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_r18_fb.388ba81ab5f941aa.json", "judge_speedup": 1.9116395567399778, "matched_shapes": 2, "ours_time_median_dpct": -1.26, "ours_time_mean_abs_dpct": 1.26, "sglang_time_median_dpct": 1.03, "sglang_time_mean_abs_dpct": 1.51, "shape_speedup_median_dpct": 2.08}, "failed_shapes": [], "scored_complete": false, "json": "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.nearby.board/replica.json"}

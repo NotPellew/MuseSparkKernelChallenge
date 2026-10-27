@@ -1,0 +1,659 @@
+{
+ "per_shape": {
+  "0": {
+   "shapes": {
+    "index": 0,
+    "label": "batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1",
+    "tokens": 1,
+    "reps": 5,
+    "median_us": 354211.426,
+    "min_us": 353632.05,
+    "max_us": 357388.672,
+    "w_lskc_mb": 99.0,
+    "w_bf16_mb": 132.0,
+    "gen_s": 6.8
+   },
+   "kernels": [
+    {
+     "kernel": "void lsk::lsk_kernel<1, 1, 2, 0, 4, 1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)",
+     "layer": "qkv",
+     "expected_mb": 27.0,
+     "dur_us": 12.224,
+     "dram_read_mb": 27.0712890625,
+     "dram_write_mb": 0.3037109375,
+     "dram_pct": 49.02,
+     "lts_mb": 42.809356689453125,
+     "tbps": 2.322
+    },
+    {
+     "kernel": "void sl::sl_kernel<0, 8>(sl::Params)",
+     "layer": "attention",
+     "expected_mb": null,
+     "dur_us": 7.552,
+     "dram_read_mb": 0.54443359375,
+     "dram_write_mb": 0.010986328125,
+     "dram_pct": 1.61,
+     "lts_mb": 1.322967529296875,
+     "tbps": 0.076
+    },
+    {
+     "kernel": "_skinny_kernel",
+     "layer": "o",
+     "expected_mb": 16.0,
+     "dur_us": 7.808,
+     "dram_read_mb": 16.0087890625,
+     "dram_write_mb": 0.593017578125,
+     "dram_pct": 46.47,
+     "lts_mb": 24.984100341796875,
+     "tbps": 2.15
+    },
+    {
+     "kernel": "void bnd::attn_bnd<8192>(const __nv_bfloat16 *, const float *, float *, __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)",
+     "layer": "attn boundary",
+     "expected_mb": null,
+     "dur_us": 3.936,
+     "dram_read_mb": 0.115966796875,
+     "dram_write_mb": 0.0009765625,
+     "dram_pct": 0.65,
+     "lts_mb": 0.431060791015625,
+     "tbps": 0.031
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<1, 1, 2, 1, 2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)",
+     "layer": "router",
+     "expected_mb": 8.0,
+     "dur_us": 6.272,
+     "dram_read_mb": 8.01123046875,
+     "dram_write_mb": 0.0712890625,
+     "dram_pct": 28.12,
+     "lts_mb": 13.6480712890625,
+     "tbps": 1.339
+    },
+    {
+     "kernel": "_routing_kernel",
+     "layer": "routing",
+     "expected_mb": null,
+     "dur_us": 5.344,
+     "dram_read_mb": 0.02392578125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.1,
+     "lts_mb": 0.231536865234375,
+     "tbps": 0.005
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<1, 1, 2, 0, 4, 1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)",
+     "layer": "pooler",
+     "expected_mb": 48.0,
+     "dur_us": 16.384,
+     "dram_read_mb": 48.07275390625,
+     "dram_write_mb": 0.05224609375,
+     "dram_pct": 64.19,
+     "lts_mb": 74.4581298828125,
+     "tbps": 3.077
+    },
+    {
+     "kernel": "_row_norm_kernel",
+     "layer": "row norm",
+     "expected_mb": null,
+     "dur_us": 2.944,
+     "dram_read_mb": 0.0126953125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.09,
+     "lts_mb": 0.1036376953125,
+     "tbps": 0.005
+    },
+    {
+     "kernel": "void moe::moe_gemm<8, 8, 2, 1, 2049, 1, 2, 0, 0>(moe::GemmArgs)",
+     "layer": "moe W13 (2 exp)",
+     "expected_mb": 36.0,
+     "dur_us": 18.368,
+     "dram_read_mb": 36.0439453125,
+     "dram_write_mb": 0.013916015625,
+     "dram_pct": 42.85,
+     "lts_mb": 57.060546875,
+     "tbps": 2.058
+    },
+    {
+     "kernel": "void moe::moe_gemm<8, 4, 1, 1, 18945, 0, 3, 0, 0>(moe::GemmArgs)",
+     "layer": "moe W2 (2 exp)",
+     "expected_mb": 18.0,
+     "dur_us": 14.016,
+     "dram_read_mb": 18.029541015625,
+     "dram_write_mb": 0.00146484375,
+     "dram_pct": 28.13,
+     "lts_mb": 30.8680419921875,
+     "tbps": 1.349
+    },
+    {
+     "kernel": "void moe::moe_combine<1>(const int *, const float *, const float *, const __nv_bfloat16 *, __nv_bfloat16 *, int, int, int *)",
+     "layer": "moe combine",
+     "expected_mb": null,
+     "dur_us": 4.768,
+     "dram_read_mb": 0.02392578125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.11,
+     "lts_mb": 0.25335693359375,
+     "tbps": 0.005
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<1, 1, 2, 0, 2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)",
+     "layer": "unpooler",
+     "expected_mb": 8.0,
+     "dur_us": 6.016,
+     "dram_read_mb": 8.011962890625,
+     "dram_write_mb": 0.00146484375,
+     "dram_pct": 29.29,
+     "lts_mb": 13.501708984375,
+     "tbps": 1.396
+    },
+    {
+     "kernel": "void bnd::ffn_bnd<8192>(const __nv_bfloat16 *, int, int, const float *, __nv_bfloat16 *, float *, const __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)",
+     "layer": "ffn boundary",
+     "expected_mb": null,
+     "dur_us": 3.808,
+     "dram_read_mb": 0.100830078125,
+     "dram_write_mb": 0.000244140625,
+     "dram_pct": 0.59,
+     "lts_mb": 0.420623779296875,
+     "tbps": 0.028
+    }
+   ]
+  },
+  "1": {
+   "shapes": {
+    "index": 1,
+    "label": "batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1",
+    "tokens": 1,
+    "reps": 5,
+    "median_us": 382663.605,
+    "min_us": 379150.482,
+    "max_us": 383331.177,
+    "w_lskc_mb": 99.0,
+    "w_bf16_mb": 132.0,
+    "gen_s": 5.6
+   },
+   "kernels": [
+    {
+     "kernel": "void lsk::lsk_kernel<1, 1, 2, 0, 4, 1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)",
+     "layer": "qkv",
+     "expected_mb": 27.0,
+     "dur_us": 12.608,
+     "dram_read_mb": 27.077880859375,
+     "dram_write_mb": 0.41796875,
+     "dram_pct": 47.68,
+     "lts_mb": 42.783172607421875,
+     "tbps": 2.252
+    },
+    {
+     "kernel": "void sl::sl_kernel<0, 8, 0>(sl::Params)",
+     "layer": "attention",
+     "expected_mb": null,
+     "dur_us": 15.456,
+     "dram_read_mb": 19.881103515625,
+     "dram_write_mb": 0.85205078125,
+     "dram_pct": 29.28,
+     "lts_mb": 32.706695556640625,
+     "tbps": 1.349
+    },
+    {
+     "kernel": "sl::sl_merge(sl::Params, int)",
+     "layer": "attention",
+     "expected_mb": null,
+     "dur_us": 3.776,
+     "dram_read_mb": 0.01318359375,
+     "dram_write_mb": 0.00048828125,
+     "dram_pct": 0.08,
+     "lts_mb": 0.916107177734375,
+     "tbps": 0.004
+    },
+    {
+     "kernel": "_skinny_kernel",
+     "layer": "o",
+     "expected_mb": 16.0,
+     "dur_us": 7.808,
+     "dram_read_mb": 16.012451171875,
+     "dram_write_mb": 0.023681640625,
+     "dram_pct": 44.99,
+     "lts_mb": 24.990081787109375,
+     "tbps": 2.15
+    },
+    {
+     "kernel": "void bnd::attn_bnd<8192>(const __nv_bfloat16 *, const float *, float *, __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)",
+     "layer": "attn boundary",
+     "expected_mb": null,
+     "dur_us": 3.808,
+     "dram_read_mb": 0.11572265625,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.67,
+     "lts_mb": 0.426788330078125,
+     "tbps": 0.032
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<1, 1, 2, 1, 2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)",
+     "layer": "router",
+     "expected_mb": 8.0,
+     "dur_us": 6.144,
+     "dram_read_mb": 8.012939453125,
+     "dram_write_mb": 0.00634765625,
+     "dram_pct": 28.58,
+     "lts_mb": 13.65130615234375,
+     "tbps": 1.368
+    },
+    {
+     "kernel": "_routing_kernel",
+     "layer": "routing",
+     "expected_mb": null,
+     "dur_us": 5.152,
+     "dram_read_mb": 0.0234375,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.1,
+     "lts_mb": 0.2291259765625,
+     "tbps": 0.005
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<1, 1, 2, 0, 4, 1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)",
+     "layer": "pooler",
+     "expected_mb": 48.0,
+     "dur_us": 16.992,
+     "dram_read_mb": 48.074462890625,
+     "dram_write_mb": 0.321533203125,
+     "dram_pct": 62.13,
+     "lts_mb": 74.52398681640625,
+     "tbps": 2.967
+    },
+    {
+     "kernel": "_row_norm_kernel",
+     "layer": "row norm",
+     "expected_mb": null,
+     "dur_us": 3.2,
+     "dram_read_mb": 0.0126953125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.09,
+     "lts_mb": 0.107391357421875,
+     "tbps": 0.004
+    },
+    {
+     "kernel": "void moe::moe_gemm<8, 8, 2, 1, 2049, 1, 2, 0, 0>(moe::GemmArgs)",
+     "layer": "moe W13 (3 exp)",
+     "expected_mb": 54.0,
+     "dur_us": 23.712,
+     "dram_read_mb": 54.045166015625,
+     "dram_write_mb": 0.031494140625,
+     "dram_pct": 49.79,
+     "lts_mb": 84.09463500976562,
+     "tbps": 2.39
+    },
+    {
+     "kernel": "void moe::moe_gemm<8, 4, 1, 1, 18945, 0, 3, 0, 0>(moe::GemmArgs)",
+     "layer": "moe W2 (3 exp)",
+     "expected_mb": 27.0,
+     "dur_us": 13.952,
+     "dram_read_mb": 27.030517578125,
+     "dram_write_mb": 0.00927734375,
+     "dram_pct": 42.29,
+     "lts_mb": 45.294586181640625,
+     "tbps": 2.032
+    },
+    {
+     "kernel": "void moe::moe_combine<1>(const int *, const float *, const float *, const __nv_bfloat16 *, __nv_bfloat16 *, int, int, int *)",
+     "layer": "moe combine",
+     "expected_mb": null,
+     "dur_us": 5.088,
+     "dram_read_mb": 0.02392578125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.1,
+     "lts_mb": 0.301483154296875,
+     "tbps": 0.005
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<1, 1, 2, 0, 2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)",
+     "layer": "unpooler",
+     "expected_mb": 8.0,
+     "dur_us": 5.888,
+     "dram_read_mb": 8.01220703125,
+     "dram_write_mb": 0.00244140625,
+     "dram_pct": 29.82,
+     "lts_mb": 13.509185791015625,
+     "tbps": 1.427
+    },
+    {
+     "kernel": "void bnd::ffn_bnd<8192>(const __nv_bfloat16 *, int, int, const float *, __nv_bfloat16 *, float *, const __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)",
+     "layer": "ffn boundary",
+     "expected_mb": null,
+     "dur_us": 3.968,
+     "dram_read_mb": 0.100830078125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.55,
+     "lts_mb": 0.436859130859375,
+     "tbps": 0.027
+    }
+   ]
+  },
+  "2": {
+   "shapes": {
+    "index": 2,
+    "label": "batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic",
+    "tokens": 16,
+    "reps": 5,
+    "median_us": 354560.577,
+    "min_us": 353220.856,
+    "max_us": 357883.118,
+    "w_lskc_mb": 141.0,
+    "w_bf16_mb": 188.0,
+    "gen_s": 5.9
+   },
+   "kernels": [
+    {
+     "kernel": "void lsk::lsk_kernel<2, 2, 1, 0, 3, 1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)",
+     "layer": "qkv",
+     "expected_mb": 27.0,
+     "dur_us": 12.896,
+     "dram_read_mb": 27.208740234375,
+     "dram_write_mb": 0.232177734375,
+     "dram_pct": 46.51,
+     "lts_mb": 47.276885986328125,
+     "tbps": 2.212
+    },
+    {
+     "kernel": "void sl::sl_kernel<0, 8>(sl::Params)",
+     "layer": "attention",
+     "expected_mb": null,
+     "dur_us": 11.808,
+     "dram_read_mb": 8.16015625,
+     "dram_write_mb": 1.02001953125,
+     "dram_pct": 16.98,
+     "lts_mb": 14.183197021484375,
+     "tbps": 0.725
+    },
+    {
+     "kernel": "_skinny_kernel",
+     "layer": "o",
+     "expected_mb": 16.0,
+     "dur_us": 8.256,
+     "dram_read_mb": 15.927734375,
+     "dram_write_mb": 1.976318359375,
+     "dram_pct": 47.44,
+     "lts_mb": 26.634979248046875,
+     "tbps": 2.023
+    },
+    {
+     "kernel": "void bnd::attn_bnd<8192>(const __nv_bfloat16 *, const float *, float *, __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)",
+     "layer": "attn boundary",
+     "expected_mb": null,
+     "dur_us": 4.768,
+     "dram_read_mb": 0.58544921875,
+     "dram_write_mb": 0.044677734375,
+     "dram_pct": 2.91,
+     "lts_mb": 4.26422119140625,
+     "tbps": 0.129
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<2, 1, 2, 1, 2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)",
+     "layer": "router",
+     "expected_mb": 8.0,
+     "dur_us": 6.848,
+     "dram_read_mb": 8.015380859375,
+     "dram_write_mb": 0.2177734375,
+     "dram_pct": 26.35,
+     "lts_mb": 16.42633056640625,
+     "tbps": 1.227
+    },
+    {
+     "kernel": "_routing_kernel",
+     "layer": "routing",
+     "expected_mb": null,
+     "dur_us": 5.248,
+     "dram_read_mb": 0.0234375,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.1,
+     "lts_mb": 0.25604248046875,
+     "tbps": 0.005
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<2, 2, 1, 0, 3, 1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)",
+     "layer": "pooler",
+     "expected_mb": 48.0,
+     "dur_us": 17.888,
+     "dram_read_mb": 48.0654296875,
+     "dram_write_mb": 0.06005859375,
+     "dram_pct": 58.71,
+     "lts_mb": 85.50286865234375,
+     "tbps": 2.818
+    },
+    {
+     "kernel": "_row_norm_kernel",
+     "layer": "row norm",
+     "expected_mb": null,
+     "dur_us": 3.36,
+     "dram_read_mb": 0.0126953125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.08,
+     "lts_mb": 0.533721923828125,
+     "tbps": 0.004
+    },
+    {
+     "kernel": "void moe::moe_gemm<8, 4, 2, 1, 67110913, 1, 2, 0, 0>(moe::GemmArgs)",
+     "layer": "moe W13 (9 exp)",
+     "expected_mb": 162.0,
+     "dur_us": 55.648,
+     "dram_read_mb": 162.4697265625,
+     "dram_write_mb": 0.056396484375,
+     "dram_pct": 63.7,
+     "lts_mb": 271.49591064453125,
+     "tbps": 3.061
+    },
+    {
+     "kernel": "void moe::moe_gemm<8, 2, 2, 1, 67127809, 0, 2, 0, 0>(moe::GemmArgs)",
+     "layer": "moe W2 (9 exp)",
+     "expected_mb": 81.0,
+     "dur_us": 32.96,
+     "dram_read_mb": 81.054443359375,
+     "dram_write_mb": 0.006591796875,
+     "dram_pct": 53.65,
+     "lts_mb": 131.17340087890625,
+     "tbps": 2.579
+    },
+    {
+     "kernel": "void moe::moe_combine<1>(const int *, const float *, const float *, const __nv_bfloat16 *, __nv_bfloat16 *, int, int, int *)",
+     "layer": "moe combine",
+     "expected_mb": null,
+     "dur_us": 4.96,
+     "dram_read_mb": 0.023681640625,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.1,
+     "lts_mb": 1.14996337890625,
+     "tbps": 0.005
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<2, 2, 2, 0, 2, 1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)",
+     "layer": "unpooler",
+     "expected_mb": 48.0,
+     "dur_us": 17.376,
+     "dram_read_mb": 48.08154296875,
+     "dram_write_mb": 0.00732421875,
+     "dram_pct": 60.45,
+     "lts_mb": 81.42437744140625,
+     "tbps": 2.902
+    },
+    {
+     "kernel": "void bnd::ffn_bnd<8192>(const __nv_bfloat16 *, int, int, const float *, __nv_bfloat16 *, float *, const __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)",
+     "layer": "ffn boundary",
+     "expected_mb": null,
+     "dur_us": 4.544,
+     "dram_read_mb": 0.100830078125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.49,
+     "lts_mb": 4.474151611328125,
+     "tbps": 0.023
+    }
+   ]
+  },
+  "4": {
+   "shapes": {
+    "index": 4,
+    "label": "batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic",
+    "tokens": 32,
+    "reps": 5,
+    "median_us": 356307.129,
+    "min_us": 355535.492,
+    "max_us": 357148.102,
+    "w_lskc_mb": 141.0,
+    "w_bf16_mb": 188.0,
+    "gen_s": 5.8
+   },
+   "kernels": [
+    {
+     "kernel": "_skinny_kernel",
+     "layer": "qkv",
+     "expected_mb": 36.0,
+     "dur_us": 15.584,
+     "dram_read_mb": 36.51904296875,
+     "dram_write_mb": 3.88818359375,
+     "dram_pct": 56.6,
+     "lts_mb": 65.19219970703125,
+     "tbps": 2.457
+    },
+    {
+     "kernel": "void sl::sl_kernel<0, 8, 0>(sl::Params)",
+     "layer": "attention",
+     "expected_mb": null,
+     "dur_us": 15.936,
+     "dram_read_mb": 16.28759765625,
+     "dram_write_mb": 2.3974609375,
+     "dram_pct": 25.58,
+     "lts_mb": 25.9759521484375,
+     "tbps": 1.072
+    },
+    {
+     "kernel": "_skinny_kernel",
+     "layer": "o",
+     "expected_mb": 16.0,
+     "dur_us": 8.064,
+     "dram_read_mb": 16.010498046875,
+     "dram_write_mb": 0.735595703125,
+     "dram_pct": 45.45,
+     "lts_mb": 28.6693115234375,
+     "tbps": 2.082
+    },
+    {
+     "kernel": "void bnd::attn_bnd<8192>(const __nv_bfloat16 *, const float *, float *, __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)",
+     "layer": "attn boundary",
+     "expected_mb": null,
+     "dur_us": 4.992,
+     "dram_read_mb": 1.085205078125,
+     "dram_write_mb": 0.145263671875,
+     "dram_pct": 5.41,
+     "lts_mb": 7.218353271484375,
+     "tbps": 0.228
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<4, 1, 1, 1, 2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)",
+     "layer": "router",
+     "expected_mb": 8.0,
+     "dur_us": 7.648,
+     "dram_read_mb": 8.0146484375,
+     "dram_write_mb": 0.3115234375,
+     "dram_pct": 23.86,
+     "lts_mb": 19.360321044921875,
+     "tbps": 1.099
+    },
+    {
+     "kernel": "_routing_kernel",
+     "layer": "routing",
+     "expected_mb": null,
+     "dur_us": 5.312,
+     "dram_read_mb": 0.023193359375,
+     "dram_write_mb": 0.001220703125,
+     "dram_pct": 0.1,
+     "lts_mb": 0.280120849609375,
+     "tbps": 0.005
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<4, 1, 1, 0, 2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)",
+     "layer": "pooler",
+     "expected_mb": 64.0,
+     "dur_us": 20.512,
+     "dram_read_mb": 64.014404296875,
+     "dram_write_mb": 0.2158203125,
+     "dram_pct": 68.35,
+     "lts_mb": 134.93145751953125,
+     "tbps": 3.272
+    },
+    {
+     "kernel": "_row_norm_kernel",
+     "layer": "row norm",
+     "expected_mb": null,
+     "dur_us": 3.424,
+     "dram_read_mb": 0.0126953125,
+     "dram_write_mb": 0.0,
+     "dram_pct": 0.08,
+     "lts_mb": 0.929718017578125,
+     "tbps": 0.004
+    },
+    {
+     "kernel": "void moe::moe_gemm<8, 2, 2, 2, 67110913, 1, 2, 0, 1>(moe::GemmArgs)",
+     "layer": "moe W13 (7 exp)",
+     "expected_mb": 126.0,
+     "dur_us": 46.848,
+     "dram_read_mb": 126.071044921875,
+     "dram_write_mb": 0.109375,
+     "dram_pct": 58.75,
+     "lts_mb": 221.36944580078125,
+     "tbps": 2.822
+    },
+    {
+     "kernel": "void moe::moe_gemm<8, 2, 2, 2, 67127809, 0, 2, 0, 1>(moe::GemmArgs)",
+     "layer": "moe W2 (7 exp)",
+     "expected_mb": 63.0,
+     "dur_us": 30.304,
+     "dram_read_mb": 63.060791015625,
+     "dram_write_mb": 0.017578125,
+     "dram_pct": 45.43,
+     "lts_mb": 111.41220092773438,
+     "tbps": 2.182
+    },
+    {
+     "kernel": "void moe::moe_combine<1>(const int *, const float *, const float *, const __nv_bfloat16 *, __nv_bfloat16 *, int, int, int *)",
+     "layer": "moe combine",
+     "expected_mb": null,
+     "dur_us": 5.92,
+     "dram_read_mb": 0.024169921875,
+     "dram_write_mb": 0.000244140625,
+     "dram_pct": 0.09,
+     "lts_mb": 2.183441162109375,
+     "tbps": 0.004
+    },
+    {
+     "kernel": "void lsk::lsk_kernel<4, 2, 1, 0, 2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)",
+     "layer": "unpooler",
+     "expected_mb": 64.0,
+     "dur_us": 19.776,
+     "dram_read_mb": 64.022705078125,
+     "dram_write_mb": 0.02392578125,
+     "dram_pct": 70.77,
+     "lts_mb": 113.89520263671875,
+     "tbps": 3.395
+    },
+    {
+     "kernel": "void bnd::ffn_bnd<8192>(const __nv_bfloat16 *, int, int, const float *, __nv_bfloat16 *, float *, const __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)",
+     "layer": "ffn boundary",
+     "expected_mb": null,
+     "dur_us": 4.96,
+     "dram_read_mb": 0.100830078125,
+     "dram_write_mb": 0.000244140625,
+     "dram_pct": 0.45,
+     "lts_mb": 7.02557373046875,
+     "tbps": 0.021
+    }
+   ]
+  }
+ },
+ "threshold_tbps": 3.9,
+ "ceiling_tbps": 4.33,
+ "marginal_tbps": 4.221237126013103,
+ "marginal_all_tbps": 3.896473695881628,
+ "worst_read_over_expected": 1.0144178602430556,
+ "fixed_us_per_launch": 4.322302465996906,
+ "live": false,
+ "md": "h200/results/dev_20261027/o3b/O3B_REANALYSIS.md"
+}

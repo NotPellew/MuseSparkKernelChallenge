@@ -1,0 +1,69 @@
+problem,shape,yours_us,kernel_sum_us,gpu_busy_us,n_kernels,splitK_main_us,n_rows_shown,hidden_rows,gap_us,gap_basis,helper_us,helper_pct_of_sum,helper_pct_of_yours,helpers
+attention,batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1,7.32,6.1,,1,0,1,0,1.22,kernel_sum,0,0.0,0.0,
+attention,batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1,17.83,13.2,,2,0,2,0,4.63,kernel_sum,2.5,18.9,14.0,"sl::sl_merge(sl::Params, int) 2.5us x1"
+attention,batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic,9.45,7.6,,1,0,1,0,1.85,kernel_sum,0,0.0,0.0,
+attention,batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 16 page=1 spread=agentic,94.4,93.9,,1,0,1,0,0.5,kernel_sum,0,0.0,0.0,
+attention,batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic,13.34,11.4,,1,0,1,0,1.94,kernel_sum,0,0.0,0.0,
+attention,batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 32 page=1 spread=agentic,184.77,187.8,,1,0,1,0,-3.03,kernel_sum,0,0.0,0.0,
+attention,batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 1 page=1 q_len=8,10.0,8.7,,2,0,2,0,1.3,kernel_sum,2.6,29.9,26.0,wv::wv_merge(wv::Params) 2.6us x1
+attention,batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 1 page=1 q_len=8,17.79,17.9,15.8,3,0,3,0,1.99,gpu_busy,6.4,35.8,36.0,wv9::wv_merge(wv9::Params) 5.2us x1; _pre_kernel_r 1.2us x1
+attention,batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 16 page=1 q_len=8 spread=agentic,15.17,12.9,,3,0,3,0,2.27,kernel_sum,5.3,41.1,34.9,_pre_kernel_r 3.0us x1; void wv9t::merge_t<8>(wv9t::MParams) 2.3us x1
+attention,batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 16 page=1 q_len=8 spread=agentic,106.46,114.8,109.2,3,0,3,0,-2.74,gpu_busy,12.4,10.8,11.6,void wv9t::merge_tu<8>(wv9t::MParams) 10.5us x1; _pre_kernel_r 1.9us x1
+attention,batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 32 page=1 q_len=8 spread=agentic,18.18,16.3,,3,0,3,0,1.88,kernel_sum,5.4,33.1,29.7,_pre_kernel_r 3.0us x1; void wv9t::merge_t<4>(wv9t::MParams) 2.4us x1
+attention,batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic,194.97,203.8,195.6,3,0,3,0,-0.63,gpu_busy,13.5,6.6,6.9,void wv9t::merge_tu<8>(wv9t::MParams) 11.7us x1; _pre_kernel_r 1.8us x1
+moe,bs=1 load=decode 1 sharding=ep8,33.04,38.9,37.2,3,0,3,0,-4.16,gpu_busy,4.1,10.5,12.4,"void moe::moe_combine<true>(int const*, float const*, flo... 4.1us x1"
+moe,bs=16 load=decode 16 sharding=ep8,106.38,129.5,111.8,3,0,3,0,-5.42,gpu_busy,20.4,15.8,19.2,"void moe::moe_combine<true>(int const*, float const*, flo... 20.4us x1"
+moe,bs=32 load=decode 32 sharding=ep8,136.23,144.4,130.4,3,0,3,0,5.83,gpu_busy,16.8,11.6,12.3,"void moe::moe_combine<true>(int const*, float const*, flo... 16.8us x1"
+moe,bs=8 load=verify 1 sharding=ep8,76.14,91.5,84.6,3,0,3,0,-8.46,gpu_busy,9.2,10.1,12.1,"void moe::moe_combine<true>(int const*, float const*, flo... 9.2us x1"
+moe,bs=128 load=verify 16 sharding=ep8,227.26,228.4,211.4,3,0,3,0,15.86,gpu_busy,20.3,8.9,8.9,"void moe::moe_combine<true>(int const*, float const*, flo... 20.3us x1"
+moe,bs=256 load=verify 32 sharding=ep8,300.06,480.2,357.7,6,0,6,0,-57.64,gpu_busy,37.9,7.9,12.6,"void moe::moe_combine<true>(int const*, float const*, flo... 36.0us x1; mkw::mkw_split(int const*, int, int, int, int, int*) 1.9us x1"
+decode,batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1,82.07,110.7,99.3,13,0,12,0,-17.23,gpu_busy,17.5,15.8,21.3,"void moe::moe_combine<true>(int const*, float const*, flo... 8.4us x1; _routing_kernel 4.1us x1; void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons... 3.0us x1; _row_norm_kernel 2.0us x1"
+decode,batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1,93.47,121.5,107.4,13,0,12,1,-13.93,gpu_busy,20.2,16.6,21.6,"void moe::moe_combine<true>(int const*, float const*, flo... 7.4us x1; sl::sl_merge(sl::Params, int) 6.0us x1; _routing_kernel 3.8us x1; void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons... 3.0us x1"
+decode,batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic,143.67,193.2,169.1,13,0,12,0,-25.43,gpu_busy,22.2,11.5,15.5,"void moe::moe_combine<true>(int const*, float const*, flo... 13.3us x1; _routing_kernel 3.9us x1; void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons... 3.2us x1; _row_norm_kernel 1.8us x1"
+decode,batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic,229.88,256.3,235.2,13,0,12,0,-5.32,gpu_busy,20.8,8.1,9.0,"void moe::moe_combine<true>(int const*, float const*, flo... 12.1us x1; _routing_kernel 3.9us x1; void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons... 3.0us x1; _row_norm_kernel 1.8us x1"
+decode,batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic,170.9,229.6,185.5,13,0,12,0,-14.6,gpu_busy,31.3,13.6,18.3,"void moe::moe_combine<true>(int const*, float const*, flo... 21.6us x1; _routing_kernel 4.0us x1; void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons... 3.8us x1; _row_norm_kernel 1.9us x1"
+decode,batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic,343.42,421.5,364.9,13,0,12,0,-21.48,gpu_busy,35.4,8.4,10.3,"void moe::moe_combine<true>(int const*, float const*, flo... 20.0us x1; void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons... 9.7us x1; _routing_kernel 3.9us x1; _row_norm_kernel 1.8us x1"
+decode,batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8,122.85,187.4,157.3,12,0,12,2,-34.45,gpu_busy,18.9,10.1,15.4,"void moe::moe_combine<true>(int const*, float const*, flo... 12.2us x1; _routing_kernel 3.9us x1; void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons... 2.8us x1"
+decode,batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8,129.36,164.7,135.6,12,0,12,3,-6.24,gpu_busy,23.4,14.2,18.1,"void moe::moe_combine<true>(int const*, float const*, flo... 11.4us x1; wv9::wv_merge(wv9::Params) 5.2us x1; _routing_kernel 4.0us x1; void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float cons... 2.8us x1"
+decode,batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic,311.23,399.8,345.8,13,36.1,12,3,-34.57,gpu_busy,38.7,9.7,12.4,"void moe::moe_combine<true>(int const*, float const*, flo... 20.6us x1; void cublasLt::splitKreduce_kernel<32, 16, int, float, __... 6.3us x2; _ffn_boundary_kernel 6.0us x1; _attn_boundary_kernel 5.8us x1"
+decode,batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic,416.53,517.8,450.7,13,36.9,12,5,-34.17,gpu_busy,52.4,10.1,12.6,"void moe::moe_combine<true>(int const*, float const*, flo... 29.6us x1; void wv9t::merge_tu<8>(wv9t::MParams) 10.0us x1; _ffn_boundary_kernel 6.5us x1; void cublasLt::splitKreduce_kernel<32, 16, int, float, __... 6.3us x2"
+decode,batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic,453.87,498.7,454.7,13,0,12,3,-0.83,gpu_busy,55.8,11.2,12.3,"void moe::moe_combine<true>(int const*, float const*, flo... 28.1us x1; _ffn_boundary_kernel 8.7us x1; _attn_boundary_kernel 8.1us x1; _qkv_post_kernel 6.9us x1; _routing_kernel 4.0us x1"
+decode,batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic,646.49,698.4,644.2,13,0,12,3,2.29,gpu_busy,58.9,8.4,9.1,"void moe::moe_combine<true>(int const*, float const*, flo... 29.3us x1; void wv9t::merge_tu<8>(wv9t::MParams) 9.4us x1; _ffn_boundary_kernel 8.4us x1; _attn_boundary_kernel 7.7us x1; _routing_kernel 4.1us x1"
+bf16,layer=qkv_gate load=decode 1 m=1,10.4,8.4,,1,0,1,0,2.0,kernel_sum,0,0.0,0.0,
+bf16,layer=o load=decode 1 m=1,5.51,6.2,,1,0,1,0,-0.69,kernel_sum,0,0.0,0.0,
+bf16,layer=pooler load=decode 1 m=1,14.43,13.3,,1,0,1,0,1.13,kernel_sum,0,0.0,0.0,
+bf16,layer=unpooler load=decode 1 m=1,4.78,3.5,,1,0,1,0,1.28,kernel_sum,0,0.0,0.0,
+bf16,layer=router load=decode 1 m=1,4.92,4.1,,1,0,1,0,0.82,kernel_sum,0,0.0,0.0,
+bf16,layer=qkv_gate load=decode 16 m=16,11.37,9.6,,1,0,1,0,1.77,kernel_sum,0,0.0,0.0,
+bf16,layer=o load=decode 16 m=16,5.66,3.8,,1,0,1,0,1.86,kernel_sum,0,0.0,0.0,
+bf16,layer=pooler load=decode 16 m=16,15.4,15.0,,1,0,1,0,0.4,kernel_sum,0,0.0,0.0,
+bf16,layer=unpooler load=decode 16 m=16,14.98,15.2,,1,0,1,0,-0.22,kernel_sum,0,0.0,0.0,
+bf16,layer=router load=decode 16 m=16,5.12,4.4,,1,0,1,0,0.72,kernel_sum,0,0.0,0.0,
+bf16,layer=qkv_gate load=decode 32 m=32,13.3,9.9,,1,0,1,0,3.4,kernel_sum,0,0.0,0.0,
+bf16,layer=o load=decode 32 m=32,5.97,4.1,,1,0,1,0,1.87,kernel_sum,0,0.0,0.0,
+bf16,layer=pooler load=decode 32 m=32,18.3,17.8,,1,0,1,0,0.5,kernel_sum,0,0.0,0.0,
+bf16,layer=unpooler load=decode 32 m=32,16.94,16.7,,1,0,1,0,0.24,kernel_sum,0,0.0,0.0,
+bf16,layer=router load=decode 32 m=32,5.38,4.2,,2,0,2,0,1.18,kernel_sum,0.7,16.7,13.0,"rk::rk_zero(float4*, int) 0.7us x1"
+bf16,layer=qkv_gate load=verify 1 m=8,10.98,8.4,,1,0,1,0,2.58,kernel_sum,0,0.0,0.0,
+bf16,layer=o load=verify 1 m=8,6.08,4.3,,1,0,1,0,1.78,kernel_sum,0,0.0,0.0,
+bf16,layer=pooler load=verify 1 m=8,15.21,14.3,,1,0,1,0,0.91,kernel_sum,0,0.0,0.0,
+bf16,layer=unpooler load=verify 1 m=8,4.85,4.5,,1,0,1,0,0.35,kernel_sum,0,0.0,0.0,
+bf16,layer=router load=verify 1 m=8,4.78,4.4,,1,0,1,0,0.38,kernel_sum,0,0.0,0.0,
+bf16,layer=qkv_gate load=verify 16 m=128,16.17,15.8,,2,13.0,2,0,0.37,kernel_sum,2.8,17.7,17.3,"void cublasLt::splitKreduce_kernel<32, 16, int, float, __... 2.8us x1"
+bf16,layer=o load=verify 16 m=128,7.42,5.4,,1,0,1,0,2.02,kernel_sum,0,0.0,0.0,
+bf16,layer=pooler load=verify 16 m=128,23.82,25.9,,2,22.6,2,0,-2.08,kernel_sum,3.3,12.7,13.9,"void cublasLt::splitKreduce_kernel<32, 16, int, float, __... 3.3us x1"
+bf16,layer=unpooler load=verify 16 m=128,19.18,19.2,,1,0,1,0,-0.02,kernel_sum,0,0.0,0.0,
+bf16,layer=router load=verify 16 m=128,7.32,6.2,,2,0,2,0,1.12,kernel_sum,0.8,12.9,10.9,"rk::rk_zero(float4*, int) 0.8us x1"
+bf16,layer=qkv_gate load=verify 32 m=256,19.98,19.0,,1,0,1,0,0.98,kernel_sum,0,0.0,0.0,
+bf16,layer=o load=verify 32 m=256,9.38,8.2,,1,0,1,0,1.18,kernel_sum,0,0.0,0.0,
+bf16,layer=pooler load=verify 32 m=256,29.06,30.2,,1,0,1,0,-1.14,kernel_sum,0,0.0,0.0,
+bf16,layer=unpooler load=verify 32 m=256,24.67,24.7,,1,0,1,0,-0.03,kernel_sum,0,0.0,0.0,
+bf16,layer=router load=verify 32 m=256,8.8,7.5,,2,0,2,0,1.3,kernel_sum,0.8,10.7,9.1,"rk::rk_zero(float4*, int) 0.8us x1"
+prefill,batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753,739.94,788.8,,15,12.4,12,6,-48.86,kernel_sum,76.3,9.7,10.3,"_boundary_kernel 40.3us x2; _routing_kernel 11.0us x1; _wsum_hc_kernel 10.7us x1; void cutlass::device_kernel<flash::FlashAttnFwdCombine<cu... 7.0us x1; _rownorm_kernel 3.8us x1; void cublasLt::splitKreduce_kernel<32, 16, int, float, fl... 3.5us x1"
+prefill,batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753,1170.65,1244.4,1170.0,15,73.4,12,6,0.65,gpu_busy,84.7,6.8,7.2,"_boundary_kernel 40.2us x2; _routing_kernel 11.8us x1; _rownorm_kernel 11.7us x1; _wsum_hc_kernel 10.4us x1; void cutlass::device_kernel<flash::FlashAttnFwdCombine<cu... 6.8us x1; void cublasLt::splitKreduce_kernel<32, 16, int, float, fl... 3.8us x1"
+prefill,batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753,2261.19,2496.4,2212.7,15,0,12,14,48.49,gpu_busy,519.5,20.8,23.0,_dequant_p_kernel 331.9us x2; _boundary_kernel 160.4us x2; _wsum_hc_kernel 27.2us x1
+prefill,batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753,3734.25,4244.5,3782.2,15,0,12,15,-47.95,gpu_busy,640.3,15.1,17.1,_dequant_p_kernel 441.8us x2; _boundary_kernel 156.2us x2; _kv_gather_kernel 42.3us x1
+prefill,batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384,11231.46,11474.7,11247.7,16,0,12,12,-16.24,gpu_busy,1451.6,12.7,12.9,_boundary_kernel 824.9us x2; _dequant_p_kernel 373.1us x2; _wsum_hc_kernel 140.1us x1; _rownorm_kernel 113.5us x1
+prefill,batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384,9988.11,10251.7,10027.6,16,0,12,12,-39.49,gpu_busy,1551.8,15.1,15.5,_boundary_kernel 838.9us x2; _dequant_p_kernel 404.9us x2; _wsum_hc_kernel 128.5us x1; _rownorm_kernel 114.7us x1; _routing_kernel 64.8us x1
+prefill,batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384,14152.42,14403.9,14173.9,16,0,12,13,-21.48,gpu_busy,1463.6,10.2,10.3,_boundary_kernel 846.0us x2; _dequant_p_kernel 372.7us x2; _wsum_hc_kernel 129.3us x1; _rownorm_kernel 115.6us x1
+prefill,batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384,17616.09,17953.6,17724.9,16,0,12,13,-108.81,gpu_busy,1545.1,8.6,8.8,_boundary_kernel 838.7us x2; _dequant_p_kernel 406.7us x2; _wsum_hc_kernel 132.9us x1; _rownorm_kernel 114.4us x1; _routing_kernel 52.4us x1

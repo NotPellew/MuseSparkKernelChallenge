@@ -1,0 +1,56 @@
+===== 0080-dec-rc-mkw lane=x timeout=600 start 2026-10-27T16:45:14Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: bash problems/decode_layer/o14/h200_san_filt.sh racecheck mkw 
+== racecheck filter=mkw skip_lt=1 16:45:14
+========= COMPUTE-SANITIZER
+[o11s] sanitizer-only budget 10000/10000, buckets (1, 256), cz off, ctx full 512 sliding 600
+[o11s] caching off 0
+[budget] ms (mandatory) at 0.6s: +79.7 +141.1 reserve (c1+lsk+sl, warm x2) -> 221.3 <= 10000: BUILD f1.35
+[build] 0.2s arch=sm_90 variants=14
+[ms] dfl check: T4 dfl bs3 e0e+00 g0e+00 bs4 e0e+00 g0e+00; T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 1.7s, 14 variants, sf_fast=True (r18 FB)
+[budget] lsk (mandatory) at 2.3s: +30.4 +110.7 reserve (c1+sl, warm x2) -> 143.4 <= 10000: BUILD f1.35
+[lsk] built in 0.2s for sm_90a
+[budget] swv at 2.6s: +62.1 +64.8 reserve (c1, a9 x5, warm x2) -> 129.5 <= 10000; late failure + sl alone -> 175.4 <= 10000: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 0.2s (wgmma)
+[budget] c1 (mandatory) at 2.8s: +56.7 +2.7 reserve (-, warm x2) -> 62.2 <= 10000: BUILD f1.35
+[c1] built in 0.2s
+[budget] mkw at 2.9s: +74.2 +8.1 reserve (-, a9 x5, warm x2) -> 85.3 <= 10000: ADMIT f1.35
+[mkw] build 0.2s sm_90a variants=2
+[mkw] #0(2, 1, 128, 8, 1, 1):187r0L #1(2, 1, 128, 8, 0, 1):187r0L
+[mkw] repack 0.7s
+[mkw] prepare 2.0s buckets [256] worst rel 0.00e+00
+[o11s] lt setup skipped so this tool can reach WV9
+[budget] a9 T256s at 4.9s: +1.1 +2.7 warm -> 8.7 <= 10000: ADMIT
+========= Internal Sanitizer Error: The Sanitizer failed to handle a hardware exception.
+========= 
+[budget] a9 T256f at 6.1s: +1.7 +2.7 warm -> 10.5 <= 10000: ADMIT
+Traceback (most recent call last):
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_san_a.py", line 160, in <module>
+    main()
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_san_a.py", line 99, in main
+    state = mod.prepare({k: v.clone() for k, v in weights.items()})
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_cz_frozen.py", line 14248, in prepare
+    state = _prepare_plain(weights)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_cz_frozen.py", line 13575, in prepare
+    _a9_gate(state)
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_san_a.py", line 71, in gate
+    real_gate(state)
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_cz_frozen.py", line 10012, in _a9_gate
+    torch.cuda.empty_cache()
+  File "/opt/sglang/lib/python3.12/site-packages/torch/cuda/memory.py", line 229, in empty_cache
+    torch._C._cuda_emptyCache()
+torch.AcceleratorError: CUDA error: an illegal memory access was encountered
+Search for `cudaErrorIllegalAddress' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+The CUDA driver logged these messages, which may provide useful details:
+Sticky error detected
+Returning 700 (CUDA_ERROR_ILLEGAL_ADDRESS) from cuMemFree_v2
+
+
+========= Target application returned an error
+========= RACECHECK SUMMARY: 1 hazard displayed (1 error, 0 warnings)
+racecheck exit 1
+===== 0080-dec-rc-mkw end 2026-10-27T16:45:32Z rc=1

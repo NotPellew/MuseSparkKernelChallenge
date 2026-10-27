@@ -1,0 +1,69 @@
+===== 0040-att-c12-vs-b12 lane=x timeout=2400 start 2026-10-27T16:08:25Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python3 h200/judge_replica.py problems/attention_decode/cand_r12_frozen_c.py --problem attention --vs problems/attention_decode/cand_r12_frozen_b.py --out h200/results/dev/att/c12_vs_b12 
+[replica] muse_attention_decode  candidate=/home/okc/MuseSparkKernelChallenge/problems/attention_decode/cand_r12_frozen_c.py  gpu=NVIDIA H200 (132 SMs, 60.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[m1] C1 + SL + WV built as one module in 51.2s
+[m2] WV8 + WV9 + merge_t built as one module in 40.5s
+[table] fB1L1:sl/n2/c132/p/q/w; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16/p/u; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p/w; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p/q/w; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+[replica] candidate import 93.0s prepare 0.0s
+[replica] tests (16)
+  test  0 PASS [  0.3s] batch 1, ctx 10, heads tp8, layer sliding: relative L2 error 5.833e-03 (worst row 5.833e-03) [bound 0.140: 2.5 x the reference's 0.050 with FP8 E4M3 queries + 0.015]
+  test  1 PASS [  0.0s] batch 3, ctx 2047, heads tp8, layer sliding: relative L2 error 5.014e-03 (worst row 6.407e-03) [bound 0.150: 2.5 x the reference's 0.078 with FP8 E4M3 queries + 0.015]
+  test  2 PASS [  0.0s] batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1: relative L2 error 5.237e-03 (worst row 8.539e-03) [bound 0.150: 2.5 x the reference's 0.078 with FP8 E4M3 queries + 0.015]
+  test  3 PASS [  0.0s] batch 4, ctx 3000, heads tp8, layer full: relative L2 error 6.206e-03 (worst row 6.881e-03) [bound 0.150: 2.5 x the reference's 0.077 with FP8 E4M3 queries + 0.015]
+  test  4 PASS [  1.7s] batch 8, ctx 8192, heads dp, layer full, spread mixed: relative L2 error 8.616e-02 (worst row 9.654e-02) [bound 0.150: 2.5 x the reference's 0.086 with FP8 E4M3 queries + 0.015]
+  test  5 PASS [  0.5s] batch 2, ctx 100000, heads tp8, layer full, q_len 8, page 1: relative L2 error 9.150e-02 (worst row 1.070e-01) [bound 0.150: 2.5 x the reference's 0.092 with FP8 E4M3 queries + 0.015]
+  test  6 PASS [  0.0s] batch 4, ctx 6000, heads tp8, layer sliding, dist edges, page 1: relative L2 error 4.535e-03 (worst row 5.755e-03) [bound 0.150: 2.5 x the reference's 0.082 with FP8 E4M3 queries + 0.015]
+  test  7 PASS [  0.0s] batch 4, ctx 6000, heads tp8, layer full, q_len 8, dist edges: relative L2 error 7.902e-02 (worst row 1.103e-01) [bound 0.150: 2.5 x the reference's 0.079 with FP8 E4M3 queries + 0.015]
+  test  8 PASS [  1.9s] batch 1, ctx 1048576, heads tp8, layer full, q_len 8: relative L2 error 9.093e-02 (worst row 1.149e-01) [bound 0.150: 2.5 x the reference's 0.091 with FP8 E4M3 queries + 0.015]
+  test  9 PASS [  0.0s] batch 3, ctx 4000, heads tp8, layer sliding, q_len 8, page 1, kv_scale 0.015625: relative L2 error 5.345e-03 (worst row 7.025e-03) [bound 0.150: 2.5 x the reference's 0.077 with FP8 E4M3 queries + 0.015]
+  test 10 PASS [  0.0s] batch 2, ctx 9000, heads tp8, layer full, kv_scale 0.015625: relative L2 error 5.499e-03 (worst row 5.646e-03) [bound 0.150: 2.5 x the reference's 0.085 with FP8 E4M3 queries + 0.015]
+  test 11 PASS [  0.1s] batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist soft: relative L2 error 4.842e-03 (worst row 5.464e-03) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]
+  test 12 PASS [  0.0s] batch 4, ctx 6000, heads tp8, layer sliding, q_len 8, dist soft, page 1: relative L2 error 4.391e-03 (worst row 5.698e-03) [bound 0.150: 2.5 x the reference's 0.065 with FP8 E4M3 queries + 0.015]
+  test 13 PASS [  0.6s] batch 2, ctx 20000, heads dp, layer full, q_len 8, dist soft: relative L2 error 7.229e-02 (worst row 8.069e-02) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]
+  test 14 PASS [  0.1s] batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist coherent, page 1: relative L2 error 3.274e-03 (worst row 3.946e-03) [bound 0.121: 2.5 x the reference's 0.043 with FP8 E4M3 queries + 0.015]
+  test 15 PASS [  0.1s] batch 2, ctx 20000, heads dp, layer full, q_len 8, dist coherent: relative L2 error 3.923e-02 (worst row 4.446e-02) [bound 0.110: 2.5 x the reference's 0.038 with FP8 E4M3 queries + 0.015]
+[replica] tests 16/16 passed
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c66/p/q; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16/p; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+[replica] reference side = incumbent problems/attention_decode/cand_r12_frozen_b.py (speedups are incumbent / candidate)
+[replica] timer: read flush 512 MB, gate 300 us (1806 cycles/us), order gate_flush
+  [1/12] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1: ours 7.23 us  sglang 7.52 us  x1.060 (paired)  ov 2.14  [0.1s]
+  [2/12] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1: ours 15.90 us  sglang 17.46 us  x1.070 (paired)  ov 2.14  [0.2s]
+  [3/12] batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic: ours 9.79 us  sglang 10.05 us  x1.028 (paired)  ov 2.37  [0.4s]
+  [4/12] batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 16 page=1 spread=agentic: ours 94.10 us  sglang 94.10 us  x1.001 (paired)  ov 2.14  [1.3s]
+  [5/12] batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic: ours 13.22 us  sglang 14.32 us  x1.077 (paired)  ov 2.14  [0.7s]
+  [6/12] batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 32 page=1 spread=agentic: ours 185.36 us  sglang 185.54 us  x1.001 (paired)  ov 2.14  [2.4s]
+  [7/12] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 1 page=1 q_len=8: ours 10.62 us  sglang 10.62 us  x0.994 (paired)  ov 2.18  [0.2s]
+  [8/12] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 1 page=1 q_len=8: ours 17.60 us  sglang 18.48 us  x1.048 (paired)  ov 2.18  [0.4s]
+  [9/12] batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 16 page=1 q_len=8 spread=agentic: ours 16.29 us  sglang 16.26 us  x0.999 (paired)  ov 2.18  [0.8s]
+  [10/12] batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 16 page=1 q_len=8 spread=agentic: ours 105.82 us  sglang 106.14 us  x1.003 (paired)  ov 2.59  [3.1s]
+  [11/12] batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 32 page=1 q_len=8 spread=agentic: ours 19.22 us  sglang 19.18 us  x1.001 (paired)  ov 2.18  [0.8s]
+  [12/12] batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic: ours 193.42 us  sglang 193.18 us  x0.999 (paired)  ov 2.24  [6.0s]
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol
+batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=dec       7.52       7.09   1.060x      0.10
+batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=de      17.46      16.32   1.070x      4.30
+batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=de      10.05       9.78   1.028x      1.60
+batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=d      94.10      94.02   1.001x     63.20
+batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=de      14.32      13.30   1.077x      3.30
+batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=d     185.54     185.34   1.001x    126.40
+batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=ver      10.62      10.69   0.994x      0.10
+batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=ve      18.48      17.63   1.048x      4.30
+batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=ve      16.26      16.27   0.999x      1.90
+batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=v     106.14     105.86   1.003x     63.40
+batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=ve      19.18      19.16   1.001x      3.70
+batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=v     193.18     193.34   0.999x    126.80
+
+speedup 1.0165  ci [1.0013 1.0318]  ci_raw [1.0141 1.0186]  score_us~1770.8  baseline=paired  vs=problems/attention_decode/cand_r12_frozen_b.py
+  load decode 1     sglang     625.2 us  ours     587.3 us  x1.065
+  load decode 16    sglang    1967.7 us  ours    1954.0 us  x1.007
+  load decode 32    sglang    3627.3 us  ours    3577.1 us  x1.014
+  load verify 1     sglang     784.4 us  ours     773.9 us  x1.014
+  load verify 16    sglang    2446.1 us  ours    2442.1 us  x1.002
+  load verify 32    sglang    3973.4 us  ours    3974.6 us  x1.000
+REPLICA_SUMMARY {"candidate": "/home/okc/MuseSparkKernelChallenge/problems/attention_decode/cand_r12_frozen_c.py", "label": "cand_r12_frozen_c", "status": "ok", "candidate_sha256": "a89e1b4607c91c43e93ae01b9c33b99b6ab794af669ca20ba99a0cb179e379ef", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "ends", "fields": "per input, cached", "problem": "muse_attention_decode", "track": "attention", "small_weights": false, "weights_s": 0.1, "router": "default", "import_s": 93.0, "prepare_s": 0.0, "tests": 16, "tests_passed": 16, "n_shapes": 12, "n_cases": 12, "total_s": 119.2, "vs": "/home/okc/MuseSparkKernelChallenge/problems/attention_decode/cand_r12_frozen_b.py", "vs_sha256": "a38cc6e4fecf40af97f2e9f872f3ce2d22197145555a8ae45903031bda36ff98", "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_attention_decode__NVIDIA_H200__37f51207.json", "speedup": 1.0165091105017294, "speedup_ci": [1.0012614738442034, 1.0317567471592552], "speedup_ci_raw": [1.014062678473469, 1.0186265474034073], "score_us_approx": 1770.8404246559337, "loads": {"decode 1": {"sglang_us": 625.2160025760531, "ours_us": 587.3285712701685, "speedup": 1.0645080678161944}, "decode 16": {"sglang_us": 1967.744005843997, "ours_us": 1953.9844673000202, "speedup": 1.0070417850163311}, "decode 32": {"sglang_us": 3627.296001650393, "ours_us": 3577.0810665553167, "speedup": 1.0140379639602166}, "verify 1": {"sglang_us": 784.3839772976935, "ours_us": 773.90660075655, "speedup": 1.0135382958756278}, "verify 16": {"sglang_us": 2446.080037392676, "ours_us": 2442.104850962521, "speedup": 1.0016277705801977}, "verify 32": {"sglang_us": 3973.407977260649, "ours_us": 3974.5932434791507, "speedup": 0.9997017893037367}}, "baseline_mode": "paired", "nearby": {}, "compare": {}, "failed_shapes": [], "scored_complete": true, "json": "/home/okc/MuseSparkKernelChallenge/h200/results/dev/att/c12_vs_b12/replica.json"}
+===== 0040-att-c12-vs-b12 end 2026-10-27T16:10:25Z rc=0

@@ -1,0 +1,57 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/judge_replica.py h200/candidates/prefill_layer/round10/10_cand_r10_f4.py --problem prefill --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.nearby.board --no-tests --shapes 2 --nearby --max-reps 4 --check all --compare 'problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json;problems/prefill_layer/r10/profiles/cand_r10_f4.06a520c982fd47fa.json' --label nearby_r10f4 --shape 'batch 1, ctx 0, layer sliding, q_len 1536, page 1, dist soft' --shape 'batch 1, ctx 20000, layer full, q_len 7000, page 1, dist soft' --shape 'batch 1, ctx 20000, layer full, q_len 7168, page 1, dist soft'
+[replica] muse_prefill_layer  candidate=/home/okc/MuseSparkKernelChallenge/h200/candidates/prefill_layer/round10/10_cand_r10_f4.py  gpu=NVIDIA H200 (132 SMs, 60.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[replica] comparing with okc profile /home/okc/MuseSparkKernelChallenge/problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json (judge speedup 1.4651541444173557)
+[fx] build 0.0s sm_90 variants=18
+[fx] regs K1#0:239r0L K1#1:80r0L K1#2:124r0L K1#3:128r16L K1#4:128r16L K1#5:80r0L K1#6:79r0L K1#7:127r0L K1#8:128r16L K2#9:96r0L K2#10:128r8L K2#11:128r32L K2#12:128r16L K2#13:128r16L K2#14:80r0L K2#15:79r0L K2#16:239r0L K2#17:128r16L
+[fx] self-test ok, worst rel err 4.76e-03, sf_fast=True
+[fx] occupancy table 0.1s
+[fx] prepare 0.6s ok=True
+[ck] build 0.0s sm_90 #0(8, 2, 16, 8, 1, 0, 1, 1):255r16L/occ1 #1(8, 2, 16, 8, 0, 0, 1, 1):255r16L/occ1
+[ckw] sm_90a #0(2, 1, 128, 8, 1):199r0L/169KB/occ1 #1(2, 1, 128, 8, 0):199r0L/169KB/occ1
+[ck] self-test ok, worst rel err 4.96e-03
+[ckw] self-test ok [('w', 0, 1)], worst rel err 4.96e-03; ckw_ok=True ckw2_ok=False
+[ckw] prepare 0.3s ok=True
+[ck] prepare 1.0s ok=True
+[validate] moe T16384 hf/128/(128, 256, 2, 0)/(128, 256, 1, 0)/b1024: 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 | layer replay vs default 4.6e-03 4.6e-03 4.4e-03 ids_equal=True -> ok
+[validate] moe T3012 hf/128/(128, 192, 2, 1, 1, 1)/(128, 208, 2, 1, 0, 1)/b1024/0/132: 5.0e-03 4.9e-03 5.0e-03 5.0e-03 4.9e-03 5.0e-03 | layer replay vs default 4.4e-03 4.5e-03 4.2e-03 ids_equal=True -> ok
+[validate] moe T753 hf/128/(128, 256, 2, 0, 1)/(128, 192, 2, 0)/b256/512/132: 4.7e-03 4.7e-03 4.8e-03 4.8e-03 4.7e-03 4.8e-03 4.7e-03 4.8e-03 4.7e-03 | layer replay vs default 4.4e-03 4.4e-03 4.2e-03 ids_equal=True -> ok
+[plan] ('attn', 'full', 16384, 32768):('fa3c', 0, True); ('attn', 'full', 16384, 65536):('fa3c', 0, None); ('attn', 'full', 3012, 80000):('fa3c', 0, None); ('ck', 16384):(0, 1); ('ck', 3012):('w', 0, 1, 256); ('ck', 753):('w', 0, 1, 1048576); ('ck_nw', 3012):(0, 1, 256); ('deq_cfg',):(16, 512, 4, 16); ('moe', 16384):('hf', 128, (128, 256, 2, 0), (128, 256, 1, 0), 'b1024'); ('moe', 3012):('hf', 128, (128, 192, 2, 1, 1, 1), (128, 208, 2, 1, 0, 1), 'b1024', 0, 132); ('moe', 753):('hf', 128, (128, 256, 2, 0, 1), (128, 192, 2, 0), 'b256', 512, 132); ('nw', 16384):{'rownorm': 4, 'qkpost': 2}; ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat
+[replica] candidate import 8.8s prepare 3.3s
+[replica] SGLang baseline import 0.0s prepare 0.0s
+[replica] timer: read flush 512 MB, gate 300 us (1795 cycles/us), order gate_flush
+  [1/10] batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753: ours 1981.78 us  sglang 2928.34 us  x1.482 (paired)  ov 2.53  [0.7s]
+  [2/10] batch=1 ctx=0 dist=soft layer=sliding load=adhoc 0 page=1 q_len=1536: ours 1104.03 us  sglang 1598.72 us  x1.452 (paired)  ov 2.34  [0.3s]
+  [3/10] batch=1 ctx=20000 dist=soft layer=full load=adhoc 1 page=1 q_len=7000: ours 5209.94 us  sglang 7508.67 us  x1.434 (paired)  ov 2.56  [1.1s]
+  [4/10] batch=1 ctx=20000 dist=soft layer=full load=adhoc 2 page=1 q_len=7168: ours 5294.34 us  sglang 7610.69 us  x1.415 (paired)  ov 2.59  [1.1s]
+  [5/10] batch=1 ctx=2100 dist=soft layer=sliding load=nearby 0 page=1 q_len=257: ours 423.01 us  sglang 516.80 us  x1.221 (paired)  ov 2.56  [0.2s]
+  [6/10] batch=2 ctx=3000 dist=soft layer=full load=nearby 1 page=1 q_len=511 spread=agentic: ours 898.69 us  sglang 1266.58 us  x1.417 (paired)  ov 2.53  [0.3s]
+  [7/10] batch=1 ctx=1000 kv_scale=0.015625 layer=full load=nearby 2 page=64 q_len=1000: ours 830.59 us  sglang 1166.69 us  x1.418 (paired)  ov 2.54  [0.3s]
+  [8/10] batch=1 ctx=0 layer=full load=nearby 3 page=1 q_len=2048: ours 1330.27 us  sglang 1887.65 us  x1.412 (paired)  ov 2.35  [0.3s]
+  [9/10] batch=1 ctx=40000 dist=soft layer=sliding load=nearby 4 page=1 q_len=4096: ours 2551.76 us  sglang 3831.55 us  x1.503 (paired)  ov 2.53  [0.6s]
+  [10/10] batch=2 ctx=80000 dist=soft layer=full load=nearby 5 page=1 q_len=753: ours 1941.36 us  sglang 2441.87 us  x1.254 (paired)  ov 2.53  [0.6s]
+[replica] cached SGLang timings for 10 shapes -> /home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_prefill_layer__NVIDIA_H200__87d95a0c.json
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol | judge_sgl judge_you  judge_x  d_you%  d_sgl%
+batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1    2928.34    1975.45   1.482x   1036.30 |   3449.58   2245.25   1.526x   -11.7   -15.1
+batch=1 ctx=0 dist=soft layer=sliding load=adhoc 0 page=1 q_    1598.72    1101.03   1.452x    455.99
+batch=1 ctx=20000 dist=soft layer=full load=adhoc 1 page=1 q    7508.67    5236.48   1.434x   2657.89
+batch=1 ctx=20000 dist=soft layer=full load=adhoc 2 page=1 q    7610.69    5377.47   1.415x   2721.67
+
+nearby shapes (weight 1 each) (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol
+batch=1 ctx=2100 dist=soft layer=sliding load=nearby 0 page=     516.80     423.42   1.221x     81.83
+batch=2 ctx=3000 dist=soft layer=full load=nearby 1 page=1 q    1266.58     893.90   1.417x    315.14
+batch=1 ctx=1000 kv_scale=0.015625 layer=full load=nearby 2     1166.69     822.72   1.418x    301.01
+batch=1 ctx=0 layer=full load=nearby 3 page=1 q_len=2048        1887.65    1336.79   1.412x    607.98
+batch=1 ctx=40000 dist=soft layer=sliding load=nearby 4 page    3831.55    2549.79   1.503x   1250.71
+batch=2 ctx=80000 dist=soft layer=full load=nearby 5 page=1     2441.87    1946.71   1.254x    946.06
+nearby: geomean x1.367  min x1.221  (6 shapes)
+
+speedup 1.4457  ci [1.4240 1.4674]  ci_raw [1.4380 1.4533]  score_us~7285.5  baseline=paired
+  load turn 4       sglang  134703.5 us  ours   90870.7 us  x1.482
+  load adhoc 0      sglang    1598.7 us  ours    1101.0 us  x1.452
+  load adhoc 1      sglang    7508.7 us  ours    5236.5 us  x1.434
+  load adhoc 2      sglang    7610.7 us  ours    5377.5 us  x1.415
+vs judge: judge speedup 1.4651541444173557, replica 1.4456868914626082; our times median -11.73% (mean |d| 11.73%), SGLang times median -15.11% over 1 shapes
+REPLICA_SUMMARY {"candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/prefill_layer/round10/10_cand_r10_f4.py", "label": "nearby_r10f4", "status": "ok", "candidate_sha256": "0f8e64e44d43d46235a520d8143b37e0809fca4129cfef192b26ead066e633b1", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "all", "fields": "per input, cached", "problem": "muse_prefill_layer", "track": "prefill", "small_weights": false, "compare_profile": "/home/okc/MuseSparkKernelChallenge/problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json", "weights_s": 0.2, "router": "default", "import_s": 8.8, "prepare_s": 3.3, "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_prefill_layer__NVIDIA_H200__87d95a0c.json", "n_shapes": 10, "n_cases": 10, "total_s": 22.4, "fields_cache": {"path": "/home/okc/MuseSparkKernelChallenge/h200/results/fields_cache/muse_prefill_layer__23e177b87a__default.json", "hits": 40, "misses": 0}, "speedup": 1.4456868914626082, "speedup_ci": [1.4240015880906691, 1.4673721948345473], "speedup_ci_raw": [1.4380164758751797, 1.4533387773405857], "score_us_approx": 7285.515986475671, "loads": {"turn 4": {"sglang_us": 134703.46041582525, "ours_us": 90870.69585511624, "speedup": 1.482364134534589}, "adhoc 0": {"sglang_us": 1598.7200397066772, "ours_us": 1101.0324172784178, "speedup": 1.4520190455958293}, "adhoc 1": {"sglang_us": 7508.672137744725, "ours_us": 5236.476090060798, "speedup": 1.4339170099519245}, "adhoc 2": {"sglang_us": 7610.688057960942, "ours_us": 5377.472244044724, "speedup": 1.4152909978083832}}, "baseline_mode": "paired", "nearby": {"geomean_speedup": 1.3670695593182798, "min_speedup": 1.2205492768220478, "n": 6}, "compare": {"profile": "/home/okc/MuseSparkKernelChallenge/problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json", "judge_speedup": 1.4651541444173557, "matched_shapes": 1, "ours_time_median_dpct": -11.73, "ours_time_mean_abs_dpct": 11.73, "sglang_time_median_dpct": -15.11, "sglang_time_mean_abs_dpct": 15.11, "shape_speedup_median_dpct": -2.83}, "failed_shapes": [], "scored_complete": false, "json": "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.nearby.board/replica.json"}

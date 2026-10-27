@@ -1,0 +1,41 @@
+===== 0022-orch-O1 lane=s timeout=900 start 2026-10-27T15:49:31Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: bash h200/dev1028/o1.sh 
+[o1] 15:49:31 python=Python 3.12.3 san=NVIDIA (R) Compute Sanitizer out=/home/okc/MuseSparkKernelChallenge/h200/results/dev1028/o1
+== step 0: route evidence (no sanitizer) ==
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c132; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+[candidate] muse_attention_decode h200/candidates/attention_decode/round13/cand_r11_frozen_b.py: gpu=NVIDIA H200 (132 SMs, 60.0 MB L2, cc 9.0) import 1.4s prepare 0.0s weights 0.0s
+USDT:2026-10-27 15:49:36 3601:3601 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 15:49:36 3601:3601 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[b=33] check=ok route=void wv9::wv9_kernel<128, 4, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams) (2s) 
+USDT:2026-10-27 15:49:36 3601:3601 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 15:49:36 3601:3601 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[b=48] check=ok route=void wv9::wv9_kernel<128, 4, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams) (0s) 
+USDT:2026-10-27 15:49:37 3601:3601 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 15:49:37 3601:3601 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[b=64] check=ok route=void wv9::wv9_kernel<128, 4, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams) (1s) 
+
+batch  shape                                         check  wv9/merge_t kernels seen                                                                  
+-----  --------------------------------------------  -----  ------------------------------------------------------------------------------------------
+33     batch=33 ctx=20000 heads=tp8 layer=full load  ok     void wv9::wv9_kernel<128, 4, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams)
+48     batch=48 ctx=20000 heads=tp8 layer=full load  ok     void wv9::wv9_kernel<128, 4, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams)
+64     batch=64 ctx=20000 heads=tp8 layer=full load  ok     void wv9::wv9_kernel<128, 4, 2, 0, 4864>(wv9::Params),void wv9t::merge_t<4>(wv9t::MParams)
+== racecheck (regex=wv9) ==
+  rc=0  
+== synccheck (regex=wv9) ==
+  rc=0  ========= ERROR SUMMARY: 0 errors
+== memcheck (regex=wv9) ==
+  rc=0  ========= ERROR SUMMARY: 0 errors
+== summarise ==
+
+tool       errors  reports  classes
+---------  ------  -------  -------
+racecheck       0        1  -      
+synccheck       0        1  -      
+memcheck        0        1  -      
+
+DECISION O1: WV9 static-SYNC + merge_t route at b=33,48,64 is sanitizer-clean (racecheck/synccheck/memcheck 0 errors) -> route stands
+[o1] route rc=0 summarise rc=0 elapsed 213s
+===== 0022-orch-O1 end 2026-10-27T15:53:04Z rc=0

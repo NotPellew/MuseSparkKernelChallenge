@@ -1,0 +1,74 @@
+LAB hdr host_prepare=0.0s lab_budget=150s
+LAB hdr gpu=NVIDIA_H200 cc=9.0 sms=132 mem=140GB l2=60MB smem_optin=227KB torch=2.14.1+cu130 cuda=13.0 triton=3.8.0 clk_sm=1980/1980MHz clk_mem=3201MHz drv=580.159.03
+LAB hdr libs flashinfer=0.7.0.post1 deep_gemm=0.2.1.post1+muse.cbe1727 sgl_kernel=0.4.9 hpc=0.0.1.dev0+gab1a402 sglang=0.0.0.dev0 cuda.bindings=13.4.3 pynvml=y cutlass=4.8.0 cupti=no budget=150s n=11
+LAB env_libs flashinfer=0.7.0.post1 mm_bf16 bmm_bf16 mm_fp8 gemm gemm:bmm_bf16|gemm_bf16_fp4|mm_M1_16_K7168_N256_bf16|mm_M1_16_K7168_N384_bf16|mm_M1_16_K7168_N896_bf16|mm_bf16|mm_bf16_fp4|prepare_bf16_fp4_weights|tinygemm_bf16
+LAB env_libs deep_gemm=0.2.1.post1+muse.cbe1727 n=126 bf16_gemm_nn|bf16_gemm_nt|bf16_gemm_tn|bf16_gemm_tt|bf16_m_grouped_gemm_nt_masked|bf16_mega_gate|bf16_mega_moe|cublaslt_gemm_nn|cublaslt_gemm_nt|cublaslt_gemm_tn|cublaslt_gemm_tt|cublaslt_nvfp4_gemm_nt|fp4_gemm_nt|fp8_fp4_gemm_nn|fp8_fp4_gemm_nt|fp8_fp4_gemm_tn|fp8_fp4_gemm_tt|fp8_gemm_nn|fp8_gemm_n
+LAB env_libs sgl_kernel=0.4.9 n=108
+LAB env_libs hpc=0.0.1.dev0+gab1a402 Any|Dict|Enum|IntEnum|ModuleType|MulticastCommunicator|MulticastHandle|Optional|Path|QuantType|Sequence|SoftmaxPolicy|Tensor|Tuple|Union|accumulate|act|act_mul_and_quant|act_mul_and_quant_fake|allreduce|assign_attention_decode_task|attention|attention_decode_bf16|attention_decode_bf16_fake|attention
+LAB env_libs sglang=0.0.0.dev0
+LAB env_libs cuda.bindings=13.4.3
+LAB env_libs cuda.core=1.2.1
+LAB env_libs pynvml=y
+LAB env_libs cutlass_dsl=4.8.0 cute
+LAB env_libs cupti_python=no(ModuleNotFoundError)
+LAB env_libs tilelang=0.1.12
+LAB env_libs triton_gdc=y
+LAB env_libs torch_ops: _grouped_mm=y _scaled_mm=y _scaled_grouped_mm=y
+LAB env_libs cuda_home=/usr/local/cuda nvcc=y
+LAB env_libs done 1.4s
+LAB env_gpu props multi_processor_count=132 L2_cache_size=62914560 shared_memory_per_block_optin=232448 shared_memory_per_multiprocessor=233472 regs_per_multiprocessor=65536 max_threads_per_multi_processor=2048 warp_size=32 total_memory=150109880320
+LAB env_gpu attrs clk_khz=1980000 memclk_khz=3201000 bus_bits=6016 l2=62914560 persist_l2_max=39321600 smem_sm=233472 blocks_sm=32 cluster_launch=1 concurrent_kernels=1 async_engines=3 ecc=1 mem_pools=1
+LAB env_gpu nvml sm=1980 sm_max=1980 mem=3201 mem_max=3201 app_sm=1980 power_lim=700000 temp=38 pstate=0 throttle=0x0 persist=0 mig=0 cc_mode=0 drv=580.159.03
+LAB env_gpu done 0.1s
+/opt/sglang/lib/python3.12/site-packages/torch/profiler/profiler.py:341: FutureWarning: profiler_metrics and profiler_measure_per_kernel are deprecated and ignored. These options will be removed in a future release.
+  self.profiler = prof.profile(
+LAB env_counters drv_params RmProfilingAdminOnly:1
+LAB env_counters euid=65534 CapEff=0000000000000000 cap_sys_admin=0 cap_perfmon=0
+LAB env_counters cupti_files /opt/sglang/lib/python3.12/site-packages/nvidia/cu13/include/cupti_pmsampling.h /opt/sglang/lib/python3.12/site-packages/nvidia/cu13/include/cupti_profiler_host.h /opt/sglang/lib/python3.12/site-packages/nvidia/cu13/include/cupti_range_profiler.h /opt/sglang/lib/python3.12/site-packages/nvidia/cu13/lib/libcupti.so.13 /opt/sglang/lib/python3.12/site-packages/nvidia/cu13/lib/libnvperf_host.so /usr/local/cuda-13.0/targets/x86_64-linux/include/cupti_pmsampling.h /usr/local/cuda-13.0/targets/x86_64-linux/include/cupti_profiler_host.h /usr/local/cuda-13.0/targets/x86_64-linux/include/cupti_range_profiler.h /usr/local/cuda-13.0/targets/x86_64-linux/lib/libcupti.so.2025.3.1 /usr/local/cuda-13.0/targets/x86_64-linux/lib/libnvperf_host.so
+LAB env_counters torch_metrics deprecated=True trace_has=none n_ev=13 0.0s kinds=['CPU:Activity Buffer Request', 'CPU:Lazy Function Loading', 'CPU:cudaDeviceSynchronize', 'CPU:cudaLaunchKernel', 'CPU:cudaMalloc', 'CPU:cudaMemsetAsync']
+LAB env_counters done 0.3s
+LAB graph_base flush512MB ev_med=126us -> 4.24 TB/s (read)
+LAB graph_base empty_graph(add_) ev=4.82 | 1 triton kernel cold ev=4.29 p10=3.90 p90=4.58 noflush_ev(host-bound)=10.9 kernel_span=0.672
+LAB graph_base host replay() call=3.87us/replay, drain=9us gpu_per_replay=3.92us
+LAB graph_base done 0.7s
+LAB launch_chain plain_g1 ev[N=1,2,4,8,16,32,64]=4.27,5.74,8.13,12.1,19.1,34.9,64.5 slope=0.956us/node N16: span=12.9 gap=0.096 dur=0.704
+LAB launch_chain plain_g132 ev[N=1,2,4,8,16,32,64]=4.86,6.42,9.47,13.9,22.4,41.9,78.6 slope=1.17us/node N16: span=14.7 gap=0.128 dur=0.800
+LAB launch_chain pdl_late_g1 ev[N=1,2,4,8,16,32,64]=4.66,5.60,7.63,11.0,18.3,31.1,60.1 slope=0.880us/node N16: span=12.9 gap=-0.096 dur=0.720
+LAB launch_chain pdl_early_g1 ev[N=1,2,4,8,16,32,64]=4.69,5.62,7.47,10.9,18.2,30.7,59.3 slope=0.866us/node N16: span=13.0 gap=-0.097 dur=0.736
+LAB launch_chain pdl_early_g132 ev[N=1,2,4,8,16,32,64]=5.10,6.32,8.37,9.57,14.1,24.6,44.5 slope=0.626us/node N16: span=13.6 gap=-0.128 dur=0.800
+LAB launch_chain done 0.4s
+LAB pdl_overlap grid=66 n_iter=2510 plainx1=13.8 plainx4=44.9 pdlx1=14.4 pdlx4=17.9 | per extra kernel: plain=10.4 pdl=1.18
+LAB pdl_overlap grid=132 n_iter=2510 plainx1=14.0 plainx4=45.1 pdlx1=14.1 pdlx4=19.5 | per extra kernel: plain=10.3 pdl=1.78
+LAB pdl_overlap grid=264 n_iter=2510 plainx1=13.9 plainx4=45.0 pdlx1=14.9 pdlx4=28.4 | per extra kernel: plain=10.4 pdl=4.49
+LAB pdl_overlap done 0.3s
+LAB memset 4KB zero_=4.93 fill1=4.99 memset=4.86
+LAB memset 1024KB zero_=5.12 fill1=5.15 memset=5.22
+LAB memset 65536KB zero_=18.9 fill1=18.8 memset=19.4
+LAB memset done 0.2s
+LAB fork_join n_iter=1 grid=1 serial4=8.54 fork_join=7.33 diff=-1.22
+LAB fork_join n_iter=3000 grid=66 serial4=51.5 fork_join=39.8 diff=-11.6
+LAB fork_join n_iter=3000 grid=132 serial4=51.8 fork_join=39.8 diff=-12.0
+LAB fork_join done 0.2s
+LAB dram_grid 256MB blk=1024 U=1 w=4 inflight/CTA=4KB TB/s by grid: 66:0.631 132:1.22 264:2.22 528:3.49 1056:4.22 oneshot:4.43
+LAB dram_grid 256MB blk=1024 U=4 w=4 inflight/CTA=16KB TB/s by grid: 66:1.09 132:2.04 264:3.36 528:4.29 1056:4.35
+LAB dram_grid 256MB blk=2048 U=2 w=8 inflight/CTA=16KB TB/s by grid: 66:2.00 132:3.35 264:4.25 528:4.38 1056:4.46
+LAB dram_grid 256MB blk=4096 U=1 w=8 inflight/CTA=16KB TB/s by grid: 66:1.24 132:2.31 264:3.64 528:4.30 1056:4.44 oneshot:4.45
+LAB dram_grid 256MB blk=4096 U=4 w=8 inflight/CTA=64KB TB/s by grid: 66:1.61 132:2.83 264:3.87 528:4.34 1056:4.30
+LAB dram_grid 256MB blk=8192 U=2 w=8 inflight/CTA=64KB TB/s by grid: 66:1.76 132:3.05 264:4.07 528:4.41 1056:4.42
+LAB dram_grid 256MB blk=16384 U=1 w=8 inflight/CTA=64KB TB/s by grid: oneshot:4.46
+LAB dram_grid ev (132, 4096, 4, 8) ev=99.0us net=94.2us evTB/s=2.85
+LAB dram_grid ev (264, 2048, 2, 8) ev=66.5us net=61.7us evTB/s=4.35
+LAB dram_grid done 0.7s
+LAB dram_size grid=132 blk=4096 U=4 w=8 cold [MB:TB/s]: 4:0.923 8:1.69 16:2.06 32:2.36 64:2.51 128:2.68 256:2.84 512:2.89
+LAB dram_size grid=132 cold us: 4:4.54 8:4.96 16:8.14 32:14.2 64:26.8 128:50.0 256:94.4 512:185
+LAB dram_size grid=264 blk=2048 U=2 w=8 cold [MB:TB/s]: 4:1.65 8:2.39 16:3.00 32:3.50 64:3.94 128:4.17 256:4.22 512:4.34
+LAB dram_size grid=264 cold us: 4:2.54 8:3.50 16:5.60 32:9.60 64:17.0 128:32.2 256:63.7 512:124
+LAB dram_size grid=528 blk=1024 U=4 w=4 cold [MB:TB/s]: 4:1.48 8:2.40 16:3.03 32:3.59 64:3.92 128:4.17 256:4.25 512:4.34
+LAB dram_size grid=528 cold us: 4:2.83 8:3.49 16:5.54 32:9.36 64:17.1 128:32.2 256:63.2 512:124
+LAB dram_size grid=1056 blk=1024 U=1 w=4 cold [MB:TB/s]: 4:1.64 8:2.31 16:3.00 32:3.50 64:3.84 128:4.15 256:4.21 512:4.32
+LAB dram_size grid=1056 cold us: 4:2.56 8:3.63 16:5.58 32:9.58 64:17.5 128:32.4 256:63.7 512:124
+LAB dram_size warm-L2 grid=264 [MB:TB/s]: 2:1.39 4:2.43 8:3.69 16:5.09 32:6.39
+LAB dram_size done 0.2s
+LAB dram_copy torch copy_ 256MB->256MB span=124us -> 4.33 TB/s (r+w) | bf16 sum 256MB span=71.5us -> 3.75 TB/s
+LAB dram_copy done 0.1s
+LAB runner total 9.2s chars=7431

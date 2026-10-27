@@ -1,0 +1,195 @@
+okc run 8362d8f66d064569 on muse_bf16_proj
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/r7/cand_r7b.py
+status      ok
+passed      true
+speedup     1.3481114235839147
+speedup_ci  [1.327889752230156 1.3683330949376733]
+score_us    3583.383328328648
+tests       9/9 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+layer=qkv_gate load=decode 1 m=1                              14.05      10.43   1.347x       7.87  
+layer=o load=decode 1 m=1                                      6.78       5.82   1.165x       3.50  
+layer=pooler load=decode 1 m=1                                21.38      14.58   1.466x      13.99  
+layer=unpooler load=decode 1 m=1                               7.23       5.04   1.435x       1.75  
+layer=router load=decode 1 m=1                                10.50       5.02   2.092x       1.75  
+layer=qkv_gate load=decode 16 m=16                            13.82      11.79   1.172x       7.93  
+layer=o load=decode 16 m=16                                    6.75       5.86   1.151x       3.56  
+layer=pooler load=decode 16 m=16                              21.57      15.24   1.415x      14.06  
+layer=unpooler load=decode 16 m=16                            18.46      15.70   1.176x      14.06  
+layer=router load=decode 16 m=16                              14.77       5.09   2.899x       1.81  
+layer=qkv_gate load=decode 32 m=32                            14.30      12.77   1.120x       8.00  
+layer=o load=decode 32 m=32                                    6.88       5.87   1.172x       3.62  
+layer=pooler load=decode 32 m=32                              21.63      18.73   1.155x      14.14  
+layer=unpooler load=decode 32 m=32                            18.62      18.00   1.035x      14.14  
+layer=router load=decode 32 m=32                              15.04       5.55   2.712x       1.86  
+layer=qkv_gate load=verify 1 m=8                              14.42      11.02   1.309x       7.90  
+layer=o load=verify 1 m=8                                      6.66       5.95   1.118x       3.53  
+layer=pooler load=verify 1 m=8                                21.28      14.79   1.439x      14.02  
+layer=unpooler load=verify 1 m=8                               7.17       5.04   1.423x       1.76  
+layer=router load=verify 1 m=8                                26.02       4.92   5.292x       1.78  
+layer=qkv_gate load=verify 16 m=128                           16.72      16.22   1.031x       8.42  
+layer=o load=verify 16 m=128                                   7.33       7.36   0.996x       3.99  
+layer=pooler load=verify 16 m=128                             24.80      23.07   1.075x      14.64  
+layer=unpooler load=verify 16 m=128                           19.71      19.22   1.026x      14.64  
+layer=router load=verify 16 m=128                             16.24       7.24   2.243x       2.21  
+layer=qkv_gate load=verify 32 m=256                           19.97      19.93   1.002x       9.77  
+layer=o load=verify 32 m=256                                   9.22       9.21   1.000x       4.48  
+layer=pooler load=verify 32 m=256                             30.78      29.90   1.029x      17.37  
+layer=unpooler load=verify 32 m=256                           23.73      23.96   0.990x      17.37  
+layer=router load=verify 32 m=256                             17.09       8.10   2.109x       2.68  
+
+profile 0: layer=qkv_gate load=decode 1 m=1
+kernel                                                           GPU time  share  calls
+void lzk::lzk_kernel<1, 1, 2, 2, 1>(uint4 const*, int con...      10.4 µs 100.0%      1
+total                                                             10.4 µs
+
+profile 1: layer=o load=decode 1 m=1
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __n...       4.8 µs 100.0%      1
+total                                                              4.8 µs
+
+profile 2: layer=pooler load=decode 1 m=1
+kernel                                                           GPU time  share  calls
+void lzk::lzk_kernel<1, 1, 4, 2, 1>(uint4 const*, int con...      14.4 µs 100.0%      1
+total                                                             14.4 µs
+
+profile 3: layer=unpooler load=decode 1 m=1
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __n...       3.6 µs 100.0%      1
+total                                                              3.6 µs
+
+profile 4: layer=router load=decode 1 m=1
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<1, 1, 2, true, 2>(uint4 const*, __nv...       3.9 µs 100.0%      1
+total                                                              3.9 µs
+
+profile 5: layer=qkv_gate load=decode 16 m=16
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<2, 2, 2, false, 2>(uint4 const*, __n...      10.1 µs 100.0%      1
+total                                                             10.1 µs
+
+profile 6: layer=o load=decode 16 m=16
+kernel                                                           GPU time  share  calls
+_tma_kernel                                                        3.7 µs 100.0%      1
+total                                                              3.7 µs
+
+profile 7: layer=pooler load=decode 16 m=16
+kernel                                                           GPU time  share  calls
+void lzk::lzk_kernel<2, 1, 3, 2, 1>(uint4 const*, int con...      15.9 µs 100.0%      1
+total                                                             15.9 µs
+
+profile 8: layer=unpooler load=decode 16 m=16
+kernel                                                           GPU time  share  calls
+void lzk::lzk_kernel<2, 2, 2, 2, 1>(uint4 const*, int con...      15.7 µs 100.0%      1
+total                                                             15.7 µs
+
+profile 9: layer=router load=decode 16 m=16
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<2, 1, 2, true, 2>(uint4 const*, __nv...       4.4 µs 100.0%      1
+total                                                              4.4 µs
+
+profile 10: layer=qkv_gate load=decode 32 m=32
+kernel                                                           GPU time  share  calls
+_sk_kernel                                                         9.9 µs 100.0%      1
+total                                                              9.9 µs
+
+profile 11: layer=o load=decode 32 m=32
+kernel                                                           GPU time  share  calls
+_tma_kernel                                                        3.8 µs 100.0%      1
+total                                                              3.8 µs
+
+profile 12: layer=pooler load=decode 32 m=32
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<4, 1, 1, false, 2>(uint4 const*, __n...      19.5 µs 100.0%      1
+total                                                             19.5 µs
+
+profile 13: layer=unpooler load=decode 32 m=32
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_64x32_64x16_2x1_v_bz_NNT                           19.2 µs 100.0%      1
+total                                                             19.2 µs
+
+profile 14: layer=router load=decode 32 m=32
+kernel                                                           GPU time  share  calls
+_tmap_kernel                                                       3.5 µs  83.2%      1
+rk::rk_zero(float4*, int)                                          0.7 µs  16.8%      1
+total                                                              4.2 µs
+
+profile 15: layer=qkv_gate load=verify 1 m=8
+kernel                                                           GPU time  share  calls
+void lzk::lzk_kernel<1, 1, 2, 4, 1>(uint4 const*, int con...       8.5 µs 100.0%      1
+total                                                              8.5 µs
+
+profile 16: layer=o load=verify 1 m=8
+kernel                                                           GPU time  share  calls
+_tma_kernel                                                        4.1 µs 100.0%      1
+total                                                              4.1 µs
+
+profile 17: layer=pooler load=verify 1 m=8
+kernel                                                           GPU time  share  calls
+void lzk::lzk_kernel<1, 1, 4, 2, 1>(uint4 const*, int con...      14.5 µs 100.0%      1
+total                                                             14.5 µs
+
+profile 18: layer=unpooler load=verify 1 m=8
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __n...       3.9 µs 100.0%      1
+total                                                              3.9 µs
+
+profile 19: layer=router load=verify 1 m=8
+kernel                                                           GPU time  share  calls
+void lsk::lsk_kernel<1, 1, 2, true, 2>(uint4 const*, __nv...       4.0 µs 100.0%      1
+total                                                              4.0 µs
+
+profile 20: layer=qkv_gate load=verify 16 m=128
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_48x64_64x15_4x2_h_bz_bias_TNN                      16.2 µs 100.0%      1
+total                                                             16.2 µs
+
+profile 21: layer=o load=verify 16 m=128
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT                            5.2 µs 100.0%      1
+total                                                              5.2 µs
+
+profile 22: layer=pooler load=verify 16 m=128
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_splitK_NNT                    21.0 µs  87.6%      1
+void cublasLt::splitKreduce_kernel<32, 16, int, float, __...       3.0 µs  12.4%      1
+total                                                             24.0 µs
+
+profile 23: layer=unpooler load=verify 16 m=128
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT                           21.1 µs 100.0%      1
+total                                                             21.1 µs
+
+profile 24: layer=router load=verify 16 m=128
+kernel                                                           GPU time  share  calls
+_tmap_kernel                                                       5.3 µs  87.4%      1
+rk::rk_zero(float4*, int)                                          0.8 µs  12.6%      1
+total                                                              6.1 µs
+
+profile 25: layer=qkv_gate load=verify 32 m=256
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_96x64_64x10_2x4_h_bz_TNN                           19.3 µs 100.0%      1
+total                                                             19.3 µs
+
+profile 26: layer=o load=verify 32 m=256
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT                           8.1 µs 100.0%      1
+total                                                              8.1 µs
+
+profile 27: layer=pooler load=verify 32 m=256
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT                           29.6 µs 100.0%      1
+total                                                             29.6 µs
+
+profile 28: layer=unpooler load=verify 32 m=256
+kernel                                                           GPU time  share  calls
+nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT                          24.7 µs 100.0%      1
+total                                                             24.7 µs
+
+profile 29: layer=router load=verify 32 m=256
+kernel                                                           GPU time  share  calls
+_tmap_kernel                                                       6.5 µs  88.6%      1
+rk::rk_zero(float4*, int)                                          0.8 µs  11.4%      1
+total                                                              7.3 µs

@@ -1,0 +1,15 @@
+[fx] build 51.1s sm_90 variants=18
+[fx] regs K1#0:239r0L K1#1:80r0L K1#2:124r0L K1#3:128r16L K1#4:128r16L K1#5:80r0L K1#6:79r0L K1#7:127r0L K1#8:128r16L K2#9:96r0L K2#10:128r8L K2#11:128r32L K2#12:128r16L K2#13:128r16L K2#14:80r0L K2#15:79r0L K2#16:239r0L K2#17:128r16L
+[fx] self-test ok, worst rel err 4.80e-03, sf_fast=True
+[fx] occupancy table 0.1s
+[fx] prepare 51.9s ok=True
+[ck] build 47.7s sm_90 #0(8, 2, 16, 8, 1, 0, 1, 1):255r16L/occ1 #1(8, 2, 16, 8, 0, 0, 1, 1):255r16L/occ1
+[ckw] sm_90a #0(2, 1, 128, 8, 1):199r0L/169KB/occ1 #1(2, 1, 128, 8, 0):199r0L/169KB/occ1 #2(2, 1, 128, 4, 1, 0, 0, 2, 1):201r0L/169KB/occ1 #3(2, 1, 128, 4, 0, 0, 0, 2, 1):201r0L/169KB/occ1
+[ck] self-test ok, worst rel err 4.96e-03
+[ckw] self-test ok [('w', 0, 1), ('w', 2, 3)], worst rel err 4.96e-03; ckw_ok=True ckw2_ok=False
+[ckw] prepare 0.6s ok=True
+[ck] prepare 52.3s ok=True
+[validate] moe T16384 hf/128/(128, 256, 2, 0)/(128, 256, 1, 0)/b1024: 4.9e-03 4.9e-03 4.8e-03 4.9e-03 4.9e-03 4.8e-03 | layer replay vs default 4.4e-03 4.4e-03 4.5e-03 ids_equal=True -> ok
+[validate] moe T3012 hf/128/(128, 192, 2, 1, 1, 1)/(128, 208, 2, 1, 0, 1)/b1024/0/132: 4.8e-03 4.8e-03 4.8e-03 4.8e-03 4.8e-03 4.8e-03 | layer replay vs default 4.2e-03 4.2e-03 4.3e-03 ids_equal=True -> ok
+[validate] moe T753 hf/128/(128, 256, 2, 0, 1)/(128, 192, 2, 0)/b256/512/132: 4.6e-03 4.7e-03 4.6e-03 4.6e-03 4.7e-03 4.6e-03 4.6e-03 4.7e-03 4.6e-03 | layer replay vs default 4.2e-03 4.3e-03 4.3e-03 ids_equal=True -> ok
+[plan] ('attn', 'full', 16384, 32768):('fa3c', 0, True); ('attn', 'full', 16384, 65536):('fa3c', 0, None); ('attn', 'full', 3012, 80000):('fa3c', 0, None); ('ck', 16384):(0, 1); ('ck', 3012):('w', 0, 1, 512); ('ck', 753):('w', 2, 3, 1048576); ('ck_nw', 3012):(0, 1, 256); ('deq_cfg',):(16, 512, 4, 16); ('moe', 16384):('hf', 128, (128, 256, 2, 0), (128, 256, 1, 0), 'b1024'); ('moe', 3012):('hf', 128, (128, 192, 2, 1, 1, 1), (128, 208, 2, 1, 0, 1), 'b1024', 0, 132); ('moe', 753):('hf', 128, (128, 256, 2, 0, 1), (128, 192, 2, 0), 'b256', 512, 132); ('nw', 16384):{'rownorm': 4, 'qkpost': 2}; ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat

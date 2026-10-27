@@ -1,0 +1,30 @@
+2026-10-23 18:54:35,048 - INFO - core.py:564 - flashinfer.jit: Building JIT module tinygemm2; this can take several minutes on first use.
+[table] o1:T64/16/256/s1/st4e; o8:T64/16/256/s1/st4e; o16:T64/16/256/s1/st4; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st4e; poo8:T64/16/256/s2/st4; poo16:T64/16/128/s4/st3; poo32:addmm; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st4; qkv8:T64/16/256/s2/st4; qkv16:T64/16/256/s2/st4; qkv32:T64/32/256/s2/st4e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/128/64/s33/st4ea; rou256:T64/128/64/s16/st3ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=2.1e-04 (F.linear<=1.5e-04) bad 0; poo64:addmm m33-64 err<=2.2e-04 (F.linear<=1.6e-04) bad 0; poo128:cublas_t m65-128 err<=2.2e-04 (F.linear<=2.2e-04) bad 0; poo256:cublas_t m129-256 err<=2.2e-04 (F.linear<=2.2e-04) bad 0; qkv64:cublas_t m33-64 err<=1.2e-04 (F.linear<=1.2e-04) bad 0; qkv128:addmm m65-128 err<=2.3e-04 (F.linear<=1.5e-04) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=1.2e-05 (F.linear<=4.3e-05) bad 0; unp16:cublas_t m9-16 err<=1.5e-04 (F.linear<=1.5e-04) bad 0; unp32:cublas_t m17-32 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp64:cublas_t m33-64 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp128:cublas_t m65-128 err<=1.6e-04 (F.linear<=1.6e-04) bad 0
+[lsk] built in 22.4s for sm_90a
+LSK qkv1 inc=16.77:T64/16/256/s2/st4 n=13 bad=0 | 15.14:L0:16x2d2 15.36:L0:16x2d2e 15.58:L2:32x2d2 15.62:L2:32x2d2e -> L0:16x2d2
+LSK qkv8 inc=17.09:T64/16/256/s2/st4 n=13 bad=0 | 15.42:L0:16x2d2e 15.49:L0:16x2d2 15.62:L2:32x2d2e 15.84:L2:32x2d2 -> L0:16x2d2e
+LSK qkv16 inc=17.06:T64/16/256/s2/st4 n=11 bad=0 | 16.06:L4:32x2d2 16.13:L4:32x2d2e 17.06:T64/16/256/s2/st4 18.11:L3:16x1d2 -> L4:32x2d2
+LSK qkv32 inc=17.41:T64/32/256/s2/st4e n=5 bad=0 | 17.41:T64/32/256/s2/st4e 19.90:L5:16x1d1 20.06:L5:16x1d1e 20.45:L6:16x1d2 -> T64/32/256/s2/st4e
+LSK unp1 inc=8.80:tg n=25 bad=0 | 8.51:L0:16x4d2 8.58:L0:16x4d2e 8.80:tg 8.90:L1:16x2d4 -> L0:16x4d2
+LSK unp8 inc=8.77:tg n=25 bad=0 | 8.58:L0:16x4d2e 8.64:L0:16x4d2 8.74:L1:16x2d4P 8.77:tg -> L0:16x4d2e
+LSK unp16 inc=21.18:cublas_t n=7 bad=0 | 21.18:cublas_t 21.34:L4:32x1d2e 21.82:L4:32x1d2 23.10:L3:16x1d2 -> cublas_t
+LSK unp32 inc=21.73:cublas_t n=5 bad=0 | 21.73:cublas_t 24.61:L5:16x1d1 24.64:L5:16x1d1e 24.96:L6:16x1d2e -> cublas_t
+LSK rou1 inc=10.05:T32/16/128/s16/st4a n=7 bad=0 | 8.86:L10:16x8d2 8.90:L10:16x8d2e 9.41:L10:16x4d2e 9.44:L10:16x4d2 -> L10:16x8d2
+LSK rou8 inc=10.18:T32/16/128/s33/st4a n=7 bad=0 | 8.77:L10:16x8d2e 8.93:L10:16x8d2 9.63:L10:16x4d2eP 9.66:L10:16x4d2 -> L10:16x8d2e
+LSK rou16 inc=10.14:T32/16/128/s32/st4ea n=13 bad=0 | 9.12:L12:16x8d2e 9.22:L14:16x8d1e 9.22:L14:16x8d1 9.25:L12:16x8d2 -> L12:16x8d2e
+LSK rou32 inc=10.53:T32/32/128/s16/st4ea n=7 bad=0 | 9.98:L13:16x8d1e 10.02:L13:16x8d1 10.53:T32/32/128/s16/st4ea 10.88:L13:16x4d1 -> L13:16x8d1e
+LSK poo1 inc=22.66:T64/16/256/s2/st4e n=13 bad=0 | 21.63:L0:16x2d2e 21.66:L1:16x1d4e 21.76:L2:32x2d2e 21.89:L0:16x1d2 -> L0:16x2d2e
+LSK poo8 inc=22.91:T64/16/256/s2/st4 n=13 bad=0 | 21.54:L1:16x1d4e 21.57:L0:16x2d2e 21.82:L1:16x1d4 21.86:L2:32x2d2e -> L1:16x1d4e
+LSK poo16 inc=22.82:T64/16/128/s4/st3 n=11 bad=0 | 22.05:L4:32x2d2e 22.11:L3:16x1d2e 22.34:L3:16x1d2 22.82:T64/16/128/s4/st3 -> L4:32x2d2e
+LSK poo32 inc=22.72:addmm n=5 bad=0 | 22.72:L5:16x1d1e 22.72:addmm 22.88:L5:16x1d1 23.26:L6:16x1d2 -> addmm
+LSK o1 inc=10.05:T64/16/256/s1/st4e n=7 bad=0 | 9.76:L0:16x1d2e 9.92:L2:32x1d2 9.92:L2:32x1d2e 10.05:T64/16/256/s1/st4e -> L0:16x1d2e
+LSK o8 inc=9.89:T64/16/256/s1/st4e n=7 bad=0 | 9.82:L0:16x1d2e 9.82:L0:16x1d2 9.89:T64/16/256/s1/st4e 10.08:L2:32x1d2e -> T64/16/256/s1/st4e
+LSK o16 inc=9.95:T64/16/256/s1/st4 n=7 bad=0 | 9.95:T64/16/256/s1/st4 10.14:L4:32x1d2e 10.27:L4:32x1d2 10.62:L3:16x1d2e -> T64/16/256/s1/st4
+LSK o32 inc=10.24:T64/32/128/s1/st4 n=5 bad=0 | 10.24:T64/32/128/s1/st4 11.81:L6:16x1d2 11.97:L6:16x1d2e 12.35:L5:16x1d1e -> T64/32/128/s1/st4
+RTR m128 inc=12.26:T64/128/64/s33/st4ea n=28/32 | 11.87:T64/64/128/s16/st4ea 12.26:T64/128/64/s33/st4ea 12.29:T64/128/64/s33/st4ea 12.45:T64/128/128/s32/st3ea -> T64/64/128/s16/st4ea
+RTR m256 inc=14.24:T64/128/64/s16/st3ea n=35/39 | 13.70:T64/64/128/s8/st4ea 14.14:T64/128/64/s16/st4ea 14.18:T64/128/128/s16/st3ea 14.24:T64/128/64/s16/st3ea -> T64/64/128/s8/st4ea
+RTR m64 inc=10.53:T64/64/64/s32/st4ea n=9/11 | 10.53:T64/64/64/s32/st4ea 10.66:T64/64/128/s33/st4ea 10.78:T32/64/128/s16/st4ea -> T64/64/64/s32/st4ea
+LAB lskfixed empty=5.06 | o1:L0:16x1d2e 1x 4.61 +coldW 6.37 | o1:T64/16/256/s1/st4e 1x 4.86 +coldW 6.69 | qkv1:L0:16x2d2 1x 10.40 +coldW 11.94 | qkv1:T64/16/256/s2/st4 1x 12.10 +coldW 14.27 | unp1:L0:16x4d2 1x 3.65 +coldW 5.18 | unp1:T64/16/256/s4/st4 1x 4.96 +coldW 6.88 | rou1:L10:16x8d2 1x 4.00 +coldW 4.86 | rou1:T32/16/128/s16/st4a 1x 5.12 +coldW 6.21
+[table+] o1:L0:16x1d2e; poo1:L0:16x2d2e; poo8:L1:16x1d4e; poo16:L4:32x2d2e; qkv1:L0:16x2d2; qkv8:L0:16x2d2e; qkv16:L4:32x2d2; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:L13:16x8d1e; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st4ea; rou256:T64/64/128/s8/st4ea; unp1:L0:16x4d2; unp8:L0:16x4d2e
+[prepare] 45.3s

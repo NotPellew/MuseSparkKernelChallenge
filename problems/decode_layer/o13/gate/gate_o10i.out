@@ -1,0 +1,35 @@
+== tests (eager + graph) 08:45:54
+tests exit 0 13 pass 0 fail
+== scored 08:46:01
+scored exit 0 12 pass 0 fail
+== nearby 08:46:09
+nearby exit 0 7 pass 0 fail
+== cz twin: tests + nearby, every cz config on 08:46:14
+cz exit 0 20 pass 0 fail
+adopted T1:pooler=C132s2p0 T1:qkv=C132s3p2 T8:pooler=C102s2p0 T8:qkv=C132s3p2 T16:pooler=C138s2p0 T16:qkv=C138s4p2 T16:unpooler=C104s1p0
+== judge-like stress (graph captured once, fresh input + L2 flush + reference check + rdy==0 every replay), 32 shapes x 40 08:46:22
+stress exit 0 ok-lines 32 fail-lines 0
+ALL OK
+== DFSLOW (every 5th DFL K1 CTA sleeps 40 us per task: K2 really waits on the counters) 08:50:33
+dfslow exit 0
+[ms] dfl check: T4 dfl bs3 e0e+00 g0e+00 bs4 e0e+00 g0e+00; T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+ALL OK
+dfslow stress exit 0
+13
+ALL OK
+== NOPOLL control (K2 does not wait: the DF check must turn DF OFF at the DF buckets, layer passes) 08:52:47
+nopoll exit 0
+[ms] dfl check: T4 DF OFF bs3 e5e-01 g4e-01 bs4 e0e+00 g4e-01; T8 DF OFF bs6 e0e+00 g4e-01 bs8 e0e+00 g3e-01; T32 DF OFF bs24 e0e+00 g4e-01 bs32 e0e+00 g4e-01; T128 DF OFF bs96 e0e+00 g3e-01 bs128 e0e+00 g4e-01; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+ALL OK
+== NOPOLL with the DF check disabled (must FAIL: the polls are what keeps DF correct) 08:53:30
+nopoll+nocheck exit 1 fails 14
+== sanitizers (small; the GPU is shared) 08:53:47
+racecheck exit 0
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+memcheck exit 0
+      1 ========= CUDA API Error: Invalid CUfunction_attribute value 17
+      1 ========= ERROR SUMMARY: 2 errors
+      1 ========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+synccheck exit 0
+========= ERROR SUMMARY: 0 errors
+GATE DONE 09:00:49

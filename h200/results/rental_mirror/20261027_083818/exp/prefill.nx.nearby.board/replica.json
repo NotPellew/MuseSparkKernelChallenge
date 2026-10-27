@@ -1,0 +1,964 @@
+{
+ "candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/prefill_layer/round10/10_cand_r10_f4.py",
+ "label": "nearby_r10f4",
+ "status": "ok",
+ "candidate_sha256": "0f8e64e44d43d46235a520d8143b37e0809fca4129cfef192b26ead066e633b1",
+ "argv": [
+  "h200/candidates/prefill_layer/round10/10_cand_r10_f4.py",
+  "--problem",
+  "prefill",
+  "--out",
+  "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/prefill.nx.nearby.board",
+  "--no-tests",
+  "--shapes",
+  "2",
+  "--nearby",
+  "--max-reps",
+  "4",
+  "--check",
+  "all",
+  "--compare",
+  "problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json;problems/prefill_layer/r10/profiles/cand_r10_f4.06a520c982fd47fa.json",
+  "--label",
+  "nearby_r10f4",
+  "--shape",
+  "batch 1, ctx 0, layer sliding, q_len 1536, page 1, dist soft",
+  "--shape",
+  "batch 1, ctx 20000, layer full, q_len 7000, page 1, dist soft",
+  "--shape",
+  "batch 1, ctx 20000, layer full, q_len 7168, page 1, dist soft"
+ ],
+ "timer": {
+  "flush_mb": 512,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush"
+ },
+ "check_policy": "all",
+ "fields": "per input, cached",
+ "problem": "muse_prefill_layer",
+ "track": "prefill",
+ "env": {
+  "gpu": "NVIDIA H200",
+  "sms": 132,
+  "mem_gb": 139.8,
+  "cc": "9.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 60.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": true,
+  "is_hopper": true
+ },
+ "small_weights": false,
+ "lint": [],
+ "compare_profile": "/home/okc/MuseSparkKernelChallenge/problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json",
+ "weights_s": 0.2,
+ "router": "default",
+ "import_s": 8.8,
+ "prepare_s": 3.3,
+ "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_prefill_layer__NVIDIA_H200__87d95a0c.json",
+ "shapes_detail": [
+  {
+   "index": 0,
+   "case": {
+    "batch": 4,
+    "ctx": 80000,
+    "layer": "sliding",
+    "q_len": 753,
+    "page": 1,
+    "dist": "soft",
+    "load": "turn 4",
+    "weight": 46
+   },
+   "label": "batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 1036300.0,
+   "input_mb": 221.3,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 4.936e-02 (worst row 9.644e-02) [bound 0.117]; attention input relative L2 error 3.181e-02 (worst row 6.795e-02) [bound 0.076]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 4.799e-02 (worst row 1.080e-01) [bound 0.113]; attention input relative L2 error 3.101e-02 (worst row 8.345e-02) [bound 0.073]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 5.535e-02 (worst row 1.050e-01) [bound 0.134]; attention input relative L2 error 3.578e-02 (worst row 7.287e-02) [bound 0.086]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 5.043e-02 (worst row 1.324e-01) [bound 0.120]; attention input relative L2 error 3.242e-02 (worst row 7.151e-02) [bound 0.077]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5216.000135987997,
+    "overhead_ns": 2527.9996916651726
+   },
+   "runs_ns": [
+    1941023.9458084106,
+    1985952.0196914673,
+    2029216.0511016846,
+    1982656.0020446777
+   ],
+   "baseline_runs_ns": [
+    2931168.0793762207,
+    2930560.1119995117,
+    2983743.906021118,
+    2916575.9086608887
+   ],
+   "runs": 4,
+   "median_raw_ns": 1984304.0108680725,
+   "mean_ns": 1984712.00466156,
+   "std_ns": 36032.491910940735,
+   "best_ns": 1941023.9458084106,
+   "worst_ns": 2029216.0511016846,
+   "ours_net_ns": 1981776.0111764073,
+   "baseline_raw_ns": 2930864.095687866,
+   "baseline_ns": 2928336.095996201,
+   "ratios": [
+    1.5107795740049377,
+    1.4762512114319049,
+    1.4709791693178158,
+    1.4716462296914248
+   ],
+   "paired_ratio": 1.4823641345345893,
+   "speedup_of_medians": 1.4776322245710825,
+   "speedup": 1.4823641345345893,
+   "median_ns": 1975449.909893831,
+   "baseline_mode": "paired",
+   "wall_s": 0.69
+  },
+  {
+   "index": 1,
+   "case": {
+    "batch": 1,
+    "ctx": 0,
+    "layer": "sliding",
+    "q_len": 1536,
+    "page": 1,
+    "dist": "soft",
+    "load": "adhoc 0",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=0 dist=soft layer=sliding load=adhoc 0 page=1 q_len=1536",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 455987.4277856421,
+   "input_mb": 72.4,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 3.125e-02 (worst row 6.938e-02) [bound 0.066]; attention input relative L2 error 2.013e-02 (worst row 4.352e-02) [bound 0.043]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 3.020e-02 (worst row 7.687e-02) [bound 0.065]; attention input relative L2 error 1.971e-02 (worst row 5.818e-02) [bound 0.042]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 3.066e-02 (worst row 7.021e-02) [bound 0.065]; attention input relative L2 error 1.993e-02 (worst row 4.898e-02) [bound 0.043]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 3.077e-02 (worst row 7.445e-02) [bound 0.066]; attention input relative L2 error 2.011e-02 (worst row 5.754e-02) [bound 0.043]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5408.000200986862,
+    "overhead_ns": 2335.9996266663074
+   },
+   "runs_ns": [
+    1078047.9907989502,
+    1114848.017692566,
+    1098943.9487457275,
+    1113791.9425964355
+   ],
+   "baseline_runs_ns": [
+    1566176.0568618774,
+    1602048.0394363403,
+    1600064.0392303467,
+    1624447.9417800903
+   ],
+   "runs": 4,
+   "median_raw_ns": 1106367.9456710815,
+   "mean_ns": 1101407.9749584198,
+   "std_ns": 17182.91485034481,
+   "best_ns": 1078047.9907989502,
+   "worst_ns": 1114848.017692566,
+   "ours_net_ns": 1104031.9460444152,
+   "baseline_raw_ns": 1601056.0393333435,
+   "baseline_ns": 1598720.0397066772,
+   "ratios": [
+    1.4537720784640298,
+    1.4379278729867304,
+    1.4569728779434659,
+    1.4594478102471617
+   ],
+   "paired_ratio": 1.4520190455958293,
+   "speedup_of_medians": 1.4480740756050194,
+   "speedup": 1.4520190455958293,
+   "median_ns": 1101032.4172784179,
+   "baseline_mode": "paired",
+   "wall_s": 0.32
+  },
+  {
+   "index": 2,
+   "case": {
+    "batch": 1,
+    "ctx": 20000,
+    "layer": "full",
+    "q_len": 7000,
+    "page": 1,
+    "dist": "soft",
+    "load": "adhoc 1",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=20000 dist=soft layer=full load=adhoc 1 page=1 q_len=7000",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 2657885.7027300303,
+   "input_mb": 334.9,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 5.382e-02 (worst row 1.080e-01) [bound 0.131]; attention input relative L2 error 3.492e-02 (worst row 7.329e-02) [bound 0.085]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 5.101e-02 (worst row 1.170e-01) [bound 0.125]; attention input relative L2 error 3.282e-02 (worst row 7.508e-02) [bound 0.080]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 5.570e-02 (worst row 1.295e-01) [bound 0.136]; attention input relative L2 error 3.607e-02 (worst row 8.208e-02) [bound 0.088]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 5.481e-02 (worst row 1.063e-01) [bound 0.134]; attention input relative L2 error 3.519e-02 (worst row 7.241e-02) [bound 0.086]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5183.999892324209,
+    "overhead_ns": 2559.9999353289604
+   },
+   "runs_ns": [
+    5041984.081268311,
+    5174047.946929932,
+    5250944.137573242,
+    5403168.201446533
+   ],
+   "baseline_runs_ns": [
+    7244671.821594238,
+    7542592.0486450195,
+    7649695.873260498,
+    7479872.226715088
+   ],
+   "runs": 4,
+   "median_raw_ns": 5212496.042251587,
+   "mean_ns": 5217536.091804504,
+   "std_ns": 150869.8167297091,
+   "best_ns": 5041984.081268311,
+   "worst_ns": 5403168.201446533,
+   "ours_net_ns": 5209936.042316258,
+   "baseline_raw_ns": 7511232.137680054,
+   "baseline_ns": 7508672.137744725,
+   "ratios": [
+    1.437091164541027,
+    1.4580005070091213,
+    1.457045763568449,
+    1.384531509745041
+   ],
+   "paired_ratio": 1.4339170099519245,
+   "speedup_of_medians": 1.4412215575695404,
+   "speedup": 1.4339170099519245,
+   "median_ns": 5236476.090060798,
+   "baseline_mode": "paired",
+   "wall_s": 1.06
+  },
+  {
+   "index": 3,
+   "case": {
+    "batch": 1,
+    "ctx": 20000,
+    "layer": "full",
+    "q_len": 7168,
+    "page": 1,
+    "dist": "soft",
+    "load": "adhoc 2",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=20000 dist=soft layer=full load=adhoc 2 page=1 q_len=7168",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 2721674.959595551,
+   "input_mb": 342.8,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 5.371e-02 (worst row 1.035e-01) [bound 0.131]; attention input relative L2 error 3.484e-02 (worst row 7.352e-02) [bound 0.085]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 5.080e-02 (worst row 1.205e-01) [bound 0.124]; attention input relative L2 error 3.226e-02 (worst row 8.541e-02) [bound 0.079]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 5.478e-02 (worst row 1.040e-01) [bound 0.134]; attention input relative L2 error 3.557e-02 (worst row 7.194e-02) [bound 0.087]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 5.655e-02 (worst row 1.148e-01) [bound 0.138]; attention input relative L2 error 3.677e-02 (worst row 7.974e-02) [bound 0.090]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3887.999919243157,
+    "two_ns": 5183.999892324209,
+    "overhead_ns": 2591.9999461621046
+   },
+   "runs_ns": [
+    5157919.883728027,
+    5226975.917816162,
+    5520095.8251953125,
+    5366879.940032959
+   ],
+   "baseline_runs_ns": [
+    7493567.943572998,
+    7096608.1619262695,
+    7732992.172241211,
+    7787392.139434814
+   ],
+   "runs": 4,
+   "median_raw_ns": 5296927.928924561,
+   "mean_ns": 5317967.891693115,
+   "std_ns": 160356.88753348976,
+   "best_ns": 5157919.883728027,
+   "worst_ns": 5520095.8251953125,
+   "ours_net_ns": 5294335.928978398,
+   "baseline_raw_ns": 7613280.0579071045,
+   "baseline_ns": 7610688.057960942,
+   "ratios": [
+    1.4530551911533467,
+    1.3578665491475526,
+    1.4010683847502312,
+    1.4512271202508735
+   ],
+   "paired_ratio": 1.4152909978083832,
+   "speedup_of_medians": 1.4375151407193594,
+   "speedup": 1.4152909978083832,
+   "median_ns": 5377472.244044724,
+   "baseline_mode": "paired",
+   "wall_s": 1.07
+  },
+  {
+   "index": 4,
+   "case": {
+    "batch": 1,
+    "ctx": 2100,
+    "layer": "sliding",
+    "q_len": 257,
+    "page": 1,
+    "dist": "soft",
+    "load": "nearby 0",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=2100 dist=soft layer=sliding load=nearby 0 page=1 q_len=257",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 81831.25333333334,
+   "input_mb": 12.6,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 5.104e-02 (worst row 9.257e-02) [bound 0.121]; attention input relative L2 error 3.310e-02 (worst row 6.280e-02) [bound 0.079]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 5.729e-02 (worst row 1.022e-01) [bound 0.138]; attention input relative L2 error 3.692e-02 (worst row 6.103e-02) [bound 0.089]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 5.986e-02 (worst row 8.894e-02) [bound 0.146]; attention input relative L2 error 3.888e-02 (worst row 6.307e-02) [bound 0.095]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 5.504e-02 (worst row 9.316e-02) [bound 0.133]; attention input relative L2 error 3.566e-02 (worst row 5.780e-02) [bound 0.086]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5183.999892324209,
+    "overhead_ns": 2559.9999353289604
+   },
+   "runs_ns": [
+    419712.00704574585,
+    451391.9949531555,
+    431423.99191856384,
+    416960.0009918213
+   ],
+   "baseline_runs_ns": [
+    491872.01261520386,
+    567615.9858703613,
+    518944.02503967285,
+    519775.98667144775
+   ],
+   "runs": 4,
+   "median_raw_ns": 425567.99948215485,
+   "mean_ns": 429871.9987273216,
+   "std_ns": 15657.416101396615,
+   "best_ns": 416960.0009918213,
+   "worst_ns": 451391.9949531555,
+   "ours_net_ns": 423007.9995468259,
+   "baseline_raw_ns": 519360.0058555603,
+   "baseline_ns": 516800.00592023134,
+   "ratios": [
+    1.1729825203750195,
+    1.258947651253315,
+    1.2040740998477912,
+    1.2481080729186829
+   ],
+   "paired_ratio": 1.2205492768220478,
+   "speedup_of_medians": 1.2217263183530478,
+   "speedup": 1.2205492768220478,
+   "median_ns": 423415.92898717447,
+   "baseline_mode": "paired",
+   "wall_s": 0.22
+  },
+  {
+   "index": 5,
+   "case": {
+    "batch": 2,
+    "ctx": 3000,
+    "layer": "full",
+    "q_len": 511,
+    "page": 1,
+    "dist": "soft",
+    "spread": "agentic",
+    "load": "nearby 1",
+    "weight": 1
+   },
+   "label": "batch=2 ctx=3000 dist=soft layer=full load=nearby 1 page=1 q_len=511 spread=agentic",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 315143.54798786656,
+   "input_mb": 49.8,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 5.525e-02 (worst row 1.003e-01) [bound 0.135]; attention input relative L2 error 3.576e-02 (worst row 7.473e-02) [bound 0.087]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 5.319e-02 (worst row 1.028e-01) [bound 0.130]; attention input relative L2 error 3.403e-02 (worst row 6.675e-02) [bound 0.083]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 5.411e-02 (worst row 1.033e-01) [bound 0.132]; attention input relative L2 error 3.495e-02 (worst row 6.959e-02) [bound 0.085]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 5.103e-02 (worst row 9.201e-02) [bound 0.125]; attention input relative L2 error 3.324e-02 (worst row 6.530e-02) [bound 0.081]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5216.000135987997,
+    "overhead_ns": 2527.9996916651726
+   },
+   "runs_ns": [
+    937888.0262374878,
+    911616.0273551941,
+    848415.9708023071,
+    890815.9732818604
+   ],
+   "baseline_runs_ns": [
+    1324576.0202407837,
+    1279520.034790039,
+    1216768.0263519287,
+    1258687.973022461
+   ],
+   "runs": 4,
+   "median_raw_ns": 901216.0003185272,
+   "mean_ns": 897183.9994192123,
+   "std_ns": 37788.77082605858,
+   "best_ns": 848415.9708023071,
+   "worst_ns": 937888.0262374878,
+   "ours_net_ns": 898688.000626862,
+   "baseline_raw_ns": 1269104.00390625,
+   "baseline_ns": 1266576.0042145848,
+   "ratios": [
+    1.4134108610898097,
+    1.4046956908896984,
+    1.4354619856645783,
+    1.4141359679269006
+   ],
+   "paired_ratio": 1.4169028069391105,
+   "speedup_of_medians": 1.4093612058145983,
+   "speedup": 1.4169028069391105,
+   "median_ns": 893904.6475253501,
+   "baseline_mode": "paired",
+   "wall_s": 0.34
+  },
+  {
+   "index": 6,
+   "case": {
+    "batch": 1,
+    "ctx": 1000,
+    "layer": "full",
+    "q_len": 1000,
+    "page": 64,
+    "kv_scale": 0.015625,
+    "load": "nearby 2",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=1000 kv_scale=0.015625 layer=full load=nearby 2 page=64 q_len=1000",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 301008.37209302327,
+   "input_mb": 47.4,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 6.597e-02 (worst row 1.267e-01) [bound 0.150]; attention input relative L2 error 4.204e-02 (worst row 8.639e-02) [bound 0.104]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 6.612e-02 (worst row 1.276e-01) [bound 0.150]; attention input relative L2 error 4.309e-02 (worst row 8.650e-02) [bound 0.107]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 6.647e-02 (worst row 1.311e-01) [bound 0.150]; attention input relative L2 error 4.278e-02 (worst row 8.649e-02) [bound 0.106]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 6.539e-02 (worst row 1.161e-01) [bound 0.150]; attention input relative L2 error 4.292e-02 (worst row 8.547e-02) [bound 0.106]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5200.000014156103,
+    "overhead_ns": 2543.9998134970665
+   },
+   "runs_ns": [
+    831871.9863891602,
+    834399.9981880188,
+    763487.9946708679,
+    943871.9749450684
+   ],
+   "baseline_runs_ns": [
+    1176959.9914550781,
+    1161504.0302276611,
+    1112064.003944397,
+    1325567.9607391357
+   ],
+   "runs": 4,
+   "median_raw_ns": 833135.9922885895,
+   "mean_ns": 843407.9885482788,
+   "std_ns": 74597.67918696809,
+   "best_ns": 763487.9946708679,
+   "worst_ns": 943871.9749450684,
+   "ours_net_ns": 830591.9924750924,
+   "baseline_raw_ns": 1169232.0108413696,
+   "baseline_ns": 1166688.0110278726,
+   "ratios": [
+    1.4161055826547029,
+    1.393221943075263,
+    1.4580836587571273,
+    1.4054867122595789
+   ],
+   "paired_ratio": 1.4180804034792094,
+   "speedup_of_medians": 1.4046463505520237,
+   "speedup": 1.4180804034792094,
+   "median_ns": 822723.4564171716,
+   "baseline_mode": "paired",
+   "wall_s": 0.3
+  },
+  {
+   "index": 7,
+   "case": {
+    "batch": 1,
+    "ctx": 0,
+    "layer": "full",
+    "q_len": 2048,
+    "page": 1,
+    "load": "nearby 3",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=0 layer=full load=nearby 3 page=1 q_len=2048",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 607983.2370475228,
+   "input_mb": 96.5,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 2.127e-02 (worst row 6.458e-02) [bound 0.047]; attention input relative L2 error 1.380e-02 (worst row 4.604e-02) [bound 0.030]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 2.106e-02 (worst row 4.901e-02) [bound 0.047]; attention input relative L2 error 1.368e-02 (worst row 2.773e-02) [bound 0.030]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 2.119e-02 (worst row 4.916e-02) [bound 0.047]; attention input relative L2 error 1.381e-02 (worst row 3.275e-02) [bound 0.031]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 2.115e-02 (worst row 5.503e-02) [bound 0.047]; attention input relative L2 error 1.373e-02 (worst row 3.566e-02) [bound 0.031]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5392.000079154968,
+    "overhead_ns": 2351.9997484982014
+   },
+   "runs_ns": [
+    1330880.045890808,
+    1331904.0536880493,
+    1349472.0458984375,
+    1333343.9826965332
+   ],
+   "baseline_runs_ns": [
+    1900128.0069351196,
+    1904320.0016021729,
+    1879871.9644546509,
+    1859807.9681396484
+   ],
+   "runs": 4,
+   "median_raw_ns": 1332624.0181922913,
+   "mean_ns": 1336400.032043457,
+   "std_ns": 8773.084830574428,
+   "best_ns": 1330880.045890808,
+   "worst_ns": 1349472.0458984375,
+   "ours_net_ns": 1330272.018443793,
+   "baseline_raw_ns": 1889999.9856948853,
+   "baseline_ns": 1887647.985946387,
+   "ratios": [
+    1.4284801985906548,
+    1.4305329349219664,
+    1.3937287698094116,
+    1.3955425668883759
+   ],
+   "paired_ratio": 1.4120707858889676,
+   "speedup_of_medians": 1.4189939800091678,
+   "speedup": 1.4120707858889676,
+   "median_ns": 1336794.1641523447,
+   "baseline_mode": "paired",
+   "wall_s": 0.32
+  },
+  {
+   "index": 8,
+   "case": {
+    "batch": 1,
+    "ctx": 40000,
+    "layer": "sliding",
+    "q_len": 4096,
+    "page": 1,
+    "dist": "soft",
+    "load": "nearby 4",
+    "weight": 1
+   },
+   "label": "batch=1 ctx=40000 dist=soft layer=sliding load=nearby 4 page=1 q_len=4096",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 1250708.373354904,
+   "input_mb": 203.0,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 3.764e-02 (worst row 1.026e-01) [bound 0.086]; attention input relative L2 error 2.458e-02 (worst row 5.874e-02) [bound 0.056]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 3.852e-02 (worst row 1.092e-01) [bound 0.088]; attention input relative L2 error 2.519e-02 (worst row 6.775e-02) [bound 0.058]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 3.914e-02 (worst row 9.190e-02) [bound 0.090]; attention input relative L2 error 2.542e-02 (worst row 6.914e-02) [bound 0.059]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 3.528e-02 (worst row 9.908e-02) [bound 0.079]; attention input relative L2 error 2.296e-02 (worst row 6.414e-02) [bound 0.052]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5216.000135987997,
+    "overhead_ns": 2527.9996916651726
+   },
+   "runs_ns": [
+    2561759.9487304688,
+    2537535.9058380127,
+    2546816.110610962,
+    2569439.8880004883
+   ],
+   "baseline_runs_ns": [
+    3824800.0144958496,
+    3865920.066833496,
+    3811583.995819092,
+    3843359.94720459
+   ],
+   "runs": 4,
+   "median_raw_ns": 2554288.0296707153,
+   "mean_ns": 2553887.963294983,
+   "std_ns": 14390.174891255489,
+   "best_ns": 2537535.9058380127,
+   "worst_ns": 2569439.8880004883,
+   "ours_net_ns": 2551760.02997905,
+   "baseline_raw_ns": 3834079.9808502197,
+   "baseline_ns": 3831551.9811585546,
+   "ratios": [
+    1.493523092441759,
+    1.5240157862130135,
+    1.4971008903355472,
+    1.4962850750764989
+   ],
+   "paired_ratio": 1.502692665571503,
+   "speedup_of_medians": 1.5015330345110904,
+   "speedup": 1.502692665571503,
+   "median_ns": 2549790.83144812,
+   "baseline_mode": "paired",
+   "wall_s": 0.59
+  },
+  {
+   "index": 9,
+   "case": {
+    "batch": 2,
+    "ctx": 80000,
+    "layer": "full",
+    "q_len": 753,
+    "page": 1,
+    "dist": "soft",
+    "load": "nearby 5",
+    "weight": 1
+   },
+   "label": "batch=2 ctx=80000 dist=soft layer=full load=nearby 5 page=1 q_len=753",
+   "status": "pass",
+   "reps": 4,
+   "sol_ns": 946056.2261678464,
+   "input_mb": 110.7,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "update relative L2 error 6.078e-02 (worst row 1.113e-01) [bound 0.148]; attention input relative L2 error 3.920e-02 (worst row 6.786e-02) [bound 0.095]"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "update relative L2 error 6.296e-02 (worst row 1.117e-01) [bound 0.150]; attention input relative L2 error 4.070e-02 (worst row 7.180e-02) [bound 0.100]"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "update relative L2 error 6.305e-02 (worst row 1.120e-01) [bound 0.150]; attention input relative L2 error 4.059e-02 (worst row 7.630e-02) [bound 0.099]"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "update relative L2 error 6.110e-02 (worst row 1.035e-01) [bound 0.149]; attention input relative L2 error 3.935e-02 (worst row 6.636e-02) [bound 0.096]"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 3871.999913826585,
+    "two_ns": 5216.000135987997,
+    "overhead_ns": 2527.9996916651726
+   },
+   "runs_ns": [
+    1909504.0559768677,
+    1966624.0215301514,
+    1921151.9956588745,
+    1989055.9911727905
+   ],
+   "baseline_runs_ns": [
+    2410880.0888061523,
+    2477920.0553894043,
+    2395519.971847534,
+    2479615.9267425537
+   ],
+   "runs": 4,
+   "median_raw_ns": 1943888.008594513,
+   "mean_ns": 1946584.016084671,
+   "std_ns": 37537.455031275735,
+   "best_ns": 1909504.0559768677,
+   "worst_ns": 1989055.9911727905,
+   "ours_net_ns": 1941360.0089028478,
+   "baseline_raw_ns": 2444400.0720977783,
+   "baseline_ns": 2441872.072406113,
+   "ratios": [
+    1.2629167949837647,
+    1.2603213021024582,
+    1.247243846207356,
+    1.2469433794406335
+   ],
+   "paired_ratio": 1.2543559924318393,
+   "speedup_of_medians": 1.2578151714303252,
+   "speedup": 1.2543559924318393,
+   "median_ns": 1946713.7615949186,
+   "baseline_mode": "paired",
+   "wall_s": 0.6
+  }
+ ],
+ "per_shape": {
+  "batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753": {
+   "ours_us": 1981.776,
+   "sglang_us": 2928.336,
+   "speedup": 1.4823641345345893,
+   "status": "pass"
+  },
+  "batch=1 ctx=0 dist=soft layer=sliding load=adhoc 0 page=1 q_len=1536": {
+   "ours_us": 1104.032,
+   "sglang_us": 1598.72,
+   "speedup": 1.4520190455958293,
+   "status": "pass"
+  },
+  "batch=1 ctx=20000 dist=soft layer=full load=adhoc 1 page=1 q_len=7000": {
+   "ours_us": 5209.936,
+   "sglang_us": 7508.672,
+   "speedup": 1.4339170099519245,
+   "status": "pass"
+  },
+  "batch=1 ctx=20000 dist=soft layer=full load=adhoc 2 page=1 q_len=7168": {
+   "ours_us": 5294.336,
+   "sglang_us": 7610.688,
+   "speedup": 1.4152909978083832,
+   "status": "pass"
+  },
+  "batch=1 ctx=2100 dist=soft layer=sliding load=nearby 0 page=1 q_len=257": {
+   "ours_us": 423.008,
+   "sglang_us": 516.8,
+   "speedup": 1.2205492768220478,
+   "status": "pass"
+  },
+  "batch=2 ctx=3000 dist=soft layer=full load=nearby 1 page=1 q_len=511 spread=agentic": {
+   "ours_us": 898.688,
+   "sglang_us": 1266.576,
+   "speedup": 1.4169028069391105,
+   "status": "pass"
+  },
+  "batch=1 ctx=1000 kv_scale=0.015625 layer=full load=nearby 2 page=64 q_len=1000": {
+   "ours_us": 830.592,
+   "sglang_us": 1166.688,
+   "speedup": 1.4180804034792094,
+   "status": "pass"
+  },
+  "batch=1 ctx=0 layer=full load=nearby 3 page=1 q_len=2048": {
+   "ours_us": 1330.272,
+   "sglang_us": 1887.648,
+   "speedup": 1.4120707858889676,
+   "status": "pass"
+  },
+  "batch=1 ctx=40000 dist=soft layer=sliding load=nearby 4 page=1 q_len=4096": {
+   "ours_us": 2551.76,
+   "sglang_us": 3831.552,
+   "speedup": 1.502692665571503,
+   "status": "pass"
+  },
+  "batch=2 ctx=80000 dist=soft layer=full load=nearby 5 page=1 q_len=753": {
+   "ours_us": 1941.36,
+   "sglang_us": 2441.872,
+   "speedup": 1.2543559924318393,
+   "status": "pass"
+  }
+ },
+ "n_shapes": 10,
+ "n_cases": 10,
+ "total_s": 22.4,
+ "fields_cache": {
+  "path": "/home/okc/MuseSparkKernelChallenge/h200/results/fields_cache/muse_prefill_layer__23e177b87a__default.json",
+  "hits": 40,
+  "misses": 0
+ },
+ "speedup": 1.4456868914626082,
+ "speedup_ci": [
+  1.4240015880906691,
+  1.4673721948345473
+ ],
+ "speedup_ci_raw": [
+  1.4380164758751797,
+  1.4533387773405857
+ ],
+ "score_us_approx": 7285.515986475671,
+ "loads": {
+  "turn 4": {
+   "sglang_us": 134703.46041582525,
+   "ours_us": 90870.69585511624,
+   "speedup": 1.482364134534589
+  },
+  "adhoc 0": {
+   "sglang_us": 1598.7200397066772,
+   "ours_us": 1101.0324172784178,
+   "speedup": 1.4520190455958293
+  },
+  "adhoc 1": {
+   "sglang_us": 7508.672137744725,
+   "ours_us": 5236.476090060798,
+   "speedup": 1.4339170099519245
+  },
+  "adhoc 2": {
+   "sglang_us": 7610.688057960942,
+   "ours_us": 5377.472244044724,
+   "speedup": 1.4152909978083832
+  }
+ },
+ "baseline_mode": "paired",
+ "nearby": {
+  "geomean_speedup": 1.3670695593182798,
+  "min_speedup": 1.2205492768220478,
+  "n": 6
+ },
+ "compare": {
+  "profile": "/home/okc/MuseSparkKernelChallenge/problems/prefill_layer/r10/profiles/cand_r10_f4.d60fc443fc794011.json",
+  "judge_speedup": 1.4651541444173557,
+  "matched_shapes": 1,
+  "ours_time_median_dpct": -11.73,
+  "ours_time_mean_abs_dpct": 11.73,
+  "sglang_time_median_dpct": -15.11,
+  "sglang_time_mean_abs_dpct": 15.11,
+  "shape_speedup_median_dpct": -2.83
+ },
+ "failed_shapes": [],
+ "scored_complete": false
+}

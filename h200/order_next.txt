@@ -1,0 +1,62 @@
+# NEXT H200 session run order (run_all.py --order; `rental_start.sh` / `go.sh` default to --day next). Refreshed
+# 2026-10-25 ~04:00 UTC after round 9 (dev/research/ROUND9_REPORT.md); the round-4 order is in
+# notes/order_next_round4_2026-10-24.txt. Works for a 60- or 120-minute rental: P0 runs first and in full, then the
+# lines below top to bottom; an item that does not fit the time left is skipped and the next one tried;
+# selected-but-unlisted entries run afterwards (phase order). Entries: experiments/r9_session.py (round-10 leads
+# from h200/LEADS.json, labs, ncu / nsys) and experiments/next_session.py (board files from h200/BOARD.json).
+# Ranking, timings, decision rules: h200/PLAN_NEXT.md.
+# Priority: (1) robustness + sanitizer of attention r10e and its WV9 / merge_tu kernels (decode o9i uses the same
+# kernel), including the mixed-length band B16/B32 ctx 16.6K-26K, (2) counters that only the rental gives (MoE LB
+# engine, cuBLAS m128/m256, WV9 consumers), (3) decode o9i nearby + its near-cold prepare, (4) the 120-minute tier:
+# MoE r17fe and prefill r10f4 on the real sm_90a path, prefill ck, labs, o9i ncu / nsys, board-file nearby.
+
+# ---------------------------------------------------------------- 1. attention r10e + WV9 (~17 min incl. builds)
+attention.nx.r9.nearby.r10e          # 450 s  anchors 7/9 + nearby + ad-hoc, incl. mixed band B16/B32 ctx 16.6K-26K
+attention.nx.r9.san.wv9              # 280 s  memcheck/synccheck on sm_90a WV9 + mixed band (mxB16/mxB32); racecheck
+attention.nx.r9.wide_vs_r10e         # 300 s  WV9 forced on 13 off-route full-verify shapes vs r10e, paired, every rep checked
+# ---------------------------------------------------------------- 2. rental-only counters (~18 min)
+env.ncu_smoke                        # ~5 s   counters readable (else every ncu item is skipped)
+moe.nx.ncu.board_multi               # 180 s  r15_f1 K1/K2/combine at bs1/16/32/256: stall mix (LB engine)
+moe.nx.r9.ncu_full_bs256             # 240 s  --set full + per-SASS stall sampling on bs256 K1 + K2 (DESIGN_r9 N1)
+bf16.nx.r9.ncu_m128                  # 220 s  cuBLAS / addmm at m128 / m256 (bf16 verify 16/32 + decode T128/T256 GEMMs)
+attention.nx.r9.ncu_full_wv9_fB16    # 200 s  WV9 consumers / loaders at full v16: why softmax runs at 1.7x the XU floor
+# ---------------------------------------------------------------- 3. decode o9i (first o9i run = near-cold prepare)
+decode.nx.r9.nearby.o9i              # 500 s  anchors 7/9 + 6 nearby + 8 ad-hoc (WV9 in the layer, 64 bucket, T160)
+attention.nx.r9.ncu_multi_verify     # 220 s  r10e fast metrics: full v1/v16/v32 (WV9 + merge), SL d1, C1 full d32
+@cut 46 60-minute rental on a NEW VM ends about here (pull ~9 min; go.sh 58 --reserve 3; the planner then fills
+#        the last ~2 min with the small nsys items listed further down)
+prefill.nx.r9.ncu_ck                 # 300 s  r10f4 ckw at T=3012 (index 2) and T=753 (index 0): latency-bound?
+@cut 53 60-minute rental on a RESTARTED VM (image cached, ~2 min setup) ends about here
+# ---------------------------------------------------------------- 4. 120-minute tier (60-minute block is full; these run when time remains)
+moe.nx.r9.nearby.r17fe               # 240 s  r17fe anchors bs16/bs256 + bs 384/512/700/1024/1100, every rep checked
+moe.nx.r9.san.r17fe                  # 280 s  racecheck+synccheck on sm_90a DFL / a4 K1 at bs 16, 128, 256
+prefill.nx.r9.san.r10f4              # 240 s  racecheck+memcheck on ckw at T=753 (index 0) and T=3012 (index 2)
+prefill.nx.r9.lab4                   # 360 s  R9-6 lab: ck KPS2 / NW4 / LSPLIT32 / PR1 + in-layer thresholds (never ran)
+moe.nx.r9.lab.r16c_dfz               # 260 s  DFz lazy release: in-prepare paired A/B per bucket (never ran)
+decode.nx.r9.ncu_multi               # 330 s  o9i in-layer T128f / T256f / T8f: qkv/o cuBLAS, wv9, MoE K1/K2
+env.nsys_smoke                       # ~5 s
+decode.nx.r9.nsys_T128f              # 150 s  qkv_post -> wv9 gap (PDL wv9?), gate-row overlap
+prefill.nx.r9.nearby.r10f4           # 330 s  r10f4 nearby + T 1536/7000/7168 bucket edges
+bf16.nx.calib.board                  # 130 s  cz7_f3 all 30 shapes vs the judge; fills the SGLang cache for the sweep below
+bf16.nx.r9.sweep_s1                  # 360 s  lzx sweep (bf16 check 2 that never launched)
+moe.nx.r9.ncu_dfz_k1                 # 260 s  DFz2 K1 release cost under counters (membar share)
+decode.nx.r9.nsys_T8f                # 150 s  same chain questions at B1 verify
+attention.nx.duel_r4a_vs_board_d1    # 140 s  R4-2 vs R4-4 SL source on d1 / full d1 (+1.5% if the old source wins)
+moe.nx.nearby.board                  # 280 s  r15_f1 nearby + bs 40/300/362/489/724/1100
+moe.nx.stress.board_512              # 120 s  512 bucket at its real sizes, 100 judge-like replays each
+bf16.nx.nearby.board                 # 200 s  cz7_f3 (lossless 12-bit + window guard) on the 40 nearby shapes
+attention.nx.r9.nsys_sv1             # 100 s  sliding v1 chain (WV s33 + merge): one-node sliding verify worth it?
+@cut 106 120-minute rental on a NEW VM ends about here (go.sh 118 --reserve 3)
+decode.nx.lab.chain_tax              # 110 s  d1s weight chain plain / PDL / pre-stage / megakernel (H3 / H7)
+prefill.nx.ncu.board_fa3_s7          # 170 s  FA3 at 16K / 64K: exp (XU) bound? (prefill research T4)
+decode.nx.nearby.board               # 320 s  o8a (board) nearby: only matters if o9i is not submitted
+prefill.nx.nearby.board              # 290 s  r8_f2 (board) nearby: only matters if r10f4 is not submitted
+attention.nx.nearby.board            # 340 s  r4d (board) nearby: only matters if r10e is not submitted
+decode.nx.nsys.board_d1s             # 80 s   o8a d1s chain gaps (read with chain_tax)
+prefill.nx.ncu.board_multi           # 260 s  r8_f2 t1 / t4 / ft s32k (nvjet, quack, boundary, dequant)
+bf16.nx.nearby.board_edges           # 120 s  m 33/129/257/300 x 5 layers
+moe.nx.calib.board                   # 240 s  calibrations (absolute numbers vs the judge)
+attention.nx.calib.board             # 200 s
+decode.nx.calib.board                # 330 s
+prefill.nx.calib.board               # 230 s
+bf16.nx.ncu.sglang_poo256            # 120 s  SGLang's own cuBLAS at pooler m256

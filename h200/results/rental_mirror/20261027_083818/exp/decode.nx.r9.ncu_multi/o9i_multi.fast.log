@@ -1,0 +1,150 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 5661 (/usr/bin/python3.12)
+[budget] ms (mandatory) at 0.5s: +74.2 +147.8 reserve (c1+lsk+sl, warm x7) -> 222.6 <= 250: BUILD f1.35
+[build] 0.2s arch=sm_90 variants=13
+[ms] dfl check: T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 1.4s, 13 variants, sf_fast=True (r17 DFL)
+[budget] lsk (mandatory) at 1.9s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 149.8 <= 250: BUILD f1.35
+[lsk] built in 0.2s for sm_90a
+[budget] csl2 at 2.2s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 133.0 <= 250; late failure + c1 alone -> 181.0 <= 290: ADMIT f1.35
+[csl2] C1 + SL2 built as one module in 0.2s
+[budget] swv at 2.3s: +55.4 +18.1 reserve (-, a9 x8, warm x7) -> 75.8 <= 250; late failure + sl alone -> 118.4 <= 290: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 0.2s (wgmma)
+[budget] lt at 2.5s: +20.2 +18.1 reserve (-, a9 x8, warm x7) -> 40.8 <= 250: ADMIT f1.35
+[lt] built in 0.1s
+[lt] T256 o: lt; T256 pooler: lt; T256 qkv: lt
+[budget] a9 T1f at 2.8s: +1.1 +9.5 warm -> 13.3 <= 250: ADMIT
+[budget] a9 T8s at 3.8s: +1.4 +9.5 warm -> 14.6 <= 250: ADMIT
+[budget] a9 T8f at 3.8s: +1.1 +9.5 warm -> 14.3 <= 250: ADMIT
+[budget] a9 T32s at 3.9s: +1.1 +9.5 warm -> 14.4 <= 250: ADMIT
+[budget] a9 T128s at 3.9s: +1.1 +9.5 warm -> 14.4 <= 250: ADMIT
+[budget] a9 T128f at 3.9s: +1.1 +9.5 warm -> 14.4 <= 250: ADMIT
+[budget] a9 T256s at 3.9s: +1.1 +9.5 warm -> 14.5 <= 250: ADMIT
+[budget] a9 T256f at 4.0s: +1.1 +9.5 warm -> 14.5 <= 250: ADMIT
+[a9] T1f sl2(2, 0, 8, 132): ok k0e+00 v0e+00 h3e-02 ids0.00 (inconclusive)
+[a9] T8s wv8(33, 3): ok k0e+00 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[a9] T8f wv9(132, (64, 6, 2, 1, 0)): ok k0e+00 v0e+00 h3e-03 ids1.00 out4e-03 st3e-03
+[a9] T32s sl2(7, 0, 8, 1, 1): ok k0e+00 v0e+00 h4e-04 ids1.00 out2e-03 st2e-03
+[a9] T128s sl2(6, 0, 16): ok k0e+00 v0e+00 h5e-04 ids0.99 out2e-03 st2e-03
+[a9] T128f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h4e-03 ids0.95 out5e-03 st5e-03
+[a9] T256s wv9(4, (64, 6, 2, 1, 0), 't'): ok k0e+00 v0e+00 h5e-03 ids0.94 out6e-03 st6e-03
+[a9] T256f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h4e-03 ids0.96 out6e-03 st5e-03
+[budget] warm T1 at 4.0s: -> 5.3 <= 290: ADMIT
+[budget] warm T8 at 4.1s: -> 5.5 <= 290: ADMIT
+[budget] warm T16 at 5.4s: -> 6.7 <= 290: ADMIT
+[budget] warm T32 at 6.7s: -> 8.1 <= 290: ADMIT
+[budget] warm T64 at 8.1s: -> 9.6 <= 290: ADMIT
+[budget] warm T128 at 8.2s: -> 9.6 <= 290: ADMIT
+[budget] warm T256 at 8.3s: -> 9.6 <= 290: ADMIT
+[warm] T1 sliding kv1.0: ok k6e-03 v0e+00 h3e-02 ids1.00 out4e-02 st4e-02
+[warm] T1 full kv1.0: ok k1e-02 v0e+00 h4e-02 ids0.00 (inconclusive)
+[warm] T1 sliding kv0.5: ok k6e-03 v0e+00 h2e-02 ids1.00 out3e-02 st3e-02
+[warm] T8 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T8 full kv1.0: ok k1e-02 v1e-04 h4e-02 ids0.50 out4e-02 st4e-02
+[warm] T8 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.88 out3e-02 st3e-02
+[warm] T16 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.94 out4e-02 st4e-02
+[warm] T16 full kv1.0: ok k1e-02 v0e+00 h3e-02 ids0.69 out4e-02 st4e-02
+[warm] T16 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.75 out3e-02 st3e-02
+[warm] T32 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.78 out4e-02 st4e-02
+[warm] T32 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T32 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.84 out3e-02 st3e-02
+[warm] T64 sliding kv1.0: ok k2e-02 v0e+00 h3e-02 ids0.83 out4e-02 st4e-02
+[warm] T64 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.73 out4e-02 st4e-02
+[warm] T64 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.78 out3e-02 st3e-02
+[warm] T128 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.98 out5e-03 st5e-03
+[warm] T128 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.83 out3e-02 st3e-02
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st4e-03
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st4/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st4/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st4 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st4/ef o=F64/32/128/s1/w4/st4 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st4/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=LT0 o=LT0 pool=LT0 unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 8.9s (deadline 250, failsafe 290; builds at x0.01 of the slow-node estimates, factor 1.35)
+[budget] cz at 8.9s: +39.8 +0.0 reserve (-, a9 x0, warm x0) -> 48.8 <= 250: ADMIT f1.35
+[cz] built in 22.7s (sm_90a, 5 variants)
+[cz] setup 23.1s: pooler: Q=54 exc 4676 (0.0139%); qkv: Q=54 exc 2561 (0.0136%); unpooler: Q=54 exc 3202 (0.0095%) | adopted T1:pooler=C132s2p0 T1:qkv=C132s3p2 T8:pooler=C102s2p0 T8:qkv=C132s3p2 T16:pooler=C138s2p0 T16:qkv=C138s4p2 T16:unpooler=C104s1p0
+[budget] warm T1 at 32.0s: -> 33.4 <= 290: ADMIT
+[budget] warm T8 at 32.1s: -> 33.4 <= 290: ADMIT
+[budget] warm T16 at 32.1s: -> 33.5 <= 290: ADMIT
+[budget] warm T32 at 32.2s: -> 33.5 <= 290: ADMIT
+[budget] warm T64 at 32.2s: -> 33.5 <= 290: ADMIT
+[budget] warm T128 at 32.2s: -> 33.6 <= 290: ADMIT
+[budget] warm T256 at 32.3s: -> 33.6 <= 290: ADMIT
+[warm] T1 sliding kv1.0: ok k6e-03 v0e+00 h3e-02 ids1.00 out4e-02 st4e-02
+[warm] T1 full kv1.0: ok k1e-02 v0e+00 h4e-02 ids0.00 (inconclusive)
+[warm] T1 sliding kv0.5: ok k6e-03 v0e+00 h2e-02 ids1.00 out3e-02 st3e-02
+[warm] T8 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T8 full kv1.0: ok k1e-02 v1e-04 h4e-02 ids0.50 out4e-02 st4e-02
+[warm] T8 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.88 out3e-02 st3e-02
+[warm] T16 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.94 out4e-02 st4e-02
+[warm] T16 full kv1.0: ok k1e-02 v0e+00 h3e-02 ids0.69 out4e-02 st4e-02
+[warm] T16 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.75 out3e-02 st3e-02
+[warm] T32 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.78 out4e-02 st4e-02
+[warm] T32 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T32 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.84 out3e-02 st3e-02
+[warm] T64 sliding kv1.0: ok k2e-02 v0e+00 h3e-02 ids0.83 out4e-02 st4e-02
+[warm] T64 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.73 out4e-02 st4e-02
+[warm] T64 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.78 out3e-02 st3e-02
+[warm] T128 sliding kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.98 out5e-03 st5e-03
+[warm] T128 sliding kv0.5: ok k2e-02 v0e+00 h3e-02 ids0.83 out3e-02 st3e-02
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h4e-03 ids0.96 out5e-03 st4e-03
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[plans_cz] 1: qkv=C132:s3p2 o=64/16/256/s1/w4/st4/ef pool=C132:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=C132:s3p2 o=F64/16/256/s1/w4/st4/ef pool=C102:s2e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=C138:s4p2 o=F64/16/256/s1/w4/st4 pool=C138:s2e unp=C104:s1e rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p
+[budget] prepare (cz) done at 32.3s
+[ncu_multi] NVIDIA H200 cand_o10h_cz_frozen.py: import 8.8s prepare 32.3s (weights+import+prepare 41.5s)
+==PROF== Profiling "at::cuda::<unnamed>::spin_kernel(long)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at4cuda40_GLOBAL__N__b51f33dc_8_Sleep_cu_088d913f11spin_kernelEl": 0%....50%....100% - 15 passes
+==PROF== Profiling "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_": 0%....50%....100% - 15 passes
+==PROF== Profiling "void wv9::wv9_kernel<(int)128, (int)4, (int)2, (int)1, (int)32>(wv9::Params)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void wv9t::merge_tu<(int)8>(wv9t::MParams)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN4wv9t8merge_tuILi8EEEvNS_7MParamsE": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<float>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIfEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "_skinny_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_routing_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_gemm<(int)8, (int)2, (int)2, (int)2, (int)67110913, (bool)1, (int)2, (bool)0, (bool)0>(moe::GemmArgs)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_gemm<(int)8, (int)2, (int)2, (int)2, (int)67127809, (bool)0, (int)2, (bool)0, (bool)0>(moe::GemmArgs)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_combine<(bool)1>(const int *, const float *, const float *, const __nv_bfloat16 *, __nv_bfloat16 *, int, int, int *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN3moe11moe_combineILb1EEEvPKiPKfS4_PK13__nv_bfloat16PS5_iiPi": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "at::cuda::<unnamed>::spin_kernel(long)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at4cuda40_GLOBAL__N__b51f33dc_8_Sleep_cu_088d913f11spin_kernelEl": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_96x64_64x10_2x4_h_bz_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "void wv9::wv9_kernel<(int)128, (int)4, (int)2, (int)1, (int)32>(wv9::Params)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void wv9t::merge_tu<(int)8>(wv9t::MParams)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN4wv9t8merge_tuILi8EEEvNS_7MParamsE": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<float>, std::array<char *, (unsigned long)1>, (bool)0>(int, T2, T3)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_11FillFunctorIfEESt5arrayIPcLm1EELb0EEEviT0_T1_": 0%....50%....100% - 15 passes
+==PROF== Profiling "_skinny_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "_routing_kernel": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_80x128_64x8_4x2_h_bz_TNN": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_gemm<(int)8, (int)2, (int)2, (int)4, (int)67110913, (bool)1, (int)1, (bool)0, (bool)1>(moe::GemmArgs)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_gemm<(int)8, (int)2, (int)2, (int)2, (int)67127809, (bool)0, (int)2, (bool)0, (bool)0>(moe::GemmArgs)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_combine<(bool)1>(const int *, const float *, const float *, const __nv_bfloat16 *, __nv_bfloat16 *, int, int, int *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN3moe11moe_combineILb1EEEvPKiPKfS4_PK13__nv_bfloat16PS5_iiPi": 0%....50%....100% - 15 passes
+==PROF== Profiling "nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT": 0%....50%....100% - 15 passes
+==PROF== Profiling "at::cuda::<unnamed>::spin_kernel(long)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void lsk::lsk_kernel<(int)1, (int)1, (int)2, (bool)0, (int)4, (bool)1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN3lsk10lsk_kernelILi1ELi1ELi2ELb0ELi4ELb1EEEvPK5uint4PK13__nv_bfloat16PviiiiiPKiS9_ijfi": 0%....50%....100% - 15 passes
+==PROF== Profiling "void wv9::wv9_kernel<(int)64, (int)6, (int)2, (int)1, (int)0>(wv9::Params)": 0%....50%....100% - 15 passes
+==PROF== Profiling "wv9::wv_merge(wv9::Params)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN3wv98wv_mergeENS_6ParamsE": 0%....50%....100% - 15 passes
+==PROF== Profiling "void bnd::attn_bnd<(int)8192>(const __nv_bfloat16 *, const float *, float *, __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void lsk::lsk_kernel<(int)1, (int)1, (int)2, (bool)1, (int)2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN3lsk10lsk_kernelILi1ELi1ELi2ELb1ELi2EEEvPK5uint4PK13__nv_bfloat16Pviiiiii": 0%....50%....100% - 15 passes
+==PROF== Profiling "void lsk::lsk_kernel<(int)1, (int)2, (int)2, (bool)0, (int)2, (bool)1>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, const int *, const int *, int, unsigned int, float, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "_ZN3lsk10lsk_kernelILi1ELi2ELi2ELb0ELi2ELb1EEEvPK5uint4PK13__nv_bfloat16PviiiiiPKiS9_ijfi": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_gemm<(int)8, (int)4, (int)2, (int)1, (int)67110913, (bool)1, (int)2, (bool)0, (bool)0>(moe::GemmArgs)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_gemm<(int)8, (int)4, (int)2, (int)1, (int)67127809, (bool)0, (int)2, (bool)0, (bool)0>(moe::GemmArgs)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void moe::moe_combine<(bool)1>(const int *, const float *, const float *, const __nv_bfloat16 *, __nv_bfloat16 *, int, int, int *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void lsk::lsk_kernel<(int)1, (int)1, (int)2, (bool)0, (int)2>(const uint4 *, const __nv_bfloat16 *, void *, int, int, int, int, int, int)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void bnd::ffn_bnd<(int)8192>(const __nv_bfloat16 *, int, int, const float *, __nv_bfloat16 *, float *, const __nv_bfloat16 *, const float *, const float *, const __nv_bfloat16 *, float, float, int)": 0%....50%....100% - 15 passes
+[ncu_multi] 3 ranges (3 shapes x 1) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/decode.nx.r9.ncu_multi/o9i_multi.order.json
+==PROF== Disconnected from process 5661
+==PROF== Report: /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/decode.nx.r9.ncu_multi/o9i_multi.fast.ncu-rep

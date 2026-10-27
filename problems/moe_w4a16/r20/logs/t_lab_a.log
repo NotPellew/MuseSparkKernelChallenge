@@ -1,0 +1,40 @@
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[mkw] prepare 1.0s buckets [256] worst rel err 4.83e-04
+[wsk] build 23.4s sm_120 variants=8
+[wsk] #0(4, 4, 2, 5, 16, 1, 0):70r8L/94KB@32/occ1 #1(4, 4, 1, 10, 16, 1, 0):64r8L/60KB@32/occ1 #2(4, 2, 2, 5, 32, 1, 0):80r8L/102KB@32/occ0 #3(2, 2, 2, 5, 16, 2, 0):66r8L/44KB@32/occ2 #4(2, 1, 2, 5, 32, 2, 0):73r8L/36KB@32/occ2 #5(4, 1, 2, 8, 32, 1, 0):76r8L/54KB@32/occ1 #6(4, 4, 1, 10, 16, 1, 1):46r8L/60KB@32/occ1 #7(4, 1, 2, 8, 32, 1, 1):48r8L/54KB@32/occ1
+[wsk] repack 23.4s
+[wsk] prepare 23.4s buckets [] worst rel err 0.00e+00
+[cal] empty=4.10
+bs16 7e/21p/max9 14e/40p/max16 14e/22p/max6 14e/26p/max8 14e/31p/max7 | eq<=2.6e-04(V4) ref<=3.6e-04(V4) B_ref=3.3e-04 bad=[] rdy=0
+bs16 FULL B=449.2 B0+0.5/+0.6 V1+53.4/+53.2 V2+147.4/+147.5 V4+31.6/+30.2 rdy=0
+bs16 K1 K1b=302.5 (0.79 TB/s) V1+54.3(0.67) V2+149.8(0.53) V4+28.1(0.72) P2+41.2(0.69) P6+5.0(0.77)
+bs16 best=B t=2s
+bs32 13e/58p/max19 20e/59p/max12 12e/62p/max29 18e/55p/max7 16e/43p/max7 | eq<=4.9e-04(V6) ref<=4.7e-04(V6) B_ref=3.8e-04 bad=[] rdy=0
+bs32 FULL B=561.9 B0+2.4/+2.0 V1+109.1/+100.9 V2+256.5/+251.9 V6+102.3/+88.5 rdy=0
+bs32 K1 K1b=379.2 (0.79 TB/s) V1+108.3(0.61) V2+237.1(0.48) V6+78.8(0.65) P2+85.8(0.64) P6+18.9(0.75)
+bs32 best=B t=5s
+bs8 6e/14p/max8 9e/11p/max2 10e/15p/max3 12e/13p/max2 7e/15p/max4 | eq<=4.0e-04(V1) ref<=2.4e-04(V4) B_ref=2.2e-04 bad=[] rdy=0
+bs8 FULL B=320.1 B0-0.5/-0.0 V1+34.2/+33.3 V2+100.9/+98.0 V4+16.8/+18.3 rdy=0
+bs8 K1 K1b=213.8 (0.78 TB/s) V1+34.2(0.67) V2+103.6(0.52) V4+15.3(0.72) P2+25.2(0.69)
+bs8 best=B0 t=7s
+bs128 28e/184p/max25 16e/212p/max98 23e/155p/max30 25e/168p/max24 24e/164p/max44 | eq<=4.1e-04(V6) ref<=4.7e-04(V6) B_ref=3.6e-04 bad=[] rdy=0
+bs128 FULL B=843.2 B0+1.1/+0.9 V6+206.4/+205.7 V5+127.4/+127.9 rdy=0
+bs128 K1 K1b=562.1 (0.78 TB/s) V6+243.9(0.54) V5+128.9(0.63) P6+74.1(0.69)
+bs128 best=B t=9s
+bs64 19e/82p/max17 20e/88p/max12 16e/112p/max64 21e/77p/max10 18e/104p/max19 | eq<=4.2e-04(V6) ref<=4.4e-04(V6) B_ref=3.8e-04 bad=[] rdy=0
+bs64 FULL B=669.5 B0+6.0/+5.8 V6+137.4/+125.4 rdy=0
+bs64 K1 K1b=454.3 (0.78 TB/s) V6+112.4(0.63)
+bs64 best=B t=10s
+bs12 11e/18p/max3 9e/18p/max5 11e/24p/max6 9e/16p/max4 13e/24p/max3 | eq<=4.3e-04(V4) ref<=3.2e-04(V4) B_ref=1.9e-04 bad=[] rdy=0
+bs12 FULL B=382.0 B0+2.8/+2.6 V1+42.3/+41.9 V2+122.1/+126.9 V4+25.1/+24.6 rdy=0
+bs12 K1 K1b=255.2 (0.78 TB/s) V1+41.0(0.68) V2+121.7(0.53) V4+19.6(0.73)
+bs12 best=B t=12s
+[lab] done 12.0s NVIDIA GeForce RTX 5070 Ti torch 2.14.1+cu130
+[lab] timed kw buckets [256] ws buckets []
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/r20/t_lab.py", line 16, in <module>
+    print(f"prepare {time.time() - t0:.1f}s ws={st.get('ws')} kw={sorted(st.get('kw', {}))}", flush=True)
+                                                ^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'

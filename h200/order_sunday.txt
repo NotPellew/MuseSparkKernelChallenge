@@ -1,0 +1,74 @@
+# SUPERSEDED 2026-10-24 ~14:20 UTC by order_next.txt / PLAN_NEXT.md (go.sh default --day next); still runnable as --day sunday
+# Sunday 2026-10-25 run order -- DRAFT (refine after Saturday's REPORT.md; see h200/PLAN_SUNDAY_DRAFT.md).
+# run_all.py --order; go.sh --day sunday picks this file up automatically. P0 first, then top to bottom; an item
+# that does not fit is skipped and the next one tried; selected-but-unlisted entries run afterwards (phase order).
+# Sunday is the last rental: the files we will SUBMIT get tested + nearby-checked first, design profiles last.
+# Round 3 (2026-10-24): attention / bf16 Sunday tournaments also read the round3/ drop zones; MoE's hybrid entries now
+# run the r8 lead; moe.sun_tournament_r3 takes round3/[2-9]0_* + top-level MoE drops.
+# New Sunday prototypes (50_* bf16 wgmma, moe bulk ring, decode N1/N2, attention wgmma_verify, prefill 4*_*) enter
+# through the tournaments / duels listed here once their files exist; add an entry + a line here for anything else.
+
+# ---------------------------------------------------------------- calibration (~5-7 min; fresh session)
+bf16.sun.calib.submission              # 130 s  bf16 bias + SGLang cache (the Sunday tournament reads it)
+bf16.sun.calib.r2g                     # 110 s  if G's check passed: also the Sunday tournament's incumbent run
+bf16.sun.calib.r2e
+bf16.sun.calib.r2c
+attention.calib.c1_frozen              # 180 s  attention bias + FA3 cache (sun_tournament reads it)
+
+# ---------------------------------------------------------------- submit gates: the files we would submit
+decode.sun.tests_coldcompile_lead_nw   # 240 s  13 tests on real FA3/C1/h128 paths + cold compile of LEAD_NW (22_ = checked f1b_bf16nw)
+decode.sun.tests_coldcompile_r3v       # 240 s  round 3: the same for 10_cand_r3_frozen_v (next decode submit if R3-2 passes)
+decode.sun.duel_all12_f2r2d_nw_vs_lead # 240 s  f2_nw vs LEAD_NW, all 12 shapes, every rep checked
+decode.sun.duel_all12_f3r2e_nw_vs_lead # 240 s  only if f3 was built
+bf16.sun.tournament                    # 120-140 s per file + duel: 20_r2g2, G3 (30_*), wgmma (50_*), F's sweep
+attention.sun_lead_vs_r2a_frozen       # 240 s  only if the lead changed since Saturday's S1 (else --skip it)
+prefill.sun.f1_full8                   # 420 s  only while F1's okc check has not passed
+prefill.sun.tournament_new             # Sunday prefill prototypes (4*_*.py), if any
+attention.sun_tournament               # 160 s per frozen lead (05_r2d, 10_r2c, 20_r2a, 30_v2)
+
+# ---------------------------------------------------------------- nearby robustness of the submit files
+bf16.sun.nearby_full.r2g               # 240 s
+bf16.sun.nearby_full.r2e
+bf16.sun.nearby_full.r2c
+attention.sun_nearby_lead              # 200 s
+moe.nearby.sun_r8_vs_inc               # 150 s  r8 lead vs the incumbent, nearby, judge reps (round 3: replaces the buggy hybrid)
+decode.sun.nearby_lead_nw              # 260 s
+prefill.sun.f1_nearby                  # 200 s
+@cut 60-min rental ends about here (VM restarted with the image cached)
+
+# ---------------------------------------------------------------- second tier: tables, sweeps, design profiles
+decode.sun.tests_coldcompile_f2r2d_nw  # 240 s
+moe.sun_tournament_r3                  # 90 s per file: round-3 twins not decided Saturday + Sunday MoE drops vs r8
+decode.sun.calib_all12_lead            # 300 s  decode bias, all 12 shapes
+prefill.sun.r2e_moe_sweep              # 150 s
+env.ncu_smoke
+bf16.sun.ncu.*_poo256_full             # 150 s  wgmma tile / split-K plan
+attention.ncu.sun_v32_full_h128        # 180 s  wgmma_verify worth building?
+decode.sun.ncu_lead_nw_d32s            # 200 s
+moe.ncu.sun_r8_bs256                  # 200 s
+prefill.sun.ncu_f1_g1_full             # 180 s
+decode.sun.tune_r2e_on_h200            # 330 s  third sweep -> keys picked by >= 2 of 3 sweeps
+moe.lab.sun_r7c8_sweep                 # 420 s
+bf16.sun.ncu.*_qkv32_full
+bf16.sun.ncu.*_rou256_full
+env.nsys_smoke                         # ~5 s if nsys works; waits for a background nsys install
+decode.sun.nsys_lead_nw_d32s
+decode.sun.nsys_lead_nw_v32f
+attention.ncu.sun_sd32_dec
+attention.ncu.sun_sd32_dec_r2a
+attention.nsys.sun_sv16_hyb_chain
+prefill.sun.nsys_f1_s5
+prefill.sun.ncu_f1_fa3_s7                # research T4: FA3 exp (XU) bound? -> FA4-style offload go / no-go
+moe.ncu.sun_inc_bs1
+moe.nsys.sun_r8_bs128
+compress.sun.*                         # needs_code entries are enabled only once their files exist
+@cut 120-min rental ends about here
+bf16.sun.ncu.sglang_poo256
+attention.ncu.sun_sglang_v32_full
+decode.sun.ncu_sglang_d1s
+moe.ncu.sun_sglang_bs32
+prefill.sun.ncu_sglang_marlin753
+decode.sun.duel_all12_k1pdl
+moe.nearby.sun_incumbent
+attention.sun_lead_cold_compile
+bf16.sun.flushgate.submission

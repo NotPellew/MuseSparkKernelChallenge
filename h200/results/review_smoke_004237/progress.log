@@ -1,0 +1,23 @@
+[00:42:37Z] run_all stamp=review_smoke_004237 budget=10.0m  caps: gpu=y, h200=n, sglang=n, torch=y, ncu=n, nsys=n, docker=n, clock_lock=n, nvcc=n, root=n
+[00:42:37Z] == phase P0: 3 experiments, runs in full, left 10.0m
+[00:42:37Z] >> P0 env.selftest_stats  (est 10s, timeout 190s, left 10.0m)
+[00:42:39Z]    ok       env.selftest_stats  2.0s  
+[00:42:39Z] >> P0 env.triton_smoke  (est 30s, timeout 210s, left 10.0m)
+[00:42:40Z]    ok       env.triton_smoke  1.5s  triton_ok=1
+[00:42:40Z]    skipped  moe.lab.sat_imports (needs sglang)
+[00:42:40Z] == ordered (order_saturday.txt): 4 experiments in file order, left 9.9m
+[00:42:40Z] >> P1 bf16.sat.calib.submission  (est 130s, timeout 390s, left 9.9m)  [order]
+[00:42:57Z]    ok       bf16.sat.calib.submission  16.5s  speedup=0.265 judge_speedup=1.192 ours_time_median_dpct=323.7 ours_time_mean_abs_dpct=323.1
+[00:42:57Z] >> P1 moe.calib.sat_bf16nw  (est 210s, timeout 610s, left 9.7m)  [order]
+[00:43:02Z]    ok       moe.calib.sat_bf16nw  5.5s  speedup=0.4997 judge_speedup=1.578 ours_time_median_dpct=216.3 ours_time_mean_abs_dpct=217.4
+[00:43:02Z]    reuse    moe.tournament_sat_hyb/cand_tune3_frozen_bf16nw.296cb762: reused P1 calibration moe.calib.sat_bf16nw (same file sha256, all shapes)
+[00:43:02Z] >> P2 moe.tournament_sat_hyb/10_hyb_r6_c6big  (est 120s, timeout 360s, left 9.6m)  [order]
+[00:43:08Z]    ok       moe.tournament_sat_hyb/10_hyb_r6_c6big  6.0s  speedup=0.4978 judge_speedup=1.578 ours_time_median_dpct=222.1 tests_passed=5 ours_time_mean_abs_dpct=218.8 fused=fused path ok
+[00:43:08Z]    ok       moe.tournament_sat_hyb  best=10_hyb_r6_c6big best_vs_incumbent=0.9961 n=2 incumbent=cand_tune3_frozen_bf16nw.296cb best_speedup=0.4978 incumbent_speedup=0.4997  -> /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/review_smoke_004237/exp/moe.tournament_sat_hyb/ranking.md
+[00:43:08Z]    reuse    bf16.sat.tournament/submission.4b1fbcd4: reused P1 calibration bf16.sat.calib.submission (same file sha256, all shapes)
+[00:43:08Z] >> P2 bf16.sat.tournament/10_r2g  (est 140s, timeout 420s, left 9.5m)  [order]
+[00:43:25Z]    ok       bf16.sat.tournament/10_r2g  17.0s  speedup=0.2621 judge_speedup=1.279 ours_time_median_dpct=366 tests_passed=9 ours_time_mean_abs_dpct=354.3
+[00:43:25Z]    ok       bf16.sat.tournament  best=10_r2g best_vs_incumbent=0.994 n=2 incumbent=submission.4b1fbcd4 best_speedup=0.2621 incumbent_speedup=0.265  -> /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/review_smoke_004237/exp/bf16.sat.tournament/ranking.md
+[00:43:25Z]    ---- @cut 30-min test block ends about here (calibration + 30 min)  (elapsed 0.8m)
+[00:43:25Z]    ---- @cut 40-min test block ends about here  (elapsed 0.8m)
+[00:43:25Z] run_all finished: 11 result lines, 0.8 min, results in /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/review_smoke_004237

@@ -1,0 +1,52 @@
+=== build: shipped (as shipped)
+info K2 ks2 rb1 nt2 dss2 minb2 ad0 xr0 pw0 plain: K2 audited in the forced-flag builds (0 LDGSTS, 1 ACQBULK)
+info K2 ks4 rb1 nt1 dss1 minb3 ad0 xr0 pw0 plain: K2 audited in the forced-flag builds (0 LDGSTS, 1 ACQBULK)
+info K2 ks2 rb2 nt2 dss1 minb2 ad0 xr2 pw1 DFL: K2 audited in the forced-flag builds (48 LDGSTS, 1 ACQBULK)
+info K2 ks2 rb2 nt2 dss1 minb2 ad1 xr2 pw1 DFL: K2 audited in the forced-flag builds (72 LDGSTS, 1 ACQBULK)
+info K2 ks2 rb2 nt1 dss1 minb2 ad0 xr2 pw1 DFL: K2 audited in the forced-flag builds (24 LDGSTS, 1 ACQBULK)
+info K2 ks4 rb2 nt1 dss1 minb2 ad0 xr2 pw1 DFL: K2 audited in the forced-flag builds (24 LDGSTS, 1 ACQBULK)
+info K2 ks4 rb1 nt1 dss1 minb3 ad0 xr2 pw1 plain: K2 audited in the forced-flag builds (24 LDGSTS, 1 ACQBULK)
+ok   K1 ks2 rb1 nt2 dss2 minb2 ad0 xr0 pw0 plain [shipped]: no release (REDG 0)
+ok   K1 ks4 rb1 nt1 dss1 minb3 ad0 xr0 pw0 plain [shipped]: no release (REDG 0)
+ok   K1 ks2 rb2 nt4 dss1 minb1 ad1 xr2 pw0 DFL: REDG 1 -> ALL ordered (STG < BAR.SYNC 0 < MEMBAR.GPU < REDG on every path)  {'ACQBULK': 1, 'LDGSTS.E.128': 184, 'MEMBAR.ALL.GPU': 1, 'CCTL.IVALL': 1, 'REDG.E.ADD.S32.STRONG.GPU': 1}
+ok   K1 ks2 rb2 nt2 dss1 minb2 ad1 xr2 pw0 DFL: REDG 1 -> ALL ordered (STG < BAR.SYNC 0 < MEMBAR.GPU < REDG on every path)  {'ACQBULK': 1, 'LDGSTS.E.128': 72, 'MEMBAR.ALL.GPU': 1, 'CCTL.IVALL': 1, 'REDG.E.ADD.S32.STRONG.GPU': 1}
+ok   K1 ks2 rb2 nt1 dss1 minb2 ad0 xr2 pw0 DFL: REDG 1 -> ALL ordered (STG < BAR.SYNC 0 < MEMBAR.GPU < REDG on every path)  {'ACQBULK': 1, 'LDGSTS.E.128': 24, 'MEMBAR.ALL.GPU': 1, 'CCTL.IVALL': 1, 'REDG.E.ADD.S32.STRONG.GPU': 1}
+ok   K1 ks4 rb2 nt1 dss1 minb2 ad0 xr2 pw0 DFL: REDG 1 -> ALL ordered (STG < BAR.SYNC 0 < MEMBAR.GPU < REDG on every path)  {'ACQBULK': 1, 'LDGSTS.E.128': 24, 'MEMBAR.ALL.GPU': 1, 'CCTL.IVALL': 1, 'REDG.E.ADD.S32.STRONG.GPU': 1}
+ok   K1 ks8 rb2 nt1 dss1 minb2 ad0 xr2 pw0 plain [shipped]: no release (REDG 0)
+ok   K3 combine_kernel: 16 dependent y loads (LDG.STRONG.GPU), ALL after ACQBULK (griddepcontrol.wait) on every path
+audited 8 kernels: ALL ORDERED
+=== build: dflow1 (-DMOE_TEST_FORCE_PDL=1 -DMOE_TEST_FORCE_DFLOW=1)
+ok   K2 ks2 rb1 nt2 dss2 minb2 ad0 xr0 pw0 plain [dflow1]: LDGSTS 0 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1}
+ok   K2 ks4 rb1 nt1 dss1 minb3 ad0 xr0 pw0 plain [dflow1]: LDGSTS 0 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1}
+ok   K2 ks2 rb2 nt2 dss1 minb2 ad0 xr2 pw1 DFL [dflow1]: LDGSTS 48 -> ALL after (LDG.E.STRONG.GPU + CCTL.IVALL), no ACQBULK in the build  {'LDG.E.STRONG.GPU': 4, 'CCTL.IVALL': 4, 'NANOSLEEP': 2, 'LDGSTS.E.128': 48}
+ok   K2 ks2 rb2 nt2 dss1 minb2 ad1 xr2 pw1 DFL [dflow1]: LDGSTS 72 -> ALL after (LDG.E.STRONG.GPU + CCTL.IVALL), no ACQBULK in the build  {'LDG.E.STRONG.GPU': 6, 'CCTL.IVALL': 6, 'NANOSLEEP': 3, 'LDGSTS.E.128': 72}
+ok   K2 ks2 rb2 nt1 dss1 minb2 ad0 xr2 pw1 DFL [dflow1]: LDGSTS 24 -> ALL after (LDG.E.STRONG.GPU + CCTL.IVALL), no ACQBULK in the build  {'LDG.E.STRONG.GPU': 4, 'CCTL.IVALL': 4, 'NANOSLEEP': 2, 'LDGSTS.E.128': 24}
+ok   K2 ks4 rb2 nt1 dss1 minb2 ad0 xr2 pw1 DFL [dflow1]: LDGSTS 24 -> ALL after (LDG.E.STRONG.GPU + CCTL.IVALL), no ACQBULK in the build  {'LDG.E.STRONG.GPU': 4, 'CCTL.IVALL': 4, 'NANOSLEEP': 2, 'LDGSTS.E.128': 24}
+ok   K2 ks4 rb1 nt1 dss1 minb3 ad0 xr2 pw1 plain [dflow1]: LDGSTS 24 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1, 'LDGSTS.E.128': 24}
+ok   K1 ks2 rb1 nt2 dss2 minb2 ad0 xr0 pw0 plain [dflow1]: no release (REDG 0)
+ok   K1 ks4 rb1 nt1 dss1 minb3 ad0 xr0 pw0 plain [dflow1]: no release (REDG 0)
+ok   K1 ks2 rb2 nt4 dss1 minb1 ad1 xr2 pw0 DFL: REDG 1 -> ALL ordered (STG < BAR.SYNC 0 < MEMBAR.GPU < REDG on every path)  {'ACQBULK': 1, 'LDGSTS.E.128': 184, 'MEMBAR.ALL.GPU': 1, 'CCTL.IVALL': 1, 'REDG.E.ADD.S32.STRONG.GPU': 1}
+ok   K1 ks2 rb2 nt2 dss1 minb2 ad1 xr2 pw0 DFL: REDG 1 -> ALL ordered (STG < BAR.SYNC 0 < MEMBAR.GPU < REDG on every path)  {'ACQBULK': 1, 'LDGSTS.E.128': 72, 'MEMBAR.ALL.GPU': 1, 'CCTL.IVALL': 1, 'REDG.E.ADD.S32.STRONG.GPU': 1}
+ok   K1 ks2 rb2 nt1 dss1 minb2 ad0 xr2 pw0 DFL: REDG 1 -> ALL ordered (STG < BAR.SYNC 0 < MEMBAR.GPU < REDG on every path)  {'ACQBULK': 1, 'LDGSTS.E.128': 24, 'MEMBAR.ALL.GPU': 1, 'CCTL.IVALL': 1, 'REDG.E.ADD.S32.STRONG.GPU': 1}
+ok   K1 ks4 rb2 nt1 dss1 minb2 ad0 xr2 pw0 DFL: REDG 1 -> ALL ordered (STG < BAR.SYNC 0 < MEMBAR.GPU < REDG on every path)  {'ACQBULK': 1, 'LDGSTS.E.128': 24, 'MEMBAR.ALL.GPU': 1, 'CCTL.IVALL': 1, 'REDG.E.ADD.S32.STRONG.GPU': 1}
+ok   K1 ks8 rb2 nt1 dss1 minb2 ad0 xr2 pw0 plain [dflow1]: no release (REDG 0)
+ok   K3 combine_kernel: 16 dependent y loads (LDG.STRONG.GPU), ALL after ACQBULK (griddepcontrol.wait) on every path
+audited 15 kernels: ALL ORDERED
+=== build: dflow0 (-DMOE_TEST_FORCE_PDL=1 -DMOE_TEST_FORCE_DFLOW=0)
+ok   K2 ks2 rb1 nt2 dss2 minb2 ad0 xr0 pw0 plain [dflow0]: LDGSTS 0 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1}
+ok   K2 ks4 rb1 nt1 dss1 minb3 ad0 xr0 pw0 plain [dflow0]: LDGSTS 0 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1}
+ok   K2 ks2 rb2 nt2 dss1 minb2 ad0 xr2 pw1 DFL [dflow0]: LDGSTS 48 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1, 'LDGSTS.E.128': 48}
+ok   K2 ks2 rb2 nt2 dss1 minb2 ad1 xr2 pw1 DFL [dflow0]: LDGSTS 72 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1, 'LDGSTS.E.128': 72}
+ok   K2 ks2 rb2 nt1 dss1 minb2 ad0 xr2 pw1 DFL [dflow0]: LDGSTS 24 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1, 'LDGSTS.E.128': 24}
+ok   K2 ks4 rb2 nt1 dss1 minb2 ad0 xr2 pw1 DFL [dflow0]: LDGSTS 24 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1, 'LDGSTS.E.128': 24}
+ok   K2 ks4 rb1 nt1 dss1 minb3 ad0 xr2 pw1 plain [dflow0]: LDGSTS 24 -> ALL after ACQBULK (griddepcontrol.wait)  {'ACQBULK': 1, 'LDGSTS.E.128': 24}
+ok   K1 ks2 rb1 nt2 dss2 minb2 ad0 xr0 pw0 plain [dflow0]: no release (REDG 0)
+ok   K1 ks4 rb1 nt1 dss1 minb3 ad0 xr0 pw0 plain [dflow0]: no release (REDG 0)
+ok   K1 ks2 rb2 nt4 dss1 minb1 ad1 xr2 pw0 DFL [dflow0]: no release (REDG 0)
+ok   K1 ks2 rb2 nt2 dss1 minb2 ad1 xr2 pw0 DFL [dflow0]: no release (REDG 0)
+ok   K1 ks2 rb2 nt1 dss1 minb2 ad0 xr2 pw0 DFL [dflow0]: no release (REDG 0)
+ok   K1 ks4 rb2 nt1 dss1 minb2 ad0 xr2 pw0 DFL [dflow0]: no release (REDG 0)
+ok   K1 ks8 rb2 nt1 dss1 minb2 ad0 xr2 pw0 plain [dflow0]: no release (REDG 0)
+ok   K3 combine_kernel: 16 dependent y loads (LDG.STRONG.GPU), ALL after ACQBULK (griddepcontrol.wait) on every path
+audited 15 kernels: ALL ORDERED
+OVERALL: ALL ORDERED

@@ -1,0 +1,78 @@
+[build] 62.5s arch=sm_90 variants=58
+[regs] K1w4k2r1n1d1m8:64r56L7o K1w4k4r1n1d1m6:80r0L6o K1w4k4r1n1d1m8:64r48L6o K1w4k4r1n1d1m6x2:80r8L6o K1w4k4r1n1d1m6x4:80r16L6o K1k1r1n1d2m2:125r0L2o K1k1r1n1d2m2x2:127r0L2o K1k1r1n1d2m2x4:128r8L2o K1k1r1a4d1m2:128r32L2o K1k1r2a4d1m1:239r0L1o K1k2r1n1d1m3:80r0L3o K1k2r1n1d1m4:64r56L4o K1k2r1n1d2m2:128r0L2o K1k2r1n1d1m3x2:80r0L3o K1k2r1n1d2m2x2:128r0L2o K1k2r1n1d1m3x4:80r24L3o K1k2r1n1d2m2x4:128r8L2o K1k2r2n2d1m2:128r72L2o K1k2r2n2s2m2:128r16L1o K1k2r2n2s2m2x4:128r16L1o K1k2r2n2s2m2x1:128r16L1o K1k4r1n1d1m3:80r0L3o K1k4r1n1d1m4:64r56L4o K1k4r1n1d2m2:128r0L2o K1k4r1n1d1m3x2:80r0L3o K1k4r1n1d2m2x2:128r0L2o K1k4r1n1d1m3x4:80r24L3o K1k4r1n1d2m2x4:128r8L2o K1k8r1n1d1m3:80r0L3o K1k8r1n1d1m3x2:80r8L3o K1k8r1n1d1m3x4:80r16L3o K1k2r1n2d2m2g:128r16L2o K2w4k4r1n1d1m6ca:80r0L6o K2w4k4r1n1d1m6x2ca:80r8L6o K2w4k4r1n1d1m6x4ca:80r16L6o K2k1r1n1d2m2:125r0L2o K2k1r1n1d2m2cg:125r0L2o K2k1r1n1d2m2ca:125r0L2o K2k1r1n1d2m2x2ca:127r0L2o K2k1r1n1d2m2x4ca:128r8L2o K2k2r1n1d1m4ca:64r56L4o K2k2r1a4d1m2ca:128r24L2o K2k2r2n2s2m2x1:128r16L1o K2k2r2n2s2m2x1cg:128r16L1o K2k2r2n2d1m2ca:128r32L2o K2k2r2n2s2m2ca:128r16L1o K2k2r2n2s2m2x4ca:128r16L1o K2k2r2n2s2m2x1ca:128r16L1o K2k4r1n1d1m3:80r0L3o K2k4r1n1d1m3cg:80r0L3o K2k4r1n1d1m3ca:80r0L3o K2k4r1n1d1m4ca:64r56L4o K2k4r1n1d1m3x2ca:80r0L3o K2k4r1n1d1m3x4ca:80r24L3o K2k8r1n1d1m3ca:80r0L3o K2k8r1n1d1m3x2ca:80r8L3o K2k8r1n1d1m3x4ca:80r16L3o K2k2r1n2d2m2cag:128r16L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 4.45e-04, sf_fast=True, 63.5s
+[tune] 1.6s NVIDIA H200 torch 2.14.1+cu130
+[cal] empty=4.90
+bs1 K1 all | 24.8:k4r1n1d2m2x2c2 24.8:k4r1n1d2m2x4c2 25.0:k4r1n1d2m2c2 25.1:k8r1n1d1m3c3 25.4:k8r1n1d1m3x2c3 25.5:k8r1n1d1m3x4c3
+bs1 K1 44MB reg=24.8:k4r1n1d2m2x2c2 base=24.6:k4r1n1d2m2x2 | 24.6:k4r1n1d2m2x2c2(1.79) 24.8:k4r1n1d2m2x4c2(1.78)
+bs1 K2 all | 17.3:k4r1n1d1m3x2cac3 18.0:k8r1n1d1m3x4cac3 18.1:k4r1n1d1m3cac3 18.2:k8r1n1d1m3x2cac3 18.2:k4r1n1d1m3x4cac3 18.3:k8r1n1d1m3cac3
+bs1 K2 22MB reg=17.3:k4r1n1d1m3x2cac3 base=17.4:k4r1n1d1m3x2ca | 17.4:k4r1n1d1m3x2cac3(1.26) 18.1:k8r1n1d1m3x4cac3(1.22)
+bs1 experts=[3, 2, 2] FULL dflt=38.9 | 37.9:k4r1n1d2m2x2c2+k4r1n1d1m3x2cac3 | 38.5:k4r1n1d2m2x4c2+k4r1n1d1m3x2cac3 | 38.6:k4r1n1d2m2x2c2+k8r1n1d1m3x4cac3 | 38.8:k4r1n1d2m2x4c2+k8r1n1d1m3x4cac3
+bs1 W2pf best-by-option | 0@0:37.9
+bs8 K1 all | 57.0:k4r1n1d1m3x2c3 58.4:w4k4r1n1d1m6x4c6 58.4:w4k4r1n1d1m6x2c6 58.5:k4r1n1d1m3c3 58.5:w4k4r1n1d1m6c6 59.3:k4r1n1d1m3x4c3 68.7:w4k4r1n1d1m8c8 70.1:k4r1n1d1m4c4
+bs8 K1 157MB reg=57.0:k4r1n1d1m3x2c3 base=57.4:k4r1n1d1m3x2 | 57.4:k4r1n1d1m3x2c3(2.74) 58.5:w4k4r1n1d1m6x4c6(2.69)
+bs8 K2 all | 35.6:k4r1n1d1m3x2cac3 36.0:w4k4r1n1d1m6x2cac6 36.3:k4r1n1d1m3x4cac3 36.4:w4k4r1n1d1m6cac6 36.7:w4k4r1n1d1m6x4cac6 36.7:k4r1n1d1m3cac3 42.4:k4r1n1d1m4cac4
+bs8 K2 79MB reg=35.6:k4r1n1d1m3x2cac3 base=34.7:k4r1n1d1m3x2ca | 34.7:k4r1n1d1m3x2cac3(2.27) 36.0:w4k4r1n1d1m6x2cac6(2.19)
+bs8 experts=[6, 9, 10] FULL dflt=88.9 | 87.9:k4r1n1d1m3x2c3+w4k4r1n1d1m6x2cac6 | 87.9:w4k4r1n1d1m6x4c6+k4r1n1d1m3x2cac3 | 88.2:k4r1n1d1m3x2c3+k4r1n1d1m3x2cac3 | 89.5:w4k4r1n1d1m6x4c6+w4k4r1n1d1m6x2cac6
+bs8 W2pf best-by-option | 0@0:87.9
+bs16 K1 all | 79.8:k4r1n1d1m3x2c3 80.5:k4r1n1d1m3c3 81.7:k2r1n1d2m2x4c2 81.8:k2r1n1d2m2x2c2 82.1:k4r1n1d1m3x4c3 82.3:k2r1n1d2m2c2 93.1:k2r1n1d1m4c4 97.0:k4r1n1d1m4c4
+bs16 K1 220MB reg=79.8:k4r1n1d1m3x2c3 base=79.7:k4r1n1d1m3x2 | 79.7:k4r1n1d1m3x2c3(2.76) 81.0:k4r1n1d1m3c3(2.72)
+bs16 K2 all | 47.0:k1r1n1d2m2x4cac2 47.3:k1r1n1d2m2x2cac2 48.7:k1r1n1d2m2cac2 48.9:k4r1n1d1m3x2cac3 50.5:k4r1n1d1m3x4cac3 51.0:k4r1n1d1m3cac3 54.7:k4r1n1d1m4cac4
+bs16 K2 110MB reg=47.0:k1r1n1d2m2x4cac2 base=46.8:k1r1n1d2m2x4ca | 46.8:k1r1n1d2m2x4cac2(2.35) 47.0:k1r1n1d2m2x2cac2(2.34)
+bs16 experts=[7, 14, 14] FULL dflt=123.6 | 120.9:k4r1n1d1m3x2c3+k1r1n1d2m2x2cac2 | 121.1:k4r1n1d1m3x2c3+k1r1n1d2m2x4cac2 | 121.8:k4r1n1d1m3c3+k1r1n1d2m2x2cac2 | 122.3:k4r1n1d1m3c3+k1r1n1d2m2x4cac2
+bs16 W2pf best-by-option | 0@0:120.9
+bs32 K1 all | 104.7:k2r1n1d1m3x2c3 107.3:k2r1n1d1m3c3 108.8:k2r1n1d1m3x4c3 111.0:k1r1n1d2m2x2c2 111.2:k1r1n1d2m2x4c2 113.0:k1r1n1d2m2c2 123.5:k2r1n1d1m4c4 124.8:w4k2r1n1d1m8c8
+bs32 K1 283MB reg=104.7:k2r1n1d1m3x2c3 base=104.3:k2r1n1d1m3x2 | 104.3:k2r1n1d1m3x2c3(2.71) 106.8:k2r1n1d1m3c3(2.65)
+bs32 K2 all | 61.9:k1r1n1d2m2x4cac2 62.3:k1r1n1d2m2x2cac2 63.9:k4r1n1d1m3x2cac3 64.6:k1r1n1d2m2cac2 65.1:k4r1n1d1m3x4cac3 65.2:k4r1n1d1m3cac3 68.8:k2r1n1d1m4cac4
+bs32 K2 142MB reg=61.9:k1r1n1d2m2x4cac2 base=62.2:k1r1n1d2m2x4ca | 62.2:k1r1n1d2m2x4cac2(2.28) 62.4:k1r1n1d2m2x2cac2(2.27)
+bs32 experts=[13, 20, 12] FULL dflt=164.0 | 159.9:k2r1n1d1m3x2c3+k1r1n1d2m2x4cac2 | 160.5:k2r1n1d1m3x2c3+k1r1n1d2m2x2cac2 | 162.5:k2r1n1d1m3c3+k1r1n1d2m2x2cac2 | 162.7:k2r1n1d1m3c3+k1r1n1d2m2x4cac2
+bs32 W2pf best-by-option | 0@0:159.9
+bs128 K1 all | 185.0:k2r2n2s2m2x4c2 185.7:k2r2n2s2m2x1c2 186.5:k2r2n2s2m2c2 188.8:k1r1a4d1m2c2
+bs128 K1 497MB reg=188.8:k1r1a4d1m2c2 cpa=185.0:k2r2n2s2m2x4c2 base=184.8:k2r2n2s2m2x4 | 184.8:k2r2n2s2m2x4c2(2.69) 185.9:k2r2n2s2m2x1c2(2.67)
+bs128 K2 all | 107.6:k2r1a4d1m2cac2 107.8:k2r2n2s2m2x4cac2 108.0:k2r2n2s2m2cac2 108.4:k2r2n2s2m2x1cac2
+bs128 K2 249MB reg=107.6:k2r1a4d1m2cac2 cpa=107.8:k2r2n2s2m2x4cac2 base=107.1:k2r1a4d1m2ca | 107.1:k2r1a4d1m2cac2(2.32) 107.4:k2r2n2s2m2x4cac2(2.31)
+bs128 experts=[25, 27, 27] FULL dflt=279.5 | 276.0:k2r2n2s2m2x4c2+k2r2n2s2m2x4cac2 | 277.6:k2r2n2s2m2x1c2+k2r2n2s2m2x4cac2 | 282.2:k2r2n2s2m2x4c2+k2r1a4d1m2cac2 | 283.4:k2r2n2s2m2x1c2+k2r1a4d1m2cac2
+bs128 W2pf best-by-option | 0@0:276.0
+bs256 K1 all | 228.0:k2r2n2s2m2x4c2 229.8:k2r2n2s2m2x1c2 230.9:k2r2n2s2m2c2 242.3:k2r2n2d1m2c2
+bs256 K1 478MB reg=242.3:k2r2n2d1m2c2 cpa=228.0:k2r2n2s2m2x4c2 base=226.6:k2r2n2s2m2x4 | 226.6:k2r2n2s2m2x4c2(2.11) 228.1:k2r2n2s2m2x1c2(2.10)
+bs256 K2 all | 124.5:k2r2n2s2m2x4cac2 125.9:k2r2n2s2m2cac2 125.9:k2r2n2s2m2x1cac2 146.7:k2r2n2d1m2cac2
+bs256 K2 239MB reg=146.7:k2r2n2d1m2cac2 cpa=124.5:k2r2n2s2m2x4cac2 base=124.4:k2r2n2s2m2x4ca | 124.4:k2r2n2s2m2x4cac2(1.92) 126.1:k2r2n2s2m2cac2(1.90)
+bs256 experts=[27, 23, 26] FULL dflt=344.3 | 340.1:k2r2n2s2m2x4c2+k2r2n2s2m2x4cac2 | 340.9:k2r2n2s2m2x4c2+k2r2n2s2m2cac2 | 345.0:k2r2n2s2m2x1c2+k2r2n2s2m2x4cac2 | 345.2:k2r2n2s2m2x1c2+k2r2n2s2m2cac2
+bs256 W2pf best-by-option | 0@0:340.1
+[table] {1: ((8, 4, 1, 1, 66, 0, 2), 2, (8, 4, 1, 1, 577, 0, 3), 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 8: ((8, 4, 1, 1, 65, 0, 3), 3, (4, 4, 1, 1, 577, 0, 6), 6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 16: ((8, 4, 1, 1, 65, 0, 3), 3, (8, 1, 1, 1, 578, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 32: ((8, 2, 1, 1, 65, 0, 3), 3, (8, 1, 1, 1, 642, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 128: ((8, 2, 2, 2, 146, 0, 2), 2, (8, 2, 2, 2, 658, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 256: ((8, 2, 2, 2, 146, 0, 2), 2, (8, 2, 2, 2, 658, 0, 2), 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)}
+LAB tim build 47.5s
+LAB xld bs1 k4r1n1d1m3ca | nc:K2=18.0,FULL=38.5 cg:K2=18.8,FULL=39.1 ca:K2=18.0,FULL=38.4
+LAB xld bs8 k4r1n1d1m3ca | nc:K2=36.9,FULL=81.3 cg:K2=37.6,FULL=83.8 ca:K2=36.3,FULL=81.1
+LAB xld bs16 k1r1n1d2m2ca | nc:K2=52.8,FULL=123.2 cg:K2=62.8,FULL=134.6 ca:K2=52.9,FULL=123.1
+LAB xld bs32 k1r1n1d2m2ca | nc:K2=71.6,FULL=172.5 cg:K2=85.4,FULL=187.0 ca:K2=71.2,FULL=171.3
+LAB xld bs128 k2r2n2s2m2x1ca | nc:K2=102.1,FULL=261.4 cg:K2=114.2,FULL=281.9 ca:K2=102.3,FULL=262.3
+LAB xld bs256 k2r2n2s2m2x1ca | nc:K2=122.2,FULL=334.2 cg:K2=139.9,FULL=357.2 ca:K2=121.9,FULL=334.0
+LAB tail bs1 K1 k4r1n1d2m2c2 G=264 | span=18.4 st+0.0 end10/50/90=16.1/17.7/18.2 busy=0.94 nt1:16@12.3,nt2:248@17.6 | span=25.1 st+0.0 end10/50/90=22.5/23.8/24.6 busy=0.94 nt2:24@19.4,nt3:240@24.0 | span=24.8 st+0.3 end10/50/90=22.0/23.8/24.6 busy=0.93 nt2:24@18.9,nt3:240@23.6
+LAB tail bs1 K2 k4r1n1d1m3cac3 G=396 | span=13.6 st+0.0 end10/50/90=2.8/13.3/13.6 busy=0.72 nt0:140@2.8,nt1:256@13.5 | span=15.9 st+0.0 end10/50/90=15.6/15.9/15.9 busy=0.97 nt0:12@3.1,nt1:384@15.8 | span=15.1 st+0.0 end10/50/90=14.8/14.8/15.1 busy=0.96 nt0:12@2.6,nt1:384@14.9
+LAB tail bs8 K1 k4r1n1d1m3c3 G=396 | span=42.5 st+0.0 end10/50/90=40.2/41.5/42.0 busy=0.96 nt3:48@38.0,nt4:348@41.3 | span=57.9 st+0.0 end10/50/90=51.7/54.0/56.1 busy=0.93 nt5:328@53.3,nt6:68@56.1 | span=80.9 st+0.0 end10/50/90=74.5/78.1/79.9 busy=0.95 nt8:236@77.3,nt9:160@77.1
+LAB tail bs8 K2 k4r1n1d1m3cac3 G=396 | span=27.4 st+0.0 end10/50/90=25.3/26.4/26.9 busy=0.95 nt1:24@19.2,nt2:372@26.4 | span=37.1 st+0.3 end10/50/90=30.0/34.8/36.4 busy=0.90 nt2:164@30.2,nt3:232@35.9 | span=49.2 st+0.3 end10/50/90=45.3/47.1/47.9 busy=0.95 nt4:316@46.5,nt5:80@48.0
+LAB tail bs16 K1 k2r1n1d2m2c2 G=264 | span=65.0 st+0.0 end10/50/90=54.8/59.1/64.3 busy=0.92 nt4:40@54.4,nt5:224@60.9 | span=94.5 st+0.0 end10/50/90=84.2/88.8/92.9 busy=0.94 nt7:192@87.5,nt8:72@92.9 | span=78.3 st+0.0 end10/50/90=67.6/74.5/77.3 busy=0.94 nt5:48@67.6,nt6:216@75.4
+LAB tail bs16 K2 k1r1n1d2m2cac2 G=264 | span=45.6 st+0.0 end10/50/90=27.1/28.7/45.6 busy=0.70 nt1:208@28.4,nt2:56@44.3 | span=53.2 st+0.0 end10/50/90=33.3/50.4/52.7 busy=0.89 nt1:48@32.3,nt2:216@50.6 | span=51.7 st+0.3 end10/50/90=28.9/31.2/45.8 busy=0.72 nt1:144@29.9,nt2:120@46.1
+LAB tail bs32 K1 k2r1n1d1m3c3 G=396 | span=91.6 st+0.0 end10/50/90=85.8/87.8/90.6 busy=0.96 nt4:188@86.4,nt5:208@88.8 | span=120.3 st+0.0 end10/50/90=116.2/117.8/119.6 busy=0.98 nt6:212@117.6,nt7:184@117.5 | span=99.6 st+0.0 end10/50/90=85.5/89.6/94.2 busy=0.90 nt5:200@89.6,nt6:196@90.2
+LAB tail bs32 K2 k1r1n1d2m2cac2 G=264 | span=52.7 st+0.3 end10/50/90=28.7/47.6/52.7 busy=0.83 nt1:80@30.1,nt2:184@49.5 | span=73.0 st+0.3 end10/50/90=52.2/55.3/70.9 busy=0.82 nt2:152@53.3,nt3:112@69.0 | span=64.3 st+0.0 end10/50/90=49.4/52.2/55.3 busy=0.82 nt2:248@51.9,nt3:16@63.5
+LAB tail bs128 K1 k2r2n2s2m2x1c2 G=264 | span=176.4 st+0.3 end10/50/90=151.8/168.2/174.1 busy=0.94 nt7:192@165.0,nt8:72@168.1 | span=170.2 st+0.0 end10/50/90=151.0/152.8/155.4 busy=0.90 nt6:120@152.5,nt7:144@154.1 | span=156.4 st+0.0 end10/50/90=138.0/146.4/154.1 busy=0.92 nt6:248@143.7,nt7:16@155.1
+LAB tail bs128 K2 k2r2n2s2m2x1cac2 G=264 | span=99.1 st+0.0 end10/50/90=80.1/87.8/96.8 busy=0.88 nt3:96@81.5,nt4:168@90.5 | span=94.0 st+0.3 end10/50/90=77.1/82.2/92.2 busy=0.89 nt3:192@80.4,nt4:72@91.7 | span=91.1 st+0.0 end10/50/90=75.8/80.1/82.2 busy=0.87 nt3:256@79.2,nt4:8@90.3
+LAB tail bs256 K1 k2r2n2s2m2x1c2 G=264 | span=265.7 st+0.3 end10/50/90=224.8/254.7/262.7 busy=0.92 nt11:224@245.3,nt12:40@244.1 | span=261.1 st+0.3 end10/50/90=214.0/234.0/244.2 busy=0.90 nt10:152@236.8,nt11:112@233.4 | span=237.8 st+0.3 end10/50/90=214.3/218.9/234.0 busy=0.93 nt9:80@221.5,nt10:184@220.6
+LAB tail bs256 K2 k2r2n2s2m2x1cac2 G=264 | span=145.2 st+0.3 end10/50/90=128.3/131.3/134.4 busy=0.91 nt5:112@132.2,nt6:152@131.9 | span=134.4 st+0.0 end10/50/90=112.6/128.3/132.6 busy=0.93 nt5:208@123.4,nt6:56@131.6 | span=124.9 st+0.3 end10/50/90=108.0/114.2/124.2 busy=0.93 nt4:40@107.4,nt5:224@117.7
+LAB nearby bs2 cfg1=43.8 cfg8=43.6
+LAB nearby bs4 cfg1=72.2 cfg8=68.1
+LAB nearby bs12 cfg8=96.7 cfg16=100.4
+LAB nearby bs24 cfg16=179.1 cfg32=175.6
+LAB nearby bs48 cfg32=165.3 cfg128=171.0
+LAB nearby bs64 cfg32=233.7 cfg128=225.9
+LAB nearby bs96 cfg32=262.1 cfg128=229.0
+LAB nearby bs192 cfg128=316.8 cfg256=316.8
+LAB nearby bs384 cpaX1=472.9 cpaX2=476.9 reg22=498.9 nw256=477.6 a4=518.6 occ cpaX1:2/2,cpaX2:2/2,reg22:2/2,nw256:1/2,a4:2/2
+LAB nearby bs512 cpaX1=512.8 cpaX2=514.7 reg22=540.9 nw256=530.6 a4=583.8 occ cpaX1:2/2,cpaX2:2/2,reg22:2/2,nw256:1/2,a4:2/2
+LAB nearby bs768 cpaX1=659.6 cpaX2=665.9 reg22=693.3 nw256=662.1 a4=748.5 occ cpaX1:2/2,cpaX2:2/2,reg22:2/2,nw256:1/2,a4:2/2
+LAB nearby bs896 cpaX1=1026.0 cpaX2=1013.2 reg22=893.9 nw256=825.5 a4=943.8 occ cpaX1:1/1,cpaX2:1/1,reg22:2/2,nw256:1/2,a4:2/2
+LAB nearby bs1024 cpaX1=1110.8 cpaX2=1098.0 reg22=959.0 nw256=895.4 a4=1050.5 occ cpaX1:1/1,cpaX2:1/1,reg22:2/2,nw256:1/2,a4:2/2
+LAB nearby bs1536 cpaX1=1451.7 cpaX2=1441.4 reg22=1342.1 nw256=1303.3 a4=1497.3 occ cpaX1:1/1,cpaX2:1/1,reg22:2/2,nw256:1/2,a4:2/2
+LAB nearby bs2048 cpaX1=2062.0 cpaX2=2035.4 reg22=1785.7 nw256=1674.0 a4=1969.2 occ cpaX1:1/1,cpaX2:1/1,reg22:2/2,nw256:1/2,a4:2/2
+LAB total 50.0s

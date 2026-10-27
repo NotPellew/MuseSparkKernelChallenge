@@ -1,0 +1,1591 @@
+"""CUDA source for the fused W4A16 (NVFP4) MoE pipeline. Imported by the candidates (kept as a separate
+module only while developing; the candidates inline it before a check).
+
+K1: route (in every CTA) + gemm1 (W13) + SwiGLU -> inter bf16 [pairs, 4096]
+K2: route + gemm2 (W2) -> y fp32 [pairs, 4096]
+K3: per-token RMSNorm of each local slot's y*(1+w), weighted sum -> out bf16 [bs, 4096]
+
+MMA: mma.sync m16n8k16 bf16 -> fp32, weights as A (16 rows), tokens as B (8 per n-tile).
+Weights repacked losslessly in prepare: per (expert, 16-row block, k64 step, lane) 16 bytes = 4 words, one
+per k16 MMA step, each word holding the lane's 8 E2M1 codes in a bit layout that dequantizes in 11 ops.
+Scales: per (expert, row block, k256, lane-pair) 16 bytes. Exact dequant: code bits placed into a bf16
+denormal (value*2^-126), times bf16 {sf*2^118} (exact), global scale*2^8 in the fp32 epilogue.
+"""
+
+CUDA_SRC = r"""
+#include <cuda_bf16.h>
+#include <cuda_fp8.h>
+#include <cuda_runtime.h>
+#include <stdint.h>
+
+#define DEV __device__ __forceinline__
+// optional features, compiled out when a frozen table never uses them (smaller kernels, less cold instruction fetch)
+#ifndef MOE_PF
+#define MOE_PF 1      // own-weight L2 prefetch (a.pfd)
+#endif
+#ifndef MOE_EVF
+#define MOE_EVF 1     // L2 eviction-hint weight loads (a.evf)
+#endif
+#ifndef MOE_W2PF
+#define MOE_W2PF 1    // K1 bulk L2 prefetch of W2 (a.pkb)
+#endif
+#ifndef MOE_XPF
+#define MOE_XPF 1     // x L1 prefetch (a.xpf)
+#endif
+#ifndef MOE_TIM
+#define MOE_TIM 0     // lab only: per-CTA globaltimer record into a.tim
+#endif
+#ifndef MOE_FUSE
+#define MOE_FUSE 1    // combine folded into K2 (a.fuse)
+#endif
+
+namespace moe {
+
+constexpr int HD = 4096;    // K of both GEMMs, width of inter and out
+constexpr int NSTEP = 64;   // k64 steps per row
+constexpr int NSUP = 16;    // k256 super-steps per row
+
+struct GemmArgs {
+  const int* ids;            // [bs*8] global expert ids
+  const uint4* wq;           // codes
+  const uint4* wsf;          // scales
+  const float* gsc;          // [32] global scale * 256
+  const __nv_bfloat16* x;    // K1: hidden [bs, HD]; K2: inter [bs*8, HD]
+  void* out;                 // K1: inter bf16 [bs*8, HD]; K2: y fp32 [bs*8, HD]
+  const __nv_bfloat16* zrow; // HD zeros: x source for padded token slots (keeps every x load unconditional)
+  const float* nw;           // SSQ epilogue: (1 + post_norm_w) fp32 [HD]
+  float* ssq;                // SSQ epilogue: per-pair sum of z^2, z = y * nw (atomics)
+  int bs, lstart, lcount, nrb, pdl;
+  int xpf;                   // x L1 prefetch distance in k256 super-steps (0 = off)
+  int pfd;                   // own-weight L2 prefetch distance in k256 super-steps (0 = off)
+  int pfm;                   // 0: per-lane prefetch.global.L2 (32 B sectors), 1: cp.async.bulk.prefetch.L2
+  int evf;                   // weight loads: 0 plain, 1 L2 evict_first hint, 2 L2 evict_last hint
+  const uint4* pq;           // K1 only: next GEMM's codes (W2) to prefetch into L2, expert-major
+  const uint4* ps;           // ... and its scales
+  int pnrb;                  // row blocks per expert of pq
+  int pkb;                   // prefetch budget in KB (0 = off)
+  int pwhen;                 // 0: at kernel start, 1: after the CTA's first task, 2: after its last task
+  int fuse;                  // 1: combine folded into K2 (K1 zeroes cnt; K2's last arriver per token writes fout)
+  int* cnt;                  // [bs] per-token arrival counters
+  const float* topw;         // [bs*8] routing weights (K2 fused combine)
+  __nv_bfloat16* fout;       // [bs, HD] final output (K2 fused combine)
+  const __nv_bfloat16* nwb;  // [HD] post_norm_w as given (BF16; 1 + w formed in FP32 in-kernel)
+  unsigned long long* tim;   // MOE_TIM: [grid][4] start, end, tasks, smid
+  float* yz;                 // r12: K1 zeroes these y rows (local pairs) for a stream-K K2 that accumulates atomically
+  int* dctr;                 // r13: [2] dynamic task counter + done counter of this kernel (self-resetting)
+};
+
+DEV void griddep_wait() { asm volatile("griddepcontrol.wait;" ::: "memory"); }
+DEV void griddep_launch() { asm volatile("griddepcontrol.launch_dependents;" :::); }
+// data written by the previous kernel of the PDL chain: volatile asm load, never reordered above griddep_wait()
+DEV float4 ld_dep_f4(const float4* p) {
+  float4 r;
+  asm volatile("ld.global.cg.v4.f32 {%0,%1,%2,%3}, [%4];" : "=f"(r.x), "=f"(r.y), "=f"(r.z), "=f"(r.w) : "l"(p) : "memory");
+  return r;
+}
+
+DEV uint4 ldg_w(const uint4* p) {
+  uint4 r;
+  asm volatile("ld.global.nc.L1::no_allocate.v4.u32 {%0,%1,%2,%3}, [%4];"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+DEV uint4 ldg_x(const void* p) {
+  uint4 r;
+  asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+
+// x loads: CG 0 = ld.global.nc (read-only inputs: K1's hidden_states), 1 = ld.global.cg (L2), 2 = plain ld.global
+// (L1-cached weak load). K2 reads inter, written by K1 in the PDL chain: only after griddepcontrol.wait, through
+// volatile asm with a memory clobber (never hoisted above the wait), and not through the non-coherent nc path.
+template <int CG>
+DEV uint4 ldg_xx(const void* p) {
+  uint4 r;
+  if (CG == 1)
+    asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p) : "memory");
+  else if (CG == 2)
+    asm volatile("ld.global.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p) : "memory");
+  else
+    asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+
+DEV void prefetch_l1(const void* p) { asm volatile("prefetch.global.L1 [%0];" ::"l"(p)); }
+// cp.async (16 B, L2 only) into a per-warp shared-memory ring: deep weight prefetch without register cost
+DEV void cp_async16(uint32_t saddr, const void* g) {
+  asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(saddr), "l"(g) : "memory");
+}
+template <int XLD>
+DEV void cp_async_x(uint32_t saddr, const void* g) {   // r11 x ring: .cg for xld 1, else .ca (L1-allocating)
+  if (XLD == 1) asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(saddr), "l"(g) : "memory");
+  else asm volatile("cp.async.ca.shared.global [%0], [%1], 16;" ::"r"(saddr), "l"(g) : "memory");
+}
+DEV void named_bar(int id, int nthreads) { asm volatile("bar.sync %0, %1;" ::"r"(id), "r"(nthreads) : "memory"); }
+DEV void cp_commit() { asm volatile("cp.async.commit_group;" ::: "memory"); }
+template <int N>
+DEV void cp_wait() { asm volatile("cp.async.wait_group %0;" ::"n"(N) : "memory"); }
+DEV uint4 lds128(uint32_t saddr) {
+  uint4 r;
+  asm volatile("ld.shared.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "r"(saddr) : "memory");
+  return r;
+}
+constexpr int CPA_SLOT = 2304;   // per row block per stage: 4 x 512 B codes + 256 B scales
+
+DEV void prefetch_l2(const void* p) { asm volatile("prefetch.global.L2 [%0];" ::"l"(p)); }
+DEV void bulk_prefetch_l2(const void* p, uint32_t bytes) {
+  asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" ::"l"(p), "r"(bytes) : "memory");
+}
+DEV uint64_t make_policy(int evf) {
+  uint64_t pol;
+  if (evf == 2) asm volatile("createpolicy.fractional.L2::evict_last.b64 %0, 1.0;" : "=l"(pol));
+  else if (evf == 1) asm volatile("createpolicy.fractional.L2::evict_first.b64 %0, 1.0;" : "=l"(pol));
+  else asm volatile("createpolicy.fractional.L2::evict_normal.b64 %0, 1.0;" : "=l"(pol));
+  return pol;
+}
+DEV uint4 ldg_wh(const uint4* p, uint64_t pol) {
+  uint4 r;
+  asm volatile("ld.global.nc.L1::no_allocate.L2::cache_hint.v4.u32 {%0,%1,%2,%3}, [%4], %5;"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p), "l"(pol));
+  return r;
+}
+
+DEV void mma16816(float (&d)[4], uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t b0, uint32_t b1) {
+  asm("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
+      : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3])
+      : "r"(a0), "r"(a1), "r"(a2), "r"(a3), "r"(b0), "r"(b1));
+}
+
+DEV uint32_t hmul2(uint32_t a, uint32_t b) {
+  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), *reinterpret_cast<__nv_bfloat162*>(&b));
+  return *reinterpret_cast<uint32_t*>(&r);
+}
+
+// Layout L11: a0 = q&M, a1 = (q<<3)&M, a2 = mag(q<<6)|sign(q<<1), a3 = mag(q>>3)|sign(q<<2)
+DEV void dequant(uint32_t q, uint32_t& a0, uint32_t& a1, uint32_t& a2, uint32_t& a3) {
+  const uint32_t M = 0x81C081C0u, MM = 0x01C001C0u, MS = 0x80008000u;
+  a0 = q & M;
+  a1 = (q << 3) & M;
+  a2 = ((q << 6) & MM) | ((q << 1) & MS);
+  a3 = ((q >> 3) & MM) | ((q << 2) & MS);
+}
+
+DEV int warp_sum(int v) {
+#pragma unroll
+  for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
+  return v;
+}
+DEV int warp_incl_scan(int v) {
+  const int lane = threadIdx.x & 31;
+#pragma unroll
+  for (int o = 1; o < 32; o <<= 1) {
+    int t = __shfl_up_sync(0xffffffffu, v, o);
+    if (lane >= o) v += t;
+  }
+  return v;
+}
+
+// s_int layout
+constexpr int SI_CNT = 0, SI_TOKB = 32, SI_ACTE = 65, SI_ACTTB = 97, SI_NACT = 130, SI_T = 131, SI_ACTW = 132;
+constexpr int SI_SKT0 = 164, SI_SKLO = 165, SI_SKHI = 166, SI_SKQ = 167, SI_SKN = 168;
+constexpr int SI_DYN = 172, SI_N = 176;   // r13 dynamic tasks: task ids, 4-slot ring
+// r12 hybrid stream-K: SKQ full round-robin tasks, then remainder tasks SKT0.. with head lo / tail hi, SKN rem steps
+
+// Deterministic routing: per local expert the sorted list of pairs p = t*8+s. Same result in every CTA.
+template <int NW>
+DEV void build_routing(const int* __restrict__ ids, int bs, int lstart, int lcount, int NTMAX, bool adapt, int NRBG,
+                       uint32_t* s_mask, uint8_t* s_ids8, uint16_t* s_tok, int* s_int) {
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  const int MW = (bs + 31) >> 5;
+  const int np = bs * 8;
+  for (int i = tid; i < 32 * MW; i += NW * 32) s_mask[i] = 0u;
+  __syncthreads();
+  for (int p = tid; p < np; p += NW * 32) {
+    const int e = __ldg(ids + p) - lstart;
+    const bool loc = (unsigned)e < (unsigned)lcount;
+    s_ids8[p] = loc ? (uint8_t)e : (uint8_t)0xFF;
+    if (loc) {
+      const int t = p >> 3;
+      atomicOr(&s_mask[e * MW + (t >> 5)], 1u << (t & 31));
+    }
+  }
+  __syncthreads();
+  for (int e = warp; e < 32; e += NW) {
+    int c = 0;
+    for (int w = lane; w < MW; w += 32) c += __popc(s_mask[e * MW + w]);
+    c = warp_sum(c);
+    if (lane == 0) s_int[SI_CNT + e] = c;
+  }
+  __syncthreads();
+  if (warp == 0) {
+    const int c = s_int[SI_CNT + lane];
+    const int incl = warp_incl_scan(c);
+    s_int[SI_TOKB + lane] = incl - c;
+    if (lane == 31) s_int[SI_TOKB + 32] = incl;
+    int w = NTMAX;
+    if (adapt) w = min(NTMAX, c <= 8 ? 1 : (c <= 16 ? 2 : 4));
+    const int nt = (c + 8 * w - 1) / (8 * w);
+    const unsigned act = __ballot_sync(0xffffffffu, c > 0);
+    const int idx = __popc(act & ((1u << lane) - 1u));
+    const int tincl = warp_incl_scan(nt);
+    if (c > 0) {
+      s_int[SI_ACTE + idx] = lane;
+      s_int[SI_ACTTB + idx] = tincl - nt;
+      s_int[SI_ACTW + idx] = w;
+    }
+    if (lane == 31) {
+      const int na = __popc(act);
+      s_int[SI_NACT] = na;
+      s_int[SI_ACTTB + na] = tincl;
+      s_int[SI_T] = tincl * NRBG;
+    }
+  }
+  __syncthreads();
+  for (int e = warp; e < 32; e += NW) {
+    if (s_int[SI_CNT + e] == 0) continue;
+    int pos = s_int[SI_TOKB + e];
+    const uint32_t ee = 0x01010101u * (uint32_t)e;
+    for (int w0 = 0; w0 < MW; w0 += 32) {
+      const int w = w0 + lane;
+      uint32_t m = (w < MW) ? s_mask[e * MW + w] : 0u;
+      const int pc = __popc(m);
+      const int incl = warp_incl_scan(pc);
+      int q = pos + incl - pc;
+      while (m) {
+        const int b = __ffs(m) - 1;
+        m &= m - 1u;
+        const int t = w * 32 + b;
+        const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+        const uint32_t mx = __vcmpeq4(v.x, ee), my = __vcmpeq4(v.y, ee);
+        const int s = mx ? ((__ffs(mx) - 1) >> 3) : (4 + ((__ffs(my) - 1) >> 3));
+        s_tok[q++] = (uint16_t)(t * 8 + s);
+      }
+      pos += __shfl_sync(0xffffffffu, incl, 31);
+    }
+  }
+  __syncthreads();
+}
+
+struct TaskInfo { int e, rbg, tt, tb, cnt, w; };
+
+DEV TaskInfo decode_task(const int* s_int, int t, int NRBG) {
+  const int na = s_int[SI_NACT];
+  int lo = 0, hi = na - 1;   // find largest i with acttb[i]*NRBG <= t
+  while (lo < hi) {
+    const int mid = (lo + hi + 1) >> 1;
+    if (s_int[SI_ACTTB + mid] * NRBG <= t) lo = mid; else hi = mid - 1;
+  }
+  TaskInfo ti;
+  const int nt = s_int[SI_ACTTB + lo + 1] - s_int[SI_ACTTB + lo];
+  const int local = t - s_int[SI_ACTTB + lo] * NRBG;
+  ti.rbg = local / nt;
+  ti.tt = local - ti.rbg * nt;
+  ti.e = s_int[SI_ACTE + lo];
+  ti.w = s_int[SI_ACTW + lo];
+  ti.tb = s_int[SI_TOKB + ti.e];
+  ti.cnt = s_int[SI_CNT + ti.e];
+  return ti;
+}
+
+// r12: CTA-local task tl -> global task (round robin, or the stream-K CTA's contiguous range) and its super-steps
+// hybrid: the first SKQ tasks of every CTA are the usual round robin (full k-range, plain stores, neighbours share
+// weights in L2); the last partial wave's tasks are split into equal contiguous super-step shares (fp32 RED into y)
+// SK 2 (r13 dynamic): tasks 0, 1 static round robin, later ones fetched from the kernel's atomic counter
+template <int SK>
+DEV int task_of(const int* s_int, int tl, int G) {
+  if (SK == 2) return tl < 2 ? (int)blockIdx.x + tl * G : s_int[SI_DYN + tl % 4];
+  return (SK == 1 && tl >= s_int[SI_SKQ]) ? s_int[SI_SKT0] + tl - s_int[SI_SKQ] : (int)blockIdx.x + tl * G;
+}
+template <int SK, int NSS>
+DEV int ss_lo(const int* s_int, int tl) { return (SK == 1 && tl == s_int[SI_SKQ]) ? s_int[SI_SKLO] : 0; }
+template <int SK, int NSS>
+DEV int ss_hi(const int* s_int, int tl, int my_nt) {
+  return (SK == 1 && tl == my_nt - 1 && tl >= s_int[SI_SKQ]) ? s_int[SI_SKHI] : NSS;
+}
+template <int SK>
+DEV int ss_off(const int* s_int, int tl) { return (SK == 1 && tl >= s_int[SI_SKQ]) ? s_int[SI_SKLO] : 0; }   // seq. counters
+template <int SK>
+DEV bool is_split(const int* s_int, int tl) { return SK == 1 && tl >= s_int[SI_SKQ]; }
+template <int SK>
+DEV bool more(const int* s_int, int tl, int my_nt, int G) {   // does CTA-local task tl exist
+  return SK == 2 ? task_of<SK>(s_int, tl, G) < s_int[SI_T] : tl < my_nt;
+}
+// r13: end of a dynamic kernel's CTA: the last one to finish resets the task and done counters for the next launch
+DEV void dyn_done(const int* dctr) {
+  __syncthreads();
+  if (threadIdx.x == 0 && dctr) {
+    __threadfence();
+    if (atomicAdd(const_cast<int*>(dctr) + 1, 1) == (int)gridDim.x - 1) {
+      atomicExch(const_cast<int*>(dctr), 0);
+      atomicExch(const_cast<int*>(dctr) + 1, 0);
+    }
+  }
+}
+
+DEV uint32_t sel_word(const uint4& v, int i) { return i == 0 ? v.x : (i == 1 ? v.y : (i == 2 ? v.z : v.w)); }
+
+// SFGEN: scales through a 256-entry LUT of bf16x2 {sf*2^118, sf*2^118} (any E4M3 byte); else PRMT+IMAD fast path.
+template <bool SFGEN>
+DEV uint32_t scale2(uint32_t sw, int byte, const uint32_t* lut) {
+  if (SFGEN) {
+    return lut[(sw >> (8 * byte)) & 0xFFu];
+  } else {
+    const uint32_t sel = 0x4040u | ((uint32_t)byte << 8) | (uint32_t)byte;
+    return __byte_perm(sw, 0u, sel) * 16u + 0x77007700u;
+  }
+}
+
+template <bool SFGEN>
+DEV void scale2x(uint32_t sw, int cp, const uint32_t* lut, uint32_t& Sg, uint32_t& Sg8) {
+  if (SFGEN) {
+    Sg = lut[(sw >> (16 * cp)) & 0xFFu];
+    Sg8 = lut[(sw >> (16 * cp + 8)) & 0xFFu];
+  } else {
+    // {b_g, 0, b_g8, 0} -> {S_g, S_g8} with one IMAD, then half-broadcasts (folded into HMUL2 operand selects)
+    const uint32_t x = __byte_perm(sw, 0u, cp ? 0x4342u : 0x4140u);
+    const uint32_t t = x * 16u + 0x77007700u;
+    __nv_bfloat162 tt = *reinterpret_cast<const __nv_bfloat162*>(&t);
+    __nv_bfloat162 lo = __low2bfloat162(tt), hi = __high2bfloat162(tt);
+    Sg = *reinterpret_cast<uint32_t*>(&lo);
+    Sg8 = *reinterpret_cast<uint32_t*>(&hi);
+  }
+}
+
+// Load pipeline state: ring of DSS k256 super-steps (RB row blocks each), cursor runs DSS super-steps ahead.
+template <int KS, int RB, int DSS, bool CPA = false, int SK = 0>
+struct LoadRing {
+  static constexpr int NSS = NSUP / KS;
+  uint4 rc[CPA ? 1 : DSS][RB][4];
+  uint4 rs[CPA ? 1 : DSS][RB];
+  const uint4* wp;
+  const uint4* sp;
+  uint32_t sring;            // CPA: this warp's ring of DSS stages in shared memory
+  int tl, ss;
+  // L2 prefetch cursor (pfd super-steps ahead of the load cursor): position pu in 256 B scale units
+  // (codes = wq + 128 pu, scales = wsf + 16 pu), its task ptl and super-step pss
+  int pu, ptl, pss;
+  DEV void set_task(const GemmArgs& a, const int* s_int, int tl_, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    const TaskInfo ti = decode_task(s_int, task_of<SK>(s_int, tl_, G), NRBG);
+    const size_t blk = (size_t)ti.e * a.nrb + (size_t)((ti.rbg * RBG + r) * RB);
+    const int g = lane >> 2, tig = lane & 3;
+    const int lo = ss_lo<SK, NSS>(s_int, tl_);   // stream-K head task starts mid k-slice
+    wp = a.wq + (blk * NSTEP + (size_t)ks * (NSTEP / KS) + (size_t)lo * 4) * 32 + lane;
+    sp = a.wsf + (blk * NSUP + (size_t)ks * NSS + lo) * 16 + (CPA ? (lane & 15) : (g * 2 + (tig >> 1)));
+  }
+  // CPA: stage slot <- the super-step under the load cursor (one commit group per stage)
+  DEV void issue_cpa(int slot, const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks,
+                     int lane) {
+    constexpr size_t WS = (size_t)NSTEP * 32, SS = (size_t)NSUP * 16;
+    const uint32_t base = sring + (uint32_t)(slot * RB * CPA_SLOT);
+#pragma unroll
+    for (int b = 0; b < RB; b++) {
+#pragma unroll
+      for (int j = 0; j < 4; j++) cp_async16(base + b * CPA_SLOT + j * 512 + lane * 16, wp + b * WS + j * 32);
+      if (lane < 16) cp_async16(base + b * CPA_SLOT + 2048 + lane * 16, sp + b * SS);
+    }
+    cp_commit();
+    advance(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+  DEV void advance(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    wp += 128;
+    sp += 16;
+    if (++ss == ss_hi<SK, NSS>(s_int, tl, my_nt)) {
+      if (more<SK>(s_int, ++tl, my_nt, G)) {
+        ss = ss_lo<SK, NSS>(s_int, tl);
+        set_task(a, s_int, tl, G, NRBG, RBG, r, ks, lane);
+      } else {
+        ss = 0;
+      }
+    }
+    if (MOE_PF && a.pfd > 0) pf_step(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+  // CPA: wait for stage slot (the oldest of DSS outstanding groups) and read the lane's fragment words
+  DEV void consume_cpa(int slot, int lane, uint4 (&wv4)[RB][4], uint4 (&sc)[RB]) {
+    cp_wait<DSS - 1>();
+    __syncwarp();
+    const uint32_t base = sring + (uint32_t)(slot * RB * CPA_SLOT);
+    const int g = lane >> 2, tig = lane & 3;
+#pragma unroll
+    for (int b = 0; b < RB; b++) {
+#pragma unroll
+      for (int j = 0; j < 4; j++) wv4[b][j] = lds128(base + b * CPA_SLOT + j * 512 + lane * 16);
+      sc[b] = lds128(base + b * CPA_SLOT + 2048 + (g * 2 + (tig >> 1)) * 16);
+    }
+    __syncwarp();   // every lane has read the stage before it is refilled
+  }
+  DEV void pf_set_task(const GemmArgs& a, const int* s_int, int G, int NRBG, int RBG, int r, int ks) {
+    const TaskInfo ti = decode_task(s_int, (int)blockIdx.x + ptl * G, NRBG);
+    const int blk = ti.e * a.nrb + (ti.rbg * RBG + r) * RB;
+    pu = blk * NSUP + ks * NSS;
+  }
+  DEV void pf_advance(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks) {
+    pu++;
+    if (++pss == NSS) {
+      pss = 0;
+      if (++ptl < my_nt) pf_set_task(a, s_int, G, NRBG, RBG, r, ks);
+    }
+  }
+  // prefetch the super-step under the prefetch cursor into L2 and advance it
+  DEV void pf_step(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    if (ptl >= my_nt) return;
+    constexpr size_t WS = (size_t)NSTEP * 32, SS = (size_t)NSUP * 16;
+    const uint4* pwp = a.wq + (size_t)pu * 128;
+    const uint4* psp = a.wsf + (size_t)pu * 16;
+    if (a.pfm == 1) {
+      if (lane == 0) {
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          bulk_prefetch_l2(pwp + b * WS, 2048u);
+          bulk_prefetch_l2(psp + b * SS, 256u);
+        }
+      }
+    } else {
+#pragma unroll
+      for (int b = 0; b < RB; b++) {
+        prefetch_l2(pwp + b * WS + lane * 2);
+        prefetch_l2(pwp + b * WS + 64 + lane * 2);
+        if (lane < 8) prefetch_l2(psp + b * SS + lane * 2);
+      }
+    }
+    pf_advance(a, s_int, my_nt, G, NRBG, RBG, r, ks);
+  }
+  DEV void issue_dyn(int slot, const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    if constexpr (CPA) {
+      issue_cpa(slot, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      return;
+    } else {
+    if (slot == 0) issue<0>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 1 && slot == 1) issue<(DSS > 1 ? 1 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 2 && slot == 2) issue<(DSS > 2 ? 2 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    else if (DSS > 3 && slot == 3) issue<(DSS > 3 ? 3 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    }
+  }
+  template <int SLOT>
+  DEV void issue(const GemmArgs& a, const int* s_int, int my_nt, int G, int NRBG, int RBG, int r, int ks, int lane) {
+    if constexpr (CPA) {
+      issue_cpa(SLOT, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      return;
+    } else {
+    constexpr size_t WS = (size_t)NSTEP * 32, SS = (size_t)NSUP * 16;
+    if (MOE_EVF && a.evf) {
+      const uint64_t pol = make_policy(a.evf);
+#pragma unroll
+      for (int b = 0; b < RB; b++) {
+        rc[SLOT][b][0] = ldg_wh(wp + b * WS, pol);
+        rc[SLOT][b][1] = ldg_wh(wp + b * WS + 32, pol);
+        rc[SLOT][b][2] = ldg_wh(wp + b * WS + 64, pol);
+        rc[SLOT][b][3] = ldg_wh(wp + b * WS + 96, pol);
+        rs[SLOT][b] = ldg_wh(sp + b * SS, pol);
+      }
+    } else {
+#pragma unroll
+      for (int b = 0; b < RB; b++) {
+        rc[SLOT][b][0] = ldg_w(wp + b * WS);
+        rc[SLOT][b][1] = ldg_w(wp + b * WS + 32);
+        rc[SLOT][b][2] = ldg_w(wp + b * WS + 64);
+        rc[SLOT][b][3] = ldg_w(wp + b * WS + 96);
+        rs[SLOT][b] = ldg_w(sp + b * SS);
+      }
+    }
+    advance(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+    }
+  }
+};
+
+// x row pointers (lane's 8-element column offset included) for a task's NTS tile slots; padded -> zero row.
+template <int NTS, bool GATED>
+DEV void setup_xp(const GemmArgs& a, const uint16_t* s_tok, const TaskInfo& ti, int lane, const __nv_bfloat16* (&xp)[NTS]) {
+  const int g = lane >> 2, tig = lane & 3;
+#pragma unroll
+  for (int n = 0; n < NTS; n++) {
+    const int idx = ti.tt * 8 * ti.w + n * 8 + g;
+    const __nv_bfloat16* ptr = a.zrow + tig * 8;
+    if (n < ti.w && idx < ti.cnt) {
+      const int p = s_tok[ti.tb + idx];
+      ptr = a.x + (size_t)(GATED ? (p >> 3) : p) * HD + tig * 8;
+    }
+    xp[n] = ptr;
+  }
+}
+
+// XD: x chunks (k32 per n-tile) prefetched ahead in registers (ring of XD chunk slots; XD divides 8)
+template <int W, int NTS, int NW, int KS, int RB, int DSS, bool GATED, bool SFGEN, int XCG = 0, bool SSQ = false,
+          bool CPA = false, int XD = 1, int XR = 0, int SK = 0>
+DEV void task_body(const GemmArgs& a, const int* s_int, const uint16_t* s_tok, float* s_red, const uint32_t* s_lut,
+                   LoadRing<KS, RB, DSS, CPA, SK>& ring, const TaskInfo& ti, int tl, int my_nt, int G, int NRBG,
+                   int r, int ks, int lane, const __nv_bfloat16* const (&xp)[NTS],
+                   const __nv_bfloat16* const (&xpn)[NTS], uint4 (&xc)[XD][NTS], uint32_t xring = 0) {
+  static_assert(XR == 0 || !CPA, "x ring only with the register weight ring");
+  static_assert(8 % XD == 0, "XD must divide 8");
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  constexpr int TT = W * 8;
+  const int g = lane >> 2, tig = lane & 3;
+  // super-steps of this task [lo, hi) (stream-K: head/tail tasks partial); counters run over the CTA's whole range
+  const int lo0 = ss_off<SK>(s_int, tl);   // sequential super-step counter offset of this task
+  const int lo = ss_lo<SK, NSS>(s_int, tl), hi = ss_hi<SK, NSS>(s_int, tl, my_nt);
+  const int total = SK == 1 ? s_int[SI_SKQ] * NSS + s_int[SI_SKN] : my_nt * NSS;
+  const bool has_next = more<SK>(s_int, tl + 1, my_nt, G);
+  const int lon = has_next ? ss_lo<SK, NSS>(s_int, tl + 1) : 0;   // next task's first super-step
+  const int rb0 = (ti.rbg * RBG + r) * RB;
+  float acc[RB][W][4];
+#pragma unroll
+  for (int b = 0; b < RB; b++)
+#pragma unroll
+    for (int n = 0; n < W; n++) acc[b][n][0] = acc[b][n][1] = acc[b][n][2] = acc[b][n][3] = 0.f;
+  const int c_begin = ks * NSS * 8;
+  int cabs = c_begin + lo * 8;
+  // CPA: one super-step per loop iteration with a runtime stage index (compact code); the register ring needs
+  // compile-time slots, so it unrolls DSS super-steps
+  constexpr int UNR = (CPA && DSS > 2) ? 1 : DSS;   // r8: rings of <= 2 stages unrolled (compile-time slots)
+  static_assert(SK != 1 || (UNR == 1 && XR <= 2), "stream-K: one super-step per iteration, x ring of 2 slots");
+  // the load cursor (DSS super-steps ahead) must not enter task tl + 2 while task tl runs: its id is published by
+  // task tl's end-of-task barrier
+  static_assert(SK != 2 || (!CPA && DSS <= 2 && NSS > DSS), "dynamic tasks: register ring of < NSS stages");
+  for (int ss0 = lo; ss0 < hi; ss0 += UNR) {
+#pragma unroll
+    for (int i = 0; i < UNR; i++) {
+      uint4 wv4[RB][4], sc[RB];
+      if constexpr (CPA) {
+        ring.consume_cpa(UNR == 1 ? (SK == 1 ? (tl * NSS + ss0 - lo0) % DSS : ss0 % DSS) : i, lane, wv4, sc);
+      } else {
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          wv4[b][0] = ring.rc[i][b][0]; wv4[b][1] = ring.rc[i][b][1];
+          wv4[b][2] = ring.rc[i][b][2]; wv4[b][3] = ring.rc[i][b][3];
+          sc[b] = ring.rs[i][b];
+        }
+      }
+      if (SK == 2 ? (ss0 + i + DSS < NSS || has_next) : (tl * NSS + ss0 + i - lo0 + DSS < total))
+        ring.issue_dyn((CPA && UNR == 1) ? (SK == 1 ? (tl * NSS + ss0 - lo0) % DSS : ss0 % DSS) : i, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      else if (CPA) cp_commit();   // empty group: keeps 'DSS - 1 newer groups' true for every stage
+      const __nv_bfloat16* xs[W];
+#pragma unroll
+      for (int n = 0; n < W; n++) xs[n] = xp[n] + cabs * 32;
+      const bool last_ss = (ss0 + i == hi - 1);   // then chunk 7 prefetches the next task's chunk 0
+      const int xsg = tl * NSS + ss0 + i - lo0;      // this warp's super-step index over its tasks (x ring slot)
+      constexpr int XSL = XR == 3 ? 3 : 2;   // x ring slots (lookahead XSL - 1 super-steps)
+      if constexpr (XR > 0) {
+        if constexpr (XR >= 2) {   // shared ring: this super-step's copies (all RBG warps) landed; oldest slot free
+          cp_wait<XSL - 2>();
+          named_bar(1 + ks, RBG * 32);
+        }
+        // super-step xsg + XSL - 1 into slot (xsg + XSL - 1) % XSL (XR 1: the lane's own 8 chunks per tile;
+        // XR 2/3: the chunks j % RBG == r of every tile, for all RBG warps of the k-slice group)
+        const int ahead = ss0 + i + XSL - 1;   // super-step index inside this task (>= NSS: the next task)
+        const uint32_t nsl = xring + (uint32_t)(((xsg + XSL - 1) % XSL) * NTS * 4096) + (uint32_t)lane * 16u;
+        if (ahead < hi) {
+#pragma unroll
+          for (int n = 0; n < W; n++)
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+              if (XR == 1 || j % RBG == r) cp_async_x<XCG>(nsl + n * 4096 + j * 512, xs[n] + ((XSL - 1) * 8 + j) * 32);
+        } else if (has_next) {
+#pragma unroll
+          for (int n = 0; n < NTS; n++)
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+              if (XR == 1 || j % RBG == r)
+                cp_async_x<XCG>(nsl + n * 4096 + j * 512, xpn[n] + (c_begin + (lon + ahead - hi) * 8 + j) * 32);
+        }
+        cp_commit();
+        if constexpr (XR == 1) cp_wait<1>();
+      }
+      const uint32_t csl = xring + (uint32_t)((xsg % XSL) * NTS * 4096) + (uint32_t)lane * 16u;
+      if (MOE_XPF && a.xpf > 0) {
+        // L1 prefetch of the x lines a.xpf super-steps ahead (lane (g,tig) -> line tig of token g's 512 B);
+        // past the task's k-range it targets the next task's first super-steps.
+        const int ahead = ss0 + i + a.xpf;
+        if (ahead < NSS) {
+          const int csel = cabs + 8 * a.xpf + 2 * (lane & 3);
+#pragma unroll
+          for (int n = 0; n < W; n++) prefetch_l1(xp[n] + csel * 32);
+        } else {
+          const int csel = c_begin + 8 * min(ahead - NSS, NSS - 1) + 2 * (lane & 3);
+#pragma unroll
+          for (int n = 0; n < NTS; n++) prefetch_l1(xpn[n] + csel * 32);
+        }
+      }
+#pragma unroll
+      for (int cc = 0; cc < 8; cc++) {
+        uint4 xv[W];
+        if constexpr (XR > 0) {
+#pragma unroll
+          for (int n = 0; n < W; n++) xv[n] = lds128(csl + n * 4096 + cc * 512);
+        } else {
+#pragma unroll
+        for (int n = 0; n < W; n++) xv[n] = xc[cc % XD][n];
+        }
+        // refill this slot with chunk cc + XD (past the task's k-range: the next task's first chunks)
+        if (XR > 0) {
+        } else if (cc + XD < 8 || !last_ss) {
+#pragma unroll
+          for (int n = 0; n < W; n++) xc[cc % XD][n] = ldg_xx<XCG>(xs[n] + (cc + XD) * 32);
+        } else {
+#pragma unroll
+          for (int n = 0; n < NTS; n++) xc[cc % XD][n] = ldg_xx<XCG>(xpn[n] + (c_begin + lon * 8 + cc + XD - 8) * 32);
+        }
+
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          const uint32_t sw = sel_word(sc[b], cc >> 1);
+          uint32_t Sg, Sg8;
+          scale2x<SFGEN>(sw, cc & 1, s_lut, Sg, Sg8);
+          const uint4 wv = wv4[b][cc >> 1];
+#pragma unroll
+          for (int j = 0; j < 2; j++) {
+            const uint32_t q = sel_word(wv, (cc & 1) * 2 + j);
+            uint32_t a0, a1, a2, a3;
+            dequant(q, a0, a1, a2, a3);
+            a0 = hmul2(a0, Sg);
+            a2 = hmul2(a2, Sg);
+            a1 = hmul2(a1, Sg8);
+            a3 = hmul2(a3, Sg8);
+#pragma unroll
+            for (int n = 0; n < W; n++)
+              mma16816(acc[b][n], a0, a1, a2, a3, j ? xv[n].z : xv[n].x, j ? xv[n].w : xv[n].y);
+          }
+        }
+      }
+      cabs += 8;
+    }
+  }
+  // ---- reduction over k-slices (buffer sized for the widest tile; parity double-buffered)
+  if (KS > 1) {
+    constexpr int RED_PER = (KS - 1) * RBG * RB * NTS * 4 * 32;   // sized for the widest tile (NTS)
+    float* red = s_red + (tl & 1) * RED_PER;
+    if (ks > 0) {
+#pragma unroll
+      for (int b = 0; b < RB; b++)
+#pragma unroll
+        for (int n = 0; n < W; n++)
+#pragma unroll
+          for (int v = 0; v < 4; v++)
+            red[(((((ks - 1) * RBG + r) * RB + b) * NTS + n) * 4 + v) * 32 + lane] = acc[b][n][v];
+    }
+    __syncthreads();
+    if (ks == 0) {
+#pragma unroll
+      for (int k2 = 1; k2 < KS; k2++)
+#pragma unroll
+        for (int b = 0; b < RB; b++)
+#pragma unroll
+          for (int n = 0; n < W; n++)
+#pragma unroll
+            for (int v = 0; v < 4; v++)
+              acc[b][n][v] += red[(((((k2 - 1) * RBG + r) * RB + b) * NTS + n) * 4 + v) * 32 + lane];
+    }
+  }
+  if (SK == 2 && KS == 1) __syncthreads();   // r13: the next-next task id written at this task's start is visible
+  if (SSQ && !GATED && ks == 0) {
+    // z = y * (1 + w) stored; per-token partial sum of z^2 over this warp's rows -> atomics into ssq[p]
+    const float gs = a.gsc[ti.e];
+#pragma unroll
+    for (int n = 0; n < W; n++) {
+#pragma unroll
+      for (int h = 0; h < 2; h++) {
+        const int idx = ti.tt * TT + n * 8 + 2 * tig + h;
+        const bool valid = idx < ti.cnt;
+        const int p = valid ? (int)s_tok[ti.tb + idx] : 0;
+        float part = 0.f;
+#pragma unroll
+        for (int b = 0; b < RB; b++) {
+          const int row = (rb0 + b) * 16 + g;
+          const float z0 = acc[b][n][h] * gs * __ldg(a.nw + row);
+          const float z1 = acc[b][n][2 + h] * gs * __ldg(a.nw + row + 8);
+          if (valid) {
+            float* y = reinterpret_cast<float*>(a.out) + (size_t)p * HD + row;
+            y[0] = z0;
+            y[8] = z1;
+          }
+          part += z0 * z0 + z1 * z1;
+        }
+        part += __shfl_xor_sync(0xffffffffu, part, 4);
+        part += __shfl_xor_sync(0xffffffffu, part, 8);
+        part += __shfl_xor_sync(0xffffffffu, part, 16);
+        if (valid && g == 0) atomicAdd(a.ssq + p, part);
+      }
+    }
+  } else if (ks == 0) {
+    const float gs = a.gsc[ti.e];
+#pragma unroll
+    for (int n = 0; n < W; n++) {
+#pragma unroll
+      for (int h = 0; h < 2; h++) {
+        const int idx = ti.tt * TT + n * 8 + 2 * tig + h;
+        if (idx < ti.cnt) {
+          const int p = s_tok[ti.tb + idx];
+#pragma unroll
+          for (int b = 0; b < RB; b++) {
+            const int rb = rb0 + b;
+            if (GATED) {
+              const float gt = acc[b][n][h] * gs, up = acc[b][n][2 + h] * gs;
+              const float v = gt / (1.f + __expf(-gt)) * up;
+              reinterpret_cast<__nv_bfloat16*>(a.out)[(size_t)p * HD + rb * 8 + g] = __float2bfloat16_rn(v);
+            } else if (is_split<SK>(s_int, tl)) {   // stream-K: partial k-range sums, y zeroed by K1
+              float* y = reinterpret_cast<float*>(a.out) + (size_t)p * HD + rb * 16 + g;
+              atomicAdd(y, acc[b][n][h] * gs);
+              atomicAdd(y + 8, acc[b][n][2 + h] * gs);
+            } else {
+              float* y = reinterpret_cast<float*>(a.out) + (size_t)p * HD + rb * 16 + g;
+              y[0] = acc[b][n][h] * gs;
+              y[8] = acc[b][n][2 + h] * gs;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+template <int NW, int KS, int RB, int DSS, bool CPA = false, int SK = 0>
+DEV void phase_start(LoadRing<KS, RB, DSS, CPA, SK>& ring, const GemmArgs& a, const int* s_int, int my_nt, int NRBG, int lane) {
+  constexpr int RBG = NW / KS, NSS = NSUP / KS;
+  const int warp = threadIdx.x >> 5, r = warp % RBG, ks = warp / RBG, G = gridDim.x;
+  ring.tl = 0;
+  ring.ss = ss_lo<SK, NSS>(s_int, 0);
+  ring.set_task(a, s_int, 0, G, NRBG, RBG, r, ks, lane);
+  const int total = SK == 1 ? s_int[SI_SKQ] * NSS + s_int[SI_SKN] : (SK == 2 ? 0x3fffffff : my_nt * NSS);
+  if (MOE_PF && a.pfd > 0) {
+    // the cursor starts at the first super-step the direct loads below do not cover, then runs pfd ahead
+    ring.ptl = 0;
+    ring.pss = 0;
+    ring.pf_set_task(a, s_int, G, NRBG, RBG, r, ks);
+    for (int i = 0; i < DSS; i++) ring.pf_advance(a, s_int, my_nt, G, NRBG, RBG, r, ks);
+    for (int i = 0; i < a.pfd; i++) ring.pf_step(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+  if constexpr (CPA) {
+    for (int k = 0; k < DSS; k++) {
+      if (k < total) ring.issue_cpa(k, a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+      else cp_commit();
+    }
+  } else {
+  if (0 < total) ring.template issue<0>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 1 && 1 < total) ring.template issue<(DSS > 1 ? 1 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 2 && 2 < total) ring.template issue<(DSS > 2 ? 2 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  if (DSS > 3 && 3 < total) ring.template issue<(DSS > 3 ? 3 : 0)>(a, s_int, my_nt, G, NRBG, RBG, r, ks, lane);
+  }
+}
+
+// K1: bulk L2 prefetch of the next GEMM's weights (W2), expert-major in active-expert order (= K2's task order),
+// one row block (32 KB codes + 4 KB scales) per piece, up to a.pkb KB in all, spread over every warp of the grid.
+template <int NW>
+DEV void prefetch_next_gemm(const GemmArgs& a, const int* s_int) {
+  if (a.pkb <= 0) return;
+  const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
+  const int na = s_int[SI_NACT];
+  const int budget = (int)(((long long)a.pkb * 1024) / 36864);
+  const int np = min(na * a.pnrb, budget);
+  const int G = gridDim.x;
+  for (int j = (int)blockIdx.x + warp * G; j < np; j += G * NW) {
+    if (lane == 0) {
+      const int i = j / a.pnrb, rb = j - i * a.pnrb;
+      const size_t blk = (size_t)s_int[SI_ACTE + i] * a.pnrb + rb;
+      bulk_prefetch_l2(a.pq + blk * NSTEP * 32, 32768u);
+      bulk_prefetch_l2(a.ps + blk * NSUP * 16, 4096u);
+    }
+  }
+}
+
+// 4 BF16 norm weights -> (1 + w) in FP32
+DEV float4 nw1p4(uint2 raw) {
+  const __nv_bfloat162* h = reinterpret_cast<const __nv_bfloat162*>(&raw);
+  const float2 a = __bfloat1622float2(h[0]), b = __bfloat1622float2(h[1]);
+  return make_float4(1.f + a.x, 1.f + a.y, 1.f + b.x, 1.f + b.y);
+}
+
+// ---- fused combine (K2, a.fuse): out[t] = sum over t's distinct local experts of (sum of their gate weights) *
+// z * rsqrt(mean(z^2) + eps), z = y * (1 + w); run by the CTA whose task completes token t's last y rows.
+template <int NW>
+DEV void combine_token(const GemmArgs& a, const uint8_t* s_ids8, int t, float* s_fred) {
+  constexpr int NT = NW * 32;
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+  int eb[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) eb[s] = (int)(((s < 4 ? v.x : v.y) >> (8 * (s & 3))) & 0xFFu);
+  bool use[8];
+  float gw[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    use[s] = eb[s] != 0xFF;
+    gw[s] = 0.f;
+#pragma unroll
+    for (int s2 = 0; s2 < s; s2++) use[s] = use[s] && (eb[s2] != eb[s]);
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    if (eb[s] != 0xFF) {
+      const float g = __ldg(a.topw + t * 8 + s);
+#pragma unroll
+      for (int s2 = 0; s2 <= s; s2++)   // credit the first slot holding this expert
+        if (use[s2] && eb[s2] == eb[s]) gw[s2] += g;
+    }
+  }
+  const uint2* nw4 = reinterpret_cast<const uint2*>(a.nwb);   // 4 BF16 weights per float4 of y
+  const float4* y4 = reinterpret_cast<const float4*>(a.out) + (size_t)t * 8 * (HD / 4);
+  float ss[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) ss[s] = 0.f;
+  for (int i = tid; i < HD / 4; i += NT) {
+    const float4 n = nw1p4(__ldg(nw4 + i));
+#pragma unroll
+    for (int s = 0; s < 8; s++) {
+      if (use[s]) {
+        const float4 y = ld_dep_f4(y4 + s * (HD / 4) + i);
+        const float z0 = y.x * n.x, z1 = y.y * n.y, z2 = y.z * n.z, z3 = y.w * n.w;
+        ss[s] += z0 * z0 + z1 * z1 + z2 * z2 + z3 * z3;
+      }
+    }
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) ss[s] += __shfl_xor_sync(0xffffffffu, ss[s], o);
+  }
+  if (lane == 0) {
+#pragma unroll
+    for (int s = 0; s < 8; s++) s_fred[warp * 8 + s] = ss[s];
+  }
+  __syncthreads();
+  if (warp == 0 && lane < 8) {
+    float tot = 0.f;
+#pragma unroll
+    for (int w = 0; w < NW; w++) tot += s_fred[w * 8 + lane];
+    s_fred[NW * 8 + lane] = rsqrtf(tot * (1.f / HD) + 1e-8f);
+  }
+  __syncthreads();
+  float f[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) f[s] = use[s] ? gw[s] * s_fred[NW * 8 + s] : 0.f;
+  for (int i = tid; i < HD / 4; i += NT) {
+    const float4 n = nw1p4(__ldg(nw4 + i));
+    float o0 = 0.f, o1 = 0.f, o2 = 0.f, o3 = 0.f;
+#pragma unroll
+    for (int s = 0; s < 8; s++) {
+      if (use[s]) {
+        const float4 y = ld_dep_f4(y4 + s * (HD / 4) + i);
+        o0 += f[s] * (y.x * n.x); o1 += f[s] * (y.y * n.y); o2 += f[s] * (y.z * n.z); o3 += f[s] * (y.w * n.w);
+      }
+    }
+    __nv_bfloat162 b0 = __floats2bfloat162_rn(o0, o1), b1 = __floats2bfloat162_rn(o2, o3);
+    uint2 pk;
+    pk.x = *reinterpret_cast<uint32_t*>(&b0);
+    pk.y = *reinterpret_cast<uint32_t*>(&b1);
+    reinterpret_cast<uint2*>(a.fout + (size_t)t * HD)[i] = pk;
+  }
+  __syncthreads();   // s_fred is reused by the next token
+}
+
+// After the CTA's last K2 task (no weight loads in flight any more, so the fence is cheap): count the arrivals of
+// every (task, pair) of this CTA per token; the CTA whose arrival completes token t combines it.
+template <int NW>
+DEV void fused_tail(const GemmArgs& a, const int* s_int, const uint8_t* s_ids8, const uint16_t* s_tok, int* s_flag,
+                    float* s_fred, int my_nt, int NRBG) {
+  constexpr int NT = NW * 32;
+  const int tid = threadIdx.x;
+  const int G = gridDim.x;
+  __syncthreads();                    // every warp's y stores precede thread 0's fence (cumulative, as in grid.sync)
+  if (tid == 0) {
+    __threadfence();
+    s_flag[0] = 0;
+  }
+  __syncthreads();
+  // entries (task tl, pair slot j < 32) -> one atomic each
+  for (int e0 = 0; e0 < my_nt * 32; e0 += NT) {
+    const int e = e0 + tid;
+    int fin = -1;
+    if (e < my_nt * 32) {
+      const int tl = e >> 5, j = e & 31;
+      const TaskInfo ti = decode_task(s_int, (int)blockIdx.x + tl * G, NRBG);
+      const int tt0 = ti.tt * 8 * ti.w;
+      const int ntk = min(8 * ti.w, ti.cnt - tt0);
+      if (j < ntk) {
+        const int t = (int)s_tok[ti.tb + tt0 + j] >> 3;
+        const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+        int nd = 0;   // distinct local experts of token t (= its pairs in the routing lists)
+#pragma unroll
+        for (int s = 0; s < 8; s++) {
+          const uint32_t ex = ((s < 4 ? v.x : v.y) >> (8 * (s & 3))) & 0xFFu;
+          bool first = ex != 0xFFu;
+#pragma unroll
+          for (int s2 = 0; s2 < s; s2++) first = first && ((((s2 < 4 ? v.x : v.y) >> (8 * (s2 & 3))) & 0xFFu) != ex);
+          nd += first ? 1 : 0;
+        }
+        const int old = atomicAdd(a.cnt + t, 1);
+        if (old == nd * NRBG - 1) fin = t;
+      }
+    }
+    if (fin >= 0) {
+      __threadfence();                // acquire: the other CTAs' y rows of token t are visible after their arrivals
+      const int k = atomicAdd(s_flag, 1);
+      s_flag[1 + k] = fin;
+    }
+    __syncthreads();
+    const int nf = s_flag[0];
+    for (int k = 0; k < nf; k++) combine_token<NW>(a, s_ids8, s_flag[1 + k], s_fred);
+    __syncthreads();
+    if (tid == 0) s_flag[0] = 0;
+    __syncthreads();
+  }
+}
+
+template <int NW, int KS, int RB, int NT8, int DSS, bool GATED, bool SFGEN, bool ADAPT, int XCG, bool SSQ, bool CPA = false,
+          int XD = 1, int XR = 0, int SK = 0>
+DEV void phase_loop(LoadRing<KS, RB, DSS, CPA, SK>& ring, const GemmArgs& a, const int* s_int, const uint16_t* s_tok, float* s_red,
+                    const uint32_t* s_lut, int my_nt, int NRBG, int lane, int pf_after = -1, uint32_t xring = 0) {
+  constexpr int RBG = NW / KS, NSS = NSUP / KS;
+  const int warp = threadIdx.x >> 5, r = warp % RBG, ks = warp / RBG, G = gridDim.x;
+  const __nv_bfloat16* xp[NT8];
+  {
+    const TaskInfo t0 = decode_task(s_int, task_of<SK>(s_int, 0, G), NRBG);
+    setup_xp<NT8, GATED>(a, s_tok, t0, lane, xp);
+  }
+  uint4 xc[XD][NT8];
+  if constexpr (XR > 0) {   // x ring: super-steps 0 .. XSL-2 of the first task into slots 0 .. XSL-2 (NSS >= 2)
+    constexpr int XSL = XR == 3 ? 3 : 2;
+    static_assert(NSS >= XSL - 1, "x ring prologue stays inside the first task");
+    const int c_begin = ks * NSS * 8 + ss_lo<SK, NSS>(s_int, 0) * 8;
+#pragma unroll
+    for (int q = 0; q < XSL - 1; q++) {
+      const uint32_t sl = xring + (uint32_t)(q * NT8 * 4096) + (uint32_t)lane * 16u;
+#pragma unroll
+      for (int n = 0; n < NT8; n++)
+#pragma unroll
+        for (int j = 0; j < 8; j++)
+          if (XR == 1 || j % RBG == r) cp_async_x<XCG>(sl + n * 4096 + j * 512, xp[n] + (c_begin + q * 8 + j) * 32);
+      cp_commit();
+    }
+  } else {
+    const int c_begin = ks * NSS * 8 + ss_lo<SK, NSS>(s_int, 0) * 8;
+#pragma unroll
+    for (int j = 0; j < XD; j++)
+#pragma unroll
+      for (int n = 0; n < NT8; n++) xc[j][n] = ldg_xx<XCG>(xp[n] + (c_begin + j) * 32);
+  }
+  // r13 dynamic tasks: thread 0 fetches task tl + 3's id at the start of task tl (atomic latency hidden by a whole
+  // task) and publishes task tl + 2's id (fetched one task earlier) to the smem ring; this task's end-of-task
+  // __syncthreads makes it visible before anyone needs it (during task tl + 1)
+  int dyn_next = 0;
+  if (SK == 2 && threadIdx.x == 0) dyn_next = a.dctr ? 2 * G + atomicAdd(a.dctr, 1) : (int)blockIdx.x + 2 * G;
+  for (int tl = 0; more<SK>(s_int, tl, my_nt, G); tl++) {
+    if (SK == 2 && threadIdx.x == 0) {
+      const_cast<int*>(s_int)[SI_DYN + (tl + 2) % 4] = dyn_next;
+      dyn_next = a.dctr ? 2 * G + atomicAdd(a.dctr, 1) : (int)blockIdx.x + (tl + 3) * G;
+    }
+    const TaskInfo ti = decode_task(s_int, task_of<SK>(s_int, tl, G), NRBG);
+    const __nv_bfloat16* xpn[NT8];
+    if (more<SK>(s_int, tl + 1, my_nt, G)) {
+      const TaskInfo tn = decode_task(s_int, task_of<SK>(s_int, tl + 1, G), NRBG);
+      setup_xp<NT8, GATED>(a, s_tok, tn, lane, xpn);
+    } else {
+#pragma unroll
+      for (int n = 0; n < NT8; n++) xpn[n] = a.zrow + (lane & 3) * 8;
+    }
+    if (!ADAPT || NT8 == 1) {
+      task_body<NT8, NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ, CPA, XD, XR, SK>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc, xring);
+    } else if (ti.w == 1) {
+      task_body<1, NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ, CPA, XD, XR, SK>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc, xring);
+    } else if (NT8 >= 4 && ti.w == 4) {
+      task_body<(NT8 >= 4 ? 4 : 1), NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ, CPA, XD, XR, SK>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc, xring);
+    } else {
+      task_body<(NT8 >= 2 ? 2 : 1), NT8, NW, KS, RB, DSS, GATED, SFGEN, XCG, SSQ, CPA, XD, XR, SK>(a, s_int, s_tok, s_red, s_lut, ring, ti, tl, my_nt, G, NRBG, r, ks, lane, xp, xpn, xc, xring);
+    }
+#pragma unroll
+    for (int n = 0; n < NT8; n++) xp[n] = xpn[n];
+    if (MOE_W2PF && GATED && tl == pf_after) prefetch_next_gemm<NW>(a, s_int);
+  }
+}
+
+template <bool SFGEN>
+DEV void init_lut(uint32_t* s_lut, int nthreads) {
+  if (SFGEN) {
+    for (int b = threadIdx.x; b < 256; b += nthreads) {
+      const __nv_fp8_e4m3 f = *reinterpret_cast<const __nv_fp8_e4m3*>(&b);
+      const float v = float(f) * __int_as_float((118 + 127) << 23);  // exact 2^118
+      const __nv_bfloat16 h = __float2bfloat16_rn(v);
+      const uint32_t u = *reinterpret_cast<const unsigned short*>(&h);
+      s_lut[b] = u | (u << 16);
+    }
+  }
+}
+
+// NT8: tile width in 8-token units; ADAPT: per expert width min(NT8, {1,2,4} by its token count).
+// DSSE: k256 prefetch depth; DSSE >= 16 selects the cp.async shared-memory ring with DSSE - 16 stages
+template <int NW, int KS, int RB, int NT8, int DSSE, bool GATED, int MINB, bool SFGEN, bool ADAPT>
+__global__ void __launch_bounds__(NW * 32, MINB) moe_gemm(GemmArgs a) {
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  constexpr int DSSB = DSSE % 64, XSEL = (DSSE / 64) % 4;   // r9: DSSE = dss + 64 * xsel (x prefetch depth choice)
+  constexpr int XLD = GATED ? 0 : (DSSE / 256) % 4;          // r10: + 256 * xld (K2 inter-load flavor)
+  constexpr int XR = (DSSE / 1024) % 4;                      // r11: + 1024 * xr (x super-step ring in smem)
+  constexpr int SK = (!GATED && (DSSE / 4096) % 2) ? 1 : ((DSSE / 8192) % 2 ? 2 : 0);   // r12 sk / r13 dyn
+  constexpr bool CPA = DSSB >= 16;
+  constexpr int DSS = CPA ? DSSB - 16 : DSSB;
+  static_assert(DSS >= 1 && NSS % DSS == 0, "DSS must divide NSS");
+  extern __shared__ __align__(16) unsigned char smem[];
+  griddep_launch();
+#if MOE_TIM
+  unsigned long long t_start = 0;
+  if (threadIdx.x == 0) asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t_start));
+#endif
+  const int bs = a.bs;
+  const int MW = (bs + 31) >> 5;
+  int* s_int = reinterpret_cast<int*>(smem);
+  uint32_t* s_lut = reinterpret_cast<uint32_t*>(smem + SI_N * 4);
+  float* s_red = reinterpret_cast<float*>(smem + SI_N * 4 + (SFGEN ? 1024 : 0));
+  constexpr int RED_PER = (KS > 1) ? (KS - 1) * RBG * RB * NT8 * 4 * 32 : 0;
+  uint32_t* s_mask = reinterpret_cast<uint32_t*>(s_red + 2 * RED_PER);
+  uint16_t* s_tok = reinterpret_cast<uint16_t*>(s_mask + 32 * MW);
+  uint8_t* s_ids8 = reinterpret_cast<uint8_t*>(s_tok + ((bs * 8 + 7) & ~7));
+  int* s_flag = reinterpret_cast<int*>(smem + ((reinterpret_cast<size_t>(s_ids8 + bs * 8) - reinterpret_cast<size_t>(smem) + 15) & ~(size_t)15));
+  float* s_fred = reinterpret_cast<float*>(s_flag + NW * 32 + 4);
+  const int NRBG = a.nrb / (RBG * RB);
+  init_lut<SFGEN>(s_lut, NW * 32);
+  build_routing<NW>(a.ids, bs, a.lstart, a.lcount, NT8, ADAPT, NRBG, s_mask, s_ids8, s_tok, s_int);
+  const int T = s_int[SI_T];
+  const int G = gridDim.x;
+  int my_nt = (T > (int)blockIdx.x) ? (T - (int)blockIdx.x + G - 1) / G : 0;
+  if constexpr (SK == 1) {   // full waves round robin; the last partial wave's T % G tasks in equal super-step shares
+    const int q = T / G, base = q * G;
+    const long long U = (long long)(T - base) * NSS;
+    const int sb = (int)(U * blockIdx.x / G), se = (int)(U * (blockIdx.x + 1) / G);
+    my_nt = q;
+    if (se > sb) {
+      const int t0 = sb / NSS, t1 = (se - 1) / NSS;
+      my_nt = q + t1 - t0 + 1;
+      if (threadIdx.x == 0) {
+        s_int[SI_SKT0] = base + t0;
+        s_int[SI_SKLO] = sb - t0 * NSS;
+        s_int[SI_SKHI] = se - t1 * NSS;
+      }
+    }
+    if (threadIdx.x == 0) {
+      s_int[SI_SKQ] = q;
+      s_int[SI_SKN] = se - sb;
+    }
+    __syncthreads();
+  }
+  if (GATED && a.yz) {   // r12: zero the y rows of the local pairs for a stream-K K2 (adds after its PDL wait)
+    const int npairs = s_int[SI_TOKB + 32];
+    for (int i = (int)blockIdx.x; i < npairs; i += G) {
+      float4* yr = reinterpret_cast<float4*>(a.yz + (size_t)s_tok[i] * HD);
+      for (int j = threadIdx.x; j < HD / 4; j += NW * 32) yr[j] = make_float4(0.f, 0.f, 0.f, 0.f);
+    }
+  }
+  if (MOE_FUSE && a.fuse) {
+    if (GATED) {
+      // K2 increments only after griddepcontrol.wait / stream order, i.e. after this kernel completed
+      for (int i = (int)blockIdx.x * NW * 32 + (int)threadIdx.x; i < bs; i += G * NW * 32) a.cnt[i] = 0;
+    } else {
+      // tokens without a local expert get zero rows (independent of K1, so before the dependency wait)
+      for (int t = (int)blockIdx.x; t < bs; t += G) {
+        const uint2 v = *reinterpret_cast<const uint2*>(s_ids8 + t * 8);
+        if ((v.x & v.y) == 0xFFFFFFFFu)
+          for (int i = threadIdx.x; i < HD / 8; i += NW * 32)
+            reinterpret_cast<uint4*>(a.fout + (size_t)t * HD)[i] = make_uint4(0u, 0u, 0u, 0u);
+      }
+    }
+  }
+  if (MOE_W2PF && GATED && (a.pwhen == 0 || my_nt == 0)) prefetch_next_gemm<NW>(a, s_int);
+#if MOE_TIM
+#define MOE_TIM_END                                                                                      \
+  if (a.tim) {                                                                                            \
+    __syncthreads();                                                                                      \
+    if (threadIdx.x == 0) {                                                                               \
+      unsigned long long t_end;                                                                           \
+      unsigned smid;                                                                                      \
+      asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t_end));                                           \
+      asm volatile("mov.u32 %0, %%smid;" : "=r"(smid));                                                   \
+      a.tim[blockIdx.x * 4 + 0] = t_start;                                                                \
+      a.tim[blockIdx.x * 4 + 1] = t_end;                                                                  \
+      a.tim[blockIdx.x * 4 + 2] = (unsigned long long)my_nt;                                              \
+      a.tim[blockIdx.x * 4 + 3] = smid;                                                                   \
+    }                                                                                                     \
+  }
+#else
+#define MOE_TIM_END
+#endif
+  if (my_nt == 0) {
+    if (SK == 2) dyn_done(a.dctr);
+    MOE_TIM_END
+    return;
+  }
+  const int lane = threadIdx.x & 31;
+  LoadRing<KS, RB, DSS, CPA, SK> ring;
+  if constexpr (CPA) {
+    const size_t off = ((reinterpret_cast<size_t>(s_fred + NW * 8 + 8) - reinterpret_cast<size_t>(smem) + 15) & ~(size_t)15);
+    ring.sring = (uint32_t)__cvta_generic_to_shared(smem + off) + (uint32_t)((threadIdx.x >> 5) * DSS * RB * CPA_SLOT);
+  }
+  uint32_t xring = 0;
+  if constexpr (XR > 0) {
+    const size_t off = ((reinterpret_cast<size_t>(s_fred + NW * 8 + 8) - reinterpret_cast<size_t>(smem) + 15) & ~(size_t)15);
+    // XR 1: one ring per warp; XR 2: one ring per k-slice group (warp / RBG)
+    xring = (uint32_t)__cvta_generic_to_shared(smem + off)
+            + (uint32_t)((XR == 1 ? (int)(threadIdx.x >> 5) : (int)(threadIdx.x >> 5) / RBG) * (XR == 3 ? 3 : 2) * NT8 * 4096);
+  }
+  phase_start<NW, KS, RB, DSS, CPA, SK>(ring, a, s_int, my_nt, NRBG, lane);
+  if (a.pdl) griddep_wait();
+  const int pf_after = (GATED && a.pkb > 0 && a.pwhen != 0) ? (a.pwhen == 1 ? 0 : my_nt - 1) : -1;
+  constexpr int XD = XSEL == 1 ? 2 : XSEL == 2 ? 4 : XSEL == 3 ? 1
+                   : (CPA ? (NT8 == 1 ? (MINB >= 3 ? 2 : 4) : 2) : 1);   // r7 rule unless the variant picks XD
+  phase_loop<NW, KS, RB, NT8, DSS, GATED, SFGEN, ADAPT, XLD, false, CPA, XD, XR, SK>(ring, a, s_int, s_tok, s_red, s_lut, my_nt, NRBG,
+                                                                          lane, pf_after, xring);
+  if (MOE_FUSE && !GATED && a.fuse) fused_tail<NW>(a, s_int, s_ids8, s_tok, s_flag, s_fred, my_nt, NRBG);
+  if (SK == 2) dyn_done(a.dctr);
+  MOE_TIM_END
+}
+
+// ------------------------------------------------------------------ single-kernel path for small batches
+DEV void grid_sync(unsigned* bar, unsigned nblocks) {
+  __syncthreads();
+  if (threadIdx.x == 0) {
+    volatile unsigned* vgen = bar + 1;
+    const unsigned gen = *vgen;
+    __threadfence();
+    const unsigned prev = atomicAdd(bar, 1u);
+    if (prev == nblocks - 1) {
+      atomicExch(bar, 0u);
+      __threadfence();
+      atomicAdd(bar + 1, 1u);
+    } else {
+      while (*vgen == gen) __nanosleep(32);
+    }
+    __threadfence();
+  }
+  __syncthreads();
+}
+
+struct MegaArgs {
+  GemmArgs g1, g2;
+  const float* topw;
+  const float* z;            // = g2.out
+  __nv_bfloat16* out;
+  unsigned* bar;
+};
+
+// gemm1+SwiGLU -> grid barrier (W2 loads already in flight) -> gemm2 (z and per-pair sum z^2) -> barrier -> combine.
+template <int NW, int KS, int DSS, int MINB>
+__global__ void __launch_bounds__(NW * 32, MINB) moe_mega(MegaArgs m) {
+  constexpr int RBG = NW / KS;
+  constexpr int NSS = NSUP / KS;
+  static_assert(NSS % DSS == 0, "DSS must divide NSS");
+  extern __shared__ __align__(16) unsigned char smem[];
+  const GemmArgs& a1 = m.g1;
+  const int bs = a1.bs;
+  const int MW = (bs + 31) >> 5;
+  int* s_int = reinterpret_cast<int*>(smem);
+  float* s_red = reinterpret_cast<float*>(smem + SI_N * 4);
+  constexpr int RED_PER = (KS > 1) ? (KS - 1) * RBG * 4 * 32 : 0;
+  uint32_t* s_mask = reinterpret_cast<uint32_t*>(s_red + 2 * RED_PER);
+  uint16_t* s_tok = reinterpret_cast<uint16_t*>(s_mask + 32 * MW);
+  uint8_t* s_ids8 = reinterpret_cast<uint8_t*>(s_tok + ((bs * 8 + 7) & ~7));
+  const int G = gridDim.x;
+  const int NRBG1 = a1.nrb / RBG, NRBG2 = m.g2.nrb / RBG;
+  const int lane = threadIdx.x & 31;
+  build_routing<NW>(a1.ids, bs, a1.lstart, a1.lcount, 1, false, NRBG1, s_mask, s_ids8, s_tok, s_int);
+  for (int i = blockIdx.x * NW * 32 + threadIdx.x; i < bs * 8; i += G * NW * 32) m.g2.ssq[i] = 0.f;
+  const int tiles = s_int[SI_ACTTB + s_int[SI_NACT]];
+  const int T1 = tiles * NRBG1, T2 = tiles * NRBG2;
+  const int nt1 = (T1 > (int)blockIdx.x) ? (T1 - (int)blockIdx.x + G - 1) / G : 0;
+  const int nt2 = (T2 > (int)blockIdx.x) ? (T2 - (int)blockIdx.x + G - 1) / G : 0;
+  LoadRing<KS, 1, DSS> ring;
+  if (nt1 > 0) {
+    phase_start<NW, KS, 1, DSS>(ring, a1, s_int, nt1, NRBG1, lane);
+    phase_loop<NW, KS, 1, 1, DSS, true, false, false, false, false>(ring, a1, s_int, s_tok, s_red, nullptr, nt1, NRBG1, lane);
+  }
+  if (nt2 > 0) phase_start<NW, KS, 1, DSS>(ring, m.g2, s_int, nt2, NRBG2, lane);
+  grid_sync(m.bar, G);
+  if (nt2 > 0)
+    phase_loop<NW, KS, 1, 1, DSS, false, false, false, true, true>(ring, m.g2, s_int, s_tok, s_red, nullptr, nt2, NRBG2, lane);
+  grid_sync(m.bar, G);
+  // combine: item = (token, 8-column group); out = sum_s g_s * z_s * rsqrt(ssq_s / HD + eps)
+  const int* ids = a1.ids;
+  for (int it = blockIdx.x * NW * 32 + threadIdx.x; it < bs * (HD / 8); it += G * NW * 32) {
+    const int t = it / (HD / 8), c = (it % (HD / 8)) * 8;
+    float o[8];
+#pragma unroll
+    for (int i = 0; i < 8; i++) o[i] = 0.f;
+#pragma unroll
+    for (int s = 0; s < 8; s++) {
+      const int e = __ldg(ids + t * 8 + s) - a1.lstart;
+      if ((unsigned)e < (unsigned)a1.lcount) {
+        const int p = t * 8 + s;
+        const float f = __ldg(m.topw + p) * rsqrtf(__ldcg(m.g2.ssq + p) * (1.f / HD) + 1e-8f);
+        const float4 z0 = __ldcg(reinterpret_cast<const float4*>(m.z + (size_t)p * HD + c));
+        const float4 z1 = __ldcg(reinterpret_cast<const float4*>(m.z + (size_t)p * HD + c + 4));
+        o[0] += f * z0.x; o[1] += f * z0.y; o[2] += f * z0.z; o[3] += f * z0.w;
+        o[4] += f * z1.x; o[5] += f * z1.y; o[6] += f * z1.z; o[7] += f * z1.w;
+      }
+    }
+    uint4 pk;
+    __nv_bfloat162 b0 = __floats2bfloat162_rn(o[0], o[1]), b1 = __floats2bfloat162_rn(o[2], o[3]);
+    __nv_bfloat162 b2 = __floats2bfloat162_rn(o[4], o[5]), b3 = __floats2bfloat162_rn(o[6], o[7]);
+    pk.x = *reinterpret_cast<uint32_t*>(&b0); pk.y = *reinterpret_cast<uint32_t*>(&b1);
+    pk.z = *reinterpret_cast<uint32_t*>(&b2); pk.w = *reinterpret_cast<uint32_t*>(&b3);
+    *reinterpret_cast<uint4*>(m.out + (size_t)t * HD + c) = pk;
+  }
+}
+
+// K3: one CTA per token, 512 threads x 8 elements.
+template <bool PDLWAIT>
+__global__ void __launch_bounds__(512) moe_combine(const int* __restrict__ ids, const float* __restrict__ topw,
+                                                   const float* __restrict__ y, const __nv_bfloat16* __restrict__ nw,
+                                                   __nv_bfloat16* __restrict__ out, int lstart, int lcount) {
+  __shared__ float s_red[16][8];
+  __shared__ float s_fin[8];
+  const int t = blockIdx.x;
+  const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+  int lid[8], ex[8];
+  float gw[8];
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    const int e = __ldg(ids + t * 8 + s) - lstart;
+    ex[s] = e;
+    lid[s] = ((unsigned)e < (unsigned)lcount) ? 1 : 0;
+    gw[s] = 0.f;
+  }
+  // a local expert repeated in one token's slots has one y row (its first slot's): credit all its gate weights there
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    if (lid[s]) {
+      const float g = __ldg(topw + t * 8 + s);
+      bool first = true;
+#pragma unroll
+      for (int s2 = 0; s2 < s; s2++) {
+        if (first && lid[s2] && ex[s2] == ex[s]) {
+          gw[s2] += g;
+          first = false;
+        }
+      }
+      if (first) gw[s] += g;
+      else lid[s] = 0;
+    }
+  }
+  // nw is the BF16 post_norm_w as given (BF16 weights stay BF16); 1 + w is formed here in FP32
+  const uint4 nraw = __ldg(reinterpret_cast<const uint4*>(nw) + tid);
+  const float4 n0 = nw1p4(make_uint2(nraw.x, nraw.y));
+  const float4 n1 = nw1p4(make_uint2(nraw.z, nraw.w));
+  if (PDLWAIT) griddep_wait();
+  float z[8][8];
+  float ss[8];
+  // every y load first (volatile asm after griddep_wait: never hoisted above it, all 16 issued back to back)
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    float4 v0 = make_float4(0.f, 0.f, 0.f, 0.f), v1 = v0;
+    if (lid[s]) {
+      const float4* yp = reinterpret_cast<const float4*>(y + ((size_t)t * 8 + s) * HD) + tid * 2;
+      v0 = ld_dep_f4(yp);
+      v1 = ld_dep_f4(yp + 1);
+    }
+    z[s][0] = v0.x; z[s][1] = v0.y; z[s][2] = v0.z; z[s][3] = v0.w;
+    z[s][4] = v1.x; z[s][5] = v1.y; z[s][6] = v1.z; z[s][7] = v1.w;
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    z[s][0] *= n0.x; z[s][1] *= n0.y; z[s][2] *= n0.z; z[s][3] *= n0.w;
+    z[s][4] *= n1.x; z[s][5] *= n1.y; z[s][6] *= n1.z; z[s][7] *= n1.w;
+    ss[s] = 0.f;
+#pragma unroll
+    for (int i = 0; i < 8; i++) ss[s] += z[s][i] * z[s][i];
+  }
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) ss[s] += __shfl_xor_sync(0xffffffffu, ss[s], o);
+  }
+  if (lane == 0) {
+#pragma unroll
+    for (int s = 0; s < 8; s++) s_red[warp][s] = ss[s];
+  }
+  __syncthreads();
+  if (warp == 0) {
+    const int s = lane & 7;
+    float v = 0.f;
+    for (int w = lane >> 3; w < 16; w += 4) v += s_red[w][s];
+    v += __shfl_xor_sync(0xffffffffu, v, 8);
+    v += __shfl_xor_sync(0xffffffffu, v, 16);
+    if (lane < 8) s_fin[s] = rsqrtf(v * (1.f / HD) + 1e-8f);
+  }
+  __syncthreads();
+  float o[8];
+#pragma unroll
+  for (int i = 0; i < 8; i++) o[i] = 0.f;
+#pragma unroll
+  for (int s = 0; s < 8; s++) {
+    if (lid[s]) {
+      const float f = gw[s] * s_fin[s];
+#pragma unroll
+      for (int i = 0; i < 8; i++) o[i] += f * z[s][i];
+    }
+  }
+  uint4 pk;
+  __nv_bfloat162 b0 = __floats2bfloat162_rn(o[0], o[1]), b1 = __floats2bfloat162_rn(o[2], o[3]);
+  __nv_bfloat162 b2 = __floats2bfloat162_rn(o[4], o[5]), b3 = __floats2bfloat162_rn(o[6], o[7]);
+  pk.x = *reinterpret_cast<uint32_t*>(&b0); pk.y = *reinterpret_cast<uint32_t*>(&b1);
+  pk.z = *reinterpret_cast<uint32_t*>(&b2); pk.w = *reinterpret_cast<uint32_t*>(&b3);
+  reinterpret_cast<uint4*>(out + (size_t)t * HD)[tid] = pk;
+}
+
+}  // namespace moe
+"""
+
+# Host side: variant tables generated from Python lists so the sweep and the instantiations agree.
+HOST_TMPL = r"""
+#include <torch/extension.h>
+#include <ATen/cuda/CUDAContext.h>
+#include <vector>
+
+namespace moe {
+typedef void (*GemmFn)(GemmArgs);
+struct Variant { GemmFn fn; int nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt; };
+static const Variant VARIANTS[] = {
+%(variants)s
+};
+static const int NVAR = sizeof(VARIANTS) / sizeof(VARIANTS[0]);
+typedef void (*MegaFn)(MegaArgs);
+struct MVariant { MegaFn fn; int nw, ks, dss, minb; };
+static const MVariant MVARIANTS[] = {
+%(mvariants)s
+};
+static const int NMVAR = sizeof(MVARIANTS) / sizeof(MVARIANTS[0]);
+
+static size_t mega_smem(const MVariant& v, int bs) {
+  const int rbg = v.nw / v.ks;
+  const size_t red = v.ks > 1 ? (size_t)(v.ks - 1) * rbg * 4 * 32 * 4 : 0;
+  const int mw = (bs + 31) / 32;
+  size_t b = SI_N * 4 + 2 * red + 32 * (size_t)mw * 4 + (size_t)((bs * 8 + 7) & ~7) * 2 + (size_t)bs * 8;
+  return (b + 15) & ~(size_t)15;
+}
+
+static size_t smem_bytes(const Variant& v, int bs) {
+  const int rbg = v.nw / v.ks;
+  const size_t red = v.ks > 1 ? (size_t)(v.ks - 1) * rbg * v.rb * v.nt8 * 4 * 32 * 4 : 0;
+  const int mw = (bs + 31) / 32;
+  size_t b = SI_N * 4 + (v.sfgen ? 1024 : 0) + 2 * red + 32 * (size_t)mw * 4 + (size_t)((bs * 8 + 7) & ~7) * 2 + (size_t)bs * 8;
+  b = ((b + 15) & ~(size_t)15) + (size_t)(v.nw * 32 + 4) * 4 + (size_t)(v.nw * 8 + 8) * 4;   // fused-combine flags + reduction
+  if (v.dss %% 64 >= 16) b = ((b + 15) & ~(size_t)15) + (size_t)v.nw * (v.dss %% 64 - 16) * v.rb * CPA_SLOT;   // cp.async ring
+  const int xr = (v.dss / 1024) %% 4;
+  if (xr) b = ((b + 15) & ~(size_t)15) + (size_t)(xr == 1 ? v.nw : v.ks) * (xr == 3 ? 3 : 2) * v.nt8 * 4096;   // r11 x ring
+  return (b + 15) & ~(size_t)15;
+}
+
+static void launch(const void* fn, int grid, int block, size_t smem, bool pdl, cudaStream_t st, void** args,
+                   bool coop = false) {
+  cudaLaunchConfig_t cfg = {};
+  cfg.gridDim = dim3(grid);
+  cfg.blockDim = dim3(block);
+  cfg.dynamicSmemBytes = smem;
+  cfg.stream = st;
+  cudaLaunchAttribute attr[2];
+  int na = 0;
+  if (pdl) {
+    attr[na].id = cudaLaunchAttributeProgrammaticStreamSerialization;
+    attr[na].val.programmaticStreamSerializationAllowed = 1;
+    na++;
+  }
+  if (coop) {
+    attr[na].id = cudaLaunchAttributeCooperative;
+    attr[na].val.cooperative = 1;
+    na++;
+  }
+  cfg.attrs = attr;
+  cfg.numAttrs = na;
+  C10_CUDA_CHECK(cudaLaunchKernelExC(&cfg, fn, args));
+}
+}  // namespace moe
+
+static unsigned long long* g_tim = nullptr;
+void set_tim(int64_t p) { g_tim = reinterpret_cast<unsigned long long*>(p); }
+
+static int* g_dyn = nullptr;   // r13: prepare-owned int32[4] counters (K1: [0,1], K2: [2,3])
+void set_dyn(int64_t p) { g_dyn = reinterpret_cast<int*>(p); }
+
+int num_variants() { return moe::NVAR; }
+
+std::vector<int64_t> variant_info(int i) {
+  const moe::Variant& v = moe::VARIANTS[i];
+  cudaFuncAttributes at;
+  C10_CUDA_CHECK(cudaFuncGetAttributes(&at, (const void*)v.fn));
+  return {v.nw, v.ks, v.rb, v.nt8, v.dss, v.gated, v.minb, v.sfgen, v.adapt, at.numRegs, (int64_t)at.localSizeBytes, at.maxThreadsPerBlock};
+}
+
+int64_t variant_smem(int i, int bs) { return (int64_t)moe::smem_bytes(moe::VARIANTS[i], bs); }
+
+void set_max_smem(int i, int64_t bytes) {
+  C10_CUDA_CHECK(cudaFuncSetAttribute((const void*)moe::VARIANTS[i].fn, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)bytes));
+}
+
+int max_blocks_per_sm(int i, int bs) {
+  const moe::Variant& v = moe::VARIANTS[i];
+  int nb = 0;
+  C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb, (const void*)v.fn, v.nw * 32, moe::smem_bytes(v, bs)));
+  return nb;
+}
+
+void gemm(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor wq, torch::Tensor wsf, torch::Tensor gsc,
+          torch::Tensor x, torch::Tensor out, torch::Tensor zrow, int64_t lstart, int64_t lcount, int64_t nrb, bool pdl,
+          int64_t xpf, int64_t pfd, int64_t pfm, int64_t evf, torch::Tensor pq, torch::Tensor ps, int64_t pnrb,
+          int64_t pkb, int64_t pwhen, int64_t fuse, torch::Tensor cnt, torch::Tensor topw, torch::Tensor nw,
+          torch::Tensor fout, torch::Tensor yz) {
+  const moe::Variant& v = moe::VARIANTS[vi];
+  moe::GemmArgs a;
+  a.ids = ids.data_ptr<int>();
+  a.wq = reinterpret_cast<const uint4*>(wq.data_ptr());
+  a.wsf = reinterpret_cast<const uint4*>(wsf.data_ptr());
+  a.gsc = gsc.data_ptr<float>();
+  a.x = reinterpret_cast<const __nv_bfloat16*>(x.data_ptr());
+  a.out = out.data_ptr();
+  a.zrow = reinterpret_cast<const __nv_bfloat16*>(zrow.data_ptr());
+  a.bs = (int)ids.size(0);
+  a.lstart = (int)lstart;
+  a.lcount = (int)lcount;
+  a.nrb = (int)nrb;
+  a.pdl = pdl ? 1 : 0;
+  a.xpf = (int)xpf;
+  a.nw = nullptr;
+  a.ssq = nullptr;
+  a.pfd = (int)pfd;
+  a.pfm = (int)pfm;
+  a.evf = (int)evf;
+  a.pq = reinterpret_cast<const uint4*>(pq.data_ptr());
+  a.ps = reinterpret_cast<const uint4*>(ps.data_ptr());
+  a.pnrb = (int)pnrb;
+  a.pkb = (int)pkb;
+  a.pwhen = (int)pwhen;
+  a.fuse = (int)fuse;
+  a.cnt = fuse ? cnt.data_ptr<int>() : nullptr;
+  const bool fz2 = fuse && !v.gated;
+  a.topw = fz2 ? topw.data_ptr<float>() : nullptr;
+  a.nwb = nullptr;
+  if (fz2) {
+    TORCH_CHECK(nw.scalar_type() == at::kBFloat16, "gemm: post_norm_w must be bf16");
+    a.nwb = reinterpret_cast<const __nv_bfloat16*>(nw.data_ptr());
+  }
+  a.fout = fz2 ? reinterpret_cast<__nv_bfloat16*>(fout.data_ptr()) : nullptr;
+  a.tim = g_tim;
+  a.dctr = g_dyn ? g_dyn + (v.gated ? 0 : 2) : nullptr;
+  // r12: K1 zeroes y (local pair rows) when given the [bs*8, HD] fp32 y of a stream-K K2 (else a dummy)
+  a.yz = (v.gated && yz.scalar_type() == at::kFloat && yz.numel() == (int64_t)a.bs * 8 * moe::HD) ? yz.data_ptr<float>() : nullptr;
+  void* args[] = {&a};
+  moe::launch((const void*)v.fn, (int)grid, v.nw * 32, moe::smem_bytes(v, a.bs), pdl,
+              at::cuda::getCurrentCUDAStream(), args);
+}
+
+int num_mvariants() { return moe::NMVAR; }
+
+std::vector<int64_t> mvariant_info(int i) {
+  const moe::MVariant& v = moe::MVARIANTS[i];
+  cudaFuncAttributes at;
+  C10_CUDA_CHECK(cudaFuncGetAttributes(&at, (const void*)v.fn));
+  return {v.nw, v.ks, v.dss, v.minb, at.numRegs, (int64_t)at.localSizeBytes};
+}
+
+int mega_max_blocks(int i, int bs) {
+  const moe::MVariant& v = moe::MVARIANTS[i];
+  const size_t sm = moe::mega_smem(v, bs);
+  if (sm > 48 * 1024)
+    C10_CUDA_CHECK(cudaFuncSetAttribute((const void*)v.fn, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm));
+  int nb = 0;
+  C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb, (const void*)v.fn, v.nw * 32, sm));
+  return nb;
+}
+
+void mega(int64_t vi, int64_t grid, torch::Tensor ids, torch::Tensor topw, torch::Tensor w13q, torch::Tensor w13s,
+          torch::Tensor gs13, torch::Tensor w2q, torch::Tensor w2s, torch::Tensor gs2, torch::Tensor x, torch::Tensor inter,
+          torch::Tensor z, torch::Tensor ssq, torch::Tensor nw, torch::Tensor out, torch::Tensor zrow, torch::Tensor bar,
+          int64_t lstart, int64_t lcount, bool coop, int64_t xpf) {
+  const moe::MVariant& v = moe::MVARIANTS[vi];
+  moe::MegaArgs m;
+  moe::GemmArgs& a = m.g1;
+  a.ids = ids.data_ptr<int>();
+  a.wq = reinterpret_cast<const uint4*>(w13q.data_ptr());
+  a.wsf = reinterpret_cast<const uint4*>(w13s.data_ptr());
+  a.gsc = gs13.data_ptr<float>();
+  a.x = reinterpret_cast<const __nv_bfloat16*>(x.data_ptr());
+  a.out = inter.data_ptr();
+  a.zrow = reinterpret_cast<const __nv_bfloat16*>(zrow.data_ptr());
+  a.nw = nw.data_ptr<float>();
+  a.ssq = ssq.data_ptr<float>();
+  a.bs = (int)ids.size(0);
+  a.lstart = (int)lstart;
+  a.lcount = (int)lcount;
+  a.nrb = 512;
+  a.pdl = 0;
+  a.xpf = (int)xpf;
+  a.pfd = 0;
+  a.pfm = 0;
+  a.evf = 0;
+  a.pq = nullptr;
+  a.ps = nullptr;
+  a.pnrb = 0;
+  a.pkb = 0;
+  a.pwhen = 0;
+  a.fuse = 0;
+  a.cnt = nullptr;
+  a.topw = nullptr;
+  a.fout = nullptr;
+  a.nwb = nullptr;
+  a.tim = nullptr;
+  a.yz = nullptr;
+  a.dctr = nullptr;
+  m.g2 = a;
+  m.g2.wq = reinterpret_cast<const uint4*>(w2q.data_ptr());
+  m.g2.wsf = reinterpret_cast<const uint4*>(w2s.data_ptr());
+  m.g2.gsc = gs2.data_ptr<float>();
+  m.g2.x = reinterpret_cast<const __nv_bfloat16*>(inter.data_ptr());
+  m.g2.out = z.data_ptr();
+  m.g2.nrb = 256;
+  m.topw = topw.data_ptr<float>();
+  m.z = z.data_ptr<float>();
+  m.out = reinterpret_cast<__nv_bfloat16*>(out.data_ptr());
+  m.bar = reinterpret_cast<unsigned*>(bar.data_ptr());
+  void* args[] = {&m};
+  moe::launch((const void*)v.fn, (int)grid, v.nw * 32, moe::mega_smem(v, a.bs), false,
+              at::cuda::getCurrentCUDAStream(), args, coop);
+}
+
+void combine(torch::Tensor ids, torch::Tensor topw, torch::Tensor y, torch::Tensor nw, torch::Tensor out,
+             int64_t lstart, int64_t lcount, bool pdl) {
+  const int* ip = ids.data_ptr<int>();
+  const float* tp = topw.data_ptr<float>();
+  const float* yp = y.data_ptr<float>();
+  TORCH_CHECK(nw.scalar_type() == at::kBFloat16, "combine: post_norm_w must be bf16");
+  const __nv_bfloat16* np_ = reinterpret_cast<const __nv_bfloat16*>(nw.data_ptr());
+  __nv_bfloat16* op = reinterpret_cast<__nv_bfloat16*>(out.data_ptr());
+  int ls = (int)lstart, lc = (int)lcount;
+  void* args[] = {(void*)&ip, (void*)&tp, (void*)&yp, (void*)&np_, (void*)&op, &ls, &lc};
+  const void* fn = pdl ? (const void*)moe::moe_combine<true> : (const void*)moe::moe_combine<false>;
+  moe::launch(fn, (int)ids.size(0), 512, 0, pdl, at::cuda::getCurrentCUDAStream(), args);
+}
+"""
+
+PYBIND = r"""
+m.def("num_variants", &num_variants);
+m.def("variant_info", &variant_info);
+m.def("variant_smem", &variant_smem);
+m.def("set_max_smem", &set_max_smem);
+m.def("max_blocks_per_sm", &max_blocks_per_sm);
+m.def("gemm", &gemm);
+m.def("combine", &combine);
+m.def("set_dyn", &set_dyn);
+m.def("set_tim", &set_tim);
+m.def("num_mvariants", &num_mvariants);
+m.def("mvariant_info", &mvariant_info);
+m.def("mega_max_blocks", &mega_max_blocks);
+m.def("mega", &mega);
+"""
+
+
+def build_source(variants, mvariants=(), features=None):
+    """variants: list of (nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt)."""
+    lines = []
+    for nw, ks, rb, nt8, dss, gated, minb, sfgen, adapt in variants:
+        tf = lambda v: "true" if v else "false"
+        fn = f"moe_gemm<{nw},{ks},{rb},{nt8},{dss},{tf(gated)},{minb},{tf(sfgen)},{tf(adapt)}>"
+        lines.append(f"  {{(GemmFn){fn}, {nw}, {ks}, {rb}, {nt8}, {dss}, {int(gated)}, {minb}, {int(sfgen)}, {int(adapt)}}},")
+    mlines = [f"  {{(MegaFn)moe_mega<{nw},{ks},{dss},{minb}>, {nw}, {ks}, {dss}, {minb}}},"
+              for nw, ks, dss, minb in mvariants] or ["  {nullptr, 0, 0, 0, 0},"]
+    feats = "".join(f"#define MOE_{k} {int(v)}\n" for k, v in (features or {}).items())
+    return feats + CUDA_SRC + HOST_TMPL % {"variants": "\n".join(lines), "mvariants": "\n".join(mlines)}

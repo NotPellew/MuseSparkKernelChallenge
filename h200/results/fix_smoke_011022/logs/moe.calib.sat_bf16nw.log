@@ -1,0 +1,35 @@
+$ /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/bin/python /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/judge_replica.py h200/calib/moe/cand_tune3_frozen_bf16nw.296cb762.py --problem moe --out /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke_011022/exp/moe.calib.sat_bf16nw --no-tests --compare problems/moe_w4a16/profiles/cand_tune3_frozen_bf16nw.296cb7621caf47f3.json --label cand_tune3_frozen_bf16nw.296cb762
+[replica] muse_moe_w4a16  candidate=/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/calib/moe/cand_tune3_frozen_bf16nw.296cb762.py  gpu=NVIDIA GeForce RTX 5070 Ti (70 SMs, 48.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[replica] NOTE: not an H200 SXM -- timings are NOT judge-comparable (correctness/tooling check only)
+[replica] comparing with okc profile /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_tune3_frozen_bf16nw.296cb7621caf47f3.json (judge speedup 1.57750223804152)
+[build] 0.0s arch=sm_120 variants=12
+[regs] K1k1r2a4d1m1:242r0L1o K1k2r1n1d1m3:80r0L2o K1k2r1n1d2m2:128r0L2o K1k2r1a4d1m2:128r40L2o K1k4r1n1d1m3:80r0L2o K1k4r1n1d2m2:128r0L2o K1k2r1n2d2m2g:128r48L2o K2k1r1n1d2m2:128r0L2o K2k2r1a4d1m2:128r40L2o K2k2r2n2d1m2:128r40L2o K2k4r1n1d1m3:80r16L2o K2k2r1n2d2m2g:128r48L2o
+[prepare] fused path ok, self-test worst rel err 5.41e-04, sf_fast=True, 1.7s
+[replica] candidate import 0.0s prepare 1.7s
+[replica] SGLang baseline unavailable (ModuleNotFoundError: No module named 'sgl_kernel'); using cached / stand-in SGLang times
+[replica] timer: read flush 512 MB, gate 300 us (2380 cycles/us), order gate_flush
+  [1/6] bs=1 load=decode 1 sharding=ep8: ours 103.30 us  sglang 77.60 us  x0.751 (standin)  ov 4.10  [0.2s]
+  [2/6] bs=16 load=decode 16 sharding=ep8: ours 438.27 us  sglang 189.47 us  x0.432 (standin)  ov 4.10  [0.3s]
+  [3/6] bs=32 load=decode 32 sharding=ep8: ours 580.54 us  sglang 207.46 us  x0.357 (standin)  ov 4.10  [0.4s]
+  [4/6] bs=8 load=verify 1 sharding=ep8: ours 296.90 us  sglang 147.66 us  x0.497 (standin)  ov 4.10  [0.3s]
+  [5/6] bs=128 load=verify 16 sharding=ep8: ours 898.03 us  sglang 454.32 us  x0.506 (standin)  ov 4.10  [0.4s]
+  [6/6] bs=256 load=verify 32 sharding=ep8: ours 1154.16 us  sglang 619.50 us  x0.537 (standin)  ov 4.10  [0.5s]
+
+scored shapes (µs; SGLang column: standin)
+case                                                             sglang      yours  speedup       sol | judge_sgl judge_you  judge_x  d_you%  d_sgl%
+bs=1 load=decode 1 sharding=ep8                                   77.60     103.30   0.751x     11.40 |     77.60     35.10   2.106x  +194.3    +nan
+bs=16 load=decode 16 sharding=ep8                                189.47     438.27   0.432x     52.50 |    189.47    131.52   1.444x  +233.2    +nan
+bs=32 load=decode 32 sharding=ep8                                207.46     580.54   0.357x     70.80 |    207.46    173.34   1.225x  +234.9    +nan
+bs=8 load=verify 1 sharding=ep8                                  147.66     296.90   0.497x     37.30 |    147.66     94.29   1.567x  +214.9    +nan
+bs=128 load=verify 16 sharding=ep8                               454.32     898.03   0.506x    101.30 |    454.32    282.69   1.612x  +217.7    +nan
+bs=256 load=verify 32 sharding=ep8                               619.50    1154.16   0.537x    108.90 |    619.50    375.58   1.637x  +207.3    +nan
+
+speedup 0.5003  ci [0.4813 0.5221]  ci_raw [0.4813 0.5221]  score_us~26881.6  baseline=standin
+  load decode 1     sglang    4656.0 us  ours    6197.8 us  x0.751
+  load decode 16    sglang   11368.3 us  ours   26296.3 us  x0.432
+  load decode 32    sglang   12447.4 us  ours   34832.6 us  x0.357
+  load verify 1     sglang    8859.8 us  ours   17813.8 us  x0.497
+  load verify 16    sglang   27259.2 us  ours   53881.9 us  x0.506
+  load verify 32    sglang   37170.2 us  ours   69249.6 us  x0.537
+vs judge: judge speedup 1.57750223804152, replica 0.5002627080843564; our times median 216.28% (mean |d| 217.04%), SGLang times median None% over 6 shapes
+REPLICA_SUMMARY {"candidate": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/calib/moe/cand_tune3_frozen_bf16nw.296cb762.py", "label": "cand_tune3_frozen_bf16nw.296cb762", "status": "ok", "candidate_sha256": "153b25752b29eb0fb399f0ac35dc6033aaaa5fd81427f58f3b44152aa0d542f7", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "ends", "fields": "per input, cached", "problem": "muse_moe_w4a16", "track": "moe", "small_weights": true, "compare_profile": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_tune3_frozen_bf16nw.296cb7621caf47f3.json", "weights_s": 0.1, "router": "default", "import_s": 0.0, "prepare_s": 1.7, "baseline_cache": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_moe_w4a16__NVIDIA_GeForce_RTX_5070_Ti__4fc48bd9.json", "n_shapes": 6, "n_cases": 6, "total_s": 5.0, "speedup": 0.5002627080843564, "speedup_ci": [0.4813063568664137, 0.5220532611354908], "speedup_ci_raw": [0.4813063568664137, 0.5220532611354908], "score_us_approx": 26881.61412339963, "loads": {"decode 1": {"sglang_us": 4656.000081449747, "ours_us": 6197.760114446282, "speedup": 0.7512391566425964}, "decode 16": {"sglang_us": 11368.31995099783, "ours_us": 26296.320045366883, "speedup": 0.4323160020635967}, "decode 32": {"sglang_us": 12447.359897196293, "ours_us": 34832.6397780329, "speedup": 0.35734759055057846}, "verify 1": {"sglang_us": 8859.839737415314, "ours_us": 17813.75982798636, "speedup": 0.49735933474841376}, "verify 16": {"sglang_us": 27259.20000113547, "ours_us": 53881.92065991461, "speedup": 0.5059062421547069}, "verify 32": {"sglang_us": 37170.2385507524, "ours_us": 69249.59965981543, "speedup": 0.5367574503441032}}, "baseline_mode": "standin", "nearby": {}, "compare": {"profile": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_tune3_frozen_bf16nw.296cb7621caf47f3.json", "judge_speedup": 1.57750223804152, "matched_shapes": 6, "ours_time_median_dpct": 216.28, "ours_time_mean_abs_dpct": 217.04, "sglang_time_median_dpct": null, "sglang_time_mean_abs_dpct": null, "shape_speedup_median_dpct": -68.44}, "failed_shapes": [], "scored_complete": true, "json": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke_011022/exp/moe.calib.sat_bf16nw/replica.json"}

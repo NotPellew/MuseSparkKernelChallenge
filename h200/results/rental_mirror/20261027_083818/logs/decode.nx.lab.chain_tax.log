@@ -1,0 +1,23 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/candidates/decode_layer/lab/chain_tax.py --reps 30
+[chain_tax] build 37.5s (sm_90)
+[chain_tax] NVIDIA H200: 132 SMs, megakernel 2 CTA/SM at 64 KB -> G=264
+[chain_tax] check plain: bitwise_vs_plain=True rel_err_vs_torch=1.55e-03 finite=True
+[chain_tax] check pdl: bitwise_vs_plain=True rel_err_vs_torch=1.55e-03 finite=True
+[chain_tax] check pre32: bitwise_vs_plain=True rel_err_vs_torch=1.55e-03 finite=True
+[chain_tax] check pre64: bitwise_vs_plain=True rel_err_vs_torch=1.55e-03 finite=True
+[chain_tax] check mega: bitwise_vs_plain=True rel_err_vs_torch=1.55e-03 finite=True
+CT plain     94.45 us  (raw 98.29; 1.98 TB/s)
+CT pdl       92.91 us  (raw 96.75; 2.01 TB/s)
+CT pre32     85.74 us  (raw 89.58; 2.18 TB/s)
+CT pre64     87.50 us  (raw 91.34; 2.14 TB/s)
+CT mega      85.62 us  (raw 89.46; 2.19 TB/s)
+CT iso_qkv             19.78 us
+CT iso_attn             2.37 us
+CT iso_o                7.60 us
+CT iso_pooler          22.80 us
+CT iso_w13x2           17.02 us
+CT iso_w2x2            11.63 us
+CT iso_unp_slice        5.70 us
+CT tiny-graph 3.84 us subtracted; bytes 187.2 MB; ideal@4.3TB/s 43.5 us; sum_iso 86.90 us
+METRIC ct_plain=94.45 ct_pdl=92.91 ct_sum_iso=86.9 ct_ideal=43.53 ct_tax=7.55 ct_pdl_saving=1.54 ct_G=264 ct_reps=30 ct_pre32=85.74 ct_pre64=87.5 ct_pre_gain=7.17 ct_mega=85.62 ct_mega_gain=0.13 h3=CONFIRM h7=REFUTE check=ok
+METRICS_JSON {"ct_iso": {"qkv": 19.78, "attn": 2.37, "o": 7.6, "pooler": 22.8, "w13x2": 17.02, "w2x2": 11.63, "unp_slice": 5.7}}

@@ -1,0 +1,53 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+[adhoc] A decode prepare trace (cold caches) 09:59:40
+[trace] weights 0.3s
+[budget] warm T1 at 189.4s: -> 190.7 <= 290: ADMIT
+[budget] warm T8 at 406.9s: -> 700.6 <= 290: SKIP (board route, unchecked)
+[budget] warm T16 at 406.9s: -> 553.7 <= 290: SKIP (board route, unchecked)
+[budget] warm T32 at 406.9s: -> 504.8 <= 290: SKIP (board route, unchecked)
+[budget] warm T64 at 406.9s: -> 480.3 <= 290: SKIP (board route, unchecked)
+[budget] warm T128 at 406.9s: -> 465.6 <= 290: SKIP (board route, unchecked)
+[budget] warm T256 at 406.9s: -> 455.8 <= 290: SKIP (board route, unchecked)
+[trace] import 9.3s prepare 406.9s total 416.2s
+[adhoc] B ckw racecheck + memcheck (real sm_90a) 10:06:40
+set A T=300 thr=1048576 routes 303 experts 7: err 4.00e-05 worst row 6.57e-04 finite True posc mask True unique True -> ok
+set E T=600 thr=256 routes 1125 experts 13: err 9.41e-05 worst row 5.91e-04 finite True posc mask True unique True -> ok
+set H T=1506 thr=1048576 routes 3536 experts 6: err 1.09e-04 worst row 6.98e-04 finite True posc mask True unique True -> ok
+ALL OK
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+set A T=300 thr=1048576 routes 303 experts 7: err 4.00e-05 worst row 6.57e-04 finite True posc mask True unique True -> ok
+set B T=300 thr=128 routes 153 experts 6: err 6.70e-05 worst row 3.52e-04 finite True posc mask True unique True -> ok
+set C T=64 thr=1048576 routes 0 experts 0: err 0.00e+00 worst row 0.00e+00 finite True posc mask True unique True -> ok
+set D T=257 thr=1048576 routes 257 experts 1: err 1.12e-04 worst row 6.54e-04 finite True posc mask True unique True -> ok
+set E T=600 thr=256 routes 1125 experts 13: err 9.95e-05 worst row 1.10e-03 finite True posc mask True unique True -> ok
+set F T=64 thr=1048576 routes 256 experts 32: err 7.69e-05 worst row 4.61e-04 finite True posc mask True unique True -> ok
+set G T=40 thr=1048576 routes 48 experts 4: err 4.99e-05 worst row 2.24e-04 finite True posc mask True unique True -> ok
+set H T=1506 thr=1048576 routes 3536 experts 6: err 1.09e-04 worst row 7.11e-04 finite True posc mask True unique True -> ok
+ALL OK
+========= ERROR SUMMARY: 0 errors
+[adhoc] C fx crash under racecheck, CUDA_LAUNCH_BLOCKING=1 10:08:19
+[fx] build 0.2s sm_90 variants=18
+[fx] regs K1#0:239r0L K1#1:80r0L K1#2:124r0L K1#3:128r16L K1#4:128r16L K1#5:80r0L K1#6:79r0L K1#7:127r0L K1#8:128r16L K2#9:96r0L K2#10:128r8L K2#11:128r32L K2#12:128r16L K2#13:128r16L K2#14:80r0L K2#15:79r0L K2#16:239r0L K2#17:128r16L
+========= Internal Sanitizer Error: The Sanitizer failed to handle a hardware exception.
+[fx] unavailable (RuntimeError): CUDA error: CUBLAS_STATUS_EXECUTION_FAILED when calling `cublasGemmEx( handle, opa, opb, m, n, k, &falpha, a, CUDA_R_16BF, lda, b, CUDA_R_16BF, ldb, &fbeta, c, std::is_same_v<C_Dtype, float> ? CUDA_R_32F : CUDA_R_16BF, ldc, compute_type, CUBLAS_GEMM_DEFAULT_TENSOR_OP)` ... CUDA error: CUBLAS_STATUS_EXECUTION_FAILED when calling `cublasGemmEx( handle, opa, opb, m, n, k, &falpha, a, CUDA_R_16BF, lda, b, CUDA_R_16BF, ldb, &fbeta, c, std::is_same_v<C_Dtype, float> ? CUDA_R_32F : CUDA_R_16BF, ldc, compute_type, CUBLAS_GEMM_DEFAULT_TENSOR_OP)`
+[fx] prepare 2.1s ok=False
+torch.AcceleratorError: CUDA error: an illegal memory access was encountered
+Search for `cudaErrorIllegalAddress' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+Sticky error detected
+========= Target application returned an error
+========= RACECHECK SUMMARY: 1 hazard displayed (1 error, 0 warnings)
+[adhoc] done 10:08:34

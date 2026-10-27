@@ -1,0 +1,54 @@
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[geom] optin=101376 | fd1@110000 ratio=1.325 old=c1/c512/st3/g16 new=sl/n2/c132/p/q/w smem=67792 ns=4 ncl=132 pages=110001 | fd1@130000 ratio=1.566 old=c1/c512/st3/g16 new=sl/n2/c132/p/q/w smem=75992 ns=4 ncl=132 pages=130001 | fd1@141000 ratio=1.699 old=c1/c640/st3/g16 new=sl/n2/c132/p/q/w smem=84192 ns=4 ncl=132 pages=141001 | fd16@130000 c1/c4480/st3/g16 | fd32@130000 c1/c5888/st3/g16 | sv40:nsplit=3 | sv48:nsplit=2 | sv56:nsplit=2 | sv64:nsplit=2
+[selftest] sd1 sl/n16/p/u rel=0.0016 krel=0.0000 OK 0.13s
+[selftest] sd16 sl/n6/p/w rel=0.0017 krel=0.0000 OK 0.01s
+[selftest] sd32 sl/n7/p/q/w rel=0.0016 krel=0.0000 OK 0.00s
+[selftest] sv1 wv/s33/d/f rel=0.0016 krel=0.0000 OK 0.00s
+[selftest] sv16 wv9/s8/bn64/st6/ld2/ovl/mt rel=0.0050 krel=0.0000 OK 0.33s
+[selftest] sv32 wv9/s4/bn64/st6/ld2/ovl/mt rel=0.0062 krel=0.0000 OK 0.00s
+[selftest] sv40 wv9/s3/bn64/st6/ld2/ovl/mt rel=0.0067 krel=0.0000 OK 0.00s
+[selftest] fd1 sl/n2/c132/p/q/w rel=0.0017 krel=0.0000 OK 0.00s
+[selftest] fd16 c1/c5120/st3/g32/k0 rel=0.0027 krel=0.0000 OK 0.00s
+[selftest] fd32 c1/c5120/st3/g32/k0 rel=0.0031 krel=0.0000 OK 0.00s
+[selftest] fv1 wv9/s132/bn64/st6/ld2/ovl rel=0.0025 krel=0.0000 OK 0.00s
+[selftest] fv16 wv9/s132/bn128/st4/ld2/ovl/mt rel=0.0048 krel=0.0000 OK 0.00s
+[selftest] fv32 wv9/s132/bn128/st4/ld2/ovl/mt rel=0.0055 krel=0.0000 OK 0.00s
+[selftest] sv48 wv9/s2/bn64/st6/ld2/ovl/mt rel=0.0068 krel=0.0000 OK 0.00s
+[selftest] sv64 wv9/s2/bn64/st6/ld2/ovl/mt rel=0.0068 krel=0.0000 OK 0.00s
+[selftest] done off=[] sv_hi=64 0.51s
+[table] fB1L1:sl/n2/c132/p/q/w; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16/p/u; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p/w; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p/q/w; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+PASS [  0.0s] batch 1, ctx 10, heads tp8, layer sliding :: relative L2 error 4.145e-03 (worst row 4.145e-03) [bound 0.129: 2.5 x the reference's 0.045 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 1, ctx 10, heads tp8, layer sliding :: relative L2 error 5.466e-03 (worst row 5.466e-03) | relative L2 error 4.649e-03 (worst row 4.649e-03)
+PASS [  0.0s] batch 3, ctx 2047, heads tp8, layer sliding :: relative L2 error 4.610e-03 (worst row 5.169e-03) [bound 0.150: 2.5 x the reference's 0.077 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 3, ctx 2047, heads tp8, layer sliding :: relative L2 error 4.051e-03 (worst row 5.011e-03) | relative L2 error 5.603e-03 (worst row 6.123e-03)
+PASS [  0.0s] batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1 :: relative L2 error 5.369e-03 (worst row 7.569e-03) [bound 0.150: 2.5 x the reference's 0.082 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1 :: relative L2 error 5.476e-03 (worst row 7.781e-03) | relative L2 error 5.391e-03 (worst row 9.025e-03)
+PASS [  0.0s] batch 4, ctx 3000, heads tp8, layer full :: relative L2 error 5.868e-03 (worst row 7.118e-03) [bound 0.150: 2.5 x the reference's 0.088 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 4, ctx 3000, heads tp8, layer full :: relative L2 error 6.276e-03 (worst row 7.489e-03) | relative L2 error 5.552e-03 (worst row 6.498e-03)
+PASS [  0.0s] batch 8, ctx 8192, heads dp, layer full, spread mixed :: relative L2 error 8.517e-02 (worst row 9.839e-02) [bound 0.150: 2.5 x the reference's 0.085 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 8, ctx 8192, heads dp, layer full, spread mixed :: relative L2 error 8.235e-02 (worst row 8.736e-02) | relative L2 error 8.012e-02 (worst row 9.005e-02)
+PASS [  0.1s] batch 2, ctx 100000, heads tp8, layer full, q_len 8, page 1 :: relative L2 error 9.358e-02 (worst row 1.237e-01) [bound 0.150: 2.5 x the reference's 0.094 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 2, ctx 100000, heads tp8, layer full, q_len 8, page 1 :: relative L2 error 9.194e-02 (worst row 1.239e-01) | relative L2 error 8.537e-02 (worst row 1.127e-01)
+PASS [  0.0s] batch 4, ctx 6000, heads tp8, layer sliding, dist edges, page 1 :: relative L2 error 3.865e-03 (worst row 5.008e-03) [bound 0.150: 2.5 x the reference's 0.064 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 4, ctx 6000, heads tp8, layer sliding, dist edges, page 1 :: relative L2 error 4.154e-03 (worst row 5.133e-03) | relative L2 error 5.198e-03 (worst row 5.826e-03)
+PASS [  0.0s] batch 4, ctx 6000, heads tp8, layer full, q_len 8, dist edges :: relative L2 error 8.017e-02 (worst row 1.055e-01) [bound 0.150: 2.5 x the reference's 0.080 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 4, ctx 6000, heads tp8, layer full, q_len 8, dist edges :: relative L2 error 8.478e-02 (worst row 1.310e-01) | relative L2 error 8.415e-02 (worst row 1.162e-01)
+PASS [  0.5s] batch 1, ctx 1048576, heads tp8, layer full, q_len 8 :: relative L2 error 9.813e-02 (worst row 1.163e-01) [bound 0.150: 2.5 x the reference's 0.098 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 1, ctx 1048576, heads tp8, layer full, q_len 8 :: relative L2 error 9.414e-02 (worst row 1.106e-01) | relative L2 error 1.038e-01 (worst row 1.351e-01)
+PASS [  0.0s] batch 3, ctx 4000, heads tp8, layer sliding, q_len 8, page 1, kv_scale 0.015625 :: relative L2 error 5.534e-03 (worst row 7.971e-03) [bound 0.150: 2.5 x the reference's 0.086 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 3, ctx 4000, heads tp8, layer sliding, q_len 8, page 1, kv_scale 0.015625 :: relative L2 error 5.848e-03 (worst row 8.528e-03) | relative L2 error 5.711e-03 (worst row 1.026e-02)
+PASS [  0.0s] batch 2, ctx 9000, heads tp8, layer full, kv_scale 0.015625 :: relative L2 error 7.427e-03 (worst row 7.768e-03) [bound 0.150: 2.5 x the reference's 0.091 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 2, ctx 9000, heads tp8, layer full, kv_scale 0.015625 :: relative L2 error 6.231e-03 (worst row 6.787e-03) | relative L2 error 5.285e-03 (worst row 6.298e-03)
+PASS [  0.0s] batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist soft :: relative L2 error 5.015e-03 (worst row 5.564e-03) [bound 0.150: 2.5 x the reference's 0.069 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist soft :: relative L2 error 5.355e-03 (worst row 6.059e-03) | relative L2 error 5.112e-03 (worst row 5.372e-03)
+PASS [  0.0s] batch 4, ctx 6000, heads tp8, layer sliding, q_len 8, dist soft, page 1 :: relative L2 error 4.551e-03 (worst row 6.702e-03) [bound 0.150: 2.5 x the reference's 0.064 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 4, ctx 6000, heads tp8, layer sliding, q_len 8, dist soft, page 1 :: relative L2 error 4.549e-03 (worst row 6.507e-03) | relative L2 error 4.842e-03 (worst row 5.974e-03)
+PASS [  0.0s] batch 2, ctx 20000, heads dp, layer full, q_len 8, dist soft :: relative L2 error 7.085e-02 (worst row 7.762e-02) [bound 0.150: 2.5 x the reference's 0.071 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 2, ctx 20000, heads dp, layer full, q_len 8, dist soft :: relative L2 error 7.144e-02 (worst row 7.575e-02) | relative L2 error 6.821e-02 (worst row 7.580e-02)
+PASS [  0.0s] batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist coherent, page 1 :: relative L2 error 3.408e-03 (worst row 3.914e-03) [bound 0.133: 2.5 x the reference's 0.047 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist coherent, page 1 :: relative L2 error 3.573e-03 (worst row 4.403e-03) | relative L2 error 3.995e-03 (worst row 4.344e-03)
+PASS [  0.0s] batch 2, ctx 20000, heads dp, layer full, q_len 8, dist coherent :: relative L2 error 3.862e-02 (worst row 4.345e-02) [bound 0.112: 2.5 x the reference's 0.039 with FP8 E4M3 queries + 0.015]
+PASS [graph x2] batch 2, ctx 20000, heads dp, layer full, q_len 8, dist coherent :: relative L2 error 3.961e-02 (worst row 4.599e-02) | relative L2 error 4.078e-02 (worst row 4.711e-02)
+ALL OK

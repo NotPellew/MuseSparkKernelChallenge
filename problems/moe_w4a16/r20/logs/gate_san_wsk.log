@@ -1,0 +1,52 @@
+=== 1. racecheck exact, 3 items (expect 0 hazards, ok=True, rdy=0)
+14:43:50
+exit=1 (raw: /tmp/gate_san_wsk_raw/racecheck_exact.txt)
+========= Error: Potential RAW hazard detected at __shared__ 0x2810 in block (23,0,0) :
+========= Error: Potential RAW hazard detected at __shared__ 0x2811 in block (23,0,0) :
+========= Error: Potential RAW hazard detected at __shared__ 0x2812 in block (23,0,0) :
+Traceback (most recent call last):
+torch.AcceleratorError: CUDA error: unspecified launch failure
+Search for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+========= RACECHECK SUMMARY: 3 hazards displayed (707792 errors, 0 warnings)
+14:45:23
+=== 2. racecheck POSITIVE CONTROL WSK_CTRL=1 (consumers release a ring stage before reading it; expect hazards and/or ok=False)
+14:45:23
+exit=1 (raw: /tmp/gate_san_wsk_raw/racecheck_ctrl1.txt)
+========= Error: Potential RAW hazard detected at __shared__ 0x3800 in block (43,0,0) :
+========= Error: Potential RAW hazard detected at __shared__ 0x3801 in block (43,0,0) :
+========= Error: Potential RAW hazard detected at __shared__ 0x3802 in block (43,0,0) :
+Traceback (most recent call last):
+torch.AcceleratorError: CUDA error: unspecified launch failure
+Search for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+========= RACECHECK SUMMARY: 3 hazards displayed (1003664 errors, 0 warnings)
+14:47:36
+=== 3. racecheck POSITIVE CONTROL WSK_CTRL=2 (x producers signal before their cp.async landed; expect hazards and/or ok=False)
+14:47:36
+exit=1 (raw: /tmp/gate_san_wsk_raw/racecheck_ctrl2.txt)
+========= Error: Potential RAW hazard detected (invalid memcpy_async synchronization) at __shared__ 0x2800 in block (27,0,0) :
+========= Error: Potential RAW hazard detected (invalid memcpy_async synchronization) at __shared__ 0x2801 in block (27,0,0) :
+========= Error: Potential RAW hazard detected (invalid memcpy_async synchronization) at __shared__ 0x2802 in block (27,0,0) :
+Traceback (most recent call last):
+torch.AcceleratorError: CUDA error: unspecified launch failure
+Search for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+========= RACECHECK SUMMARY: 3 hazards displayed (996112 errors, 0 warnings)
+14:49:47
+=== 4. memcheck exact (expect 0 errors)
+14:49:47
+exit=0 (raw: /tmp/gate_san_wsk_raw/memcheck_exact.txt)
+bs8 normal df0 k1=(4, 4, 1, 3, 16, 1, 0, 1) k2=None: ok=True msg=relative L2 error 2.572e-03 (worst row 2.685e-03) rdy=0
+bs16 skewed df1 k1=(2, 2, 2, 3, 16, 1, 0, 1) k2=(4, 4, 1, 3, 16, 1, 0, 0): ok=True msg=relative L2 error 2.523e-03 (worst row 2.593e-03) rdy=0
+bs33 normal df1 k1=(2, 1, 2, 3, 32, 1, 0, 1) k2=(2, 1, 2, 3, 32, 1, 0, 0): ok=True msg=relative L2 error 2.545e-03 (worst row 2.649e-03) rdy=0
+SAN_WSK_SUMMARY ctrl=0 items=3 wrong=0 rdy_nonzero=0
+========= ERROR SUMMARY: 0 errors
+14:51:22
+=== 5. synccheck exact (expect 0 errors)
+14:51:22
+exit=0 (raw: /tmp/gate_san_wsk_raw/synccheck_exact.txt)
+bs8 normal df0 k1=(4, 4, 1, 3, 16, 1, 0, 1) k2=None: ok=True msg=relative L2 error 2.572e-03 (worst row 2.685e-03) rdy=0
+bs16 skewed df1 k1=(2, 2, 2, 3, 16, 1, 0, 1) k2=(4, 4, 1, 3, 16, 1, 0, 0): ok=True msg=relative L2 error 2.523e-03 (worst row 2.593e-03) rdy=0
+bs33 normal df1 k1=(2, 1, 2, 3, 32, 1, 0, 1) k2=(2, 1, 2, 3, 32, 1, 0, 0): ok=True msg=relative L2 error 2.545e-03 (worst row 2.649e-03) rdy=0
+SAN_WSK_SUMMARY ctrl=0 items=3 wrong=0 rdy_nonzero=0
+========= ERROR SUMMARY: 0 errors
+14:51:36
+GATE_SAN_WSK_DONE

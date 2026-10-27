@@ -1,0 +1,28 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/candidates/bf16_proj/tools/ncu_multi.py --cand h200/candidates/moe_w4a16/round9/_lab_r16c_dfz.py --problem moe --indices 5,0 --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.r9.ncu_dfz_k1 --name r16c_dfz_multi
+ncu_multi: /opt/nvidia/nsight-compute/2025.3.1/ncu; shapes 5,0; log /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.r9.ncu_dfz_k1/r16c_dfz_multi.fast.log
+ncu_multi: ncu rc=0 in 34s
+  [ncu_multi] NVIDIA H200 _lab_r16c_dfz.py: import 0.0s prepare 26.5s (weights+import+prepare 26.8s)
+  [ncu_multi] 2 ranges (2 shapes x 1) -> /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.r9.ncu_dfz_k1/r16c_dfz_multi.order.json
+shape   n kernel                                       us   rdMB  TB/s dram%   sm% tens%  occ%   grid regs noinst  ni%  top stalls
+bs_256_load_verify_32_sh 0 void moe::moe_gemm<8, 2, 2, 2, 33556481, 226.37  417.3  1.93  40.8  58.4  28.8  23.9    264  128   0.07    1  wait:1.27 selected:1.00 not_selected:0.96
+bs_256_load_verify_32_sh 1 void moe::moe_gemm<8, 2, 2, 2, 33573377, 126.46  210.5  1.75  36.9  53.4  28.8  23.9    264  128   0.09    1  wait:1.24 not_selected:1.07 selected:1.00
+bs_256_load_verify_32_sh 2 void moe::moe_combine<1>(const int *, co   9.31    5.4  0.61  12.7  22.2   0.0  25.7    256   99   0.91    8  long_scoreboard:3.23 barrier:1.36 wait:1.26
+bs_1_load_decode_1_shard 0 void moe::moe_gemm<8, 8, 2, 1, 33556481,  19.39   36.1  1.95  41.8  40.9  10.0  22.4    264  128   0.27    4  wait:1.46 barrier:1.12 long_scoreboard:1.02
+bs_1_load_decode_1_shard 1 void moe::moe_gemm<8, 4, 1, 1, 33573377,  15.04   18.1  1.26  26.2  34.1   7.9  27.4    396   80   0.75    8  wait:1.93 barrier:1.26 long_scoreboard:1.03
+bs_1_load_decode_1_shard 2 void moe::moe_combine<1>(const int *, co   5.12    0.1  0.01   0.2   0.2   0.0  23.9      1   99   1.48   12  long_scoreboard:3.84 no_instruction:1.48 wait:1.36
+METRIC ncu_multi_shapes=2 ncu_multi_kernels=6
+METRIC ncu_bs_256_load_verify_32_sh_us=362.14 ncu_bs_256_load_verify_32_sh_tbps=1.93 ncu_bs_256_load_verify_32_sh_noinst_pct=1.1
+METRIC ncu_bs_1_load_decode_1_shard_us=39.55 ncu_bs_1_load_decode_1_shard_tbps=1.95 ncu_bs_1_load_decode_1_shard_noinst_pct=3.5
+
+# h200/ncu_summary.py (all kernel results, incl. markers; SASS sizes from the warm caches)
+kernel                                            us    rdMB  TB/s dram%   sm%  occ% regs sassKB noinst  top stalls
+at::<unnamed>::spin_kernel(long)                1.70    0.00  0.00   0.0   0.0   1.6   16    0.0  17.85  no_instruction:17.85 short_scoreboard:6.92 wait:4.62
+void moe::moe_gemm<8, 2, 2, 2, 33556481, 1,   226.37  417.27  1.93  40.8  58.4  23.9  128    0.0   0.07  wait:1.27 selected:1.00 not_selected:0.96
+void moe::moe_gemm<8, 2, 2, 2, 33573377, 0,   126.46  210.47  1.75  36.9  53.4  23.9  128    0.0   0.09  wait:1.24 not_selected:1.07 selected:1.00
+void moe::moe_combine<1>(const int *, const     9.31    5.40  0.61  12.7  22.2  25.7   99    0.0   0.91  long_scoreboard:3.23 barrier:1.36 wait:1.26
+at::<unnamed>::spin_kernel(long)                1.70    0.00  0.00   0.0   0.0   1.6   16    0.0  18.85  no_instruction:18.85 short_scoreboard:6.92 wait:4.62
+void moe::moe_gemm<8, 8, 2, 1, 33556481, 1,    19.39   36.06  1.95  41.8  40.9  22.4  128    0.0   0.27  wait:1.46 barrier:1.12 long_scoreboard:1.02
+void moe::moe_gemm<8, 4, 1, 1, 33573377, 0,    15.04   18.05  1.26  26.2  34.1  27.4   80    0.0   0.75  wait:1.93 barrier:1.26 long_scoreboard:1.03
+void moe::moe_combine<1>(const int *, const     5.12    0.06  0.01   0.2   0.2  23.9   99    0.0   1.48  long_scoreboard:3.84 no_instruction:1.48 wait:1.36
+METRIC ncu_kernels=8
+METRIC ncu_total_us=405.09

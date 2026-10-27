@@ -1,0 +1,19 @@
+[tune] 19.7s
+[env] torch 2.14.1+cu130 triton 3.8.0 NVIDIA H200 have=['fa3', 'marlin'] grouped_mm=True
+[moe 15s]
+[attn 0s]
+misc T753: qkv=43 o=25 pool=70 unpool=72 bound=27 prenorm=9 router two=27 cat=21
+misc T3012: qkv=150 o=76 pool=258 unpool=259 bound=88 prenorm=19 router two=55 cat=43
+misc T16384: qkv=772 o=378 pool=1393 unpool=1420 bound=459 prenorm=72 router two=205 cat=190
+[misc 0s]
+e2e B1 ctx80000 s L753 [marlin ('fa3', 0, None) cat]: base=1052 tuned=1048 noside=1053 x1.004
+e2e B1 ctx80000 f L753 [marlin ('fa3', 0, None) cat]: base=1422 tuned=1415 noside=1420 x1.005
+e2e B4 ctx80000 s L753 [marlin ('fa3', 0, None) cat]: base=2447 tuned=2438 noside=2443 x1.003
+e2e B4 ctx80000 f L753 [marlin ('fa3', 0, None) cat]: base=4004 tuned=3993 noside=3980 x1.003
+e2e B1 ctx0 f L16384 [marlin ('fa3', 0, None) cat]: base=12319 tuned=12461 noside=12408 x0.989
+e2e B1 ctx32768 s L16384 [marlin ('fa3', 0, None) cat]: base=11765 tuned=11898 noside=11896 x0.989
+e2e B1 ctx32768 f L16384 [marlin ('fa3', 0, None) cat]: base=16042 tuned=16134 noside=16198 x0.994
+e2e B1 ctx65536 f L16384 [marlin ('fa3', 0, None) cat]: base=19421 tuned=19466 noside=19821 x0.998
+[e2e 4s]
+[tune] 2 rejected: ERR phase moe TypeError: cannot unpack non-iterable int object | ERR phase attn TypeError: '<' not supported between instances of 'bool' and 'NoneType'
+[plan] ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat

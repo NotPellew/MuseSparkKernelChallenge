@@ -1,0 +1,34 @@
+[build] 46.9s arch=sm_90 variants=34
+[regs] K1k1r1n1s2m2xs:80r0L2o K1k1r1n1s4m2xs:77r0L1o K1k1r1n1s4m2xsPRload:77r0L1o K1k1r2a4d1m1:239r0L1o K1k2r1n1d1m3x2:80r0L3o K1k2r1n1s4m2x4:92r0L2o K1k2r1n1s2m2xs:80r0L2o K1k2r1n1d2m2xsu2u2:124r0L2o K1k2r1n1d1m3x2PRload:79r0L3o K1k2r1n1s4m2x4PRload:96r0L2o K1k2r1n1d2m2xsu2u2PRload:125r0L2o K1k2r2n2s2m2x4:128r16L1o K1k2r2n2d1m2xs:128r16L2o K1k4r1n1d1m3:80r0L3o K1k4r1n1d1m3xs:79r0L3o K1k4r1n1d2m2xs:127r0L2o K1k4r1n1s2m2xs:80r0L1o K1k2r1n2d2m2g:128r16L2o K2k1r1n1s4m2x4ca:90r0L2o K2k1r1n1s2m2caxs:80r0L2o K2k1r1n1s4m2caxs:76r0L1o K2k1r1n1d1m2x4capwpw:96r0L2o K2k1r1n1d2m2x4cau2pwu2pw:128r8L2o K2k1r1n1s4m2x4caPRload:83r0L2o K2k1r1n1s4m2caxsPRload:77r0L1o K2k1r1n1d1m2x4capwpwPRload:96r0L2o K2k1r1n1d2m2x4cau2pwu2pwPRload:128r0L2o K2k2r2n2d1m2ca:128r32L2o K2k2r2n2s2m2x4ca:128r16L1o K2k2r2n2d1m2caxspwpw:128r16L2o K2k4r1n1d1m3ca:80r0L3o K2k4r1n1s2m2caxs:80r0L1o K2k4r1n1d1m3caxspwpw:79r0L3o K2k2r1n2d2m2cag:128r16L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 4.90e-04, sf_fast=True, 48.0s
+[tune] 8.7s NVIDIA H200 torch 2.14.1+cu130
+[cal] empty=5.15
+bs16 K1 alone M=76.70 d=+0.00 | cxk1s4=97.03 d=+20.33 | cxk2s2=83.77 d=+7.07 | cxk1s2=90.43 d=+13.73 | cpk1s4=85.86 d=+9.16 | cx2s4=76.64 d=-0.07 | cx2s2=76.68 d=-0.02 | cpk2s4=76.52 d=-0.19 | cxboth=97.03 d=+20.33
+bs16 K2 alone M=45.29 d=+0.00 | cxk1s4=45.21 d=-0.09 | cxk2s2=45.11 d=-0.18 | cxk1s2=45.19 d=-0.10 | cpk1s4=45.23 d=-0.06 | cx2s4=55.14 d=+9.84 | cx2s2=52.12 d=+6.82 | cpk2s4=52.96 d=+7.67 | cxboth=55.18 d=+9.89
+bs16 experts=[7, 14, 14] FULL M=114.98 d=+0.00 med_d=+0.00 | cxk1s4=135.14 d=+20.16 med_d=+22.45 | cxk2s2=123.34 d=+8.37 med_d=+8.22 | cxk1s2=128.47 d=+13.49 med_d=+14.05 | cpk1s4=124.44 d=+9.46 med_d=+9.49 | cx2s4=127.23 d=+12.25 med_d=+13.49 | cx2s2=136.92 d=+21.94 med_d=+26.19 | cpk2s4=123.05 d=+8.07 med_d=+7.84 | cxboth=142.95 d=+27.98 med_d=+31.89
+bs16 best=M k2r1n1d2m2xsu2u2c2+k1r1n1d1m2x4capwpwc2 pf2=0
+bs16 PROBE K1 k2r1n1d2m2xsu2u2 220MB full=76.77 loads=77.42
+bs16 PROBE K2 k1r1n1d1m2x4capwpw 110MB full=45.21 loads=48.20
+bs16 PROBE K1 k2r1n1s4m2x4 220MB full=86.21 loads=86.69
+bs16 PROBE K2 k1r1n1s4m2x4ca 110MB full=53.30 loads=48.33
+bs16 PROBE K1 k1r1n1s4m2xs 220MB full=97.10 loads=82.97
+bs16 PROBE K2 k1r1n1s4m2caxs 110MB full=55.24 loads=50.20
+bs32 K1 alone M=104.02 d=+0.00 | cxk1s4=131.55 d=+27.53 | cxk2s2=118.74 d=+14.73 | cxk1s2=122.54 d=+18.52 | cpk1s4=120.52 d=+16.50 | cx2s4=104.14 d=+0.13 | cx2s2=104.12 d=+0.10 | cpk2s4=104.24 d=+0.22 | cxboth=132.96 d=+28.94
+bs32 K2 alone M=61.45 d=+0.00 | cxk1s4=61.23 d=-0.23 | cxk2s2=61.34 d=-0.11 | cxk1s2=61.49 d=+0.03 | cpk1s4=61.46 d=+0.01 | cx2s4=72.85 d=+11.40 | cx2s2=68.34 d=+6.89 | cpk2s4=68.64 d=+7.19 | cxboth=73.04 d=+11.59
+bs32 experts=[13, 20, 12] FULL M=154.57 d=+0.00 med_d=+0.00 | cxk1s4=182.97 d=+28.39 med_d=+25.02 | cxk2s2=172.07 d=+17.49 med_d=+17.31 | cxk1s2=174.09 d=+19.52 med_d=+17.33 | cpk1s4=173.13 d=+18.55 med_d=+18.18 | cx2s4=172.27 d=+17.70 med_d=+16.90 | cx2s2=187.21 d=+32.63 med_d=+28.82 | cpk2s4=164.91 d=+10.34 med_d=+10.64 | cxboth=196.29 d=+41.72 med_d=+35.68
+bs32 best=M k2r1n1d1m3x2c3+k1r1n1d2m2x4cau2pwu2pwc2 pf2=0
+bs32 PROBE K1 k2r1n1d1m3x2 283MB full=104.23 loads=99.22
+bs32 PROBE K2 k1r1n1d2m2x4cau2pwu2pw 142MB full=61.13 loads=58.28
+bs32 PROBE K1 k2r1n1s4m2x4 283MB full=120.37 loads=115.77
+bs32 PROBE K2 k1r1n1s4m2x4ca 142MB full=68.42 loads=65.95
+bs32 PROBE K1 k1r1n1s4m2xs 283MB full=130.78 loads=109.70
+bs32 PROBE K2 k1r1n1s4m2caxs 142MB full=72.83 loads=63.87
+bs8 K1 alone M=58.42 d=+0.00 | cxk1=64.18 d=+5.77 | cxk2=58.31 d=-0.10 | cxboth=64.09 d=+5.67
+bs8 K2 alone M=34.54 d=+0.00 | cxk1=34.53 d=-0.01 | cxk2=38.26 d=+3.72 | cxboth=38.66 d=+4.12
+bs8 experts=[6, 9, 10] FULL M=87.77 d=+0.00 med_d=+0.00 | cxk1=93.92 d=+6.15 med_d=+5.22 | cxk2=91.89 d=+4.12 med_d=+4.14 | cxboth=95.84 d=+8.07 med_d=+7.82
+bs8 best=M k4r1n1d1m3xsc3+k4r1n1d1m3caxspwpwc3 pf2=0
+bs1 K1 alone M=24.22 d=+0.00 | cxk1=25.37 d=+1.15 | cxk2=24.27 d=+0.05 | cxboth=25.42 d=+1.20
+bs1 K2 alone M=17.37 d=+0.00 | cxk1=17.40 d=+0.03 | cxk2=18.68 d=+1.31 | cxboth=18.58 d=+1.21
+bs1 experts=[3, 2, 2] FULL M=37.49 d=+0.00 med_d=+0.00 | cxk1=38.65 d=+1.17 med_d=+1.02 | cxk2=39.29 d=+1.80 med_d=+0.66 | cxboth=39.99 d=+2.51 med_d=+2.27
+bs1 best=M k4r1n1d2m2xsc2+k4r1n1d1m3caxspwpwc3 pf2=0

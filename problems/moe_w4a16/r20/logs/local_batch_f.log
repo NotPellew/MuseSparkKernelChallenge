@@ -1,0 +1,39 @@
+=== t_wsk fused
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[wsk] prepare 27.0s buckets [8, 16, 32, 128] worst rel err 5.18e-04
+ALL OK
+=== poison fused CTRL=0
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+REAL slow=40us: poisoned 0/52, rdy nonzero after 0 calls
+=== poison fused CTRL=1
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+CONTROL slow=40us: poisoned 52/52, rdy nonzero after 0 calls
+=== r20d lab smoke
+[prepare] fused combine disabled: RuntimeError: compiled out
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[wsk] build 25.0s sm_120 variants=11
+[wsk] #0(4, 4, 2, 5, 16, 1, 0, 1):68r0L/128KB@32/occ0 #1(4, 1, 2, 8, 32, 1, 0, 1):83r0L/80KB@32/occ1 #2(4, 2, 2, 7, 16, 1, 0, 1):68r0L/96KB@32/occ1 #3(4, 4, 2, 5, 16, 1, 0, 0):70r0L/128KB@32/occ0 #4(4, 1, 2, 8, 32, 1, 0, 0):79r0L/80KB@32/occ1 #5(4, 2, 2, 7, 16, 1, 0, 0):68r0L/96KB@32/occ1 #6(4, 4, 2, 5, 16, 1, 0, 2):74r0L/128KB@32/occ0 #7(4, 1, 2, 8, 32, 1, 0, 2):86r0L/80KB@32/occ1 #8(4, 2, 2, 7, 16, 1, 0, 2):78r0L/96KB@32/occ1 #9(4, 4, 2, 5, 16, 1, 1, 1):40r0L/128KB@32/occ0 #10(4, 1, 2, 8, 32, 1, 1, 1):40r0L/80KB@32/occ1
+[wsk] repack 25.0s
+[wsk] prepare 25.0s buckets [] worst rel err 0.00e+00
+bs16 7e/21p/max9 14e/40p/max16 14e/22p/max6 14e/26p/max8 14e/31p/max7 | eq<=2.6e-04(Wed) ref<=3.6e-04(Wed) B_ref=3.3e-04 bad=[] rdy=0
+bs16 FULL B=448.9 B0+0.4/+0.1 Wed+8.3/+8.7 Fe+9.8/+9.7 rdy=0
+[lab] failed: NameError: name 'bk2' is not defined
+[lab] timed kw buckets [256] ws buckets []
+1 (True, 'relative L2 error 2.505e-03 (worst row 2.505e-03)')
+8 (True, 'relative L2 error 2.550e-03 (worst row 2.694e-03)')
+16 (True, 'relative L2 error 2.542e-03 (worst row 2.696e-03)')
+33 (True, 'relative L2 error 2.548e-03 (worst row 2.714e-03)')
+128 (True, 'relative L2 error 2.555e-03 (worst row 2.781e-03)')
+257 (True, 'relative L2 error 2.545e-03 (worst row 2.763e-03)')
+LOCAL_BATCH_F_DONE

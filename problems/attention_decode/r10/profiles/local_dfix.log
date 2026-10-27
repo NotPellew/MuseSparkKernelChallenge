@@ -1,0 +1,22 @@
+== F-d + tu_bn fix: stress x40 on the shapes that failed locally
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent | bad 0/41 | relative L2 error 2.958e-02 (worst row 5.672e-02)
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 32, ctx 80000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist coherent | bad 0/41 | relative L2 error 2.900e-02 (worst row 6.082e-02)
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 64000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist soft, kv_scale 0.015625 | bad 0/41 | relative L2 error 7.480e-02 (worst row 1.127
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 32, ctx 96000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist edges | bad 0/41 | relative L2 error 9.089e-02 (worst row 1.515e-01)
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 16, ctx 20000, heads tp8, layer full, page 1, spread mixed, q_len 8, dist soft | bad 0/41 | relative L2 error 6.978e-02 (worst row 1.110e-01)
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 32, ctx 25000, heads tp8, layer full, page 1, spread mixed, q_len 8, dist coherent | bad 0/41 | relative L2 error 4.458e-02 (worst row 9.690e-02)
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 24, ctx 60000, heads tp8, layer full, page 1, spread agentic, q_len 8, dist soft | bad 0/41 | relative L2 error 7.115e-02 (worst row 1.098e-01)
+PASS wv9/s132/bn128/st4/ld2/ovl/mt | batch 8, ctx 20000, heads tp8, layer full, page 16, spread mixed, q_len 5, dist soft | bad 0/41 | relative L2 error 7.016e-02 (worst row 1.006e-01)
+ALL OK
+== harness all --graph (fix)
+ALL OK
+== san TU (fix)
+TU 5 8 900 1 (0.004372057504951954, 0.0)
+TU 3 6 400 16 (0.006035510450601578, 0.0)
+TU 12 8 300 1 (0.00679802056401968, 0.0)
+TU 1 8 2000 64 (0.003678895067423582, 0.0)
+TU 32 4 150 1 (0.00893949344754219, 0.0)
+done
+========= ERROR SUMMARY: 0 errors
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+== dfix done

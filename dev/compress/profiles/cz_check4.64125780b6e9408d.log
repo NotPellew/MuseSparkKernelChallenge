@@ -1,0 +1,54 @@
+LAB hdr host_prepare=0.0s lab_budget=235s
+LAB hdr gpu=NVIDIA_H200 cc=9.0 sms=132 mem=140GB l2=60MB smem_optin=227KB torch=2.14.1+cu130 cuda=13.0 triton=3.8.0 clk_sm=1980/1980MHz clk_mem=3201MHz drv=580.159.03
+LAB hdr libs flashinfer=0.7.0.post1 deep_gemm=0.2.1.post1+muse.cbe1727 sgl_kernel=0.4.9 hpc=0.0.1.dev0+gab1a402 sglang=0.0.0.dev0 cuda.bindings=13.4.3 pynvml=y cutlass=4.8.0 cupti=no budget=235s n=3
+LAB c2_exact build nvrtc=5.0s load=0.00s cubin=957KB regs min-max/lmem dec=32-32/0 decode=24-24/0 m0=88-128/0 m1=68-126/0 m2=68-128/0 m3=68-126/0 m4=88-128/0 m5=56-116/0 m6=48-90/0 m7=70-128/0 m8=61-112/0 raw=32-32/0 triv=32-32/0
+LAB c2_exact adversarial all65536 exact=True exc=61440 finite=False | wide+30%zeros exact=True exc=366633 (69.9%)
+LAB c2_exact   wide gemm m1 relerr=1.66e-03 segmax=11548
+LAB c2_exact   wide gemm m5 relerr=1.62e-03 segmax=11548
+LAB c2_exact   wide gemm m32 relerr=1.67e-03 segmax=11548
+LAB c2_exact qkv_gate Q=54 win=108-123 exc=2687 (0.0142%) bits/w=12.009 decode_exact=True m1:r1k8s2u4 e1=0.0e+00 e0=0.0e+00 probe=True/True m8:r1k8s2u4 e1=1.6e-03 e0=1.6e-03 probe=True/True m16:r1k8s2u4 e1=1.7e-03 e0=1.7e-03 probe=True/True m32:r1k8s2u4 e1=1.7e-03 e0=1.7e-03 probe=True/True
+LAB c2_exact o Q=54 win=108-123 exc=926 (0.0110%) bits/w=12.007 decode_exact=True m1:r1k4s1u4 e1=0.0e+00 e0=0.0e+00 probe=True/True m8:r1k4s1u4 e1=1.6e-03 e0=1.6e-03 probe=True/True m16:r1k4s1u4 e1=1.6e-03 e0=1.6e-03 probe=True/True m32:r1k4s1u4 e1=1.6e-03 e0=1.6e-03 probe=True/True
+LAB c2_exact pooler Q=54 win=108-123 exc=4539 (0.0135%) bits/w=12.009 decode_exact=True m1:r1k8s1u4 e1=0.0e+00 e0=0.0e+00 probe=True/True m8:r1k8s1u4 e1=1.6e-03 e0=1.6e-03 probe=True/True m16:r1k8s1u4 e1=1.6e-03 e0=1.6e-03 probe=True/True m32:r1k8s1u4 e1=1.7e-03 e0=1.7e-03 probe=True/True
+LAB c2_exact unpooler Q=54 win=108-123 exc=3289 (0.0098%) bits/w=12.006 decode_exact=True m1:r1k8s4u4 e1=0.0e+00 e0=0.0e+00 probe=True/True m8:r1k8s4u4 e1=1.6e-03 e0=1.6e-03 probe=True/True m16:r1k4s1u4 e1=1.6e-03 e0=1.6e-03 probe=True/True m32:r1k4s1u4 e1=1.7e-03 e0=1.7e-03 probe=True/True
+LAB c2_exact done 5.5s
+LAB c2_main empty_us=4.99
+LAB c2_main pooler m1 n4096 inc=23.55/19.4 comp=22.72/18.8 [r1k4s3u4] d=+0.83 plain=25.81/22.0 [r1k8s1u8] | rerun inc=23.06 comp=22.64 triv=22.58 nopatch=22.43 plain@c=33.86 hint=23.12 plainhint=34.10 ca=25.17 [r4k2s4u8] caplain=46.62 canop=24.64 rpw=25.17 [r8k1s8u8] rpwplain=43.41 exc=13/seg
+LAB c2_main   pooler m1 top Cr1k4s3u4=22.72/18.8 Cr2k4s3u4=22.72/18.9 Cr1k8s1u4=24.35/20.4 Q=41.26
+LAB c2_main pooler m8 n4096 inc=23.52/19.6 comp=22.85/19.2 [r1k4s3u4] d=+0.67 plain=26.67/22.8 [r1k8s1u4] | rerun inc=23.57 comp=23.07 triv=23.23 nopatch=22.82 plain@c=35.98 hint=23.50 plainhint=35.97 ca=26.62 [r1k8s1u8] caplain=43.31 canop=25.82 rpw=29.09 [r1k8s1u8] rpwplain=45.74 exc=13/seg
+LAB c2_main   pooler m8 top Cr1k4s3u4=22.85/19.2 Cr2k4s3u4=23.71/18.9 Cr1k8s1u4=24.59/20.8 Q=42.99
+LAB c2_main pooler m16 n4096 inc=23.23/18.9 comp=26.05/21.9 [r1k8s1u4] d=-2.82 plain=28.42/24.6 [r1k8s1u4] | rerun inc=22.98 comp=25.84 triv=25.38 nopatch=25.71 plain@c=28.22 hint=25.94 plainhint=28.53 ca=28.46 [r1k8s1u8] caplain=45.25 canop=28.85 rpw=31.90 [r1k8s1u8] rpwplain=47.70 exc=32/seg
+LAB c2_main   pooler m16 top Cr1k8s1u4=26.05/21.9 Cr1k8s1u8=26.45/22.4 Cr1k4s2u4=27.65/23.9 Q=45.34
+LAB c2_main pooler m32 n4096 inc=23.89/19.9 comp=28.64/24.5 [r1k8s1u4] d=-4.75 plain=32.10/28.4 [r1k8s1u4] | rerun inc=24.05 comp=28.58 triv=28.14 nopatch=28.34 plain@c=32.11 hint=28.67 plainhint=32.24 ca=31.63 [r1k8s1u8] caplain=49.98 canop=31.55 rpw=37.79 [r1k8s1u8] rpwplain=49.86 exc=32/seg
+LAB c2_main   pooler m32 top Cr1k8s1u4=28.64/24.5 Cr2k4s2u4=30.99/27.2 Cr1k4s2u4=31.17/27.2 Q=49.26
+LAB c2_main qkv_gate m1 n2304 inc=16.69/12.8 comp=17.55/13.6 [r2k4s4u4] d=-0.86 plain=18.99/15.0 [r1k4s4u4] | rerun inc=16.80 comp=17.60 triv=17.54 nopatch=17.26 plain@c=25.54 hint=17.81 plainhint=25.87 ca=18.08 [r2k2s8u8] caplain=29.23 canop=17.70 rpw=18.53 [r2k2s8u8] rpwplain=30.75 exc=16/seg
+LAB c2_main   qkv_gate m1 top Cr2k4s4u4=17.55/13.6 Cr1k4s4u4=17.66/13.7 Cr8k1s16u4=17.70/13.8 Q=29.06
+LAB c2_main qkv_gate m8 n2304 inc=16.70/12.8 comp=17.87/13.8 [r2k4s4u4] d=-1.17 plain=19.50/15.4 [r1k4s4u4] | rerun inc=16.70 comp=17.76 triv=17.63 nopatch=17.34 plain@c=26.93 hint=17.84 plainhint=27.07 ca=19.28 [r1k4s4u8] caplain=30.10 canop=18.98 rpw=20.64 [r1k4s4u8] rpwplain=31.23 exc=16/seg
+LAB c2_main   qkv_gate m8 top Cr2k4s4u4=17.87/13.8 Cr1k4s4u4=17.92/14.2 Cr1k8s2u4=18.21/14.3 Q=30.37
+LAB c2_main qkv_gate m16 n2304 inc=16.96/12.8 comp=19.23/15.2 [r1k4s4u4] d=-2.27 plain=21.22/17.1 [r1k4s4u4] | rerun inc=16.88 comp=19.23 triv=19.01 nopatch=19.09 plain@c=21.09 hint=19.33 plainhint=21.10 ca=21.39 [r1k4s4u8] caplain=33.68 canop=21.25 rpw=23.74 [r1k4s4u8] rpwplain=33.52 exc=12/seg
+LAB c2_main   qkv_gate m16 top Cr1k4s4u4=19.23/15.2 Cr2k2s8u4=20.27/16.2 Cr2k4s3u4=21.25/17.5 Q=32.99
+LAB c2_main qkv_gate m32 n2304 inc=17.30/13.4 comp=24.70/20.7 [r2k4s3u4] d=-7.41 plain=27.54/23.5 [r1k4s3u4] | rerun inc=17.28 comp=24.50 triv=24.35 nopatch=24.62 plain@c=27.18 hint=24.59 plainhint=27.36 ca=26.61 [r2k4s3u8] caplain=36.43 canop=27.06 rpw=31.26 [r1k8s2u8] rpwplain=48.27 exc=23/seg
+LAB c2_main   qkv_gate m32 top Cr2k4s3u4=24.70/20.7 Cr1k4s3u4=25.02/21.0 Cr1k8s1u4=26.51/23.2 Q=37.92
+LAB c2_main unpooler m1 n1024 inc=10.13/6.08 comp=10.14/6.11 [r4k2s16u4] d=-0.02 plain=10.56/6.50 [r2k4s8u4] | rerun inc=9.90 comp=10.02 triv=9.94 nopatch=9.86 plain@c=10.59 hint=10.05 plainhint=10.62 ca=10.45 [r2k4s8u8] caplain=12.45 canop=10.21 rpw=10.10 [r2k2s16u8] rpwplain=12.62 exc=6/seg
+LAB c2_main   unpooler m1 top Cr4k2s16u4=10.14/6.11 Cr2k4s8u4=10.19/6.06 Cr2k4s12u4=10.24/6.53 Q=12.54
+LAB c2_main unpooler m8 n1024 inc=10.16/6.13 comp=10.61/6.70 [r2k4s8u4] d=-0.45 plain=11.28/7.15 [r2k4s8u4] | rerun inc=10.02 comp=10.59 triv=10.54 nopatch=10.51 plain@c=11.26 hint=10.58 plainhint=11.31 ca=10.88 [r1k4s12u8] caplain=13.12 canop=10.90 rpw=11.10 [r1k8s4u8] rpwplain=13.04 exc=7/seg
+LAB c2_main   unpooler m8 top Cr2k4s8u4=10.61/6.70 Cr1k4s8u4=10.70/6.78 Cr1k4s12u4=10.74/6.72 Q=12.91
+LAB c2_main unpooler m16 n8192 inc=21.66/17.8 comp=25.23/21.5 [r1k4s1u4] d=-3.57 plain=27.89/23.8 [r2k4s1u4] | rerun inc=21.74 comp=25.34 triv=25.06 nopatch=25.41 plain@c=27.87 hint=25.30 plainhint=28.11 ca=27.02 [r1k4s1u8] caplain=44.54 canop=28.27 rpw=29.89 [r2k4s1u8] rpwplain=46.19 exc=16/seg
+LAB c2_main   unpooler m16 top Cr1k4s1u4=25.23/21.5 Cr2k4s1u4=25.33/21.2 Cr1k4s1u8=25.38/21.3 Q=44.64
+LAB c2_main unpooler m32 n8192 inc=22.02/17.9 comp=27.87/24.2 [r1k4s1u4] d=-5.86 plain=31.78/27.5 [r2k4s1u4] | rerun inc=21.81 comp=27.73 triv=27.33 nopatch=28.19 plain@c=31.84 hint=27.84 plainhint=31.92 ca=29.87 [r1k4s1u8] caplain=48.18 canop=31.50 rpw=35.81 [r2k4s1u8] rpwplain=49.26 exc=16/seg
+LAB c2_main   unpooler m32 top Cr1k4s1u4=27.87/24.2 Cr2k4s1u4=27.94/24.5 Cr1k8s1u4=30.30/26.2 Q=48.78
+LAB c2_main o m1 n8192 inc=9.92/5.98 comp=10.77/6.94 [r1k4s1u4] d=-0.85 plain=11.49/7.57 [r1k4s1u4] | rerun inc=9.97 comp=10.90 triv=10.82 nopatch=10.45 plain@c=11.50 hint=10.94 plainhint=11.57 ca=10.91 [r1k8s1u8] caplain=17.68 canop=10.66 rpw=11.28 [r1k4s1u8] rpwplain=16.10 exc=6/seg
+LAB c2_main   o m1 top Cr1k4s1u4=10.77/6.94 Cr2k4s1u4=10.82/6.91 Ar1k8s1u8=10.88/6.93 Q=15.42
+LAB c2_main o m8 n8192 inc=9.94/6.00 comp=10.96/7.10 [r1k4s1u4] d=-1.02 plain=11.87/7.92 [r2k4s1u4] | rerun inc=9.86 comp=10.98 triv=10.93 nopatch=10.83 plain@c=11.92 hint=11.02 plainhint=11.94 ca=11.49 [r1k4s1u8] caplain=15.74 canop=11.81 rpw=11.68 [r1k4s1u8] rpwplain=16.45 exc=6/seg
+LAB c2_main   o m8 top Cr1k4s1u4=10.96/7.10 Cr2k4s1u4=11.07/7.28 Ar1k4s1u8=11.54/7.62 Q=15.79
+LAB c2_main o m16 n8192 inc=10.10/6.03 comp=11.55/7.57 [r2k4s1u4] d=-1.46 plain=12.48/8.45 [r2k4s1u4] | rerun inc=10.05 comp=11.52 triv=11.47 nopatch=11.42 plain@c=12.37 hint=11.62 plainhint=12.42 ca=12.26 [r1k4s1u8] caplain=16.82 canop=12.90 rpw=12.94 [r1k4s1u8] rpwplain=17.66 exc=9/seg
+LAB c2_main   o m16 top Cr2k4s1u4=11.55/7.57 Cr1k4s1u4=11.68/7.57 Ar1k4s1u8=12.21/8.29 Q=16.80
+LAB c2_main o m32 n8192 inc=10.21/6.30 comp=12.82/9.04 [r1k4s1u4] d=-2.61 plain=13.73/10.00 [r2k4s1u4] | rerun inc=10.14 comp=12.72 triv=12.69 nopatch=12.43 plain@c=13.89 hint=12.83 plainhint=13.90 ca=14.11 [r1k4s1u8] caplain=19.06 canop=14.21 rpw=15.50 [r2k4s1u8] rpwplain=18.77 exc=6/seg
+LAB c2_main   o m32 top Cr1k4s1u4=12.82/9.04 Cr2k4s1u4=12.85/8.93 Ar1k4s1u8=14.06/10.2 Q=18.96
+LAB c2_main total 15s
+LAB c2_main done 15.3s
+LAB c2_near pooler m2:inc=23.34 comp=22.78 d=+0.56 m1 err=1.7e-03 m4:inc=23.01 comp=23.66 d=-0.66 m1 err=1.7e-03 m12:inc=23.23 comp=25.73 d=-2.50 m1 err=1.7e-03 m24:inc=23.87 comp=27.95 d=-4.08 m1 err=1.7e-03
+LAB c2_near qkv_gate m2:inc=16.66 comp=17.42 d=-0.77 m1 err=1.7e-03 m4:inc=16.61 comp=17.65 d=-1.04 m1 err=1.7e-03 m12:inc=16.66 comp=18.94 d=-2.29 m1 err=1.7e-03 m24:inc=17.98 comp=23.62 d=-5.63 m1 err=1.7e-03
+LAB c2_near unpooler m2:inc=9.90 comp=10.26 d=-0.35 m1 err=1.6e-03 m4:inc=10.00 comp=10.32 d=-0.32 m1 err=1.7e-03 m12:inc=21.90 comp=25.22 d=-3.31 m1 err=1.7e-03 m24:inc=22.30 comp=27.33 d=-5.02 m1 err=1.7e-03
+LAB c2_near o m2:inc=9.92 comp=10.93 d=-1.01 m1 err=1.7e-03 m4:inc=9.98 comp=10.98 d=-0.99 m1 err=1.7e-03 m12:inc=10.00 comp=11.46 d=-1.46 m1 err=1.7e-03 m24:inc=10.27 comp=12.64 d=-2.37 m1 err=1.7e-03
+LAB c2_near done 1.6s
+LAB runner total 27.3s chars=9279

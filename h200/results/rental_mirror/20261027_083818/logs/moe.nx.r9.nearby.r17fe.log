@@ -1,0 +1,39 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/judge_replica.py h200/candidates/moe_w4a16/round11/05_r18_fb.py --problem moe --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.r9.nearby.r17fe --no-tests --shapes 1,5 --max-reps 30 --check all --compare problems/moe_w4a16/profiles/cand_r18_fb.388ba81ab5f941aa.json --label nearby_r17fe --shape 'bs 384, sharding ep8' --shape 'bs 512, sharding ep8' --shape 'bs 700, sharding ep8' --shape 'bs 1024, sharding ep8' --shape 'bs 1100, sharding ep8'
+[replica] muse_moe_w4a16  candidate=/home/okc/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/round11/05_r18_fb.py  gpu=NVIDIA H200 (132 SMs, 60.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[replica] comparing with okc profile /home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_r18_fb.388ba81ab5f941aa.json (judge speedup 1.9116395567399778)
+[build] 0.0s arch=sm_90 variants=25
+[regs] K1k1r2a4d1m1:238r0L1o K1k2r2n1d1m2xs:127r0L2o K1k2r2n2s2m2x4:128r16L1o K1k2r2n2d1m2xs:128r16L2o K1k4r1n1d1m3:80r0L3o K1k4r2n1d1m2xs:127r0L2o K1k8r2n1d1m2xs:125r0L2o K1k4r2n1d1m2xs:127r0L2o K1k2r2n1d1m2xs:126r0L2o K1k2r2n2d1m2xs:128r24L2o K1k2r2a4d1m1xs:221r0L1o K1k2r2a2d1m2xs:128r16L2o K1k2r1n2d2m2g:128r32L2o K2k2r2n1d1m2caxs:127r0L2o K2k2r2n2d1m2ca:128r32L2o K2k2r2n2s2m2x4ca:128r16L1o K2k2r2n2d1m2caxs:128r16L2o K2k4r1n1d1m3ca:80r0L3o K2k4r1n1d1m3caxs:79r0L3o K2k4r2n1d1m2caxs:127r0L2o K2k4r2n1d1m2caxs:127r0L2o K2k2r2n1d1m2caxs:128r0L2o K2k2r2n2d1m2caxs:128r16L2o K2k2r2a2d1m2caxs:128r16L2o K2k2r1n2d2m2cag:128r32L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 5.32e-04, sf_fast=True, 1.3s
+[replica] candidate import 0.0s prepare 1.4s
+[replica] SGLang baseline import 8.3s prepare 0.0s
+[replica] timer: read flush 512 MB, gate 300 us (1810 cycles/us), order gate_flush
+  [1/7] bs=16 load=decode 16 sharding=ep8: ours 99.58 us  sglang 191.60 us  x1.881 (paired)  ov 2.30  [0.6s]
+  [2/7] bs=256 load=verify 32 sharding=ep8: ours 318.91 us  sglang 613.89 us  x1.855 (paired)  ov 2.30  [1.1s]
+  [3/7] bs=384 load=adhoc 0 sharding=ep8: ours 400.67 us  sglang 676.43 us  x1.692 (paired)  ov 2.30  [1.2s]
+  [4/7] bs=512 load=adhoc 1 sharding=ep8: ours 471.78 us  sglang 725.14 us  x1.488 (paired)  ov 2.30  [1.2s]
+  [5/7] bs=700 load=adhoc 2 sharding=ep8: ours 613.50 us  sglang 811.71 us  x1.350 (paired)  ov 2.29  [1.2s]
+  [6/7] bs=1024 load=adhoc 3 sharding=ep8: ours 816.66 us  sglang 992.11 us  x1.206 (paired)  ov 2.30  [1.3s]
+  [7/7] bs=1100 load=adhoc 4 sharding=ep8: ours 973.22 us  sglang 997.36 us  x1.017 (paired)  ov 2.30  [1.3s]
+[replica] cached SGLang timings for 7 shapes -> /home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_moe_w4a16__NVIDIA_H200__4fc48bd9.json
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol | judge_sgl judge_you  judge_x  d_you%  d_sgl%
+bs=16 load=decode 16 sharding=ep8                                191.60     101.84   1.881x     52.50 |    186.58    101.17   1.812x    -1.6    +2.7
+bs=256 load=verify 32 sharding=ep8                               613.89     330.85   1.855x    108.90 |    625.41    326.37   1.883x    -2.3    -1.8
+bs=384 load=adhoc 0 sharding=ep8                                 676.43     399.82   1.692x     39.08
+bs=512 load=adhoc 1 sharding=ep8                                 725.14     487.32   1.488x     52.11
+bs=700 load=adhoc 2 sharding=ep8                                 811.71     601.18   1.350x     71.25
+bs=1024 load=adhoc 3 sharding=ep8                                992.11     822.38   1.206x    104.23
+bs=1100 load=adhoc 4 sharding=ep8                                997.36     981.00   1.017x    111.96
+
+speedup 1.4660  ci [1.4440 1.4880]  ci_raw [1.4573 1.4816]  score_us~1416.9  baseline=paired
+  load decode 16    sglang   11496.0 us  ours    6110.6 us  x1.881
+  load verify 32    sglang   36833.3 us  ours   19851.0 us  x1.855
+  load adhoc 0      sglang     676.4 us  ours     399.8 us  x1.692
+  load adhoc 1      sglang     725.1 us  ours     487.3 us  x1.488
+  load adhoc 2      sglang     811.7 us  ours     601.2 us  x1.350
+  load adhoc 3      sglang     992.1 us  ours     822.4 us  x1.206
+  load adhoc 4      sglang     997.4 us  ours     981.0 us  x1.017
+vs judge: judge speedup 1.9116395567399778, replica 1.4660067535599035; our times median -1.93% (mean |d| 1.93%), SGLang times median 0.43% over 2 shapes
+REPLICA_SUMMARY {"candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/round11/05_r18_fb.py", "label": "nearby_r17fe", "status": "ok", "candidate_sha256": "34dd0424aa054c48ecf000b7c5eabb170708d8f401414e28302083fb0e722036", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "all", "fields": "per input, cached", "problem": "muse_moe_w4a16", "track": "moe", "small_weights": false, "compare_profile": "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_r18_fb.388ba81ab5f941aa.json", "weights_s": 0.2, "router": "default", "import_s": 0.0, "prepare_s": 1.4, "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_moe_w4a16__NVIDIA_H200__4fc48bd9.json", "n_shapes": 7, "n_cases": 7, "total_s": 21.7, "speedup": 1.4660067535599035, "speedup_ci": [1.444016652256505, 1.487996854863302], "speedup_ci_raw": [1.4572903068660243, 1.4815876330314985], "score_us_approx": 1416.8623125618287, "loads": {"decode 16": {"sglang_us": 11495.999861508608, "ours_us": 6110.623102878381, "speedup": 1.881313847698031}, "verify 32": {"sglang_us": 36833.27900245786, "ours_us": 19850.959389305404, "speedup": 1.8554911266556509}, "adhoc 0": {"sglang_us": 676.4319716021419, "ours_us": 399.821886287093, "speedup": 1.6918332757712728}, "adhoc 1": {"sglang_us": 725.1359997317195, "ours_us": 487.31674169264926, "speedup": 1.488017828431314}, "adhoc 2": {"sglang_us": 811.7120107635856, "ours_us": 601.182770567481, "speedup": 1.3501917395227034}, "adhoc 3": {"sglang_us": 992.1119986101985, "ours_us": 822.3801313083327, "speedup": 1.2063910116989789}, "adhoc 4": {"sglang_us": 997.3599789664149, "ours_us": 981.0011375852113, "speedup": 1.0166756599502746}}, "baseline_mode": "paired", "nearby": {}, "compare": {"profile": "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/profiles/cand_r18_fb.388ba81ab5f941aa.json", "judge_speedup": 1.9116395567399778, "matched_shapes": 2, "ours_time_median_dpct": -1.93, "ours_time_mean_abs_dpct": 1.93, "sglang_time_median_dpct": 0.43, "sglang_time_mean_abs_dpct": 2.27, "shape_speedup_median_dpct": 1.19}, "failed_shapes": [], "scored_complete": false, "json": "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/moe.nx.r9.nearby.r17fe/replica.json"}

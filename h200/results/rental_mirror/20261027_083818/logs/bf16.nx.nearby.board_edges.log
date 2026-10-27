@@ -1,0 +1,92 @@
+$ python3 /home/okc/MuseSparkKernelChallenge/h200/judge_replica.py h200/candidates/bf16_proj/board1026/r10d_cand_r10_d.py --problem bf16 --out /home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/bf16.nx.nearby.board_edges --no-tests --shapes-re '^$' --max-reps 30 --check all --label edges_board --shape 'm 33, layer qkv_gate' --shape 'm 33, layer o' --shape 'm 33, layer pooler' --shape 'm 33, layer unpooler' --shape 'm 33, layer router' --shape 'm 129, layer qkv_gate' --shape 'm 129, layer o' --shape 'm 129, layer pooler' --shape 'm 129, layer unpooler' --shape 'm 129, layer router' --shape 'm 257, layer qkv_gate' --shape 'm 257, layer o' --shape 'm 257, layer pooler' --shape 'm 257, layer unpooler' --shape 'm 257, layer router' --shape 'm 300, layer qkv_gate' --shape 'm 300, layer o' --shape 'm 300, layer pooler' --shape 'm 300, layer unpooler' --shape 'm 300, layer router'
+[replica] muse_bf16_proj  candidate=/home/okc/MuseSparkKernelChallenge/h200/candidates/bf16_proj/board1026/r10d_cand_r10_d.py  gpu=NVIDIA H200 (132 SMs, 60.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[table] o1:T64/16/256/s1/st4e; o8:T64/16/256/s1/st4e; o16:T64/16/256/s1/st4; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st4e; poo8:T64/16/256/s2/st4; poo16:T64/16/128/s4/st3; poo32:addmm; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st4; qkv8:T64/16/256/s2/st4; qkv16:T64/16/256/s2/st4; qkv32:T64/32/256/s2/st4e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st4ea; rou256:T64/64/128/s8/st4ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=2.3e-04 (F.linear<=1.7e-04) bad 0; poo64:addmm m33-64 err<=2.3e-04 (F.linear<=1.6e-04) bad 0; poo128:cublas_t m65-128 err<=2.2e-04 (F.linear<=2.2e-04) bad 0; poo256:cublas_t m129-256 err<=2.2e-04 (F.linear<=2.2e-04) bad 0; qkv64:cublas_t m33-64 err<=1.3e-04 (F.linear<=1.3e-04) bad 0; qkv128:addmm m65-128 err<=2.2e-04 (F.linear<=1.5e-04) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=3.1e-06 (F.linear<=4.3e-05) bad 0; unp16:cublas_t m9-16 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp32:cublas_t m17-32 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp64:cublas_t m33-64 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp128:cublas_t m65-128 err<=1.6e-04 (F.linear<=1.6e-04) bad 0
+[lsk] built in 0.1s for sm_90a (with lskc)
+[table+sk] qkv32:K64/32/256/s3/w4/st4eR
+[table+] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:L0:16x2d2e; poo8:L1:16x1d4e; poo16:L4:32x2d2e; poo32:L5:16x1d1e; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:L0:16x2d2; qkv8:L0:16x2d2e; qkv16:L4:32x2d2; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:D32/64/128/s16/w4/st5Sa; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st4ea; rou256:D128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[rk] built in 0.0s for sm_90a
+[rk-table] {('router', 32): ('tmap', (32, 64, 128, 16, 4, 5, 1, 1)), ('router', 64): ('tmap', (64, 64, 64, 33, 4, 4, 0, 1)), ('router', 128): ('tmap', (128, 64, 64, 33, 4, 4, 0, 1)), ('router', 256): ('tmap', (128, 64, 64, 16, 4, 4, 0, 1))}
+[table+r3] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:L0:16x2d2e; poo8:L1:16x1d4e; poo16:L4:32x2d2e; poo32:L5:16x1d1e; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:L0:16x2d2; qkv8:L0:16x2d2e; qkv16:L4:32x2d2; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[cz] packed in 0.1s: qkv_gate: Q=54 window 2^-19..2^-4 exc 2661 (0.0141%); pooler: Q=54 window 2^-19..2^-4 exc 4559 (0.0136%); unpooler: Q=54 window 2^-19..2^-4 exc 3299 (0.0098%)
+[cz-table] {('pooler', 1): ('lskc', (132, 2, 1, 0)), ('pooler', 8): ('lskc', (102, 2, 1, 0)), ('pooler', 16): ('lskc', (138, 2, 1, 0)), ('pooler', 32): ('lskc', (108, 2, 0, 0)), ('qkv_gate', 1): ('lskc', (132, 3, 0, 0)), ('qkv_gate', 8): ('lskc', (132, 3, 0, 0)), ('qkv_gate', 16): ('lskc', (138, 4, 0, 0)), ('unpooler', 16): ('lskc', (104, 1, 1, 0))}
+[table+cz] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:C132:16x2d2e; poo8:C102:32x2d2e; poo16:C138:32x2d1e; poo32:C108:32x2d1; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:C132:16x3d2; qkv8:C132:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:C104:32x1d2e; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lzk] built in 0.0s for sm_90a
+[lzk] poo:q54 exc 4559 (0.0136%) max/blk 31 48.0MB 0.01s; qkv:q54 exc 2661 (0.0141%) max/blk 30 27.0MB 0.01s; unp:q54 exc 3299 (0.0098%) max/blk 17 48.0MB 0.01s
+[lzk-table] {('pooler', 1): ('lzk', (2, 1, 0, 0)), ('pooler', 8): ('lzk', (0, 1, 0, 0)), ('pooler', 16): ('lzk', (5, 1, 0, 0)), ('pooler', 32): ('lzk', (39, 2, 1, 0)), ('qkv_gate', 1): ('lzk', (17, 3, 0, 0)), ('qkv_gate', 8): ('lzk', (17, 3, 0, 0)), ('unpooler', 16): ('lzk', (36, 1, 1, 0)), ('unpooler', 32): ('lzk', (39, 1, 1, 0))}
+[table+lzk] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:Z39:32x2d1ie; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:Z17:16x3d2; qkv8:Z17:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lt] built in 0.0s
+[lt] poo128: lt LTt:66/21/k4r2/s0c3/st35/cl5 err 1.1e-04 (F.linear 2.1e-04); poo256: lt LT:66/135/k1r0/s0c2/st35/cl7 err 2.3e-04 (F.linear 2.3e-04); qkv128: lt LTt:66/28/k4r2/s0c0/st35/cl4 err 1.0e-04 (F.linear 1.4e-04)
+[lt-table] {('pooler', 128): (1, (66, 21, 4, 2, 0, 3, 35, 0, 5)), ('pooler', 256): (0, (66, 135, 1, 0, 0, 2, 35, 0, 7)), ('qkv_gate', 128): (1, (66, 28, 4, 2, 0, 0, 35, 0, 4))}
+[table+lt] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:Z39:32x2d1ie; poo64:addmm; poo128:LTt:66/21/k4r2/s0c3/st35/cl5; poo256:LT:66/135/k1r0/s0c2/st35/cl7; qkv1:Z17:16x3d2; qkv8:Z17:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:LTt:66/28/k4r2/s0c0/st35/cl4; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prepare] 2.7s
+[replica] candidate import 0.1s prepare 2.7s
+[replica] SGLang baseline import 5.5s prepare 0.0s
+[replica] timer: read flush 512 MB, gate 300 us (1811 cycles/us), order gate_flush
+  [1/20] layer=qkv_gate load=adhoc 0 m=33: ours 14.37 us  sglang 14.51 us  x1.014 (paired)  ov 2.53  [0.2s]
+  [2/20] layer=o load=adhoc 1 m=33: ours 8.10 us  sglang 7.54 us  x0.951 (paired)  ov 2.34  [0.1s]
+  [3/20] layer=pooler load=adhoc 2 m=33: ours 21.65 us  sglang 22.50 us  x1.040 (paired)  ov 2.27  [0.1s]
+  [4/20] layer=unpooler load=adhoc 3 m=33: ours 19.06 us  sglang 19.30 us  x1.014 (paired)  ov 2.14  [0.1s]
+  [5/20] layer=router load=adhoc 4 m=33: ours 6.56 us  sglang 18.24 us  x2.804 (paired)  ov 2.34  [0.1s]
+  [6/20] layer=qkv_gate load=adhoc 5 m=129: ours 17.84 us  sglang 17.70 us  x0.988 (paired)  ov 2.14  [0.1s]
+  [7/20] layer=o load=adhoc 6 m=129: ours 8.26 us  sglang 8.32 us  x1.008 (paired)  ov 2.34  [0.1s]
+  [8/20] layer=pooler load=adhoc 7 m=129: ours 23.04 us  sglang 23.09 us  x1.004 (paired)  ov 2.37  [0.1s]
+  [9/20] layer=unpooler load=adhoc 8 m=129: ours 23.71 us  sglang 22.82 us  x0.960 (paired)  ov 2.14  [0.1s]
+  [10/20] layer=router load=adhoc 9 m=129: ours 9.31 us  sglang 19.52 us  x2.077 (paired)  ov 2.19  [0.1s]
+  [11/20] layer=qkv_gate load=adhoc 10 m=257: ours 21.15 us  sglang 20.06 us  x0.963 (paired)  ov 2.34  [0.1s]
+  [12/20] layer=o load=adhoc 11 m=257: ours 10.16 us  sglang 10.14 us  x0.989 (paired)  ov 2.37  [0.1s]
+  [13/20] layer=pooler load=adhoc 12 m=257: ours 35.50 us  sglang 37.22 us  x1.048 (paired)  ov 2.34  [0.1s]
+  [14/20] layer=unpooler load=adhoc 13 m=257: ours 26.24 us  sglang 26.13 us  x0.993 (paired)  ov 2.16  [0.1s]
+  [15/20] layer=router load=adhoc 14 m=257: ours 19.97 us  sglang 19.52 us  x0.976 (paired)  ov 2.34  [0.1s]
+  [16/20] layer=qkv_gate load=adhoc 15 m=300: ours 20.88 us  sglang 21.23 us  x0.998 (paired)  ov 2.35  [0.1s]
+  [17/20] layer=o load=adhoc 16 m=300: ours 10.64 us  sglang 10.78 us  x0.999 (paired)  ov 2.30  [0.1s]
+  [18/20] layer=pooler load=adhoc 17 m=300: ours 37.26 us  sglang 37.50 us  x0.996 (paired)  ov 2.37  [0.1s]
+  [19/20] layer=unpooler load=adhoc 18 m=300: ours 28.50 us  sglang 28.30 us  x0.997 (paired)  ov 2.37  [0.1s]
+  [20/20] layer=router load=adhoc 19 m=300: ours 19.76 us  sglang 19.87 us  x1.013 (paired)  ov 2.37  [0.1s]
+[replica] cached SGLang timings for 20 shapes -> /home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_bf16_proj__NVIDIA_H200__39f52ea5.json
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol
+layer=qkv_gate load=adhoc 0 m=33                                  14.51      14.31   1.014x      8.01
+layer=o load=adhoc 1 m=33                                          7.54       7.92   0.951x      3.62
+layer=pooler load=adhoc 2 m=33                                    22.50      21.63   1.040x     14.15
+layer=unpooler load=adhoc 3 m=33                                  19.30      19.04   1.014x     14.15
+layer=router load=adhoc 4 m=33                                    18.24       6.51   2.804x      1.87
+layer=qkv_gate load=adhoc 5 m=129                                 17.70      17.90   0.988x      8.43
+layer=o load=adhoc 6 m=129                                         8.32       8.26   1.008x      3.99
+layer=pooler load=adhoc 7 m=129                                   23.09      23.01   1.004x     14.64
+layer=unpooler load=adhoc 8 m=129                                 22.82      23.77   0.960x     14.64
+layer=router load=adhoc 9 m=129                                   19.52       9.40   2.077x      2.22
+layer=qkv_gate load=adhoc 10 m=257                                20.06      20.84   0.963x      9.81
+layer=o load=adhoc 11 m=257                                       10.14      10.26   0.989x      4.48
+layer=pooler load=adhoc 12 m=257                                  37.22      35.51   1.048x     17.44
+layer=unpooler load=adhoc 13 m=257                                26.13      26.32   0.993x     17.44
+layer=router load=adhoc 14 m=257                                  19.52      20.00   0.976x      2.68
+layer=qkv_gate load=adhoc 15 m=300                                21.23      21.27   0.998x     11.45
+layer=o load=adhoc 16 m=300                                       10.78      10.79   0.999x      5.09
+layer=pooler load=adhoc 17 m=300                                  37.50      37.64   0.996x     20.36
+layer=unpooler load=adhoc 18 m=300                                28.30      28.40   0.997x     20.36
+layer=router load=adhoc 19 m=300                                  19.87      19.62   1.013x      2.84
+
+speedup 1.0891  ci [1.0727 1.1054]  ci_raw [1.0844 1.0933]  score_us~17.1  baseline=paired
+  load adhoc 0      sglang      14.5 us  ours      14.3 us  x1.014
+  load adhoc 1      sglang       7.5 us  ours       7.9 us  x0.951
+  load adhoc 2      sglang      22.5 us  ours      21.6 us  x1.040
+  load adhoc 3      sglang      19.3 us  ours      19.0 us  x1.014
+  load adhoc 4      sglang      18.2 us  ours       6.5 us  x2.804
+  load adhoc 5      sglang      17.7 us  ours      17.9 us  x0.988
+  load adhoc 6      sglang       8.3 us  ours       8.3 us  x1.008
+  load adhoc 7      sglang      23.1 us  ours      23.0 us  x1.004
+  load adhoc 8      sglang      22.8 us  ours      23.8 us  x0.960
+  load adhoc 9      sglang      19.5 us  ours       9.4 us  x2.077
+  load adhoc 10     sglang      20.1 us  ours      20.8 us  x0.963
+  load adhoc 11     sglang      10.1 us  ours      10.3 us  x0.989
+  load adhoc 12     sglang      37.2 us  ours      35.5 us  x1.048
+  load adhoc 13     sglang      26.1 us  ours      26.3 us  x0.993
+  load adhoc 14     sglang      19.5 us  ours      20.0 us  x0.976
+  load adhoc 15     sglang      21.2 us  ours      21.3 us  x0.998
+  load adhoc 16     sglang      10.8 us  ours      10.8 us  x0.999
+  load adhoc 17     sglang      37.5 us  ours      37.6 us  x0.996
+  load adhoc 18     sglang      28.3 us  ours      28.4 us  x0.997
+  load adhoc 19     sglang      19.9 us  ours      19.6 us  x1.013
+REPLICA_SUMMARY {"candidate": "/home/okc/MuseSparkKernelChallenge/h200/candidates/bf16_proj/board1026/r10d_cand_r10_d.py", "label": "edges_board", "status": "ok", "candidate_sha256": "4e5c82ccf3893362fdeeef1b34b4e3e13ef38121a0db67fe0bb67542200ea439", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "all", "fields": "per input, cached", "problem": "muse_bf16_proj", "track": "bf16", "small_weights": false, "weights_s": 0.1, "router": "default", "import_s": 0.1, "prepare_s": 2.7, "baseline_cache": "/home/okc/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_bf16_proj__NVIDIA_H200__39f52ea5.json", "n_shapes": 20, "n_cases": 20, "total_s": 16.6, "speedup": 1.089068161225644, "speedup_ci": [1.0727321388072595, 1.1054041836440287], "speedup_ci_raw": [1.084438747946962, 1.0933375411120556], "score_us_approx": 17.07526399163601, "loads": {"adhoc 0": {"sglang_us": 14.51199920848012, "ours_us": 14.3129814973147, "speedup": 1.0139046998141343}, "adhoc 1": {"sglang_us": 7.535999640822411, "ours_us": 7.921352416024932, "speedup": 0.9513526535667128}, "adhoc 2": {"sglang_us": 22.49600039795041, "ours_us": 21.626034224618984, "speedup": 1.0402277257261094}, "adhoc 3": {"sglang_us": 19.295999314635992, "ours_us": 19.038928967722114, "speedup": 1.0135023533807865}, "adhoc 4": {"sglang_us": 18.240000121295452, "ours_us": 6.505948644454517, "speedup": 2.8035880880865394}, "adhoc 5": {"sglang_us": 17.696000169962645, "ours_us": 17.904264850338997, "speedup": 0.988367873123123}, "adhoc 6": {"sglang_us": 8.320000022649765, "ours_us": 8.257206647937156, "speedup": 1.0076046752115977}, "adhoc 7": {"sglang_us": 23.087999783456326, "ours_us": 23.006649280596786, "speedup": 1.0035359561432593}, "adhoc 8": {"sglang_us": 22.816000040620565, "ours_us": 23.769672241269017, "speedup": 0.9598786137659617}, "adhoc 9": {"sglang_us": 19.519999390468, "ours_us": 9.395941653133011, "speedup": 2.0774926144799113}, "adhoc 10": {"sglang_us": 20.06400004029274, "ours_us": 20.837088465797468, "speedup": 0.9628984429963094}, "adhoc 11": {"sglang_us": 10.143999941647053, "ours_us": 10.258112023730279, "speedup": 0.9888759177303534}, "adhoc 12": {"sglang_us": 37.2159993276, "ours_us": 35.5111234405573, "speedup": 1.0480096297121246}, "adhoc 13": {"sglang_us": 26.127999182790518, "ours_us": 26.321790065934643, "speedup": 0.9926376252276654}, "adhoc 14": {"sglang_us": 19.52000055462122, "ours_us": 20.00421442888979, "speedup": 0.9757944069241093}, "adhoc 15": {"sglang_us": 21.23199962079525, "ours_us": 21.265636114178474, "speedup": 0.9984182700577297}, "adhoc 16": {"sglang_us": 10.783999925479293, "ours_us": 10.794897476428234, "speedup": 0.9989904905560486}, "adhoc 17": {"sglang_us": 37.503999657928944, "ours_us": 37.64253411137085, "speedup": 0.9963197362581374}, "adhoc 18": {"sglang_us": 28.30400038510561, "ours_us": 28.403171574913493, "speedup": 0.9965084466167337}, "adhoc 19": {"sglang_us": 19.871999509632587, "ours_us": 19.617069904126563, "speedup": 1.0129952947484986}}, "baseline_mode": "paired", "nearby": {}, "compare": {}, "failed_shapes": [], "scored_complete": false, "json": "/home/okc/MuseSparkKernelChallenge/h200/results/20261027_083818/exp/bf16.nx.nearby.board_edges/replica.json"}

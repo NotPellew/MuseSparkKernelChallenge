@@ -1,0 +1,33 @@
+$ /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/bin/python /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/judge_replica.py h200/candidates/moe_w4a16/20_hyb_r7_c6big.py --problem moe --out /home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke_011022/exp/moe.sat_xd_r7_vs_r6 --vs h200/candidates/moe_w4a16/10_hyb_r6_c6big.py --shapes 4,5 --check all
+[replica] muse_moe_w4a16  candidate=/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/20_hyb_r7_c6big.py  gpu=NVIDIA GeForce RTX 5070 Ti (70 SMs, 48.0 MB L2)  torch=2.14.1+cu130 triton=3.8.0
+[replica] NOTE: not an H200 SXM -- timings are NOT judge-comparable (correctness/tooling check only)
+[build] 0.0s arch=sm_120 variants=10
+[regs] K1k2r1n1d1m3:80r24L2o K1k2r2n2s2m2:128r0L1o K1k4r1n1d1m3:80r24L2o K1k4r1n1d2m2:123r0L2o K1k2r1n2d2m2g:128r40L2o K2k1r1n1d2m2:125r0L2o K2k2r1n1d2m2:125r0L2o K2k2r2n2s2m2:128r0L1o K2k4r1n1d1m3:80r24L2o K2k2r1n2d2m2g:128r40L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 4.72e-04, sf_fast=True, 1.7s
+[replica] candidate import 0.0s prepare 1.7s
+[replica] tests (5)
+  test  0 PASS [  0.1s] bs 4, sharding ep8: relative L2 error 2.502e-03 (worst row 2.653e-03)
+  test  1 PASS [  0.1s] bs 33, sharding ep8: relative L2 error 2.553e-03 (worst row 2.665e-03)
+  test  2 PASS [  0.2s] bs 257, sharding ep8: relative L2 error 2.549e-03 (worst row 2.728e-03)
+  test  3 PASS [  0.1s] bs 128, sharding ep8, dist skewed: relative L2 error 2.534e-03 (worst row 2.717e-03)
+  test  4 PASS [  0.0s] bs 1, sharding ep8: relative L2 error 2.651e-03 (worst row 2.651e-03)
+[replica] tests 5/5 passed
+[build] 0.0s arch=sm_120 variants=10
+[regs] K1k2r1n1d1m3:80r0L2o K1k2r2n2s2m2:128r0L1o K1k4r1n1d1m3:80r0L2o K1k4r1n1d2m2:126r0L2o K1k2r1n2d2m2g:128r40L2o K2k1r1n1d2m2:127r0L2o K2k2r1n1d2m2:126r0L2o K2k2r2n2s2m2:128r0L1o K2k4r1n1d1m3:80r0L2o K2k2r1n2d2m2g:128r40L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 4.72e-04, sf_fast=True, 1.5s
+[replica] reference side = incumbent h200/candidates/moe_w4a16/10_hyb_r6_c6big.py (speedups are incumbent / candidate)
+[replica] timer: read flush 512 MB, gate 300 us (2383 cycles/us), order gate_flush
+  [1/2] bs=128 load=verify 16 sharding=ep8: ours 926.72 us  sglang 925.65 us  x1.001 (paired)  ov 4.10  [10.5s]
+  [2/2] bs=256 load=verify 32 sharding=ep8: ours 1136.72 us  sglang 1139.28 us  x1.002 (paired)  ov 4.10  [11.5s]
+
+scored shapes (µs; SGLang column: paired)
+case                                                             sglang      yours  speedup       sol
+bs=128 load=verify 16 sharding=ep8                               925.65     924.41   1.001x    101.30
+bs=256 load=verify 32 sharding=ep8                              1139.28    1136.62   1.002x    108.90
+
+speedup 1.0018  ci [0.9868 1.0169]  ci_raw [1.0005 1.0030]  score_us~61502.4  baseline=paired  vs=h200/candidates/moe_w4a16/10_hyb_r6_c6big.py
+  load verify 16    sglang   55538.9 us  ours   55464.6 us  x1.001
+  load verify 32    sglang   68356.8 us  ours   68197.4 us  x1.002
+REPLICA_SUMMARY {"candidate": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/20_hyb_r7_c6big.py", "label": "20_hyb_r7_c6big", "status": "ok", "candidate_sha256": "146bcb70350c32d1eab6d7996a6ef494b4b4d2bc946434e160924cf969766705", "timer": {"flush_mb": 512, "flush_kind": "read", "gate_us": 300.0, "order": "gate_flush"}, "check_policy": "all", "fields": "per input, cached", "problem": "muse_moe_w4a16", "track": "moe", "small_weights": true, "weights_s": 0.1, "router": "default", "import_s": 0.0, "prepare_s": 1.7, "tests": 5, "tests_passed": 5, "n_shapes": 2, "n_cases": 2, "total_s": 26.8, "vs": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/10_hyb_r6_c6big.py", "vs_sha256": "594431cdb3dcde0ccb2260927607d40291554d44aaada58ee25275efb679593a", "baseline_cache": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_moe_w4a16__NVIDIA_GeForce_RTX_5070_Ti__4fc48bd9.json", "speedup": 1.0018379228199648, "speedup_ci": [0.9868103539776653, 1.0168654916622641], "speedup_ci_raw": [1.0005230465247825, 1.0030267652240747], "score_us_approx": 61502.38440251079, "loads": {"verify 16": {"sglang_us": 55538.88031281531, "ours_us": 55464.58893599841, "speedup": 1.0013394379773124}, "verify 32": {"sglang_us": 68356.79956711829, "ours_us": 68197.44560910616, "speedup": 1.0023366558173676}}, "baseline_mode": "paired", "nearby": {}, "compare": {}, "failed_shapes": [], "scored_complete": false, "json": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/fix_smoke_011022/exp/moe.sat_xd_r7_vs_r6/replica.json"}

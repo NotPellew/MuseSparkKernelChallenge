@@ -1,0 +1,47 @@
+{
+ "pinned_utc": "2026-10-23 23:54:32",
+ "note": "byte-identical copies of the judged files where a job is given (okc content_hash = sha256(problem\\0team\\0bytes) verified); 20_r2g2.py is a mechanical freeze (never judged as a file). alt/ holds conditional fallbacks (referenced by explicit path from experiments/bf16_proj.py, not picked up by candidate globs); tools/ is not a candidate dir",
+ "files": {
+  "10_r2g.py": {
+   "source": "dev/r2/cand_r2g.py",
+   "also": "dev/r2/cand_best.py (identical)",
+   "job": "90e5719608d64036",
+   "judge": "PENDING at pin time (queued)",
+   "role": "Saturday lead: FROZEN round-2 final proposal G = A's lsk table (m<=16, router m1-16) + B's Triton-TMA entries (o8/16/32/64, router 32/64/256) + C's winners (qkv32 one-kernel split-K s3, pooler32 lsk L5) + fork_fix; LSK_TUNE/SK_TUNE/FIN_TUNE False, no LAB",
+   "sha256": "a2964ed22c92fb201598ce6591c62317300842cc248a9a79d5c46a48b687f52f",
+   "okc_content_hash_verified": "MATCH (dev/okc_hash.py, 2026-10-23 23:5x UTC)"
+  },
+  "20_r2g2.py": {
+   "source": "mechanical freeze: (cd dev/r2 && python mkfinal.py profiles/cand_r2d.21c7e67a5d3846d3.log <out>)",
+   "job": null,
+   "judge": "never judged as a file; every entry was timed in D's same-run finalist sweep (21c7e67a, 1.278x)",
+   "role": "Sunday tournament: G with D's in-run finalists: router32 lsk L13 (9.82 vs TMA 10.02 us in-run) and router128 TMA s33 (tie 11.74 vs Triton); otherwise byte-identical to G except the LSK_TUNE comment",
+   "check": "pipeline verified: rebuilding G from tables_g.py with the same build.py modules reproduces cand_r2g.py except one comment",
+   "sha256": "2b889327d2a0308cb4e44189639dd6048a72b1acdafe86fe07057d4a5fae5ce1"
+  },
+  "alt/r2e.py": {
+   "source": "dev/r2/cand_r2e.py",
+   "job": "c54b7bc2b4cc4b5e",
+   "judge": "PENDING at pin time (queued)",
+   "role": "fallback lead if G fails: FROZEN A+B per-shape best (no qkv32 sk / pooler32 lsk)",
+   "sha256": "dbd27bec02f35ee752a84f9f3749e32f693cd273e48d281b6e13c30c4ec781a3",
+   "okc_content_hash_verified": "MATCH (dev/okc_hash.py, 2026-10-23 23:5x UTC)"
+  },
+  "alt/r2f_sweep.py": {
+   "source": "dev/r2/cand_r2f.py",
+   "job": "fe4ba0d57bdb47b5",
+   "judge": "PENDING at pin time (queued)",
+   "role": "Sunday only if its check never returned: in-prepare FIN sweep (lsk S=3..7, cuDNN m128/256, TMA 32-row router) re-run on the rental",
+   "sha256": "6a3e236463a8c0edecba2b2cc5b7c33182ebefd10044fc643eee596f1a9df5c4",
+   "okc_content_hash_verified": "MATCH (dev/okc_hash.py, 2026-10-23 23:5x UTC)"
+  },
+  "alt/r2c_check.py": {
+   "source": "dev/r2/cand_r2c.py",
+   "job": "b157635cb08b4108",
+   "judge": "1.279x [1.260, 1.298], 9/9 passed",
+   "role": "reference only: the file C's check timed (TUNE=False globally but LSK_TUNE=True + SK_TUNE=True in-prepare narrow sweeps + LAB lskrows); its timed table is A's frozen lsk table + qkv32 sk-R s3 + poo32 lsk L5 + table_a router re-tiles",
+   "sha256": "4c488d99d8d4ddfca7a27c217020c68730503196ed6702c9fb837a125ac3561a",
+   "okc_content_hash_verified": "MATCH (dev/okc_hash.py, 2026-10-23 23:5x UTC)"
+  }
+ }
+}

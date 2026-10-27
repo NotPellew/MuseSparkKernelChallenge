@@ -1,0 +1,55 @@
+[run_lab] LAB_SIZES = (255, 256, 127, 128, 16, 32)
+[run_lab] LAB_ROUNDS = 2
+[run_lab] LAB_DEADLINE_S = 2000.0
+[build] 0.0s arch=sm_120 variants=25
+[regs] K1k1r2a4d1m1:247r0L1o K1k2r2n1d1m2xs:127r0L1o K1k2r2n2s2m2x4:128r32L1o K1k2r2n2d1m2xs:128r24L1o K1k4r1n1d1m3:80r16L2o K1k4r2n1d1m2xs:128r0L1o K1k8r2n1d1m2xs:127r0L1o K1k4r2n1d1m2xs:125r0L1o K1k2r2n1d1m2xs:127r0L1o K1k2r2n2d1m2xs:128r24L1o K1k2r2a4d1m1xs:204r0L1o K1k2r2a2d1m2xs:128r24L1o K1k2r1n2d2m2g:128r40L2o K2k2r2n1d1m2caxs:127r0L1o K2k2r2n2d1m2ca:128r32L2o K2k2r2n2s2m2x4ca:128r24L1o K2k2r2n2d1m2caxs:128r24L1o K2k4r1n1d1m3ca:80r16L2o K2k4r1n1d1m3caxs:80r0L1o K2k4r2n1d1m2caxs:128r0L1o K2k4r2n1d1m2caxs:127r0L1o K2k2r2n1d1m2caxs:127r0L1o K2k2r2n2d1m2caxs:128r16L1o K2k2r2a2d1m2caxs:128r16L1o K2k2r1n2d2m2cag:128r40L2o
+[prepare] fused combine disabled: RuntimeError: compiled out
+[prepare] fused path ok, self-test worst rel err 4.53e-04, sf_fast=True, 2.4s
+[mkw] build 0.0s sm_120 variants=2
+[mkw] #0(2, 1, 128, 8, 0, 1):204r0L/92KB@256/occ1 #1(2, 1, 128, 8, 1, 1):204r0L/92KB@256/occ1
+[mkw] repack 0.5s
+[mkw] bucket 512 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 1024 keeps the board path (RuntimeError: not runnable above bs 34 (shared memory))
+[mkw] bucket 2048 keeps the board path (RuntimeError: one-pass entry not all-mkw or not runnable above 1024 (max 484))
+[mkw] prepare 1.0s buckets [256] worst rel err 4.83e-04
+[wsk] build 23.7s sm_120 variants=6
+[wsk] #0(4, 1, 2, 6, 64, 1, 0, 2, 1, 0):91r0L/53KB@32/occ1 #1(4, 1, 4, 3, 64, 1, 0, 2, 1, 0):91r0L/53KB@32/occ1 #2(4, 1, 4, 4, 32, 1, 0, 2, 1, 0):82r0L/41KB@32/occ1 #3(4, 2, 2, 6, 16, 1, 0, 2, 1, 1):59r0L/73KB@32/occ1 #4(4, 2, 4, 3, 16, 1, 0, 2, 1, 0):69r0L/57KB@32/occ1 #5(4, 2, 4, 4, 16, 1, 0, 2, 1, 0):69r0L/57KB@32/occ1
+[wsk] repack 23.8s
+[wsk] prepare 23.8s buckets [] worst rel err 0.00e+00
+[cal] empty=4.10
+bs255 2e/497p/max255 6e/747p/max240 3e/523p/max255 4e/592p/max225 3e/568p/max249 | eq<=4.7e-04(Fh) ref<=4.9e-04(H) B_ref=3.5e-04 bad=[] rdy=0
+bs255 FULL B=1290.4 H-324.8/-336.0 Fh-324.7/-297.0 Fq-357.9/-356.3 HWh-327.6/-337.9 rdy=0
+bs255 K-alone skipped (board kernels not runnable at this bs on this GPU)
+bs256 24e/370p/max58 19e/469p/max227 24e/422p/max256 24e/372p/max156 19e/325p/max148 | eq<=4.5e-04(Fh) ref<=4.5e-04(Fh) B_ref=3.5e-04 bad=[] rdy=0
+bs256 FULL B=1313.2 H-204.0/-230.6 Fh-218.2/-236.5 Fp-201.2/-227.8 Fq-201.1/-227.8 HWh-153.7/-180.8 rdy=0
+bs256 K-alone skipped (board kernels not runnable at this bs on this GPU)
+bs127 4e/241p/max113 3e/277p/max127 5e/330p/max118 3e/219p/max112 3e/334p/max126 | eq<=4.1e-04(Fh) ref<=4.9e-04(Fh) B_ref=3.8e-04 bad=[] rdy=0
+bs127 FULL B=387.3 Fh+137.8/+133.1 Fq+128.7/+135.7 HWh+143.7/+127.0 rdy=0
+bs127 K1 K1b=256.2 (0.27 TB/s) 
+bs127 K2 K2b=125.0 (0.27 TB/s) 
+bs127 best=B t=9s
+bs128 28e/184p/max25 16e/212p/max98 23e/155p/max30 25e/168p/max24 24e/164p/max44 | eq<=4.1e-04(Fh) ref<=4.7e-04(Fh) B_ref=3.6e-04 bad=[] rdy=0
+bs128 FULL B=842.3 Fh+73.8/+63.5 Fp+81.2/+63.5 Fq+81.5/+63.7 rdy=0
+bs128 K1 K1b=562.2 (0.78 TB/s) 
+bs128 K2 K2b=344.6 (0.64 TB/s) 
+bs128 best=B t=12s
+bs16 7e/21p/max9 14e/40p/max16 14e/22p/max6 14e/26p/max8 14e/31p/max7 | eq<=6.3e-04(Fh) ref<=3.7e-04(Fh) B_ref=3.3e-04 bad=[] rdy=0
+bs16 FULL B=448.7 Fh+27.2/+28.7 FeE+30.4/+32.8 Fm+29.2/+30.7 Fn+28.8/+30.6 rdy=0
+bs16 K1 K1b=301.8 (0.79 TB/s) 
+bs16 K2 K2b=90.3 (1.32 TB/s) 
+bs16 best=B t=15s
+bs32 13e/58p/max19 20e/59p/max12 12e/62p/max29 18e/55p/max7 16e/43p/max7 | eq<=4.9e-04(Fh) ref<=4.8e-04(Fh) B_ref=3.8e-04 bad=[] rdy=0
+bs32 FULL B=561.5 Fh+32.9/+31.7 Fm+31.5/+32.4 Fn+31.6/+32.8 rdy=0
+bs32 K1 K1b=379.5 (0.79 TB/s) 
+bs32 K2 K2b=166.1 (0.90 TB/s) 
+bs32 best=B t=17s
+[lab] done 17.1s NVIDIA GeForce RTX 5070 Ti torch 2.14.1+cu130
+[lab] timed kw buckets [256] ws buckets []
+[run_lab] prepare 44.3s
+[run_lab] bs1 (True, 'relative L2 error 2.562e-03 (worst row 2.562e-03)')
+[run_lab] bs8 (True, 'relative L2 error 2.532e-03 (worst row 2.640e-03)')
+[run_lab] bs16 (True, 'relative L2 error 2.536e-03 (worst row 2.611e-03)')
+[run_lab] bs32 (True, 'relative L2 error 2.541e-03 (worst row 2.708e-03)')
+[run_lab] bs128 (True, 'relative L2 error 2.543e-03 (worst row 2.697e-03)')
+[run_lab] bs256 (True, 'relative L2 error 2.552e-03 (worst row 2.730e-03)')
+R20E_LOCAL_DONE

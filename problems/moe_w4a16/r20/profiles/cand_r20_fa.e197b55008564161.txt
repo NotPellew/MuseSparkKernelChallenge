@@ -1,0 +1,65 @@
+okc run e197b55008564161 on muse_moe_w4a16
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/r20/cand_r20_fa.py
+status      ok
+passed      true
+speedup     2.0025450750151266
+speedup_ci  [1.9725068988898997 2.032583251140353]
+score_us    6715.704014751535
+tests       5/5 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+bs=1 load=decode 1 sharding=ep8                               77.82      33.64   2.314x      11.42  
+bs=16 load=decode 16 sharding=ep8                            185.82     103.19   1.801x      52.52  
+bs=32 load=decode 32 sharding=ep8                            207.44     134.32   1.544x      70.76  
+bs=8 load=verify 1 sharding=ep8                              144.35      75.47   1.913x      37.32  
+bs=128 load=verify 16 sharding=ep8                           457.30     204.56   2.235x     101.34  
+bs=256 load=verify 32 sharding=ep8                           628.37     268.07   2.344x     108.94  
+
+profile 0: bs=1 load=decode 1 sharding=ep8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, fals...      21.8 µs  54.5%      1
+void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, fa...      12.9 µs  32.1%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       5.4 µs  13.4%      1
+total                                                             40.1 µs
+GPU busy (kernels overlap: PDL or streams)                        37.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 1: bs=16 load=decode 16 sharding=ep8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 4, 2, 1, 67110913, true, 2, false, ...      45.8 µs  57.0%      1
+void moe::moe_gemm<8, 2, 2, 1, 67127809, false, 2, false,...      24.8 µs  30.9%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       9.7 µs  12.1%      1
+total                                                             80.3 µs
+GPU busy (kernels overlap: PDL or streams)                        73.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 2: bs=32 load=decode 32 sharding=ep8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, ...      83.0 µs  58.4%      1
+void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false,...      46.1 µs  32.4%      1
+void moe::moe_combine<true>(int const*, float const*, flo...      12.9 µs   9.1%      1
+total                                                            142.0 µs
+GPU busy (kernels overlap: PDL or streams)                       131.7 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 3: bs=8 load=verify 1 sharding=ep8
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 1, 67110913, true, 2, false, ...      44.3 µs  55.1%      1
+void moe::moe_gemm<8, 4, 2, 1, 67127809, false, 2, false,...      27.1 µs  33.8%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       9.0 µs  11.2%      1
+total                                                             80.4 µs
+GPU busy (kernels overlap: PDL or streams)                        74.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 4: bs=128 load=verify 16 sharding=ep8
+kernel                                                           GPU time  share  calls
+void wsk::wsk_gemm<4, 1, 4, 4, 32, 1, 0, 1, 0, 2>(wsk::WA...     189.9 µs  97.6%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       4.8 µs   2.4%      1
+total                                                            194.6 µs
+
+profile 5: bs=256 load=verify 32 sharding=ep8
+kernel                                                           GPU time  share  calls
+void wsk::wsk_gemm<4, 1, 4, 4, 32, 1, 0, 1, 0, 2>(wsk::WA...     290.5 µs  97.2%      1
+void moe::moe_combine<true>(int const*, float const*, flo...       8.5 µs   2.8%      1
+total                                                            299.0 µs

@@ -1,0 +1,1821 @@
+{
+ "candidate": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/20_hyb_r7_c6big.py",
+ "label": "20_hyb_r7_c6big",
+ "status": "ok",
+ "candidate_sha256": "146bcb70350c32d1eab6d7996a6ef494b4b4d2bc946434e160924cf969766705",
+ "argv": [
+  "h200/candidates/moe_w4a16/20_hyb_r7_c6big.py",
+  "--problem",
+  "moe",
+  "--out",
+  "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/local_moe_sat_check/exp/moe.sat_xd_r7_vs_r6",
+  "--vs",
+  "h200/candidates/moe_w4a16/10_hyb_r6_c6big.py",
+  "--shapes",
+  "4,5",
+  "--check",
+  "all"
+ ],
+ "timer": {
+  "flush_mb": 512,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush"
+ },
+ "check_policy": "all",
+ "fields": "per input, cached",
+ "problem": "muse_moe_w4a16",
+ "track": "moe",
+ "env": {
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "sms": 70,
+  "mem_gb": 15.5,
+  "cc": "12.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 48.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": false,
+  "is_hopper": false
+ },
+ "small_weights": true,
+ "lint": [],
+ "weights_s": 0.1,
+ "router": "default",
+ "import_s": 0.0,
+ "prepare_s": 1.7,
+ "tests": 5,
+ "tests_passed": 5,
+ "tests_detail": [
+  {
+   "index": 0,
+   "spec": "bs 4, sharding ep8",
+   "ok": true,
+   "eager": "relative L2 error 2.539e-03 (worst row 2.646e-03)",
+   "graph": "relative L2 error 2.502e-03 (worst row 2.653e-03)",
+   "s": 0.07
+  },
+  {
+   "index": 1,
+   "spec": "bs 33, sharding ep8",
+   "ok": true,
+   "eager": "relative L2 error 2.566e-03 (worst row 2.785e-03)",
+   "graph": "relative L2 error 2.553e-03 (worst row 2.665e-03)",
+   "s": 0.15
+  },
+  {
+   "index": 2,
+   "spec": "bs 257, sharding ep8",
+   "ok": true,
+   "eager": "relative L2 error 2.543e-03 (worst row 2.718e-03)",
+   "graph": "relative L2 error 2.549e-03 (worst row 2.728e-03)",
+   "s": 0.22
+  },
+  {
+   "index": 3,
+   "spec": "bs 128, sharding ep8, dist skewed",
+   "ok": true,
+   "eager": "relative L2 error 2.552e-03 (worst row 2.734e-03)",
+   "graph": "relative L2 error 2.534e-03 (worst row 2.717e-03)",
+   "s": 0.05
+  },
+  {
+   "index": 4,
+   "spec": "bs 1, sharding ep8",
+   "ok": true,
+   "eager": "relative L2 error 2.563e-03 (worst row 2.563e-03)",
+   "graph": "relative L2 error 2.651e-03 (worst row 2.651e-03)",
+   "s": 0.03
+  }
+ ],
+ "shapes_detail": [
+  {
+   "index": 0,
+   "case": {
+    "bs": 128,
+    "sharding": "ep8",
+    "load": "verify 16",
+    "weight": 60
+   },
+   "label": "bs=128 load=verify 16 sharding=ep8",
+   "status": "pass",
+   "reps": 100,
+   "sol_ns": 101300.0,
+   "input_mb": 1.0,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.567e-03 (worst row 2.764e-03)"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 2.542e-03 (worst row 2.725e-03)"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.775e-03)"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 2.542e-03 (worst row 2.743e-03)"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.699e-03)"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.725e-03)"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.744e-03)"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 2.566e-03 (worst row 2.765e-03)"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 2.555e-03 (worst row 2.826e-03)"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.709e-03)"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.732e-03)"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.743e-03)"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.770e-03)"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-03 (worst row 2.753e-03)"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 2.559e-03 (worst row 2.743e-03)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.742e-03)"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.722e-03)"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 2.539e-03 (worst row 2.728e-03)"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 2.539e-03 (worst row 2.737e-03)"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.762e-03)"
+    },
+    {
+     "rep": 20,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.789e-03)"
+    },
+    {
+     "rep": 21,
+     "ok": true,
+     "msg": "relative L2 error 2.546e-03 (worst row 2.762e-03)"
+    },
+    {
+     "rep": 22,
+     "ok": true,
+     "msg": "relative L2 error 2.541e-03 (worst row 2.836e-03)"
+    },
+    {
+     "rep": 23,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.739e-03)"
+    },
+    {
+     "rep": 24,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.767e-03)"
+    },
+    {
+     "rep": 25,
+     "ok": true,
+     "msg": "relative L2 error 2.563e-03 (worst row 2.699e-03)"
+    },
+    {
+     "rep": 26,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-03 (worst row 2.757e-03)"
+    },
+    {
+     "rep": 27,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.796e-03)"
+    },
+    {
+     "rep": 28,
+     "ok": true,
+     "msg": "relative L2 error 2.542e-03 (worst row 2.713e-03)"
+    },
+    {
+     "rep": 29,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.689e-03)"
+    },
+    {
+     "rep": 30,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.841e-03)"
+    },
+    {
+     "rep": 31,
+     "ok": true,
+     "msg": "relative L2 error 2.530e-03 (worst row 2.685e-03)"
+    },
+    {
+     "rep": 32,
+     "ok": true,
+     "msg": "relative L2 error 2.556e-03 (worst row 2.750e-03)"
+    },
+    {
+     "rep": 33,
+     "ok": true,
+     "msg": "relative L2 error 2.563e-03 (worst row 2.793e-03)"
+    },
+    {
+     "rep": 34,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.744e-03)"
+    },
+    {
+     "rep": 35,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.786e-03)"
+    },
+    {
+     "rep": 36,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.803e-03)"
+    },
+    {
+     "rep": 37,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.772e-03)"
+    },
+    {
+     "rep": 38,
+     "ok": true,
+     "msg": "relative L2 error 2.556e-03 (worst row 2.736e-03)"
+    },
+    {
+     "rep": 39,
+     "ok": true,
+     "msg": "relative L2 error 2.558e-03 (worst row 2.785e-03)"
+    },
+    {
+     "rep": 40,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.794e-03)"
+    },
+    {
+     "rep": 41,
+     "ok": true,
+     "msg": "relative L2 error 2.559e-03 (worst row 2.725e-03)"
+    },
+    {
+     "rep": 42,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.834e-03)"
+    },
+    {
+     "rep": 43,
+     "ok": true,
+     "msg": "relative L2 error 2.540e-03 (worst row 2.778e-03)"
+    },
+    {
+     "rep": 44,
+     "ok": true,
+     "msg": "relative L2 error 2.555e-03 (worst row 2.751e-03)"
+    },
+    {
+     "rep": 45,
+     "ok": true,
+     "msg": "relative L2 error 2.563e-03 (worst row 2.698e-03)"
+    },
+    {
+     "rep": 46,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.703e-03)"
+    },
+    {
+     "rep": 47,
+     "ok": true,
+     "msg": "relative L2 error 2.546e-03 (worst row 2.756e-03)"
+    },
+    {
+     "rep": 48,
+     "ok": true,
+     "msg": "relative L2 error 2.562e-03 (worst row 2.786e-03)"
+    },
+    {
+     "rep": 49,
+     "ok": true,
+     "msg": "relative L2 error 2.531e-03 (worst row 2.821e-03)"
+    },
+    {
+     "rep": 50,
+     "ok": true,
+     "msg": "relative L2 error 2.541e-03 (worst row 2.733e-03)"
+    },
+    {
+     "rep": 51,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.779e-03)"
+    },
+    {
+     "rep": 52,
+     "ok": true,
+     "msg": "relative L2 error 2.557e-03 (worst row 2.731e-03)"
+    },
+    {
+     "rep": 53,
+     "ok": true,
+     "msg": "relative L2 error 2.542e-03 (worst row 2.742e-03)"
+    },
+    {
+     "rep": 54,
+     "ok": true,
+     "msg": "relative L2 error 2.541e-03 (worst row 2.773e-03)"
+    },
+    {
+     "rep": 55,
+     "ok": true,
+     "msg": "relative L2 error 2.558e-03 (worst row 2.780e-03)"
+    },
+    {
+     "rep": 56,
+     "ok": true,
+     "msg": "relative L2 error 2.534e-03 (worst row 2.739e-03)"
+    },
+    {
+     "rep": 57,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.717e-03)"
+    },
+    {
+     "rep": 58,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.721e-03)"
+    },
+    {
+     "rep": 59,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.751e-03)"
+    },
+    {
+     "rep": 60,
+     "ok": true,
+     "msg": "relative L2 error 2.540e-03 (worst row 2.736e-03)"
+    },
+    {
+     "rep": 61,
+     "ok": true,
+     "msg": "relative L2 error 2.569e-03 (worst row 2.738e-03)"
+    },
+    {
+     "rep": 62,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.723e-03)"
+    },
+    {
+     "rep": 63,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.816e-03)"
+    },
+    {
+     "rep": 64,
+     "ok": true,
+     "msg": "relative L2 error 2.540e-03 (worst row 2.775e-03)"
+    },
+    {
+     "rep": 65,
+     "ok": true,
+     "msg": "relative L2 error 2.536e-03 (worst row 2.713e-03)"
+    },
+    {
+     "rep": 66,
+     "ok": true,
+     "msg": "relative L2 error 2.548e-03 (worst row 2.794e-03)"
+    },
+    {
+     "rep": 67,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.733e-03)"
+    },
+    {
+     "rep": 68,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.713e-03)"
+    },
+    {
+     "rep": 69,
+     "ok": true,
+     "msg": "relative L2 error 2.556e-03 (worst row 2.757e-03)"
+    },
+    {
+     "rep": 70,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.728e-03)"
+    },
+    {
+     "rep": 71,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.816e-03)"
+    },
+    {
+     "rep": 72,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-03 (worst row 2.715e-03)"
+    },
+    {
+     "rep": 73,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.755e-03)"
+    },
+    {
+     "rep": 74,
+     "ok": true,
+     "msg": "relative L2 error 2.548e-03 (worst row 2.764e-03)"
+    },
+    {
+     "rep": 75,
+     "ok": true,
+     "msg": "relative L2 error 2.534e-03 (worst row 2.769e-03)"
+    },
+    {
+     "rep": 76,
+     "ok": true,
+     "msg": "relative L2 error 2.546e-03 (worst row 2.793e-03)"
+    },
+    {
+     "rep": 77,
+     "ok": true,
+     "msg": "relative L2 error 2.564e-03 (worst row 2.761e-03)"
+    },
+    {
+     "rep": 78,
+     "ok": true,
+     "msg": "relative L2 error 2.540e-03 (worst row 2.747e-03)"
+    },
+    {
+     "rep": 79,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.725e-03)"
+    },
+    {
+     "rep": 80,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.709e-03)"
+    },
+    {
+     "rep": 81,
+     "ok": true,
+     "msg": "relative L2 error 2.557e-03 (worst row 2.836e-03)"
+    },
+    {
+     "rep": 82,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.789e-03)"
+    },
+    {
+     "rep": 83,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.736e-03)"
+    },
+    {
+     "rep": 84,
+     "ok": true,
+     "msg": "relative L2 error 2.542e-03 (worst row 2.758e-03)"
+    },
+    {
+     "rep": 85,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.811e-03)"
+    },
+    {
+     "rep": 86,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-03 (worst row 2.708e-03)"
+    },
+    {
+     "rep": 87,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.714e-03)"
+    },
+    {
+     "rep": 88,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.794e-03)"
+    },
+    {
+     "rep": 89,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.765e-03)"
+    },
+    {
+     "rep": 90,
+     "ok": true,
+     "msg": "relative L2 error 2.548e-03 (worst row 2.756e-03)"
+    },
+    {
+     "rep": 91,
+     "ok": true,
+     "msg": "relative L2 error 2.570e-03 (worst row 2.805e-03)"
+    },
+    {
+     "rep": 92,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.795e-03)"
+    },
+    {
+     "rep": 93,
+     "ok": true,
+     "msg": "relative L2 error 2.531e-03 (worst row 2.746e-03)"
+    },
+    {
+     "rep": 94,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.724e-03)"
+    },
+    {
+     "rep": 95,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.730e-03)"
+    },
+    {
+     "rep": 96,
+     "ok": true,
+     "msg": "relative L2 error 2.536e-03 (worst row 2.707e-03)"
+    },
+    {
+     "rep": 97,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-03 (worst row 2.814e-03)"
+    },
+    {
+     "rep": 98,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.789e-03)"
+    },
+    {
+     "rep": 99,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.718e-03)"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 4095.999989658594,
+    "two_ns": 4143.999889492989,
+    "overhead_ns": 4048.0000898241997
+   },
+   "runs_ns": [
+    759808.0039024353,
+    942080.020904541,
+    836575.984954834,
+    940032.0053100586,
+    1006592.0352935791,
+    894976.019859314,
+    793600.0227928162,
+    891071.9752311707,
+    978944.0035820007,
+    946208.0001831055,
+    770048.0222702026,
+    856064.0215873718,
+    802815.9737586975,
+    743423.9983558655,
+    1053663.969039917,
+    872448.0271339417,
+    848896.0266113281,
+    1034175.9920120239,
+    951295.9718704224,
+    1062880.039215088,
+    838656.0082435608,
+    985279.9773216248,
+    1065984.0106964111,
+    864256.0243606567,
+    903775.9900093079,
+    1054720.0441360474,
+    979968.011379242,
+    962559.9980354309,
+    935935.9741210938,
+    727039.9928092957,
+    912479.9966812134,
+    866079.9860954285,
+    906239.9864196777,
+    1163264.0361785889,
+    963680.0289154053,
+    784384.01222229,
+    928960.0253105164,
+    860159.9931716919,
+    915455.9969902039,
+    927743.9713478088,
+    972800.0164031982,
+    958464.0264511108,
+    1071104.0496826172,
+    983232.0213317871,
+    975871.9801902771,
+    1018144.0114974976,
+    1025024.0564346313,
+    909312.0098114014,
+    855040.0137901306,
+    882687.9858970642,
+    1009664.0586853027,
+    882687.9858970642,
+    799744.0099716187,
+    847872.0188140869,
+    841727.9720306396,
+    948288.0234718323,
+    871392.011642456,
+    995328.0091285706,
+    1034240.0074005127,
+    1001471.996307373,
+    896000.0276565552,
+    1089504.0035247803,
+    941056.0131072998,
+    841727.9720306396,
+    961535.9902381897,
+    1105919.9571609497,
+    890879.9886703491,
+    819199.9793052673,
+    833536.0288619995,
+    989184.0219497681,
+    867327.9881477356,
+    948032.021522522,
+    931840.0025367737,
+    1003520.0119018555,
+    920607.9840660095,
+    993279.9935340881,
+    905215.9786224365,
+    974847.9723930359,
+    970752.0008087158,
+    905215.9786224365,
+    940288.0072593689,
+    892928.0042648315,
+    905215.9786224365,
+    972800.0164031982,
+    924672.00756073,
+    839807.9872131348,
+    1125344.0380096436,
+    954144.0010070801,
+    811007.9765319824,
+    839680.016040802,
+    912383.9735984802,
+    958464.0264511108,
+    748543.9777374268,
+    1011711.9550704956,
+    928767.97914505,
+    888831.9730758667,
+    1026239.9911880493,
+    968703.9852142334,
+    1177600.0261306763,
+    884736.0014915466
+   ],
+   "baseline_runs_ns": [
+    753664.0167236328,
+    954367.995262146,
+    837632.0004463196,
+    944127.9768943787,
+    1007616.0430908203,
+    899231.9703102112,
+    790527.9994010925,
+    903168.0226325989,
+    987136.0063552856,
+    956224.0242958069,
+    770048.0222702026,
+    848896.0266113281,
+    811007.9765319824,
+    751712.0242118835,
+    1050624.0129470825,
+    867071.9861984253,
+    843775.9876251221,
+    1049600.0051498413,
+    948192.0003890991,
+    1075199.9616622925,
+    833536.0288619995,
+    998399.9729156494,
+    1058815.9561157227,
+    870368.0038452148,
+    892928.0042648315,
+    1060863.971710205,
+    983039.9751663208,
+    965632.0214271545,
+    935935.9741210938,
+    729088.0084037781,
+    913375.973701477,
+    882687.9858970642,
+    907231.9865226746,
+    1171455.979347229,
+    954335.9875679016,
+    779263.973236084,
+    919552.0281791687,
+    871424.0193367004,
+    901120.0070381165,
+    937983.9897155762,
+    970655.9777259827,
+    967679.9774169922,
+    1064671.9932556152,
+    988160.0141525269,
+    972800.0164031982,
+    1019904.0174484253,
+    1034240.0074005127,
+    923615.9920692444,
+    856064.0215873718,
+    885760.0092887878,
+    999167.9787635803,
+    885760.0092887878,
+    802784.0256690979,
+    854016.0059928894,
+    833536.0288619995,
+    956416.0108566284,
+    874463.9754295349,
+    997376.024723053,
+    1021952.0330429077,
+    1005568.0274963379,
+    892928.0042648315,
+    1319136.0235214233,
+    940032.0053100586,
+    844799.9954223633,
+    964608.0136299133,
+    1111999.9885559082,
+    888831.9730758667,
+    820223.9871025085,
+    829439.9976730347,
+    969727.9930114746,
+    868351.9959449768,
+    955424.0107536316,
+    931840.0025367737,
+    1011680.006980896,
+    913375.973701477,
+    990271.9855308533,
+    903168.0226325989,
+    978944.0035820007,
+    964479.9828529358,
+    911360.0254058838,
+    946175.9924888611,
+    909312.0098114014,
+    917504.0125846863,
+    980992.0191764832,
+    923615.9920692444,
+    845824.0032196045,
+    1126399.9938964844,
+    958591.9976234436,
+    811007.9765319824,
+    849919.9748039246,
+    915552.020072937,
+    967679.9774169922,
+    741375.982761383,
+    998399.9729156494,
+    913407.9813957214,
+    892768.0253982544,
+    1019904.0174484253,
+    965568.0060386658,
+    1181696.057319641,
+    885760.0092887878
+   ],
+   "runs": 100,
+   "median_raw_ns": 928864.0022277832,
+   "mean_ns": 929173.7627983093,
+   "std_ns": 90120.70045427962,
+   "best_ns": 727039.9928092957,
+   "worst_ns": 1177600.0261306763,
+   "ours_net_ns": 924816.002137959,
+   "baseline_raw_ns": 927727.997303009,
+   "baseline_ns": 923679.9972131848,
+   "ratios": [
+    0.9918704520644018,
+    1.013099738692217,
+    1.0012684444375246,
+    1.0043761127983766,
+    1.0010214092960346,
+    1.0047769857457154,
+    0.9961091564540526,
+    1.013636663427841,
+    1.0084029504110597,
+    1.0106309163111464,
+    1.0,
+    0.9915870185592932,
+    1.010255797732673,
+    1.0112094872912494,
+    0.9971037444334281,
+    0.993809257521772,
+    0.9939396923168693,
+    1.0149729094430648,
+    0.9967231690393715,
+    1.0116353887981917,
+    0.9938654082736549,
+    1.0133709417329,
+    0.9932500127040668,
+    1.0071052342132463,
+    0.9879430384893916,
+    1.005847616874336,
+    1.0031477618570606,
+    1.0032049921110096,
+    1.0,
+    1.0028326947118447,
+    1.000986289588682,
+    1.0192661062132882,
+    1.001099544352009,
+    1.0070667959324304,
+    0.9902628913303997,
+    0.9934386739730052,
+    0.9898282248745736,
+    1.0131571876764158,
+    0.9842705023427017,
+    1.0110859186208438,
+    0.9977868033912592,
+    1.0096561150602397,
+    0.9939721475460858,
+    1.005032754532176,
+    0.9968389709968246,
+    1.001735541734835,
+    1.0090266083211348,
+    1.015800895765471,
+    1.001203310701811,
+    1.003496339162053,
+    0.9895625374793815,
+    1.003496339162053,
+    1.0038205742641977,
+    1.007281123839176,
+    0.990220676818069,
+    1.00860796744845,
+    1.003541805496045,
+    1.0020660313693488,
+    0.9880721513364459,
+    1.0041066098314237,
+    0.9965558423583563,
+    1.2115535031083398,
+    0.9989071515045602,
+    1.00366729955905,
+    1.003208419764354,
+    1.0055179110022183,
+    0.9976906385641766,
+    1.001256217028666,
+    0.9950619767291544,
+    0.9802504136418032,
+    1.0011861827117583,
+    1.0078306296116015,
+    1.0,
+    1.008164305736032,
+    0.9921096158560634,
+    0.9969592491719139,
+    0.9977274425649563,
+    1.0042192329066997,
+    0.9935119561405396,
+    1.0068178707297741,
+    1.006288969905583,
+    1.018432190475222,
+    1.0136356753180007,
+    1.0084562433268112,
+    0.9988529350930282,
+    1.0071982579917194,
+    1.0009417280103832,
+    1.0046816286060243,
+    1.0,
+    1.0122541484381364,
+    1.0034877474490187,
+    1.0096561150602397,
+    0.9903720165168756,
+    0.9867892643286009,
+    0.9833895686291738,
+    1.0044486026448964,
+    0.9938015815083654,
+    0.9967491217346636,
+    1.003490285132721,
+    1.001162736174004
+   ],
+   "paired_ratio": 1.0026162725418155,
+   "speedup_of_medians": 0.9987716422270506,
+   "speedup": 1.0026162725418155,
+   "median_ns": 921269.7045814819,
+   "baseline_mode": "paired",
+   "wall_s": 10.51
+  },
+  {
+   "index": 1,
+   "case": {
+    "bs": 256,
+    "sharding": "ep8",
+    "load": "verify 32",
+    "weight": 60
+   },
+   "label": "bs=256 load=verify 32 sharding=ep8",
+   "status": "pass",
+   "reps": 100,
+   "sol_ns": 108900.0,
+   "input_mb": 2.0,
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.751e-03)"
+    },
+    {
+     "rep": 1,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.752e-03)"
+    },
+    {
+     "rep": 2,
+     "ok": true,
+     "msg": "relative L2 error 2.548e-03 (worst row 2.785e-03)"
+    },
+    {
+     "rep": 3,
+     "ok": true,
+     "msg": "relative L2 error 2.548e-03 (worst row 2.775e-03)"
+    },
+    {
+     "rep": 4,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.785e-03)"
+    },
+    {
+     "rep": 5,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.719e-03)"
+    },
+    {
+     "rep": 6,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.784e-03)"
+    },
+    {
+     "rep": 7,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.720e-03)"
+    },
+    {
+     "rep": 8,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.762e-03)"
+    },
+    {
+     "rep": 9,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.783e-03)"
+    },
+    {
+     "rep": 10,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.829e-03)"
+    },
+    {
+     "rep": 11,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.772e-03)"
+    },
+    {
+     "rep": 12,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.763e-03)"
+    },
+    {
+     "rep": 13,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.742e-03)"
+    },
+    {
+     "rep": 14,
+     "ok": true,
+     "msg": "relative L2 error 2.548e-03 (worst row 2.830e-03)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.558e-03 (worst row 2.718e-03)"
+    },
+    {
+     "rep": 16,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.715e-03)"
+    },
+    {
+     "rep": 17,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.749e-03)"
+    },
+    {
+     "rep": 18,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.740e-03)"
+    },
+    {
+     "rep": 19,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.751e-03)"
+    },
+    {
+     "rep": 20,
+     "ok": true,
+     "msg": "relative L2 error 2.546e-03 (worst row 2.858e-03)"
+    },
+    {
+     "rep": 21,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.744e-03)"
+    },
+    {
+     "rep": 22,
+     "ok": true,
+     "msg": "relative L2 error 2.560e-03 (worst row 2.801e-03)"
+    },
+    {
+     "rep": 23,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.744e-03)"
+    },
+    {
+     "rep": 24,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.741e-03)"
+    },
+    {
+     "rep": 25,
+     "ok": true,
+     "msg": "relative L2 error 2.555e-03 (worst row 2.863e-03)"
+    },
+    {
+     "rep": 26,
+     "ok": true,
+     "msg": "relative L2 error 2.562e-03 (worst row 2.838e-03)"
+    },
+    {
+     "rep": 27,
+     "ok": true,
+     "msg": "relative L2 error 2.538e-03 (worst row 2.734e-03)"
+    },
+    {
+     "rep": 28,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.787e-03)"
+    },
+    {
+     "rep": 29,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.766e-03)"
+    },
+    {
+     "rep": 30,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-03 (worst row 2.745e-03)"
+    },
+    {
+     "rep": 31,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-03 (worst row 2.863e-03)"
+    },
+    {
+     "rep": 32,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.751e-03)"
+    },
+    {
+     "rep": 33,
+     "ok": true,
+     "msg": "relative L2 error 2.556e-03 (worst row 2.800e-03)"
+    },
+    {
+     "rep": 34,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.732e-03)"
+    },
+    {
+     "rep": 35,
+     "ok": true,
+     "msg": "relative L2 error 2.556e-03 (worst row 2.809e-03)"
+    },
+    {
+     "rep": 36,
+     "ok": true,
+     "msg": "relative L2 error 2.557e-03 (worst row 2.737e-03)"
+    },
+    {
+     "rep": 37,
+     "ok": true,
+     "msg": "relative L2 error 2.558e-03 (worst row 2.764e-03)"
+    },
+    {
+     "rep": 38,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.761e-03)"
+    },
+    {
+     "rep": 39,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.787e-03)"
+    },
+    {
+     "rep": 40,
+     "ok": true,
+     "msg": "relative L2 error 2.541e-03 (worst row 2.818e-03)"
+    },
+    {
+     "rep": 41,
+     "ok": true,
+     "msg": "relative L2 error 2.541e-03 (worst row 2.696e-03)"
+    },
+    {
+     "rep": 42,
+     "ok": true,
+     "msg": "relative L2 error 2.536e-03 (worst row 2.696e-03)"
+    },
+    {
+     "rep": 43,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.806e-03)"
+    },
+    {
+     "rep": 44,
+     "ok": true,
+     "msg": "relative L2 error 2.555e-03 (worst row 2.847e-03)"
+    },
+    {
+     "rep": 45,
+     "ok": true,
+     "msg": "relative L2 error 2.559e-03 (worst row 2.781e-03)"
+    },
+    {
+     "rep": 46,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.736e-03)"
+    },
+    {
+     "rep": 47,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.769e-03)"
+    },
+    {
+     "rep": 48,
+     "ok": true,
+     "msg": "relative L2 error 2.541e-03 (worst row 2.752e-03)"
+    },
+    {
+     "rep": 49,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.778e-03)"
+    },
+    {
+     "rep": 50,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.754e-03)"
+    },
+    {
+     "rep": 51,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.812e-03)"
+    },
+    {
+     "rep": 52,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.754e-03)"
+    },
+    {
+     "rep": 53,
+     "ok": true,
+     "msg": "relative L2 error 2.546e-03 (worst row 2.745e-03)"
+    },
+    {
+     "rep": 54,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.773e-03)"
+    },
+    {
+     "rep": 55,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.917e-03)"
+    },
+    {
+     "rep": 56,
+     "ok": true,
+     "msg": "relative L2 error 2.542e-03 (worst row 2.757e-03)"
+    },
+    {
+     "rep": 57,
+     "ok": true,
+     "msg": "relative L2 error 2.559e-03 (worst row 2.767e-03)"
+    },
+    {
+     "rep": 58,
+     "ok": true,
+     "msg": "relative L2 error 2.548e-03 (worst row 2.808e-03)"
+    },
+    {
+     "rep": 59,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.761e-03)"
+    },
+    {
+     "rep": 60,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.764e-03)"
+    },
+    {
+     "rep": 61,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.812e-03)"
+    },
+    {
+     "rep": 62,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-03 (worst row 2.806e-03)"
+    },
+    {
+     "rep": 63,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.807e-03)"
+    },
+    {
+     "rep": 64,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.699e-03)"
+    },
+    {
+     "rep": 65,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.787e-03)"
+    },
+    {
+     "rep": 66,
+     "ok": true,
+     "msg": "relative L2 error 2.548e-03 (worst row 2.857e-03)"
+    },
+    {
+     "rep": 67,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.720e-03)"
+    },
+    {
+     "rep": 68,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.831e-03)"
+    },
+    {
+     "rep": 69,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.749e-03)"
+    },
+    {
+     "rep": 70,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.932e-03)"
+    },
+    {
+     "rep": 71,
+     "ok": true,
+     "msg": "relative L2 error 2.538e-03 (worst row 2.825e-03)"
+    },
+    {
+     "rep": 72,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.772e-03)"
+    },
+    {
+     "rep": 73,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.782e-03)"
+    },
+    {
+     "rep": 74,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.753e-03)"
+    },
+    {
+     "rep": 75,
+     "ok": true,
+     "msg": "relative L2 error 2.551e-03 (worst row 2.736e-03)"
+    },
+    {
+     "rep": 76,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.785e-03)"
+    },
+    {
+     "rep": 77,
+     "ok": true,
+     "msg": "relative L2 error 2.543e-03 (worst row 2.743e-03)"
+    },
+    {
+     "rep": 78,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.762e-03)"
+    },
+    {
+     "rep": 79,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.774e-03)"
+    },
+    {
+     "rep": 80,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.822e-03)"
+    },
+    {
+     "rep": 81,
+     "ok": true,
+     "msg": "relative L2 error 2.549e-03 (worst row 2.794e-03)"
+    },
+    {
+     "rep": 82,
+     "ok": true,
+     "msg": "relative L2 error 2.558e-03 (worst row 2.785e-03)"
+    },
+    {
+     "rep": 83,
+     "ok": true,
+     "msg": "relative L2 error 2.556e-03 (worst row 2.750e-03)"
+    },
+    {
+     "rep": 84,
+     "ok": true,
+     "msg": "relative L2 error 2.544e-03 (worst row 2.777e-03)"
+    },
+    {
+     "rep": 85,
+     "ok": true,
+     "msg": "relative L2 error 2.556e-03 (worst row 2.775e-03)"
+    },
+    {
+     "rep": 86,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.729e-03)"
+    },
+    {
+     "rep": 87,
+     "ok": true,
+     "msg": "relative L2 error 2.539e-03 (worst row 2.729e-03)"
+    },
+    {
+     "rep": 88,
+     "ok": true,
+     "msg": "relative L2 error 2.538e-03 (worst row 2.728e-03)"
+    },
+    {
+     "rep": 89,
+     "ok": true,
+     "msg": "relative L2 error 2.546e-03 (worst row 2.793e-03)"
+    },
+    {
+     "rep": 90,
+     "ok": true,
+     "msg": "relative L2 error 2.556e-03 (worst row 2.828e-03)"
+    },
+    {
+     "rep": 91,
+     "ok": true,
+     "msg": "relative L2 error 2.553e-03 (worst row 2.788e-03)"
+    },
+    {
+     "rep": 92,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.785e-03)"
+    },
+    {
+     "rep": 93,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.736e-03)"
+    },
+    {
+     "rep": 94,
+     "ok": true,
+     "msg": "relative L2 error 2.545e-03 (worst row 2.742e-03)"
+    },
+    {
+     "rep": 95,
+     "ok": true,
+     "msg": "relative L2 error 2.554e-03 (worst row 2.750e-03)"
+    },
+    {
+     "rep": 96,
+     "ok": true,
+     "msg": "relative L2 error 2.560e-03 (worst row 2.738e-03)"
+    },
+    {
+     "rep": 97,
+     "ok": true,
+     "msg": "relative L2 error 2.550e-03 (worst row 2.768e-03)"
+    },
+    {
+     "rep": 98,
+     "ok": true,
+     "msg": "relative L2 error 2.546e-03 (worst row 2.789e-03)"
+    },
+    {
+     "rep": 99,
+     "ok": true,
+     "msg": "relative L2 error 2.547e-03 (worst row 2.770e-03)"
+    }
+   ],
+   "replay_overhead": {
+    "one_ns": 4095.999989658594,
+    "two_ns": 4095.999989658594,
+    "overhead_ns": 4095.999989658594
+   },
+   "runs_ns": [
+    1271808.0282211304,
+    1150975.9426116943,
+    1169407.9637527466,
+    1061887.9795074463,
+    1228800.0583648682,
+    1335296.0348129272,
+    982047.975063324,
+    1165312.0517730713,
+    1060960.054397583,
+    1126399.9938964844,
+    1261567.9502487183,
+    1103904.0088653564,
+    1051648.0207443237,
+    1231008.0528259277,
+    1114079.9522399902,
+    1122303.9627075195,
+    1041695.9524154663,
+    1357823.9679336548,
+    1327936.053276062,
+    1103871.9415664673,
+    1163264.0361785889,
+    1327103.9724349976,
+    1298431.9925308228,
+    1867776.0362625122,
+    1173503.9949417114,
+    1175552.0105361938,
+    1034240.0074005127,
+    1107967.9727554321,
+    1123327.9705047607,
+    1327103.9724349976,
+    1177600.0261306763,
+    1177855.9684753418,
+    1131520.0328826904,
+    1243136.0483169556,
+    1123327.9705047607,
+    1206272.006034851,
+    1312736.0343933105,
+    1097759.9620819092,
+    1093631.9828033447,
+    1040608.0484390259,
+    1251327.9914855957,
+    1306624.0549087524,
+    1353728.0559539795,
+    1108000.0400543213,
+    1071104.0496826172,
+    1186048.0308532715,
+    1140959.9781036377,
+    1013759.970664978,
+    1195008.0394744873,
+    1060863.971710205,
+    1289216.0415649414,
+    1232928.0376434326,
+    1000447.9885101318,
+    1183680.0575256348,
+    1069056.0340881348,
+    1056767.9405212402,
+    1124351.978302002,
+    1069056.0340881348,
+    1080320.0006484985,
+    1302528.0237197876,
+    1294335.961341858,
+    1062911.9873046875,
+    1120255.947113037,
+    1160192.0127868652,
+    1134592.056274414,
+    1204159.9750518799,
+    1103935.956954956,
+    1148928.0462265015,
+    1127424.0016937256,
+    1155071.9738006592,
+    1234943.9859390259,
+    1011711.9550704956,
+    1366016.0303115845,
+    1034240.0074005127,
+    978944.0035820007,
+    1095487.9522323608,
+    1134592.056274414,
+    1220607.9959869385,
+    1255424.0226745605,
+    1146880.030632019,
+    1314656.0192108154,
+    1081344.0084457397,
+    1116160.0351333618,
+    1118208.0507278442,
+    1124351.978302002,
+    1397760.033607483,
+    1460224.0324020386,
+    1101824.0451812744,
+    1257472.038269043,
+    1355775.9523391724,
+    1034240.0074005127,
+    1142783.9994430542,
+    987136.0063552856,
+    1124351.978302002,
+    1212416.0528182983,
+    1212416.0528182983,
+    1175552.0105361938,
+    1017824.0537643433,
+    1105919.9571609497,
+    1038303.9712905884
+   ],
+   "baseline_runs_ns": [
+    1279999.9713897705,
+    1157119.9893951416,
+    1169407.9637527466,
+    1069056.0340881348,
+    1220607.9959869385,
+    1357823.9679336548,
+    985087.9907608032,
+    1183743.953704834,
+    1060863.971710205,
+    1128448.0094909668,
+    1261567.9502487183,
+    1106943.964958191,
+    1048544.0492630005,
+    1243136.0483169556,
+    1089535.9516143799,
+    1135615.9448623657,
+    1050624.0129470825,
+    1380352.0202636719,
+    1318912.0292663574,
+    1105919.9571609497,
+    1162240.0283813477,
+    1320960.0448608398,
+    1276927.9479980469,
+    1253376.0070800781,
+    1177567.958831787,
+    1190912.0082855225,
+    1032191.9918060303,
+    1114112.0195388794,
+    1102656.0068130493,
+    1343487.9779815674,
+    1174528.0027389526,
+    1196032.0472717285,
+    1131520.0328826904,
+    1259456.0384750366,
+    1114112.0195388794,
+    1210368.037223816,
+    1308671.9512939453,
+    1103871.9415664673,
+    1095679.9983978271,
+    1049888.014793396,
+    1253376.0070800781,
+    1319936.0370635986,
+    1357823.9679336548,
+    1117151.9756317139,
+    1075551.986694336,
+    1191936.0160827637,
+    1124384.045600891,
+    1019904.0174484253,
+    1196192.0261383057,
+    1073920.0115203857,
+    1281023.9791870117,
+    1232895.9703445435,
+    1005568.0274963379,
+    1185760.0212097168,
+    1074175.9538650513,
+    1067008.0184936523,
+    1126399.9938964844,
+    1063935.9951019287,
+    1077247.977256775,
+    1314815.9980773926,
+    1302528.0237197876,
+    1074048.0422973633,
+    1126399.9938964844,
+    1169407.9637527466,
+    1132544.0406799316,
+    1218559.980392456,
+    1103871.9415664673,
+    1153216.004371643,
+    1114016.056060791,
+    1163264.0361785889,
+    1230880.0220489502,
+    1017856.0018539429,
+    1367040.0381088257,
+    1036031.96144104,
+    978944.0035820007,
+    1102848.0529785156,
+    1136639.952659607,
+    1214432.0011138916,
+    1881376.028060913,
+    1157119.9893951416,
+    1547999.9780654907,
+    1079295.9928512573,
+    1085440.0396347046,
+    1129472.017288208,
+    1120255.947113037,
+    1409055.9482574463,
+    1464352.011680603,
+    1113088.0117416382,
+    1886175.9901046753,
+    1368064.045906067,
+    1021952.0330429077,
+    1149984.0021133423,
+    989184.0219497681,
+    1122112.0357513428,
+    1208320.0216293335,
+    1208320.0216293335,
+    1166336.0595703125,
+    1026047.945022583,
+    1103871.9415664673,
+    1048575.9973526001
+   ],
+   "runs": 100,
+   "median_raw_ns": 1141871.988773346,
+   "mean_ns": 1169366.0855293274,
+   "std_ns": 126120.59258212872,
+   "best_ns": 978944.0035820007,
+   "worst_ns": 1867776.0362625122,
+   "ours_net_ns": 1137775.9887836874,
+   "baseline_raw_ns": 1143311.9773864746,
+   "baseline_ns": 1139215.977396816,
+   "ratios": [
+    1.0064619905674228,
+    1.0053571839170894,
+    1.0,
+    1.0067764312071605,
+    0.9933109861750619,
+    1.0169230262405442,
+    1.0031085531549238,
+    1.0158729307121226,
+    0.9999090869947017,
+    1.0018248314232163,
+    1.0,
+    1.0027640788831336,
+    0.9970369285535938,
+    1.0098849754250856,
+    0.9778879680414739,
+    1.0119047463429707,
+    1.0086045305907574,
+    1.0166414913952262,
+    0.993183448417879,
+    1.0018622116715392,
+    0.9991166010748468,
+    0.9953560917982968,
+    0.983386041447741,
+    0.6703296610875525,
+    1.003475231833217,
+    1.013111886072583,
+    0.9980119133055679,
+    1.005565905227264,
+    0.9815302240855418,
+    1.0123839053791088,
+    0.9973821790779656,
+    1.0154853456280644,
+    1.0,
+    1.0131714791463868,
+    0.9917658258442708,
+    1.0034071809521798,
+    0.9968944224595595,
+    1.0055885351409637,
+    1.0018797135907282,
+    1.0089530713784303,
+    1.001642048639264,
+    1.0102201116548488,
+    1.0030348360218435,
+    1.0082905173323367,
+    1.0041686068001068,
+    1.0049815771501234,
+    0.9854195991588672,
+    1.0060852392101678,
+    1.0009941848134565,
+    1.0123546891650432,
+    0.9936254496755899,
+    0.9999739042457337,
+    1.0051387853340956,
+    1.001763302641125,
+    1.0048076168240911,
+    1.0097277010796364,
+    1.0018281675207552,
+    0.995192271238103,
+    0.9971455539089975,
+    1.0094637024757787,
+    1.0063492548853814,
+    1.0105174601876903,
+    1.0055046293313803,
+    1.0079716138312622,
+    0.9981883920929251,
+    1.0119993647337255,
+    0.9999417957239293,
+    1.0037454910169894,
+    0.9880640867025526,
+    1.0071174920800519,
+    0.9966982406142209,
+    1.0060976076772765,
+    1.000751885407691,
+    1.0017395179971305,
+    1.0,
+    1.0067437740685465,
+    1.001811502458419,
+    0.9949231944334558,
+    1.5002301507188207,
+    1.0089605371518595,
+    1.1780490442500662,
+    0.9980988448542897,
+    0.9723756955284616,
+    1.0101102636426027,
+    0.9963436649584897,
+    1.008105192053095,
+    1.0028349013182074,
+    1.0102611631448275,
+    1.501608402135011,
+    1.0090909786340585,
+    0.9880715955544027,
+    1.0063230688948548,
+    1.0020833491833705,
+    0.9980005082820146,
+    0.9966101438278905,
+    0.9966101438278905,
+    0.9921329090611078,
+    1.0081125221183507,
+    0.998141249714936,
+    1.009932263478003
+   ],
+   "paired_ratio": 1.0033259723501695,
+   "speedup_of_medians": 1.0012656169820107,
+   "speedup": 1.0033259723501695,
+   "median_ns": 1135439.5368918246,
+   "baseline_mode": "paired",
+   "wall_s": 11.53
+  }
+ ],
+ "per_shape": {
+  "bs=128 load=verify 16 sharding=ep8": {
+   "ours_us": 924.816,
+   "sglang_us": 923.68,
+   "speedup": 1.0026162725418155,
+   "status": "pass"
+  },
+  "bs=256 load=verify 32 sharding=ep8": {
+   "ours_us": 1137.776,
+   "sglang_us": 1139.216,
+   "speedup": 1.0033259723501695,
+   "status": "pass"
+  }
+ },
+ "n_shapes": 2,
+ "n_cases": 2,
+ "total_s": 26.9,
+ "vs": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/moe_w4a16/10_hyb_r6_c6big.py",
+ "vs_sha256": "594431cdb3dcde0ccb2260927607d40291554d44aaada58ee25275efb679593a",
+ "baseline_cache": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/results/baseline_cache/muse_moe_w4a16__NVIDIA_GeForce_RTX_5070_Ti__4fc48bd9.json",
+ "speedup": 1.0029710596732688,
+ "speedup_ci": [
+  0.9879264937781698,
+  1.0180156255683677
+ ],
+ "score_us_approx": 61365.83551293728,
+ "loads": {
+  "verify 16": {
+   "sglang_us": 55420.79983279109,
+   "ours_us": 55276.18227488891,
+   "speedup": 1.0026162725418155
+  },
+  "verify 32": {
+   "sglang_us": 68352.95864380896,
+   "ours_us": 68126.37221350947,
+   "speedup": 1.0033259723501695
+  }
+ },
+ "baseline_mode": "paired",
+ "nearby": {},
+ "compare": {},
+ "failed_shapes": [],
+ "scored_complete": false
+}

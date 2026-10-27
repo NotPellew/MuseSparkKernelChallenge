@@ -1,0 +1,107 @@
+{
+ "_note": "Pinned copies: byte-identical to the source (sha256 equal); the source mtime is earlier than the okc job's creation, so the checked bytes are these bytes. Derived files are built by _make_variants.py (and set_plans.py for f2). ALL round-2 sources store post_expert_norm as FP32 (w.float()+1.0): the *_nw files carry the cand_final_v2-style BF16 fix and are the submit candidates.",
+ "written": "2026-10-23 23:57 UTC",
+ "20_cand_f1b.py": {
+  "kind": "pinned copy",
+  "source": "problems/decode_layer/cand_f1b.py",
+  "source_sha256": "952f02b79d753cb8c61b1e5e97afe3c44fcd5367164b2952a572137ba6297b01",
+  "sha256": "952f02b79d753cb8c61b1e5e97afe3c44fcd5367164b2952a572137ba6297b01",
+  "source_mtime": "2026-10-23 20:36:37 UTC",
+  "okc_job": "8e003102b3c64eaf",
+  "okc_created": "2026-10-23 20:37:45 UTC",
+  "okc_status": "queued at 00:00 UTC",
+  "what": "frozen: cand_r2d + patch_fix (F1/F2, h128 page-1 gate) + set_plans (check-2 plans, C1, h128_f@128/256, k1pdl all buckets)",
+  "bf16_post_expert_norm": false
+ },
+ "30_cand_f1a.py": {
+  "kind": "pinned copy",
+  "source": "problems/decode_layer/cand_f1a.py",
+  "source_sha256": "9190855f69e9b2dd431a0ddc3f637888aee9a338640a2918bc12f22f0783938b",
+  "sha256": "9190855f69e9b2dd431a0ddc3f637888aee9a338640a2918bc12f22f0783938b",
+  "source_mtime": "2026-10-23 20:36:37 UTC",
+  "okc_job": "a5d215bdfaf24cf0",
+  "okc_created": "2026-10-23 20:37:45 UTC",
+  "okc_status": "queued at 00:00 UTC",
+  "what": "frozen: f1b without k1pdl",
+  "bf16_post_expert_norm": false
+ },
+ "40_cand_r2s.py": {
+  "kind": "pinned copy",
+  "source": "problems/decode_layer/cand_r2s.py",
+  "source_sha256": "085be2e2c31a94c72af583f6611be686baafb7086d8a5896a32d77f286147613",
+  "sha256": "085be2e2c31a94c72af583f6611be686baafb7086d8a5896a32d77f286147613",
+  "source_mtime": "2026-10-23 19:47:59 UTC",
+  "okc_job": "ce4d73fefd8a4114",
+  "okc_created": "2026-10-23 19:49:28 UTC",
+  "okc_status": "queued at 00:00 UTC",
+  "what": "frozen: cand_r2a TUNE=False + patch_fix (no h128, older MoE table)",
+  "bf16_post_expert_norm": false
+ },
+ "_tune_cand_r2d.py": {
+  "kind": "pinned copy",
+  "source": "problems/decode_layer/cand_r2d.py",
+  "source_sha256": "ef3fea87dbe8c1c9b2d01c6bc0499a23a27cfd333af2fb250bc6a6f95ff51ff7",
+  "sha256": "ef3fea87dbe8c1c9b2d01c6bc0499a23a27cfd333af2fb250bc6a6f95ff51ff7",
+  "source_mtime": "2026-10-23 19:29:37 UTC",
+  "okc_job": "6b206a1743c94c0c",
+  "okc_created": "2026-10-23 19:33:25 UTC",
+  "okc_status": "passed 1.4986x [1.476, 1.521] (finished 23:14 UTC)",
+  "what": "TUNE=True: r2c + h128 on the FA3 verify path; its [plans_diff] is the source of f2",
+  "bf16_post_expert_norm": false
+ },
+ "_tune_cand_r2e.py": {
+  "kind": "pinned copy",
+  "source": "problems/decode_layer/cand_r2e.py",
+  "source_sha256": "35fd940f5400aaf82bba30fc46575df3803d6aa921c520ffe9bbd3bca3607f79",
+  "sha256": "35fd940f5400aaf82bba30fc46575df3803d6aa921c520ffe9bbd3bca3607f79",
+  "source_mtime": "2026-10-23 19:53:32 UTC",
+  "okc_job": "379b4fd63cc84144",
+  "okc_created": "2026-10-23 19:54:47 UTC",
+  "okc_status": "queued at 00:00 UTC",
+  "what": "TUNE=True: r2d + judge-like busiest-range MoE load in the sweep + patch_fix",
+  "bf16_post_expert_norm": false
+ },
+ "10_cand_f2r2d.py": {
+  "kind": "derived (no okc check yet)",
+  "derived_from": "problems/decode_layer/cand_f1a.py",
+  "derived_from_sha256": "9190855f69e9b2dd431a0ddc3f637888aee9a338640a2918bc12f22f0783938b",
+  "sha256": "ce7578c4f0c48f77b19c9773545f7a97689f313394a86d6a82c36e7672ffe5b8",
+  "what": "set_plans.py cand_f1a.py with r2d judge log [plans_diff] (k1pdl@1/8/16/32, pfu 1.0 + mk2 (8,4,1,1,2,0,2)x2 @1, mk1 (8,4,1,1,1,0,3)x3 @16, pfu 0.75 + mkn W2-32MB@2 + mk1 (8,2,2,2,1,0,2)x2 @256) + '# h200:' line 2",
+  "bf16_post_expert_norm": false
+ },
+ "11_cand_f2r2d_nw.py": {
+  "kind": "derived (no okc check yet)",
+  "derived_from": "h200/candidates/decode_layer/10_cand_f2r2d.py",
+  "derived_from_sha256": "ce7578c4f0c48f77b19c9773545f7a97689f313394a86d6a82c36e7672ffe5b8",
+  "sha256": "19248fad9823ac5565eae88877b7f0e676a3410a2b46217a4c4cb1f15c1675a1",
+  "what": "f2 + BF16 post_expert_norm fix (_make_variants.py)",
+  "bf16_post_expert_norm": true
+ },
+ "21_cand_f1b_nw.py": {
+  "kind": "derived (no okc check yet)",
+  "derived_from": "h200/candidates/decode_layer/20_cand_f1b.py",
+  "derived_from_sha256": "952f02b79d753cb8c61b1e5e97afe3c44fcd5367164b2952a572137ba6297b01",
+  "sha256": "61a00f11f28815b0354a9eb44de5006892a42668b81ab8867e6863b6e47d144b",
+  "what": "f1b + BF16 post_expert_norm fix (_make_variants.py)",
+  "bf16_post_expert_norm": true
+ },
+ "31_cand_f1a_nw.py": {
+  "kind": "derived (no okc check yet)",
+  "derived_from": "h200/candidates/decode_layer/30_cand_f1a.py",
+  "derived_from_sha256": "9190855f69e9b2dd431a0ddc3f637888aee9a338640a2918bc12f22f0783938b",
+  "sha256": "ab56cf690b4c25b323412f3ca155dd50d58f61ef71da52a0dfe583eb82b1ab53",
+  "what": "f1a + BF16 post_expert_norm fix (_make_variants.py)",
+  "bf16_post_expert_norm": true
+ },
+ "22_cand_f1b_bf16nw.py": {
+  "kind": "pinned copy (byte-identical, NO '# h200:' line so the content_hash still matches)",
+  "source": "problems/decode_layer/cand_f1b_bf16nw.py",
+  "source_sha256": "9647d691cd0195efe2f1d93947d69d106c65dec8e290da425b0fbdb0e320996a",
+  "sha256": "9647d691cd0195efe2f1d93947d69d106c65dec8e290da425b0fbdb0e320996a",
+  "okc_job": "3b1b92185e764d92",
+  "okc_status": "done, passed 1.498x; dev/okc_hash.py MATCH (2026-10-24 07:49 UTC)",
+  "what": "the decode SUBMIT candidate as checked: f1b + BF16 post_expert_norm (combine AND the unused mega SSQ epilogue read the BF16 weight; 21_cand_f1b_nw.py still declares an fp32 nw in the dead mega path)",
+  "bf16_post_expert_norm": true,
+  "pinned": "2026-10-24 07:50 UTC by the plan-integration step; decode_layer.py uses it as LEAD_NW"
+ }
+}

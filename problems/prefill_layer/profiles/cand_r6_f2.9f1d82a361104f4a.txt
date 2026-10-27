@@ -1,0 +1,171 @@
+okc run 9f1d82a361104f4a on muse_prefill_layer
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/prefill_layer/cand_r6_f2.py
+status      ok
+passed      true
+speedup     1.3179511792372989
+speedup_ci  [1.2981819115487394 1.3377204469258581]
+score_us    293944.0444403953
+tests       5/5 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753    1060.11     954.45   1.111x     256.95  
+batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753    1467.70    1351.16   1.086x     496.69  
+batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753    3290.56    2439.50   1.349x    1036.28  
+batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753    4977.89    4066.63   1.224x    1992.42  
+batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384   17432.62   10804.77   1.613x    5518.43  
+batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384   16905.55   10229.25   1.653x    5663.35  
+batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384   21621.89   14562.95   1.485x    7710.00  
+batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384   24759.70   17970.68   1.378x    9847.68  
+
+profile 0: batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void moe::moe_gemm<8, 2, 2, 2, 2049, true, 2, false, fals...     219.9 µs  19.8%      1
+kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_...     175.1 µs  15.8%      1
+void moe::moe_gemm<8, 2, 2, 2, 18945, false, 2, false, fa...     162.9 µs  14.7%      1
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN                   154.0 µs  13.9%      3
+_dequant_kernel                                                  138.9 µs  12.5%      2
+kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm9...      89.1 µs   8.0%      1
+_boundary_kernel                                                  40.3 µs   3.6%      2
+nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN                          38.4 µs   3.5%      1
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...      25.5 µs   2.3%      1
+nvjet_sm90_tss_64x96_64x10_2x1_v_bz_splitK_NNT                    12.5 µs   1.1%      1
+_routing_kernel                                                   11.1 µs   1.0%      1
+_wsum_hf_kernel                                                    9.0 µs   0.8%      1
+... 11 more
+total                                                           1111.4 µs
+GPU busy (kernels overlap: PDL or streams)                      1018.4 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 1: batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...     421.0 µs  29.7%      1
+void moe::moe_gemm<8, 2, 2, 2, 2049, true, 2, false, fals...     197.2 µs  13.9%      1
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN                   154.0 µs  10.9%      3
+_dequant_kernel                                                  134.5 µs   9.5%      2
+void moe::moe_gemm<8, 2, 2, 2, 18945, false, 2, false, fa...     132.4 µs   9.3%      1
+kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_...     109.3 µs   7.7%      1
+nvjet_sm90_tss_64x96_64x10_2x1_v_bz_splitK_NNT                    79.3 µs   5.6%      1
+kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm9...      45.6 µs   3.2%      1
+nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN                          39.6 µs   2.8%      1
+_boundary_kernel                                                  39.0 µs   2.8%      2
+_rownorm_kernel                                                   13.7 µs   1.0%      1
+_routing_kernel                                                   12.0 µs   0.8%      1
+... 11 more
+total                                                           1416.9 µs
+GPU busy (kernels overlap: PDL or streams)                      1276.2 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 2: batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_...     566.8 µs  22.6%      1
+nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT                   325.2 µs  13.0%      2
+_dequant_kernel                                                  310.3 µs  12.4%      2
+kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm9...     270.1 µs  10.8%      1
+nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN                   257.5 µs  10.3%      1
+void moe::moe_gemm<8, 1, 2, 4, 1, true, 1, false, true>(m...     158.1 µs   6.3%      1
+_boundary_kernel                                                 157.5 µs   6.3%      2
+nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT                   151.0 µs   6.0%      1
+void moe::moe_gemm<8, 2, 2, 2, 513, false, 2, false, fals...     132.2 µs   5.3%      1
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...      62.8 µs   2.5%      1
+nvjet_sm90_tss_128x104_64x7_4x2_h_bz_NNT                          37.2 µs   1.5%      1
+_wsum_hf_kernel                                                   26.2 µs   1.0%      1
+... 11 more
+total                                                           2507.8 µs
+GPU busy (kernels overlap: PDL or streams)                      2477.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 3: batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...    1552.6 µs  37.4%      1
+kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_...     625.9 µs  15.1%      1
+_dequant_kernel                                                  355.5 µs   8.6%      2
+nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT                   324.3 µs   7.8%      2
+kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm9...     270.6 µs   6.5%      1
+nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN                   253.5 µs   6.1%      1
+_boundary_kernel                                                 155.4 µs   3.7%      2
+nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT                   151.2 µs   3.6%      1
+void moe::moe_gemm<8, 1, 2, 4, 1, true, 1, false, true>(m...     137.5 µs   3.3%      1
+void moe::moe_gemm<8, 2, 2, 2, 513, false, 2, false, fals...     123.5 µs   3.0%      1
+nvjet_sm90_tss_128x104_64x7_4x2_h_bz_NNT                          43.9 µs   1.1%      1
+_kv_gather_kernel                                                 42.1 µs   1.0%      1
+... 12 more
+total                                                           4146.5 µs
+GPU busy (kernels overlap: PDL or streams)                      4067.2 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 4: batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_...    2750.1 µs  24.7%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2553.7 µs  23.0%      3
+nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1395.7 µs  12.5%      1
+kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm9...    1308.0 µs  11.8%      1
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...     906.4 µs   8.1%      1
+_boundary_kernel                                                 820.8 µs   7.4%      2
+_dequant_kernel                                                  475.4 µs   4.3%      2
+nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT                   297.3 µs   2.7%      1
+_wsum_hf_kernel                                                  130.7 µs   1.2%      1
+_rownorm_kernel                                                  124.5 µs   1.1%      1
+void moe::moe_gemm<8, 2, 2, 2, 513, false, 2, false, fals...      91.5 µs   0.8%      1
+void moe::moe_gemm<8, 1, 2, 4, 1, true, 1, false, true>(m...      86.8 µs   0.8%      1
+... 24 more
+total                                                          11123.6 µs
+GPU busy (kernels overlap: PDL or streams)                     10850.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 5: batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_...    2700.3 µs  25.8%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2557.6 µs  24.4%      3
+nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1397.4 µs  13.3%      1
+kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm9...    1303.9 µs  12.4%      1
+_boundary_kernel                                                 830.2 µs   7.9%      2
+_dequant_kernel                                                  395.0 µs   3.8%      2
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...     306.2 µs   2.9%      1
+nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT                   297.8 µs   2.8%      1
+_wsum_hf_kernel                                                  131.1 µs   1.3%      1
+void moe::moe_gemm<8, 1, 2, 4, 1, true, 1, false, true>(m...     126.8 µs   1.2%      1
+void moe::moe_gemm<8, 2, 2, 2, 513, false, 2, false, fals...     123.7 µs   1.2%      1
+_rownorm_kernel                                                  120.9 µs   1.2%      1
+... 24 more
+total                                                          10486.4 µs
+GPU busy (kernels overlap: PDL or streams)                     10219.7 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 6: batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...    4298.7 µs  29.1%      1
+kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_...    2848.2 µs  19.3%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2567.8 µs  17.4%      3
+nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1399.6 µs   9.5%      1
+kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm9...    1397.2 µs   9.4%      1
+_boundary_kernel                                                 828.9 µs   5.6%      2
+_dequant_kernel                                                  433.1 µs   2.9%      2
+nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT                   299.1 µs   2.0%      1
+void moe::moe_gemm<8, 1, 2, 4, 1, true, 1, false, true>(m...     136.7 µs   0.9%      1
+_wsum_hf_kernel                                                  134.6 µs   0.9%      1
+void moe::moe_gemm<8, 2, 2, 2, 513, false, 2, false, fals...     133.1 µs   0.9%      1
+_rownorm_kernel                                                  123.5 µs   0.8%      1
+... 25 more
+total                                                          14788.8 µs
+GPU busy (kernels overlap: PDL or streams)                     14506.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 7: batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...    7598.3 µs  42.5%      1
+kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_...    2727.3 µs  15.2%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2570.7 µs  14.4%      3
+nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1404.0 µs   7.8%      1
+kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm9...    1304.5 µs   7.3%      1
+_boundary_kernel                                                 833.8 µs   4.7%      2
+_dequant_kernel                                                  474.7 µs   2.7%      2
+nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_NNT                   294.3 µs   1.6%      1
+_wsum_hf_kernel                                                  129.1 µs   0.7%      1
+void moe::moe_gemm<8, 2, 2, 2, 513, false, 2, false, fals...     123.6 µs   0.7%      1
+void moe::moe_gemm<8, 1, 2, 4, 1, true, 1, false, true>(m...     122.1 µs   0.7%      1
+_rownorm_kernel                                                  120.8 µs   0.7%      1
+... 25 more
+total                                                          17896.0 µs
+GPU busy (kernels overlap: PDL or streams)                     17614.9 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
