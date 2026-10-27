@@ -1,0 +1,25 @@
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/r13_hybrid/fastmath_probe.py", line 100, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/r13_hybrid/fastmath_probe.py", line 90, in main
+    fail += report(name + "/mul", a, b, 0, plain, fast)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/r13_hybrid/fastmath_probe.py", line 59, in report
+    op = run(plain, a, b, kind).double()
+         ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/r13_hybrid/fastmath_probe.py", line 51, in run
+    mod.launch(a.data_ptr(), b.data_ptr(), out.data_ptr(), a.numel(), kind)
+TypeError: launch(): incompatible function arguments. The following argument types are supported:
+    1. (arg0: typing_extensions.CapsuleType, arg1: typing_extensions.CapsuleType, arg2: typing_extensions.CapsuleType, arg3: typing.SupportsInt | typing.SupportsIndex, arg4: typing.SupportsInt | typing.SupportsIndex) -> None
+
+Invoked with: 129785428721664, 129785428729856, 129785428819968, 4096, 0
+
+# rerun 2026-10-27 after passing tensors into load_inline (hyb_fm2_*)
+[fm] normal/mul plain=ok 8.941e-07  fast=ok 8.941e-07  |fast-plain|=0.000e+00
+[fm] normal/div plain=ok 8.403e-07  fast=ok 7.104e-07  |fast-plain|=1.298e-07
+[fm] denorm/mul plain=ok 5.660e-43  fast=ok 5.660e-43  |fast-plain|=0.000e+00
+[fm] denorm/div plain=ok 0.000e+00  fast=ok 0.000e+00  |fast-plain|=0.000e+00
+[fm] large/mul  plain=ok 0.000e+00  fast=ok 0.000e+00  |fast-plain|=0.000e+00
+[fm] large/div  plain=ok 0.000e+00  fast=ok 0.000e+00  |fast-plain|=0.000e+00
+[fm] fails 0

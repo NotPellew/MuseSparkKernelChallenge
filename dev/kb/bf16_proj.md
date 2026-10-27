@@ -76,6 +76,11 @@ Grouped by architectural theme.
 | B-19 | Cache bypass hints (B10) | `evict_last` x, `evict_first` W | H200 O5b NCU profile | No traffic reduction available from x re-reads | REFUTED for this pooler scheme | x crosses DRAM once, about 1% of traffic at m=16/32 and 6% at m=256 | Never for this scheme | `dev/research/ideas/BACKLOG_2026-10-27.md:25` [audit 10-27: was "x 95% L2-resident / bus saturated"; source `dev/research/ideas/BACKLOG_2026-10-27.md:25` / `NOTES.md:597`] |
 | B-20 | RBW=4 access patterns | 4-byte read patterns | Historical sweeps (cz7/r7) | 2–8 µs loss | REJECTED | Repeatedly failed in cz7 C115/C116, r7 Z13/Z15, and tough wstream | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:92-93,101` [audit 10-27: was "source line 126"; source `dev/research/ideas/BACKLOG_2026-10-27.md:92-93,101`] |
 
+### Theme G: Public MIT v18 hybrid (r13, 2026-10-27)
+| id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
+|---|---|---|---|---|---|---|---|---|
+| B-21 | Per-shape hybrid of Nathen Fernandes v18 with r12 | `dev/r13_hybrid/cand_r13_hybrid_frozen.py` md5 `ff4ddc0f` | Lab `6862af53d06441cf` 1.5153× (sfo3b); exact `3e6185f471614511` 1.5286× (sfo3). 9/9 both. Prepare 176 s. | 1.5153× / 1.5286× vs board 1.3763× | ADOPTED | Leading candidate, not submitted. 27/30 scored shapes at paired net ratio ≤ 0.97 with numerics, extreme-input guard, and NaN-poison replay. r12 kept on pooler 128 (0.9848), pooler 256 (0.9900), unpooler 128 (1.0038). Taken from https://github.com/NathenFernandes/muse-bf16-proj branch `solution` commit `86aff75e6aca72511bf9b41b6dc190bf1e763373`, MIT, Copyright (c) 2026 Nathen Fernandes: the whole stacked prepare and kernel_fn. Not a retry of the Do-not-retry list. | A later kernel beats this file paired on a kept shape | `dev/r13_hybrid/NOTES.md` |
+
 ---
 
 ## 3. Do Not Retry (Structural Measured Losses)
