@@ -44,3 +44,20 @@
 - New evidence from Opus `aa9d638b`: large TMA reads are 10-15% faster than LDG on the judge, while fsk loses in reductions/combine. `ptx_post.py` therefore leaves board tasking, full-row K2, DFL, reductions, and K3 intact; it only stage-packs the existing PT feed (one bulk per stage, per-warp empty arrivals, S2).
 - Route K = PTX K2 only with DFL; route A = both GEMMs with DF off. `ptx_lab_post.py` measures FULL and K1/K2-isolated B/PTX ratios.
 - Both pre-midnight checks are used. No ptx check has launched. Local PTX_S=1 twin testing is underway; default judge config is S2.
+
+## Milestone 5 — PTX stopped by orchestrator; vjeux rebase takes over (2026-10-27)
+
+- **PTX is stopped unfinished; do not judge or freeze its current files.** `ptx_post.py` / `cand_r21k_ptx.py` and `ptx_lab_post.py` / `cand_r21k_ptx_lab.py` exist, but no PTX okc check was launched and no local gate passed.
+- What was validated: the intended stage formula (one bulk per stage, per-warp empty arrivals, register-x, S2) and an sm_90a cubin build. The repack permutation was corrected and a targeted chunk test passed. What remains unverified: full consumer order (all codes of one k-slice, then all scales), end-to-end numerics, DFL K2 correctness, graph replay, occupancy, and every performance ratio. The last pack edit was interrupted before regeneration/testing, so current generated PTX files are not a safe resume point.
+- Earlier bugs already fixed in the post but still needing full validation: bs1's absent DFL bits were incorrectly subtracted; the producer copied a whole stage once per k-slice instead of once total; the super-step/k-slice dimensions were transposed; and preserving the smem x ring would have cost bs32 occupancy. These are recorded so a later agent does not rediscover them.
+- **zcc bs64 bug remains unresolved and is a hard blocker to any zcc reuse.** Both judge `f038c6832d794f45` and the long local lab hit `unspecified launch failure` at bs64 after initial small-shape results. C4/B FULL gains were under 1% anyway, so zcc stays rejected. The broad all-route lab also failed at bs64; isolated/reduced cluster runs and the C-only 300-replay gate passed, so the bug is timing/replay-dependent, not understood, and not evidence of safety.
+- New task: read-only comparison of `/home/yannic/okc_ext/okc-2026/muse_moe_w4a16.py` against r20_fc, with a rebase plan and H200 validation commands. No okc checks and git stays read-only.
+
+## Milestone 6 — vjeux comparison and rebase plan delivered
+
+- `problems/moe_w4a16/VJEUX_vs_OURS.md`: per-bucket build/load/MMA/warp/register/repack/routing/combine/PDL/prepare comparison, plus a phased rebase plan. It corrects the three-build claim: normal dispatch is TINY M<=4, TINY2 M5-8, MID M9-16, MAIN/WGS M>=17. One persistent launch per 384-token chunk.
+- Main correctness findings before rebase: missing per-slot TMA WAR proxy fences; plain-launch grid barrier and `doneA`/`doneAs`/`xready` waits; no nearby-shape/launch/replay guards; WGS launch bound is 113 registers, not the comments' 96, and there is no `setmaxnreg`.
+- Rebase options: keep vjeux as the candidate base only after those gates, then A/B our measured wsk at bs91-362 and mkw above 362, with separate scratch and `DIAG`/`DIAG_BW` False. No additive-speedup claim.
+- `problems/moe_w4a16/VJEUX_H200_REQUESTS.md`: exact per-scored-bucket ncu and nsys commands for vjeux and r20_fc, memcheck/synccheck for every normal build, and scored+nearby graph soaks.
+- `problems/moe_w4a16/vjeux_soak.py`: new vjeux-specific fresh-input queued-replay driver, checking its dynamic-pool/doneA/xready/doneAs counters and bitwise outputs. CPU `py_compile` passes; it was not run.
+- External and harness files are byte-identical (SHA-256 `fadb138dcf234f2d07fb0a5d0a6f2d098dcdfe7fc969e2b5a91b0214fbf1ddb8`). No okc checks were run. PTX remains stopped; zcc remains rejected and its bs64 launch failure remains an open blocker to any reuse.
