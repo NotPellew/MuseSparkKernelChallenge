@@ -136,3 +136,13 @@ To prevent premature abandonment of viable ideas or wasted effort on flawed prem
 2. **VERIFIED**: Retained only if both verifiers keep the item.
 3. **DROPPED**: Discarded only if both verifiers independently drop the item with empirical/mathematical justification.
 4. **DISPUTED**: If models disagree, the idea cannot be dropped; it must be resolved by physical measurement on hardware (H200 session) or an OKC check run. One model alone never drops an idea.
+
+
+## Judge toolchain + hardware notes from public forum posts (21:27 UTC 2026-10-27; UNVERIFIED, single sources — verify before relying)
+- Judge reportedly compiles with `--use_fast_math` (guild t/37): check numerics/tolerance under approx exp/div and flush-to-zero.
+- `setmaxnreg` in hand-written PTX reportedly elided silently, rc=0 (guild t/37): confirm in SASS before designing warp-specialized register rebalancing around it (relevant to TMA producer/consumer engines; fsk's consumer was register-capped at 96 with 17 warps).
+- `cuobjdump` shells out to `nvdisasm` (separate package) (guild t/37).
+- Judge H200s sustain ~1.70–1.79 GHz (≈900 TF/s BF16, not 989) and 4.42–4.49 TB/s bulk copies (guild t/5 comment) — spec floors are 8–10 % optimistic. Our own judge probes (aa9d638b): TMA bulk 3.7–4.05 TB/s on touched MoE experts, 4.05 on a 512 MB calibration; LDG 3.17–3.61.
+- Layer boards grade `stream − carried` (the update), with an adaptive tolerance `min(0.15, max(0.03, 2.5·e4m3_err + 0.015))`; bf16 `PROBE_TOL=1e-3` on single-nonzero rows is a precision/indexing canary (guild t/93).
+- Replay-only correctness bugs (guild t/42): mbarrier reuse, missing `fence.proxy.async.shared::cta`, split-K float atomics into self-zeroing workspace — pass synced benches, fail under graph replay.
+- Source: dev/research/PUBLIC_RECIPE_beam_discussion_2026-10-27.md.
