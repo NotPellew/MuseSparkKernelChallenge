@@ -98,6 +98,9 @@ def text_config() -> dict:
         dtype="bfloat16",
         initializer_range=0.02,
         layer_types=LAYER_TYPES,
+        # SGLang's get_hybrid_layer_ids (configs/model_config.py) only maps layer_types for MuseSparkForConditionalGeneration;
+        # the text-only MuseSpark1xForCausalLM falls through to its generic hybrid_layer_pattern fallback (1 = SWA, 0 = full).
+        hybrid_layer_pattern=[1 if t == "sliding_attention" else 0 for t in LAYER_TYPES],
         layer_rope_theta=LAYER_ROPE_THETA,
         mlp_layer_types=MLP_LAYER_TYPES,
         num_shared_experts=0,
@@ -206,7 +209,8 @@ def _plan(cfg: dict):
         yield f"{m}.pre_expert_proj.weight", (EH, H), torch.bfloat16, "dense"
         yield f"{m}.post_expert_proj.weight", (H, EH), torch.bfloat16, "dense"
         yield f"{m}.pre_expert_norm.weight", (EH,), torch.bfloat16, "zero"
-        yield f"{m}.post_expert_norm.weight", (EH,), torch.bfloat16, "zero"
+        # the real checkpoint (and SGLang muse_spark.py:645) puts this norm under .experts
+        yield f"{m}.experts.post_expert_norm.weight", (EH,), torch.bfloat16, "zero"
         x = f"{m}.experts"
         # modelopt serialized NVFP4: codes uint8 [E, N, K/2], one FP8 scale per 16
         # weights, per-expert global + input scales.

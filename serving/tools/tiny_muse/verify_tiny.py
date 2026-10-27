@@ -99,7 +99,7 @@ def expected(cfg: dict, quant: dict):
                 f"{m}.pre_expert_proj.weight": ((EH, H), torch.bfloat16),
                 f"{m}.post_expert_proj.weight": ((H, EH), torch.bfloat16),
                 f"{m}.pre_expert_norm.weight": ((EH,), torch.bfloat16),
-                f"{m}.post_expert_norm.weight": ((EH,), torch.bfloat16),
+                f"{m}.experts.post_expert_norm.weight": ((EH,), torch.bfloat16),
             }
         )
         x = f"{m}.experts"
