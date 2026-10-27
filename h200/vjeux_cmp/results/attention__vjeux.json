@@ -1,0 +1,72 @@
+{
+ "problem": "attention",
+ "role": "vjeux",
+ "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/vjeux_cmp/vjeux/muse_attention_decode.py",
+ "sha256": "0cc4a0668acf7553c0d2c6d5c3a2e7d5c85374a70ad774463e9d2fd9e5d0f883",
+ "status": "sm_90a_only",
+ "shapes": [
+  {
+   "index": 0,
+   "label": "batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1",
+   "case": {
+    "batch": 1,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "sliding",
+    "page": 1,
+    "dist": "soft",
+    "load": "decode 1",
+    "weight": 46
+   },
+   "weight": 46,
+   "status": "sm_90a_only",
+   "error": "RuntimeError: Error building extension 'okc_attn_v298_120a': [1/2] /usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_attn_v298_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_120a,code=sm_120a -DOKC_SM90=1 --expt-relaxed-constexpr -std=c++20 -c /home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298_120a/cuda.cu -o cuda.cuda.o \nFAILED: [code=255] cuda.cuda.o \n/usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_attn_v298_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3"
+  }
+ ],
+ "reps": 8,
+ "quick": true,
+ "diag_flags": {},
+ "started": "2026-10-27 23:04:54",
+ "diag_on": [],
+ "gpu": {
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "sms": 70,
+  "mem_gb": 15.5,
+  "cc": "12.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 48.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": false,
+  "is_hopper": false
+ },
+ "problem_name": "muse_attention_decode",
+ "small_weights": true,
+ "weights_s": 0.06,
+ "import_s": 0.0,
+ "prepare_s": 0.0,
+ "uses_state": false,
+ "timer": {
+  "flush_mb": 256,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush",
+  "overhead": {
+   "one_ns": 4095.999989658594,
+   "two_ns": 4095.999989658594,
+   "overhead_ns": 4095.999989658594
+  }
+ },
+ "arch": "sm_90a_only",
+ "trace": {},
+ "trace_shapes": [
+  0,
+  2,
+  4
+ ],
+ "geomean_us": null,
+ "total_s": 18.4,
+ "wall_s": 19.4,
+ "worker_rc": 0
+}

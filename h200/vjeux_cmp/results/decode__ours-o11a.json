@@ -1,0 +1,884 @@
+{
+ "problem": "decode",
+ "role": "ours-o11a",
+ "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_cz_frozen.py",
+ "sha256": "4f808f7e8fde9c39d56003aff5a24d35f37a9ced3b242d04fd7d4934546e3281",
+ "status": "ok",
+ "shapes": [
+  {
+   "index": 0,
+   "label": "batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1",
+   "case": {
+    "batch": 1,
+    "ctx": 80000,
+    "layer": "sliding",
+    "page": 1,
+    "dist": "soft",
+    "load": "decode 1",
+    "weight": 46
+   },
+   "weight": 46,
+   "check_eager": {
+    "ok": true,
+    "msg": "update relative L2 error 7.395e-03 (worst row 7.395e-03) [bound 0.150]; attention input relative L2 error 5.456e-03 (worst row 5.456e-03) [bound 0.096]"
+   },
+   "check_replay": {
+    "ok": true,
+    "msg": "update relative L2 error 7.395e-03 (worst row 7.395e-03) [bound 0.150]; attention input relative L2 error 5.456e-03 (worst row 5.456e-03) [bound 0.096]"
+   },
+   "runs_ns": [
+    259999.99046325684,
+    260096.01354599,
+    260096.01354599,
+    260096.01354599,
+    260192.00682640076,
+    260383.9933872223,
+    262143.99933815002,
+    274432.0034980774
+   ],
+   "raw_median_us": 260.144,
+   "us": 256.048,
+   "min_us": 255.904,
+   "p10_us": 255.904,
+   "sd_us": 5.001,
+   "n": 8,
+   "status": "pass"
+  },
+  {
+   "index": 2,
+   "label": "batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic",
+   "case": {
+    "batch": 16,
+    "ctx": 80000,
+    "layer": "sliding",
+    "page": 1,
+    "spread": "agentic",
+    "dist": "soft",
+    "load": "decode 16",
+    "weight": 46
+   },
+   "weight": 46,
+   "check_eager": {
+    "ok": true,
+    "msg": "update relative L2 error 1.075e-02 (worst row 1.769e-02) [bound 0.120]; attention input relative L2 error 7.034e-03 (worst row 1.005e-02) [bound 0.075]"
+   },
+   "check_replay": {
+    "ok": true,
+    "msg": "update relative L2 error 1.075e-02 (worst row 1.769e-02) [bound 0.120]; attention input relative L2 error 7.034e-03 (worst row 1.005e-02) [bound 0.075]"
+   },
+   "runs_ns": [
+    538623.9886283875,
+    538688.0040168762,
+    540607.9888343811,
+    540672.0042228699,
+    540672.0042228699,
+    540672.0042228699,
+    544736.0277175903,
+    563199.9969482422
+   ],
+   "raw_median_us": 540.672,
+   "us": 536.576,
+   "min_us": 534.528,
+   "p10_us": 534.528,
+   "sd_us": 8.185,
+   "n": 8,
+   "status": "pass"
+  },
+  {
+   "index": 4,
+   "label": "batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic",
+   "case": {
+    "batch": 32,
+    "ctx": 80000,
+    "layer": "sliding",
+    "page": 1,
+    "spread": "agentic",
+    "dist": "soft",
+    "load": "decode 32",
+    "weight": 46
+   },
+   "weight": 46,
+   "check_eager": {
+    "ok": true,
+    "msg": "update relative L2 error 1.039e-02 (worst row 2.437e-02) [bound 0.129]; attention input relative L2 error 7.682e-03 (worst row 1.915e-02) [bound 0.086]"
+   },
+   "check_replay": {
+    "ok": true,
+    "msg": "update relative L2 error 1.039e-02 (worst row 2.437e-02) [bound 0.129]; attention input relative L2 error 7.682e-03 (worst row 1.915e-02) [bound 0.086]"
+   },
+   "runs_ns": [
+    561151.9813537598,
+    563199.9969482422,
+    563199.9969482422,
+    563199.9969482422,
+    563391.9835090637,
+    565248.0125427246,
+    565248.0125427246,
+    567296.028137207
+   ],
+   "raw_median_us": 563.296,
+   "us": 559.2,
+   "min_us": 557.056,
+   "p10_us": 557.056,
+   "sd_us": 1.866,
+   "n": 8,
+   "status": "pass"
+  }
+ ],
+ "reps": 8,
+ "quick": true,
+ "diag_flags": {},
+ "started": "2026-10-27 22:59:43",
+ "diag_on": [],
+ "gpu": {
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "sms": 70,
+  "mem_gb": 15.5,
+  "cc": "12.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 48.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": false,
+  "is_hopper": false
+ },
+ "problem_name": "muse_decode_layer",
+ "small_weights": true,
+ "weights_s": 0.11,
+ "import_s": 0.04,
+ "prepare_s": 2.47,
+ "uses_state": true,
+ "timer": {
+  "flush_mb": 256,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush",
+  "overhead": {
+   "one_ns": 4095.999989658594,
+   "two_ns": 4095.999989658594,
+   "overhead_ns": 4095.999989658594
+  }
+ },
+ "trace": {
+  "0": {
+   "kernels": [
+    {
+     "name": "void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+     "calls": 3,
+     "us": 157.245,
+     "grid": [
+      288,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 78,
+     "smem": 5120,
+     "occupancy_pct": 50,
+     "grid_variants": 3
+    },
+    {
+     "name": "void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, false>(moe::GemmArgs)",
+     "calls": 1,
+     "us": 51.936,
+     "grid": [
+      70,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 127,
+     "smem": 82016,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, false>(moe::GemmArgs)",
+     "calls": 1,
+     "us": 29.728,
+     "grid": [
+      70,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 80,
+     "smem": 41056,
+     "occupancy_pct": 17,
+     "grid_variants": 1
+    },
+    {
+     "name": "void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float const*, float*, __nv_bfloat16*, float const*, float const*, __nv_bfloat16 const*, float, float, int)",
+     "calls": 1,
+     "us": 24.256,
+     "grid": [
+      8,
+      1,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 53,
+     "smem": 96,
+     "occupancy_pct": 1,
+     "grid_variants": 1
+    },
+    {
+     "name": "_skinny_kernel",
+     "calls": 1,
+     "us": 23.072,
+     "grid": [
+      128,
+      1,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 80,
+     "smem": 40960,
+     "occupancy_pct": 15,
+     "grid_variants": 1
+    },
+    {
+     "name": "void lsk::lsk_kernel<1, 1, 2, true, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+     "calls": 1,
+     "us": 16.928,
+     "grid": [
+      128,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 110,
+     "smem": 8192,
+     "occupancy_pct": 30,
+     "grid_variants": 1
+    },
+    {
+     "name": "void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, float const*, __nv_bfloat16*, float*, __nv_bfloat16 const*, float const*, float const*, __nv_bfloat16 const*, float, float, int)",
+     "calls": 1,
+     "us": 10.657,
+     "grid": [
+      8,
+      1,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 54,
+     "smem": 96,
+     "occupancy_pct": 1,
+     "grid_variants": 1
+    },
+    {
+     "name": "void sl::sl_kernel<false, 8>(sl::Params)",
+     "calls": 1,
+     "us": 10.496,
+     "grid": [
+      8,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 106,
+     "smem": 67584,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+     "calls": 1,
+     "us": 8.895,
+     "grid": [
+      1,
+      1,
+      1
+     ],
+     "block": [
+      512,
+      1,
+      1
+     ],
+     "regs": 98,
+     "smem": 544,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "_routing_kernel",
+     "calls": 1,
+     "us": 8.064,
+     "grid": [
+      1,
+      1,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 56,
+     "smem": 1024,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "_row_norm_kernel",
+     "calls": 1,
+     "us": 1.568,
+     "grid": [
+      1,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 39,
+     "smem": 32,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    }
+   ],
+   "kernel_us": 342.845,
+   "memcpy_us": 0.0,
+   "n_kernels": 13,
+   "n_distinct": 11,
+   "replay_us": 256.048,
+   "kernel_share": 133.9,
+   "top": [
+    "void lsk::lsk_kernel<1, 1, 2, false, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+    "void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, false>(moe::GemmArgs)",
+    "void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, false>(moe::GemmArgs)"
+   ]
+  },
+  "2": {
+   "kernels": [
+    {
+     "name": "void moe::moe_gemm<8, 4, 2, 1, 67110913, true, 2, false, false>(moe::GemmArgs)",
+     "calls": 1,
+     "us": 185.861,
+     "grid": [
+      70,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 125,
+     "smem": 47552,
+     "occupancy_pct": 17,
+     "grid_variants": 1
+    },
+    {
+     "name": "void lsk::lsk_kernel<2, 2, 2, false, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+     "calls": 2,
+     "us": 146.404,
+     "grid": [
+      144,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 128,
+     "smem": 20480,
+     "occupancy_pct": 33,
+     "grid_variants": 2
+    },
+    {
+     "name": "void moe::moe_gemm<8, 2, 2, 1, 67127809, false, 2, false, false>(moe::GemmArgs)",
+     "calls": 1,
+     "us": 104.163,
+     "grid": [
+      70,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 127,
+     "smem": 27072,
+     "occupancy_pct": 17,
+     "grid_variants": 1
+    },
+    {
+     "name": "void lsk::lsk_kernel<2, 2, 2, false, 2, true>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int const*, int const*, int, unsigned int, float, int)",
+     "calls": 1,
+     "us": 65.378,
+     "grid": [
+      256,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 128,
+     "smem": 18216,
+     "occupancy_pct": 33,
+     "grid_variants": 1
+    },
+    {
+     "name": "void sl::sl_kernel<false, 8>(sl::Params)",
+     "calls": 1,
+     "us": 34.145,
+     "grid": [
+      8,
+      16,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 106,
+     "smem": 67584,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float const*, float*, __nv_bfloat16*, float const*, float const*, __nv_bfloat16 const*, float, float, int)",
+     "calls": 1,
+     "us": 24.225,
+     "grid": [
+      8,
+      16,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 53,
+     "smem": 96,
+     "occupancy_pct": 15,
+     "grid_variants": 1
+    },
+    {
+     "name": "void lsk::lsk_kernel<2, 1, 2, true, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+     "calls": 1,
+     "us": 23.776,
+     "grid": [
+      128,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 126,
+     "smem": 16384,
+     "occupancy_pct": 30,
+     "grid_variants": 1
+    },
+    {
+     "name": "_skinny_kernel",
+     "calls": 1,
+     "us": 22.433,
+     "grid": [
+      128,
+      1,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 80,
+     "smem": 40960,
+     "occupancy_pct": 15,
+     "grid_variants": 1
+    },
+    {
+     "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+     "calls": 1,
+     "us": 22.113,
+     "grid": [
+      16,
+      1,
+      1
+     ],
+     "block": [
+      512,
+      1,
+      1
+     ],
+     "regs": 98,
+     "smem": 544,
+     "occupancy_pct": 8,
+     "grid_variants": 1
+    },
+    {
+     "name": "_routing_kernel",
+     "calls": 1,
+     "us": 14.784,
+     "grid": [
+      4,
+      1,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 56,
+     "smem": 1024,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, float const*, __nv_bfloat16*, float*, __nv_bfloat16 const*, float const*, float const*, __nv_bfloat16 const*, float, float, int)",
+     "calls": 1,
+     "us": 3.168,
+     "grid": [
+      8,
+      16,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 54,
+     "smem": 96,
+     "occupancy_pct": 15,
+     "grid_variants": 1
+    },
+    {
+     "name": "_row_norm_kernel",
+     "calls": 1,
+     "us": 1.856,
+     "grid": [
+      16,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 39,
+     "smem": 32,
+     "occupancy_pct": 4,
+     "grid_variants": 1
+    }
+   ],
+   "kernel_us": 648.306,
+   "memcpy_us": 0.0,
+   "n_kernels": 13,
+   "n_distinct": 12,
+   "replay_us": 536.576,
+   "kernel_share": 120.8,
+   "top": [
+    "void moe::moe_gemm<8, 4, 2, 1, 67110913, true, 2, false, false>(moe::GemmArgs)",
+    "void lsk::lsk_kernel<2, 2, 2, false, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+    "void moe::moe_gemm<8, 2, 2, 1, 67127809, false, 2, false, false>(moe::GemmArgs)"
+   ]
+  },
+  "4": {
+   "kernels": [
+    {
+     "name": "void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, true>(moe::GemmArgs)",
+     "calls": 1,
+     "us": 174.404,
+     "grid": [
+      70,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 128,
+     "smem": 52032,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "void lsk::lsk_kernel<4, 1, 1, false, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+     "calls": 1,
+     "us": 94.242,
+     "grid": [
+      256,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 96,
+     "smem": 16384,
+     "occupancy_pct": 33,
+     "grid_variants": 1
+    },
+    {
+     "name": "void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false, true>(moe::GemmArgs)",
+     "calls": 1,
+     "us": 93.026,
+     "grid": [
+      70,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 128,
+     "smem": 52032,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "void lsk::lsk_kernel<4, 2, 1, false, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+     "calls": 1,
+     "us": 82.241,
+     "grid": [
+      256,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 126,
+     "smem": 32768,
+     "occupancy_pct": 33,
+     "grid_variants": 1
+    },
+    {
+     "name": "_skinny_kernel",
+     "calls": 2,
+     "us": 73.058,
+     "grid": [
+      36,
+      3,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 96,
+     "smem": 49152,
+     "occupancy_pct": 13,
+     "grid_variants": 2
+    },
+    {
+     "name": "void sl::sl_kernel<false, 8, 0>(sl::Params)",
+     "calls": 1,
+     "us": 57.633,
+     "grid": [
+      7,
+      32,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 113,
+     "smem": 92304,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    },
+    {
+     "name": "_routing_kernel",
+     "calls": 1,
+     "us": 29.312,
+     "grid": [
+      8,
+      1,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 56,
+     "smem": 1024,
+     "occupancy_pct": 1,
+     "grid_variants": 1
+    },
+    {
+     "name": "void bnd::attn_bnd<8192>(__nv_bfloat16 const*, float const*, float*, __nv_bfloat16*, float const*, float const*, __nv_bfloat16 const*, float, float, int)",
+     "calls": 1,
+     "us": 26.656,
+     "grid": [
+      8,
+      32,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 53,
+     "smem": 96,
+     "occupancy_pct": 30,
+     "grid_variants": 1
+    },
+    {
+     "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+     "calls": 1,
+     "us": 23.68,
+     "grid": [
+      32,
+      1,
+      1
+     ],
+     "block": [
+      512,
+      1,
+      1
+     ],
+     "regs": 98,
+     "smem": 544,
+     "occupancy_pct": 15,
+     "grid_variants": 1
+    },
+    {
+     "name": "void bnd::ffn_bnd<8192>(__nv_bfloat16 const*, int, int, float const*, __nv_bfloat16*, float*, __nv_bfloat16 const*, float const*, float const*, __nv_bfloat16 const*, float, float, int)",
+     "calls": 1,
+     "us": 16.48,
+     "grid": [
+      8,
+      32,
+      1
+     ],
+     "block": [
+      128,
+      1,
+      1
+     ],
+     "regs": 54,
+     "smem": 96,
+     "occupancy_pct": 30,
+     "grid_variants": 1
+    },
+    {
+     "name": "void lsk::lsk_kernel<4, 1, 1, true, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+     "calls": 1,
+     "us": 16.032,
+     "grid": [
+      128,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 114,
+     "smem": 32768,
+     "occupancy_pct": 30,
+     "grid_variants": 1
+    },
+    {
+     "name": "_row_norm_kernel",
+     "calls": 1,
+     "us": 1.92,
+     "grid": [
+      32,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 39,
+     "smem": 32,
+     "occupancy_pct": 8,
+     "grid_variants": 1
+    }
+   ],
+   "kernel_us": 688.684,
+   "memcpy_us": 0.0,
+   "n_kernels": 13,
+   "n_distinct": 12,
+   "replay_us": 559.2,
+   "kernel_share": 123.2,
+   "top": [
+    "void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, true>(moe::GemmArgs)",
+    "void lsk::lsk_kernel<4, 1, 1, false, 2>(uint4 const*, __nv_bfloat16 const*, void*, int, int, int, int, int, int)",
+    "void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false, true>(moe::GemmArgs)"
+   ]
+  }
+ },
+ "trace_shapes": [
+  0,
+  2,
+  4
+ ],
+ "geomean_us": 425.1152,
+ "total_s": 4.1,
+ "wall_s": 5.0,
+ "worker_rc": 0
+}

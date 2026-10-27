@@ -1,0 +1,133 @@
+{
+ "problem": "prefill",
+ "role": "ours-r10f5",
+ "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/prefill_layer/r10/cand_r10_f5.py",
+ "sha256": "98c4188a1920b930126870eff32a8f4398c60543c3e66e236c262ac520cbd02a",
+ "status": "check_failed",
+ "shapes": [
+  {
+   "index": 0,
+   "label": "batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753",
+   "case": {
+    "batch": 1,
+    "ctx": 80000,
+    "layer": "sliding",
+    "q_len": 753,
+    "page": 1,
+    "dist": "soft",
+    "load": "turn 1",
+    "weight": 46
+   },
+   "weight": 46,
+   "check_eager": {
+    "ok": true,
+    "msg": "update relative L2 error 5.278e-02 (worst row 1.094e-01) [bound 0.125]; attention input relative L2 error 3.399e-02 (worst row 7.032e-02) [bound 0.081]"
+   },
+   "check_replay": {
+    "ok": true,
+    "msg": "update relative L2 error 5.278e-02 (worst row 1.094e-01) [bound 0.125]; attention input relative L2 error 3.399e-02 (worst row 7.032e-02) [bound 0.081]"
+   },
+   "runs_ns": [
+    76145629.8828125,
+    76155647.27783203,
+    76170211.79199219,
+    76174301.14746094,
+    76178306.57958984,
+    77256706.23779297,
+    77538307.1899414,
+    78116958.61816406
+   ],
+   "raw_median_us": 76176.304,
+   "us": 76172.208,
+   "min_us": 76141.534,
+   "p10_us": 76141.534,
+   "sd_us": 797.405,
+   "n": 8,
+   "status": "pass"
+  },
+  {
+   "index": 2,
+   "label": "batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753",
+   "case": {
+    "batch": 4,
+    "ctx": 80000,
+    "layer": "sliding",
+    "q_len": 753,
+    "page": 1,
+    "dist": "soft",
+    "load": "turn 4",
+    "weight": 46
+   },
+   "weight": 46,
+   "status": "failed",
+   "error": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 128.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 109.81 MiB is free. Process 35650 has 48.28 MiB memory in use. Process 1544850 has 78.78 MiB memory in use. Process 2691393 has 40.28 MiB memory in use. Including non-PyTorch memory, this process has 14.27 GiB memory in use. Of the allocated memory 13.75 GiB is allocated by PyTorch, with 6.22 GiB allocated in private pools (e.g., CUDA Graphs), and 178.34 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+  },
+  {
+   "index": 5,
+   "label": "batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384",
+   "case": {
+    "batch": 1,
+    "ctx": 32768,
+    "layer": "sliding",
+    "q_len": 16384,
+    "page": 1,
+    "dist": "soft",
+    "load": "first turn",
+    "weight": 138
+   },
+   "weight": 138,
+   "status": "failed",
+   "error": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 72.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 31.81 MiB is free. Process 35650 has 48.28 MiB memory in use. Process 1544850 has 78.78 MiB memory in use. Process 2691393 has 40.28 MiB memory in use. Including non-PyTorch memory, this process has 14.35 GiB memory in use. Of the allocated memory 13.87 GiB is allocated by PyTorch, with 3.80 GiB allocated in private pools (e.g., CUDA Graphs), and 133.80 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+  }
+ ],
+ "reps": 8,
+ "quick": true,
+ "diag_flags": {},
+ "started": "2026-10-27 23:02:07",
+ "diag_on": [],
+ "gpu": {
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "sms": 70,
+  "mem_gb": 15.5,
+  "cc": "12.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 48.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": false,
+  "is_hopper": false
+ },
+ "problem_name": "muse_prefill_layer",
+ "small_weights": true,
+ "weights_s": 0.11,
+ "import_s": 0.02,
+ "prepare_s": 30.34,
+ "uses_state": true,
+ "timer": {
+  "flush_mb": 256,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush",
+  "overhead": {
+   "one_ns": 4095.999989658594,
+   "two_ns": 4095.999989658594,
+   "overhead_ns": 4095.999989658594
+  }
+ },
+ "trace": {
+  "0": {
+   "status": "failed",
+   "error": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1.23 GiB. GPU 0 has a total capacity of 15.46 GiB of which 215.81 MiB is free. Process 35650 has 48.28 MiB memory in use. Process 1544850 has 78.78 MiB memory in use. Process 2691393 has 40.28 MiB memory in use. Including non-PyTorch memory, this process has 14.17 GiB memory in use. Of the allocated memory 13.43 GiB is allocated by PyTorch, with 3.80 GiB allocated in private pools (e.g., CUDA Graphs), and 395.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+  }
+ },
+ "trace_shapes": [
+  0,
+  2,
+  5
+ ],
+ "geomean_us": 76172.208,
+ "total_s": 36.5,
+ "wall_s": 37.7,
+ "worker_rc": 0
+}

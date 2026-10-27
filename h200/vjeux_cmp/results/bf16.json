@@ -1,0 +1,334 @@
+{
+ "problem": "bf16",
+ "problem_name": "muse_bf16_proj",
+ "generated": "2026-10-27 22:57:08",
+ "host": {
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "sms": 70,
+  "mem_gb": 15.5,
+  "cc": "12.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 48.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": false,
+  "is_hopper": false
+ },
+ "timer": {
+  "flush_mb": 256,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush",
+  "overhead": {
+   "one_ns": 4095.999989658594,
+   "two_ns": 4095.999989658594,
+   "overhead_ns": 4095.999989658594
+  }
+ },
+ "quick": true,
+ "reps": 8,
+ "files": [
+  {
+   "problem": "bf16",
+   "role": "ours-r12a",
+   "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/dev/r12/cand_r12_a.py",
+   "sha256": "31f18e0d69e2db596ede841353a3bb93de2409375f69e5ae35797d552f2560cb",
+   "status": "ok",
+   "shapes": [
+    {
+     "index": 0,
+     "label": "layer=qkv_gate load=decode 1 m=1",
+     "case": {
+      "m": 1,
+      "layer": "qkv_gate",
+      "load": "decode 1",
+      "weight": 62
+     },
+     "weight": 62,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 3.272e-04 (worst row 3.272e-04)"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 3.272e-04 (worst row 3.272e-04)"
+     },
+     "runs_ns": [
+      57344.00078654289,
+      57344.00078654289,
+      57344.00078654289,
+      57344.00078654289,
+      57344.00078654289,
+      57440.001517534256,
+      57440.001517534256,
+      63487.99914121628
+     ],
+     "raw_median_us": 57.344,
+     "us": 53.248,
+     "min_us": 53.248,
+     "p10_us": 53.248,
+     "sd_us": 2.163,
+     "n": 8,
+     "status": "pass"
+    },
+    {
+     "index": 22,
+     "label": "layer=pooler load=verify 16 m=128",
+     "case": {
+      "m": 128,
+      "layer": "pooler",
+      "load": "verify 16",
+      "weight": 62
+     },
+     "weight": 62,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 2.076e-04 (worst row 4.527e-04); 19 probe rows exact to 0.0e+00"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 2.076e-04 (worst row 4.527e-04); 19 probe rows exact to 0.0e+00"
+     },
+     "runs_ns": [
+      100192.00295209885,
+      100288.00368309021,
+      100351.99671983719,
+      100351.99671983719,
+      100351.99671983719,
+      100351.99671983719,
+      100383.99696350098,
+      106495.99879980087
+     ],
+     "raw_median_us": 100.352,
+     "us": 96.256,
+     "min_us": 96.096,
+     "p10_us": 96.096,
+     "sd_us": 2.183,
+     "n": 8,
+     "status": "pass"
+    },
+    {
+     "index": 28,
+     "label": "layer=unpooler load=verify 32 m=256",
+     "case": {
+      "m": 256,
+      "layer": "unpooler",
+      "load": "verify 32",
+      "weight": 62
+     },
+     "weight": 62,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 1.426e-04 (worst row 3.269e-04); 31 probe rows exact to 0.0e+00"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 1.426e-04 (worst row 3.269e-04); 31 probe rows exact to 0.0e+00"
+     },
+     "runs_ns": [
+      196608.00695419312,
+      196608.00695419312,
+      196608.00695419312,
+      196608.00695419312,
+      196608.00695419312,
+      196608.00695419312,
+      196832.00120925903,
+      202751.9941329956
+     ],
+     "raw_median_us": 196.608,
+     "us": 192.512,
+     "min_us": 192.512,
+     "p10_us": 192.512,
+     "sd_us": 2.162,
+     "n": 8,
+     "status": "pass"
+    }
+   ],
+   "reps": 8,
+   "quick": true,
+   "diag_flags": {},
+   "started": "2026-10-27 22:56:58",
+   "diag_on": [],
+   "gpu": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "sms": 70,
+    "mem_gb": 15.5,
+    "cc": "12.0",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "l2_mb": 48.0,
+    "triton": "3.8.0",
+    "is_h200_nvl": false,
+    "is_h200": false,
+    "is_hopper": false
+   },
+   "problem_name": "muse_bf16_proj",
+   "small_weights": true,
+   "weights_s": 0.07,
+   "import_s": 0.02,
+   "prepare_s": 1.04,
+   "uses_state": true,
+   "timer": {
+    "flush_mb": 256,
+    "flush_kind": "read",
+    "gate_us": 300.0,
+    "order": "gate_flush",
+    "overhead": {
+     "one_ns": 4095.999989658594,
+     "two_ns": 4095.999989658594,
+     "overhead_ns": 4095.999989658594
+    }
+   },
+   "trace": {
+    "0": {
+     "kernels": [
+      {
+       "name": "_skinny_kernel",
+       "calls": 1,
+       "us": 61.056,
+       "grid": [
+        36,
+        2,
+        1
+       ],
+       "block": [
+        128,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 81920,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 61.056,
+     "memcpy_us": 0.0,
+     "n_kernels": 1,
+     "n_distinct": 1,
+     "replay_us": 53.248,
+     "kernel_share": 114.7,
+     "top": [
+      "_skinny_kernel"
+     ]
+    },
+    "22": {
+     "kernels": [
+      {
+       "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_128x64_64x3_nn_align8>(cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_128x64_64x3_nn_align8::Params)",
+       "calls": 1,
+       "us": 99.935,
+       "grid": [
+        16,
+        4,
+        1
+       ],
+       "block": [
+        128,
+        1,
+        1
+       ],
+       "regs": 154,
+       "smem": 73728,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 99.935,
+     "memcpy_us": 0.0,
+     "n_kernels": 1,
+     "n_distinct": 1,
+     "replay_us": 96.256,
+     "kernel_share": 103.8,
+     "top": [
+      "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_128x64_64x3_nn_align8>(cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_128x64_64x3_nn_align8::Params)"
+     ]
+    },
+    "28": {
+     "kernels": [
+      {
+       "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x256_32x4_tn_align8>(cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x256_32x4_tn_align8::Params)",
+       "calls": 1,
+       "us": 196.924,
+       "grid": [
+        8,
+        16,
+        1
+       ],
+       "block": [
+        128,
+        1,
+        1
+       ],
+       "regs": 230,
+       "smem": 81920,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 196.924,
+     "memcpy_us": 0.0,
+     "n_kernels": 1,
+     "n_distinct": 1,
+     "replay_us": 192.512,
+     "kernel_share": 102.3,
+     "top": [
+      "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x256_32x4_tn_align8>(cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x256_32x4_tn_align8::Params)"
+     ]
+    }
+   },
+   "trace_shapes": [
+    0,
+    22,
+    28
+   ],
+   "geomean_us": 99.555,
+   "total_s": 2.1,
+   "wall_s": 3.1,
+   "worker_rc": 0
+  },
+  {
+   "problem": "bf16",
+   "role": "vjeux",
+   "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/vjeux_cmp/vjeux/muse_bf16_proj.py",
+   "sha256": "5845cedb0405dfc390fc9c6fe9b0cbdc764f4f5417af82a866e81fa699dcc34c",
+   "status": "failed",
+   "shapes": [],
+   "reps": 8,
+   "quick": true,
+   "diag_flags": {
+    "DIAG_LAYERS": "()",
+    "GEMM_DIAG": "False"
+   },
+   "started": "2026-10-27 22:57:01",
+   "diag_on": [],
+   "gpu": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "sms": 70,
+    "mem_gb": 15.5,
+    "cc": "12.0",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "l2_mb": 48.0,
+    "triton": "3.8.0",
+    "is_h200_nvl": false,
+    "is_h200": false,
+    "is_hopper": false
+   },
+   "problem_name": "muse_bf16_proj",
+   "small_weights": true,
+   "weights_s": 0.07,
+   "import_s": 6.97,
+   "error": "RuntimeError: Error building extension 'okc_bf16proj_v141_120a': [1/2] /usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_bf16proj_v141_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_120a,code=sm_120a -std=c++20 -c /home/yannic/.cache/torch_extensions/py312_cu130/okc_bf16proj_v141_120a/cuda.cu -o cuda.cuda.o \nFAILED: [code=255] cuda.cuda.o \n/usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_bf16proj_v141_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_120a,code=sm_120a -std=c++20 -c /home/yannic/.cache/torch_extensions/py312_cu130/okc_bf16proj_v141_120a/cuda.cu -o cuda.cuda.o \n/home/yannic/.cache/torch_extensions/py312_cu130/okc_bf16proj_v141_120a/cuda.cu(315): warning #177-D: variable \"rg\" was declared but never referenced\n    const int rg = rb * RG + warp % R",
+   "error_file": "h200/vjeux_cmp/results/logs/bf16__vjeux.err.txt",
+   "wall_s": 7.8,
+   "worker_rc": 0
+  }
+ ],
+ "compare": {
+  "ref": null,
+  "per_file": {},
+  "per_shape": {}
+ }
+}
