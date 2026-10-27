@@ -1,0 +1,132 @@
+===== 0090-bf16-tma lane=x gpu=all timeout=20m start 2026-10-27T22:29:59Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python3 dev/r13_tma_probe/probe.py 
+[probe] NVIDIA H200 sm_90 sms=132 L2=60MB torch=2.14.1+cu130 reps=56/variant flush=256MB
+[probe] stream extension built in 46.3s for sm_90a
+[probe] percentages are of 4.80 TB/s (--peak to change)
+[probe] smem/block optin = 227 KB
+[lzk] built in 0.0s for sm_90a
+[probe] empty graph = 4.48 us (subtracted from every row, as r21b does)
+[cal] 512MB fresh buffer Lc=123.9us(4.33TB/s) Li=118.8us(4.52TB/s) T36c=118.6us(4.53TB/s) T64c=117.9us(4.55TB/s)
+
+[case] pooler m=1 n=4096 k=8192 packed=50.3MB records=32768 lzk_row=Z2:16x1d4
+  a   Z2:16x1d4                  18.59us net= 14.11  3.57 TB/s ( 74% of 4.8)  [ref=PASS (relative L2 error 4.650e-07 (worst row 4.650e-07)); pack=bit-exact]
+  Lp   pattern                    17.66us net= 13.18  3.82 TB/s ( 80% of 4.8)
+  Lc   seq                        17.57us net= 13.09  3.85 TB/s ( 80% of 4.8)
+  Li   seq64                      16.66us net= 12.18  4.13 TB/s ( 86% of 4.8)
+  T32c 32768K S4 c 32thr          17.12us net= 12.64  3.98 TB/s ( 83% of 4.8)
+  T36c 36864K S4 c 32thr          17.12us net= 12.64  3.98 TB/s ( 83% of 4.8)
+  T64c 65536K S3 c 32thr          16.90us net= 12.42  4.05 TB/s ( 84% of 4.8)
+  T36i 36864K S4 i 32thr          16.96us net= 12.48  4.03 TB/s ( 84% of 4.8)
+  T64w 65536K S3 c 256thr         16.82us net= 12.34  4.08 TB/s ( 85% of 4.8)
+  d64w 64512K S3 c 256thr         18.78us net= 14.30  3.52 TB/s ( 73% of 4.8)
+  d32w 32256K S4 c 256thr         20.56us net= 16.08  3.13 TB/s ( 65% of 4.8)
+  d32i 32256K S4 i 256thr         20.34us net= 15.86  3.17 TB/s ( 66% of 4.8)
+
+[case] pooler m=8 n=4096 k=8192 packed=50.3MB records=32768 lzk_row=Z0:16x1d2
+  a   Z0:16x1d2                  18.59us net= 14.11  3.57 TB/s ( 74% of 4.8)  [ref=PASS (relative L2 error 1.155e-04 (worst row 2.458e-04); 2 probe rows exact to 0.0e+00); pack=bit-exact]
+  Lp   pattern                    17.74us net= 13.26  3.79 TB/s ( 79% of 4.8)
+  Lc   seq                        17.54us net= 13.06  3.86 TB/s ( 80% of 4.8)
+  Li   seq64                      16.77us net= 12.29  4.10 TB/s ( 85% of 4.8)
+  T32c 32768K S4 c 32thr          17.10us net= 12.62  3.99 TB/s ( 83% of 4.8)
+  T36c 36864K S4 c 32thr          17.14us net= 12.66  3.98 TB/s ( 83% of 4.8)
+  T64c 65536K S3 c 32thr          17.04us net= 12.56  4.01 TB/s ( 83% of 4.8)
+  T36i 36864K S4 i 32thr          16.93us net= 12.45  4.04 TB/s ( 84% of 4.8)
+  T64w 65536K S3 c 256thr         16.86us net= 12.38  4.06 TB/s ( 85% of 4.8)
+  d64w 64512K S3 c 256thr         18.78us net= 14.30  3.52 TB/s ( 73% of 4.8)
+  d32w 32256K S4 c 256thr         20.64us net= 16.16  3.11 TB/s ( 65% of 4.8)
+  d32i 32256K S4 i 256thr         20.22us net= 15.74  3.20 TB/s ( 67% of 4.8)
+
+[case] pooler m=16 n=4096 k=8192 packed=50.3MB records=32768 lzk_row=Z5:16x1d3
+  a   Z5:16x1d3                  18.48us net= 14.00  3.60 TB/s ( 75% of 4.8)  [ref=PASS (relative L2 error 6.920e-05 (worst row 1.752e-04); 3 probe rows exact to 0.0e+00); pack=bit-exact]
+  Lp   pattern                    17.54us net= 13.06  3.86 TB/s ( 80% of 4.8)
+  Lc   seq                        17.62us net= 13.14  3.83 TB/s ( 80% of 4.8)
+  Li   seq64                      16.91us net= 12.43  4.05 TB/s ( 84% of 4.8)
+  T32c 32768K S4 c 32thr          16.99us net= 12.51  4.02 TB/s ( 84% of 4.8)
+  T36c 36864K S4 c 32thr          16.96us net= 12.48  4.03 TB/s ( 84% of 4.8)
+  T64c 65536K S3 c 32thr          16.70us net= 12.22  4.12 TB/s ( 86% of 4.8)
+  T36i 36864K S4 i 32thr          16.78us net= 12.30  4.09 TB/s ( 85% of 4.8)
+  T64w 65536K S3 c 256thr         16.70us net= 12.22  4.12 TB/s ( 86% of 4.8)
+  d64w 64512K S3 c 256thr         18.98us net= 14.50  3.47 TB/s ( 72% of 4.8)
+  d32w 32256K S4 c 256thr         20.91us net= 16.43  3.06 TB/s ( 64% of 4.8)
+  d32i 32256K S4 i 256thr         20.21us net= 15.73  3.20 TB/s ( 67% of 4.8)
+
+[case] pooler m=32 n=4096 k=8192 packed=50.3MB records=32768 lzk_row=Z39:32x2d1ie
+  a   Z39:32x2d1ie               21.95us net= 17.47  2.88 TB/s ( 60% of 4.8)  [ref=PASS (relative L2 error 5.142e-05 (worst row 1.249e-04); 4 probe rows exact to 0.0e+00); pack=bit-exact]
+  Lp   pattern                    17.60us net= 13.12  3.84 TB/s ( 80% of 4.8)
+  Lc   seq                        17.47us net= 12.99  3.87 TB/s ( 81% of 4.8)
+  Li   seq64                      16.80us net= 12.32  4.09 TB/s ( 85% of 4.8)
+  T32c 32768K S4 c 32thr          17.07us net= 12.59  4.00 TB/s ( 83% of 4.8)
+  T36c 36864K S4 c 32thr          17.17us net= 12.69  3.97 TB/s ( 83% of 4.8)
+  T64c 65536K S3 c 32thr          16.85us net= 12.37  4.07 TB/s ( 85% of 4.8)
+  T36i 36864K S4 i 32thr          17.15us net= 12.67  3.97 TB/s ( 83% of 4.8)
+  T64w 65536K S3 c 256thr         16.90us net= 12.42  4.05 TB/s ( 84% of 4.8)
+  d64w 64512K S3 c 256thr         18.85us net= 14.37  3.50 TB/s ( 73% of 4.8)
+  d32w 32256K S4 c 256thr         20.82us net= 16.34  3.08 TB/s ( 64% of 4.8)
+  d32i 32256K S4 i 256thr         20.51us net= 16.03  3.14 TB/s ( 65% of 4.8)
+
+[case] qkv_gate m=1 n=2304 k=8192 packed=28.3MB records=18432 lzk_row=Z17:16x3d2
+  a   Z17:16x3d2                 13.57us net=  9.09  3.12 TB/s ( 65% of 4.8)  [ref=PASS (relative L2 error 0.000e+00 (worst row 0.000e+00)); pack=bit-exact]
+  Lp   pattern                    14.34us net=  9.86  2.87 TB/s ( 60% of 4.8)
+  Lc   seq                        12.53us net=  8.05  3.52 TB/s ( 73% of 4.8)
+  Li   seq64                      11.74us net=  7.26  3.90 TB/s ( 81% of 4.8)
+  T32c 32768K S4 c 32thr          12.19us net=  7.71  3.67 TB/s ( 76% of 4.8)
+  T36c 36864K S4 c 32thr          12.13us net=  7.65  3.70 TB/s ( 77% of 4.8)
+  T64c 65536K S3 c 32thr          12.32us net=  7.84  3.61 TB/s ( 75% of 4.8)
+  T36i 36864K S4 i 32thr          11.97us net=  7.49  3.78 TB/s ( 79% of 4.8)
+  T64w 65536K S3 c 256thr         12.22us net=  7.74  3.66 TB/s ( 76% of 4.8)
+  d64w 64512K S3 c 256thr         14.32us net=  9.84  2.88 TB/s ( 60% of 4.8)
+  d32w 32256K S4 c 256thr         14.69us net= 10.21  2.77 TB/s ( 58% of 4.8)
+  d32i 32256K S4 i 256thr         14.59us net= 10.11  2.80 TB/s ( 58% of 4.8)
+
+[case] qkv_gate m=8 n=2304 k=8192 packed=28.3MB records=18432 lzk_row=Z17:16x3d2
+  a   Z17:16x3d2                 13.98us net=  9.50  2.98 TB/s ( 62% of 4.8)  [ref=PASS (relative L2 error 1.672e-05 (worst row 3.996e-05); 2 probe rows exact to 0.0e+00); pack=bit-exact]
+  Lp   pattern                    14.30us net=  9.82  2.88 TB/s ( 60% of 4.8)
+  Lc   seq                        12.34us net=  7.86  3.60 TB/s ( 75% of 4.8)
+  Li   seq64                      11.68us net=  7.20  3.93 TB/s ( 82% of 4.8)
+  T32c 32768K S4 c 32thr          12.26us net=  7.78  3.64 TB/s ( 76% of 4.8)
+  T36c 36864K S4 c 32thr          12.13us net=  7.65  3.70 TB/s ( 77% of 4.8)
+  T64c 65536K S3 c 32thr          12.42us net=  7.94  3.57 TB/s ( 74% of 4.8)
+  T36i 36864K S4 i 32thr          12.03us net=  7.55  3.75 TB/s ( 78% of 4.8)
+  T64w 65536K S3 c 256thr         12.34us net=  7.86  3.60 TB/s ( 75% of 4.8)
+  d64w 64512K S3 c 256thr         14.62us net= 10.14  2.79 TB/s ( 58% of 4.8)
+  d32w 32256K S4 c 256thr         14.80us net= 10.32  2.74 TB/s ( 57% of 4.8)
+  d32i 32256K S4 i 256thr         14.69us net= 10.21  2.77 TB/s ( 58% of 4.8)
+
+[case] unpooler m=16 n=8192 k=4096 packed=50.3MB records=32768 lzk_row=Z36:32x1d2ie
+  a   Z36:32x1d2ie               19.02us net= 14.54  3.46 TB/s ( 72% of 4.8)  [ref=PASS (relative L2 error 2.673e-05 (worst row 7.442e-05); 3 probe rows exact to 0.0e+00); pack=bit-exact]
+  Lp   pattern                    16.42us net= 11.94  4.22 TB/s ( 88% of 4.8)
+  Lc   seq                        17.54us net= 13.06  3.86 TB/s ( 80% of 4.8)
+  Li   seq64                      16.66us net= 12.18  4.13 TB/s ( 86% of 4.8)
+  T32c 32768K S4 c 32thr          17.01us net= 12.53  4.02 TB/s ( 84% of 4.8)
+  T36c 36864K S4 c 32thr          16.99us net= 12.51  4.02 TB/s ( 84% of 4.8)
+  T64c 65536K S3 c 32thr          16.72us net= 12.24  4.11 TB/s ( 86% of 4.8)
+  T36i 36864K S4 i 32thr          16.83us net= 12.35  4.07 TB/s ( 85% of 4.8)
+  T64w 65536K S3 c 256thr         16.78us net= 12.30  4.09 TB/s ( 85% of 4.8)
+  d64w 64512K S3 c 256thr         18.91us net= 14.43  3.49 TB/s ( 73% of 4.8)
+  d32w 32256K S4 c 256thr         20.42us net= 15.94  3.16 TB/s ( 66% of 4.8)
+  d32i 32256K S4 i 256thr         20.48us net= 16.00  3.15 TB/s ( 66% of 4.8)
+
+[case] unpooler m=32 n=8192 k=4096 packed=50.3MB records=32768 lzk_row=Z39:32x1d1ie
+  a   Z39:32x1d1ie               20.64us net= 16.16  3.11 TB/s ( 65% of 4.8)  [ref=PASS (relative L2 error 3.697e-05 (worst row 9.196e-05); 4 probe rows exact to 0.0e+00); pack=bit-exact]
+  Lp   pattern                    16.48us net= 12.00  4.19 TB/s ( 87% of 4.8)
+  Lc   seq                        17.60us net= 13.12  3.84 TB/s ( 80% of 4.8)
+  Li   seq64                      16.96us net= 12.48  4.03 TB/s ( 84% of 4.8)
+  T32c 32768K S4 c 32thr          17.09us net= 12.61  3.99 TB/s ( 83% of 4.8)
+  T36c 36864K S4 c 32thr          17.15us net= 12.67  3.97 TB/s ( 83% of 4.8)
+  T64c 65536K S3 c 32thr          16.90us net= 12.42  4.05 TB/s ( 84% of 4.8)
+  T36i 36864K S4 i 32thr          17.06us net= 12.58  4.00 TB/s ( 83% of 4.8)
+  T64w 65536K S3 c 256thr         16.96us net= 12.48  4.03 TB/s ( 84% of 4.8)
+  d64w 64512K S3 c 256thr         18.80us net= 14.32  3.51 TB/s ( 73% of 4.8)
+  d32w 32256K S4 c 256thr         20.61us net= 16.13  3.12 TB/s ( 65% of 4.8)
+  d32i 32256K S4 i 256thr         20.56us net= 16.08  3.13 TB/s ( 65% of 4.8)
+
+[bf16tma] layer m packedMB a_us b(best LDG) c(best TMA feed) d(TMA+decode) ; ratio = variant/a, keep = c/d
+[bf16tma] pooler    m=1     50.3 a= 18.59 b=Li/16.66us(0.90) c=T64w/16.82us(0.90) d=d64w/18.78us(1.01) keep=0.90
+[bf16tma] pooler    m=8     50.3 a= 18.59 b=Li/16.77us(0.90) c=T64w/16.86us(0.91) d=d64w/18.78us(1.01) keep=0.90
+[bf16tma] pooler    m=16    50.3 a= 18.48 b=Li/16.91us(0.92) c=T64c/16.70us(0.90) d=d64w/18.98us(1.03) keep=0.88
+[bf16tma] pooler    m=32    50.3 a= 21.95 b=Li/16.80us(0.77) c=T64c/16.85us(0.77) d=d64w/18.85us(0.86) keep=0.89
+[bf16tma] qkv_gate  m=1     28.3 a= 13.57 b=Li/11.74us(0.87) c=T36i/11.97us(0.88) d=d64w/14.32us(1.06) keep=0.84
+[bf16tma] qkv_gate  m=8     28.3 a= 13.98 b=Li/11.68us(0.84) c=T36i/12.03us(0.86) d=d64w/14.62us(1.05) keep=0.82
+[bf16tma] unpooler  m=16    50.3 a= 19.02 b=Lp/16.42us(0.86) c=T64c/16.72us(0.88) d=d64w/18.91us(0.99) keep=0.88
+[bf16tma] unpooler  m=32    50.3 a= 20.64 b=Lp/16.48us(0.80) c=T64c/16.90us(0.82) d=d64w/18.80us(0.91) keep=0.90
+===== 0090-bf16-tma end 2026-10-27T22:30:49Z rc=0

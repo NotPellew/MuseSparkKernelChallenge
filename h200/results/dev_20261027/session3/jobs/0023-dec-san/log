@@ -1,0 +1,792 @@
+===== 0023-dec-san lane=s timeout=3000 start 2026-10-27T15:49:31Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: bash problems/decode_layer/o14/h200_san.sh problems/decode_layer/cand_o11a_cz_frozen.py 
+== racecheck 15:49:31
+========= COMPUTE-SANITIZER
+[budget] ms (mandatory) at 1.0s: +79.7 +147.8 reserve (c1+lsk+sl, warm x7) -> 228.4 <= 250: BUILD f1.35
+[build] 0.2s arch=sm_90 variants=14
+[ms] dfl check: T4 dfl bs3 e0e+00 g0e+00 bs4 e0e+00 g0e+00; T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 164.9s, 14 variants, sf_fast=True (r18 FB)
+[budget] lsk (mandatory) at 165.9s: +69.2 +267.5 reserve (c1+sl, warm x7) -> 502.6 <= 250: BUILD, LEAN: all optional work dropped f3.07
+[lsk] built in 0.3s for sm_90a
+[budget] csl2 at 166.2s: +101.5 +114.6 reserve (sl, a9 x8, warm x7) -> 382.2 <= 250: SKIP (lean) f2.23
+[budget] swv at 166.2s: +102.6 +123.5 reserve (c1, a9 x8, warm x7) -> 392.3 <= 250: SKIP (lean) f2.23
+[budget] c1 (mandatory) at 166.2s: +93.7 +100.3 reserve (sl, warm x7) -> 360.2 <= 250: BUILD, LEAN: all optional work dropped f2.23
+[c1] built in 44.2s
+[budget] sl (mandatory) at 210.4s: +70.9 +13.1 reserve (-, warm x7) -> 294.4 <= 250: BUILD, LEAN: all optional work dropped f1.87
+[sl] built in 39.9s
+[budget] sl2 at 250.3s: +67.1 +22.8 reserve (-, a9 x8, warm x7) -> 340.1 <= 250: SKIP (lean) f1.70
+[budget] wv8 at 250.3s: +63.7 +22.8 reserve (-, a9 x8, warm x7) -> 336.7 <= 250: SKIP (lean) f1.70
+[budget] wv9 at 250.3s: +63.7 +22.8 reserve (-, a9 x8, warm x7) -> 336.7 <= 250: SKIP (lean) f1.70
+[budget] mkw at 250.3s: +93.4 +22.8 reserve (-, a9 x8, warm x7) -> 366.4 <= 250: SKIP (lean) f1.70
+[mkw] skipped (prepare budget); board MoE path kept
+[budget] a9 T1f sl2: module not built -> board route
+[budget] a9 T8s wv8: module not built -> board route
+[budget] a9 T8f wv9: module not built -> wv8
+[budget] a9 T8f wv8: module not built -> board route
+[budget] a9 T32s sl2: module not built -> board route
+[budget] a9 T128s sl2: module not built -> board route
+[budget] a9 T128f wv9: module not built -> wv9
+[budget] a9 T128f wv9: module not built -> board route
+[budget] a9 T256s wv9: module not built -> sl2
+[budget] a9 T256s sl2: module not built -> board route
+[budget] a9 T256f wv9: module not built -> wv9
+[budget] a9 T256f wv9: module not built -> board route
+[budget] lt at 250.3s: +25.5 +11.9 reserve (-, a9 x0, warm x7) -> 287.6 <= 250: SKIP (lean) f1.70
+[budget] warm T1 at 250.3s: -> 252.0 <= 290: ADMIT
+========= Internal Sanitizer Error: The Sanitizer failed to handle a hardware exception.
+========= 
+Traceback (most recent call last):
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_routes.py", line 76, in <module>
+    main()
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_routes.py", line 43, in main
+    state = mod.prepare({k: v.clone() for k, v in weights.items()})
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_cz_frozen.py", line 14248, in prepare
+    state = _prepare_plain(weights)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_cz_frozen.py", line 13577, in prepare
+    _warm_plans(state)
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_cz_frozen.py", line 12527, in _warm_plans
+    data = _synthetic_input(batch, q_len, 600, layer, dev, seed=7 * b + len(layer), kv_scale=kv)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/cand_o11a_cz_frozen.py", line 12328, in _synthetic_input
+    gen = torch.Generator(device=dev).manual_seed(seed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: an illegal memory access was encountered
+Search for `cudaErrorIllegalAddress' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+The CUDA driver logged these messages, which may provide useful details:
+Sticky error detected
+Returning 700 (CUDA_ERROR_ILLEGAL_ADDRESS) from cuStreamIsCapturing
+
+
+========= Target application returned an error
+========= RACECHECK SUMMARY: 1 hazard displayed (1 error, 0 warnings)
+racecheck exit 1
+== memcheck 15:53:57
+========= COMPUTE-SANITIZER
+[budget] ms (mandatory) at 0.7s: +79.7 +147.8 reserve (c1+lsk+sl, warm x7) -> 228.2 <= 250: BUILD f1.35
+[build] 0.2s arch=sm_90 variants=14
+[ms] dfl check: T4 dfl bs3 e0e+00 g0e+00 bs4 e0e+00 g0e+00; T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 4.9s, 14 variants, sf_fast=True (r18 FB)
+[budget] lsk (mandatory) at 5.6s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 153.4 <= 250: BUILD f1.35
+[lsk] built in 0.2s for sm_90a
+[budget] csl2 at 5.8s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 136.6 <= 250; late failure + c1 alone -> 184.7 <= 290: ADMIT f1.35
+[csl2] C1 + SL2 built as one module in 0.2s
+[budget] swv at 6.0s: +62.1 +18.1 reserve (-, a9 x8, warm x7) -> 86.2 <= 250; late failure + sl alone -> 128.9 <= 290: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 54.6s (wgmma)
+[budget] mkw at 60.6s: +74.2 +18.1 reserve (-, a9 x8, warm x7) -> 152.9 <= 250: ADMIT f1.35
+[mkw] build 69.6s sm_90a variants=2
+[mkw] #0(2, 1, 128, 8, 1, 1):187r0L #1(2, 1, 128, 8, 0, 1):187r0L
+[mkw] repack 74.5s
+[mkw] prepare 74.9s buckets [256] worst rel 0.00e+00
+[budget] lt at 135.5s: +20.2 +18.1 reserve (-, a9 x8, warm x7) -> 173.9 <= 250: ADMIT f1.35
+[lt] built in 0.3s
+[lt] T256 o: lt; T256 pooler: lt; T256 qkv: lt
+[budget] a9 T1f at 136.0s: +1.1 +9.5 warm -> 146.5 <= 250: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _gemm in cand_o11a_cz_frozen.py:5391
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7683
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _a9_gate in cand_o11a_cz_frozen.py:10002
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13575
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+[budget] a9 T8s at 141.2s: +7.0 +9.5 warm -> 157.7 <= 250: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _gemm in cand_o11a_cz_frozen.py:5391
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7683
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _a9_gate in cand_o11a_cz_frozen.py:10002
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13575
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+[budget] a9 T8f at 142.5s: +4.4 +9.5 warm -> 156.4 <= 250: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _o_stage in cand_o11a_cz_frozen.py:5458
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7702
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _a9_gate in cand_o11a_cz_frozen.py:10002
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13575
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+[budget] a9 T32s at 143.4s: +3.3 +9.5 warm -> 156.2 <= 250: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _gemm in cand_o11a_cz_frozen.py:5391
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7663
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _a9_gate in cand_o11a_cz_frozen.py:10002
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13575
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _gemm in cand_o11a_cz_frozen.py:5391
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7683
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _a9_gate in cand_o11a_cz_frozen.py:10002
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13575
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+[budget] a9 T128s at 145.0s: +3.0 +9.5 warm -> 157.5 <= 250: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7740
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _a9_gate in cand_o11a_cz_frozen.py:10002
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13575
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+[budget] a9 T128f at 146.1s: +2.7 +9.5 warm -> 158.2 <= 250: ADMIT
+[budget] a9 T256s at 147.0s: +2.5 +9.5 warm -> 158.9 <= 250: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7740
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _a9_gate in cand_o11a_cz_frozen.py:10002
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13575
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+[budget] a9 T256f at 148.6s: +2.4 +9.5 warm -> 160.4 <= 250: ADMIT
+[a9] T1f sl2(2, 0, 8, 132): ok k0e+00 v0e+00 h3e-02 ids0.00 (inconclusive)
+[a9] T8s wv8(33, 3): ok k0e+00 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[a9] T8f wv9(132, (64, 6, 2, 1, 0)): ok k0e+00 v0e+00 h3e-03 ids1.00 out4e-03 st3e-03
+[a9] T32s sl2(7, 0, 8, 1, 1): ok k0e+00 v0e+00 h4e-04 ids1.00 out2e-03 st2e-03
+[a9] T128s sl2(6, 0, 16): ok k0e+00 v0e+00 h5e-04 ids0.99 out2e-03 st2e-03
+[a9] T128f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h4e-03 ids0.95 out5e-03 st5e-03
+[a9] T256s wv9(4, (64, 6, 2, 1, 0), 't'): ok k0e+00 v0e+00 h5e-03 ids0.94 out6e-03 st6e-03
+[a9] T256f wv9(132, (128, 4, 2, 1, 15136), 't'): ok k0e+00 v0e+00 h4e-03 ids0.96 out6e-03 st5e-03
+[budget] warm T1 at 148.9s: -> 150.3 <= 290: ADMIT
+[budget] warm T8 at 149.0s: -> 150.4 <= 290: ADMIT
+[budget] warm T16 at 149.1s: -> 150.4 <= 290: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _gemm in cand_o11a_cz_frozen.py:5391
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7683
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _run_checked in cand_o11a_cz_frozen.py:12446
+=========         Host Frame: _warm_plans in cand_o11a_cz_frozen.py:12538
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13577
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+[budget] warm T32 at 149.5s: -> 150.9 <= 290: ADMIT
+[budget] warm T64 at 149.6s: -> 151.0 <= 290: ADMIT
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _gemm in cand_o11a_cz_frozen.py:5391
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7683
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _run_checked in cand_o11a_cz_frozen.py:12446
+=========         Host Frame: _warm_plans in cand_o11a_cz_frozen.py:12538
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13577
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7740
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _run_checked in cand_o11a_cz_frozen.py:12446
+=========         Host Frame: _warm_plans in cand_o11a_cz_frozen.py:12538
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13577
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: _skinny in cand_o11a_cz_frozen.py:5357
+=========         Host Frame: _gemm in cand_o11a_cz_frozen.py:5391
+=========         Host Frame: _layer in cand_o11a_cz_frozen.py:7755
+=========         Host Frame: _snapshot in cand_o11a_cz_frozen.py:12412
+=========         Host Frame: _run_checked in cand_o11a_cz_frozen.py:12446
+=========         Host Frame: _warm_plans in cand_o11a_cz_frozen.py:12538
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:13577
+=========         Host Frame: prepare in cand_o11a_cz_frozen.py:14248
+=========         Host Frame: main in h200_routes.py:43
+========= 
+[budget] warm T128 at 151.0s: -> 152.4 <= 290: ADMIT
+[budget] warm T256 at 151.2s: -> 152.5 <= 290: ADMIT
+[warm] marlin JIT not built: Marlin fallbacks skipped; chain ends on the board-route MoE (no compile in prepare)
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st4/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st4/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st4 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st4/ef o=F64/32/128/s1/w4/st4 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st4/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=LT0 o=LT0 pool=LT0 unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 152.2s (deadline 250, failsafe 290; builds at x0.56 of the slow-node estimates, factor 1.35)
+[budget] cz at 152.2s: +39.8 +0.0 reserve (-, a9 x0, warm x0) -> 192.0 <= 250: ADMIT f1.35
+[cz] built in 0.5s (sm_90a, 5 variants)
+[cz] setup 2.5s: pooler: Q=54 exc 4676 (0.0139%); qkv: Q=54 exc 2561 (0.0136%); unpooler: Q=54 exc 3202 (0.0095%) | adopted T1:pooler=C132s2p0 T1:qkv=C132s3p2 T8:pooler=C102s2p0 T8:qkv=C132s3p2 T16:pooler=C138s2p0 T16:qkv=C138s4p2 T16:unpooler=C104s1p0
+[budget] warm T1 at 154.7s: -> 156.1 <= 290: ADMIT
+[budget] warm T8 at 154.8s: -> 156.1 <= 290: ADMIT
+[budget] warm T16 at 154.8s: -> 156.2 <= 290: ADMIT
+[budget] warm T32 at 154.9s: -> 156.2 <= 290: ADMIT
+[budget] warm T64 at 154.9s: -> 156.3 <= 290: ADMIT
+[budget] warm T128 at 155.0s: -> 156.4 <= 290: ADMIT
+[budget] warm T256 at 155.2s: -> 156.5 <= 290: ADMIT
+[warm] marlin JIT not built: Marlin fallbacks skipped; chain ends on the board-route MoE (no compile in prepare)
+[plans_cz] 1: qkv=C132:s3p2 o=64/16/256/s1/w4/st4/ef pool=C132:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=C132:s3p2 o=F64/16/256/s1/w4/st4/ef pool=C102:s2e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=C138:s4p2 o=F64/16/256/s1/w4/st4 pool=C138:s2e unp=C104:s1e rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p
+[budget] prepare (cz) done at 155.3s
+[o11s] cand problems/decode_layer/cand_o11a_cz_frozen.py
+[o11s] kw [256] mkw256 1 T256f 15136 mkw128 None T128f 32 k1p 0
+[o11s] PASS T256f-k1pdl rdy 0 | update relative L2 error 5.980e-02 (worst row 1.119e-01) [bound 0.144]; attention input relative L2 error 3.909e-02 (worst row 7.872e-02) [bound 0.094] | graph PASS
+[o11s] PASS T256f rdy 0 | update relative L2 error 5.877e-02 (worst row 9.195e-02) [bound 0.144]; attention input relative L2 error 3.859e-02 (worst row 6.050e-02) [bound 0.094] | graph PASS
+========= Program hit cudaErrorMemoryAllocation (error 2) due to "out of memory" on CUDA API call to cudaMalloc.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::DeviceCachingAllocator::alloc_block(c10::cuda::CUDACachingAllocator::Native::(anonymous namespace)::AllocParams&, bool, std::shared_ptr<c10::GatheredContext> const&, std::unique_lock<std::recursive_mutex>&) [0x3c469] in libc10_cuda.so
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::NativeCachingAllocator::malloc(void**, signed char, unsigned long, CUstream_st*) [0x44f51] in libc10_cuda.so
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::NativeCachingAllocator::allocate(unsigned long) [0x4790d] in libc10_cuda.so
+=========         Host Frame: at::detail::empty_generic(c10::ArrayRef<long>, c10::Allocator*, c10::DispatchKeySet, c10::ScalarType, std::optional<c10::MemoryFormat>) [0x18b1dba] in libtorch_cpu.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, c10::ScalarType, std::optional<c10::Device>, std::optional<c10::MemoryFormat>) [0xd3d31e] in libtorch_cuda.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, std::optional<c10::ScalarType>, std::optional<c10::Layout>, std::optional<c10::Device>, std::optional<bool>, std::optional<c10::MemoryFormat>) [0xd3d51d] in libtorch_cuda.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, c10::TensorOptions const&) [0xd3d646] in libtorch_cuda.so
+=========         Host Frame: at::(anonymous namespace)::create_out(c10::ArrayRef<long>, c10::ArrayRef<long>, c10::TensorOptions const&) [0x3af2979] in libtorch_cuda.so
+=========         Host Frame: at::(anonymous namespace)::structured_index_out_functional::set_output_raw_strided(long, c10::ArrayRef<long>, c10::ArrayRef<long>, c10::TensorOptions) [0x3bfe1f7] in libtorch_cuda.so
+=========         Host Frame: at::TensorIteratorBase::allocate_or_resize_outputs() [0x1963ba2] in libtorch_cpu.so
+=========         Host Frame: at::TensorIteratorBase::build(at::TensorIteratorConfig&) [0x19678a2] in libtorch_cpu.so
+=========         Host Frame: at::meta::structured_index_Tensor::meta(at::Tensor const&, c10::IListRef<at::OptionalTensorRef>) [0x21473e2] in libtorch_cpu.so
+=========         Host Frame: at::(anonymous namespace)::wrapper_CUDA_index_Tensor(at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x3c604ca] in libtorch_cuda.so
+=========         Host Frame: c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, c10::List<std::optional<at::Tensor> > const&), &at::(anonymous namespace)::wrapper_CUDA_index_Tensor>, at::Tensor, c10::guts::typelist::typelist<at::Tensor const&, c10::List<std::optional<at::Tensor> > const&> >, at::Tensor (at::Tensor const&, c10::List<std::optional<at::Tensor> > const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x3c6068e] in libtorch_cuda.so
+=========         Host Frame: at::_ops::index_Tensor::redispatch(c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x2887cf7] in libtorch_cpu.so
+=========         Host Frame: torch::autograd::VariableType::(anonymous namespace)::index_Tensor(c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x52d1bf4] in libtorch_cpu.so
+=========         Host Frame: c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&), &torch::autograd::VariableType::(anonymous namespace)::index_Tensor>, at::Tensor, c10::guts::typelist::typelist<c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&> >, at::Tensor (c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x52d2041] in libtorch_cpu.so
+=========         Host Frame: at::_ops::index_Tensor::call(at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x2955e35] in libtorch_cpu.so
+=========         Host Frame: at::indexing::dispatch_index(at::Tensor const&, std::vector<at::Tensor, std::allocator<at::Tensor> >) [0x8baba3] in libtorch_python.so
+=========         Host Frame: torch::autograd::THPVariable_getitem(_object*, _object*) [0x8b812d] in libtorch_python.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d7ef3] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: unpack_e2m1 in nvfp4.py:46
+=========         Host Frame: dequantize in nvfp4.py:92
+=========         Host Frame: _experts in reference.py:440
+=========         Host Frame: ref_back in reference.py:467
+=========         Host Frame: check_implementation in reference.py:655
+=========         Host Frame: graph_check in local_check.py:132
+=========         Host Frame: main in h200_routes.py:63
+========= 
+[W1027 15:57:19.980544065 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 134217728 bytes (free: 58195968, total: 150109880320).
+========= Program hit cudaErrorMemoryAllocation (error 2) due to "out of memory" on CUDA API call to cudaGetLastError.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::DeviceCachingAllocator::alloc_block(c10::cuda::CUDACachingAllocator::Native::(anonymous namespace)::AllocParams&, bool, std::shared_ptr<c10::GatheredContext> const&, std::unique_lock<std::recursive_mutex>&) [0x3ccb7] in libc10_cuda.so
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::NativeCachingAllocator::malloc(void**, signed char, unsigned long, CUstream_st*) [0x44f51] in libc10_cuda.so
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::NativeCachingAllocator::allocate(unsigned long) [0x4790d] in libc10_cuda.so
+=========         Host Frame: at::detail::empty_generic(c10::ArrayRef<long>, c10::Allocator*, c10::DispatchKeySet, c10::ScalarType, std::optional<c10::MemoryFormat>) [0x18b1dba] in libtorch_cpu.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, c10::ScalarType, std::optional<c10::Device>, std::optional<c10::MemoryFormat>) [0xd3d31e] in libtorch_cuda.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, std::optional<c10::ScalarType>, std::optional<c10::Layout>, std::optional<c10::Device>, std::optional<bool>, std::optional<c10::MemoryFormat>) [0xd3d51d] in libtorch_cuda.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, c10::TensorOptions const&) [0xd3d646] in libtorch_cuda.so
+=========         Host Frame: at::(anonymous namespace)::create_out(c10::ArrayRef<long>, c10::ArrayRef<long>, c10::TensorOptions const&) [0x3af2979] in libtorch_cuda.so
+=========         Host Frame: at::(anonymous namespace)::structured_index_out_functional::set_output_raw_strided(long, c10::ArrayRef<long>, c10::ArrayRef<long>, c10::TensorOptions) [0x3bfe1f7] in libtorch_cuda.so
+=========         Host Frame: at::TensorIteratorBase::allocate_or_resize_outputs() [0x1963ba2] in libtorch_cpu.so
+=========         Host Frame: at::TensorIteratorBase::build(at::TensorIteratorConfig&) [0x19678a2] in libtorch_cpu.so
+=========         Host Frame: at::meta::structured_index_Tensor::meta(at::Tensor const&, c10::IListRef<at::OptionalTensorRef>) [0x21473e2] in libtorch_cpu.so
+=========         Host Frame: at::(anonymous namespace)::wrapper_CUDA_index_Tensor(at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x3c604ca] in libtorch_cuda.so
+=========         Host Frame: c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, c10::List<std::optional<at::Tensor> > const&), &at::(anonymous namespace)::wrapper_CUDA_index_Tensor>, at::Tensor, c10::guts::typelist::typelist<at::Tensor const&, c10::List<std::optional<at::Tensor> > const&> >, at::Tensor (at::Tensor const&, c10::List<std::optional<at::Tensor> > const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x3c6068e] in libtorch_cuda.so
+=========         Host Frame: at::_ops::index_Tensor::redispatch(c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x2887cf7] in libtorch_cpu.so
+=========         Host Frame: torch::autograd::VariableType::(anonymous namespace)::index_Tensor(c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x52d1bf4] in libtorch_cpu.so
+=========         Host Frame: c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&), &torch::autograd::VariableType::(anonymous namespace)::index_Tensor>, at::Tensor, c10::guts::typelist::typelist<c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&> >, at::Tensor (c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x52d2041] in libtorch_cpu.so
+=========         Host Frame: at::_ops::index_Tensor::call(at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x2955e35] in libtorch_cpu.so
+=========         Host Frame: at::indexing::dispatch_index(at::Tensor const&, std::vector<at::Tensor, std::allocator<at::Tensor> >) [0x8baba3] in libtorch_python.so
+=========         Host Frame: torch::autograd::THPVariable_getitem(_object*, _object*) [0x8b812d] in libtorch_python.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d7ef3] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: unpack_e2m1 in nvfp4.py:46
+=========         Host Frame: dequantize in nvfp4.py:92
+=========         Host Frame: _experts in reference.py:440
+=========         Host Frame: ref_back in reference.py:467
+=========         Host Frame: check_implementation in reference.py:655
+=========         Host Frame: graph_check in local_check.py:132
+=========         Host Frame: main in h200_routes.py:63
+========= 
+========= Program hit cudaErrorMemoryAllocation (error 2) due to "out of memory" on CUDA API call to cudaMalloc.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::DeviceCachingAllocator::alloc_block(c10::cuda::CUDACachingAllocator::Native::(anonymous namespace)::AllocParams&, bool, std::shared_ptr<c10::GatheredContext> const&, std::unique_lock<std::recursive_mutex>&) [0x3c469] in libc10_cuda.so
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::NativeCachingAllocator::malloc(void**, signed char, unsigned long, CUstream_st*) [0x46e73] in libc10_cuda.so
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::NativeCachingAllocator::allocate(unsigned long) [0x4790d] in libc10_cuda.so
+=========         Host Frame: at::detail::empty_generic(c10::ArrayRef<long>, c10::Allocator*, c10::DispatchKeySet, c10::ScalarType, std::optional<c10::MemoryFormat>) [0x18b1dba] in libtorch_cpu.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, c10::ScalarType, std::optional<c10::Device>, std::optional<c10::MemoryFormat>) [0xd3d31e] in libtorch_cuda.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, std::optional<c10::ScalarType>, std::optional<c10::Layout>, std::optional<c10::Device>, std::optional<bool>, std::optional<c10::MemoryFormat>) [0xd3d51d] in libtorch_cuda.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, c10::TensorOptions const&) [0xd3d646] in libtorch_cuda.so
+=========         Host Frame: at::(anonymous namespace)::create_out(c10::ArrayRef<long>, c10::ArrayRef<long>, c10::TensorOptions const&) [0x3af2979] in libtorch_cuda.so
+=========         Host Frame: at::(anonymous namespace)::structured_index_out_functional::set_output_raw_strided(long, c10::ArrayRef<long>, c10::ArrayRef<long>, c10::TensorOptions) [0x3bfe1f7] in libtorch_cuda.so
+=========         Host Frame: at::TensorIteratorBase::allocate_or_resize_outputs() [0x1963ba2] in libtorch_cpu.so
+=========         Host Frame: at::TensorIteratorBase::build(at::TensorIteratorConfig&) [0x19678a2] in libtorch_cpu.so
+=========         Host Frame: at::meta::structured_index_Tensor::meta(at::Tensor const&, c10::IListRef<at::OptionalTensorRef>) [0x21473e2] in libtorch_cpu.so
+=========         Host Frame: at::(anonymous namespace)::wrapper_CUDA_index_Tensor(at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x3c604ca] in libtorch_cuda.so
+=========         Host Frame: c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, c10::List<std::optional<at::Tensor> > const&), &at::(anonymous namespace)::wrapper_CUDA_index_Tensor>, at::Tensor, c10::guts::typelist::typelist<at::Tensor const&, c10::List<std::optional<at::Tensor> > const&> >, at::Tensor (at::Tensor const&, c10::List<std::optional<at::Tensor> > const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x3c6068e] in libtorch_cuda.so
+=========         Host Frame: at::_ops::index_Tensor::redispatch(c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x2887cf7] in libtorch_cpu.so
+=========         Host Frame: torch::autograd::VariableType::(anonymous namespace)::index_Tensor(c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x52d1bf4] in libtorch_cpu.so
+=========         Host Frame: c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&), &torch::autograd::VariableType::(anonymous namespace)::index_Tensor>, at::Tensor, c10::guts::typelist::typelist<c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&> >, at::Tensor (c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x52d2041] in libtorch_cpu.so
+=========         Host Frame: at::_ops::index_Tensor::call(at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x2955e35] in libtorch_cpu.so
+=========         Host Frame: at::indexing::dispatch_index(at::Tensor const&, std::vector<at::Tensor, std::allocator<at::Tensor> >) [0x8baba3] in libtorch_python.so
+=========         Host Frame: torch::autograd::THPVariable_getitem(_object*, _object*) [0x8b812d] in libtorch_python.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d7ef3] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: unpack_e2m1 in nvfp4.py:46
+=========         Host Frame: dequantize in nvfp4.py:92
+=========         Host Frame: _experts in reference.py:440
+=========         Host Frame: ref_back in reference.py:467
+=========         Host Frame: check_implementation in reference.py:655
+=========         Host Frame: graph_check in local_check.py:132
+=========         Host Frame: main in h200_routes.py:63
+========= 
+[W1027 15:57:19.031601845 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 134217728 bytes (free: 60293120, total: 150109880320).
+========= Program hit cudaErrorMemoryAllocation (error 2) due to "out of memory" on CUDA API call to cudaGetLastError.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::DeviceCachingAllocator::alloc_block(c10::cuda::CUDACachingAllocator::Native::(anonymous namespace)::AllocParams&, bool, std::shared_ptr<c10::GatheredContext> const&, std::unique_lock<std::recursive_mutex>&) [0x3ccb7] in libc10_cuda.so
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::NativeCachingAllocator::malloc(void**, signed char, unsigned long, CUstream_st*) [0x46e73] in libc10_cuda.so
+=========         Host Frame: c10::cuda::CUDACachingAllocator::Native::NativeCachingAllocator::allocate(unsigned long) [0x4790d] in libc10_cuda.so
+=========         Host Frame: at::detail::empty_generic(c10::ArrayRef<long>, c10::Allocator*, c10::DispatchKeySet, c10::ScalarType, std::optional<c10::MemoryFormat>) [0x18b1dba] in libtorch_cpu.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, c10::ScalarType, std::optional<c10::Device>, std::optional<c10::MemoryFormat>) [0xd3d31e] in libtorch_cuda.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, std::optional<c10::ScalarType>, std::optional<c10::Layout>, std::optional<c10::Device>, std::optional<bool>, std::optional<c10::MemoryFormat>) [0xd3d51d] in libtorch_cuda.so
+=========         Host Frame: at::detail::empty_cuda(c10::ArrayRef<long>, c10::TensorOptions const&) [0xd3d646] in libtorch_cuda.so
+=========         Host Frame: at::(anonymous namespace)::create_out(c10::ArrayRef<long>, c10::ArrayRef<long>, c10::TensorOptions const&) [0x3af2979] in libtorch_cuda.so
+=========         Host Frame: at::(anonymous namespace)::structured_index_out_functional::set_output_raw_strided(long, c10::ArrayRef<long>, c10::ArrayRef<long>, c10::TensorOptions) [0x3bfe1f7] in libtorch_cuda.so
+=========         Host Frame: at::TensorIteratorBase::allocate_or_resize_outputs() [0x1963ba2] in libtorch_cpu.so
+=========         Host Frame: at::TensorIteratorBase::build(at::TensorIteratorConfig&) [0x19678a2] in libtorch_cpu.so
+=========         Host Frame: at::meta::structured_index_Tensor::meta(at::Tensor const&, c10::IListRef<at::OptionalTensorRef>) [0x21473e2] in libtorch_cpu.so
+=========         Host Frame: at::(anonymous namespace)::wrapper_CUDA_index_Tensor(at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x3c604ca] in libtorch_cuda.so
+=========         Host Frame: c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, c10::List<std::optional<at::Tensor> > const&), &at::(anonymous namespace)::wrapper_CUDA_index_Tensor>, at::Tensor, c10::guts::typelist::typelist<at::Tensor const&, c10::List<std::optional<at::Tensor> > const&> >, at::Tensor (at::Tensor const&, c10::List<std::optional<at::Tensor> > const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x3c6068e] in libtorch_cuda.so
+=========         Host Frame: at::_ops::index_Tensor::redispatch(c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x2887cf7] in libtorch_cpu.so
+=========         Host Frame: torch::autograd::VariableType::(anonymous namespace)::index_Tensor(c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x52d1bf4] in libtorch_cpu.so
+=========         Host Frame: c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&), &torch::autograd::VariableType::(anonymous namespace)::index_Tensor>, at::Tensor, c10::guts::typelist::typelist<c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&> >, at::Tensor (c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x52d2041] in libtorch_cpu.so
+=========         Host Frame: at::_ops::index_Tensor::call(at::Tensor const&, c10::List<std::optional<at::Tensor> > const&) [0x2955e35] in libtorch_cpu.so
+=========         Host Frame: at::indexing::dispatch_index(at::Tensor const&, std::vector<at::Tensor, std::allocator<at::Tensor> >) [0x8baba3] in libtorch_python.so
+=========         Host Frame: torch::autograd::THPVariable_getitem(_object*, _object*) [0x8b812d] in libtorch_python.so
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d7ef3] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: unpack_e2m1 in nvfp4.py:46
+=========         Host Frame: dequantize in nvfp4.py:92
+=========         Host Frame: _experts in reference.py:440
+=========         Host Frame: ref_back in reference.py:467
+=========         Host Frame: check_implementation in reference.py:655
+=========         Host Frame: graph_check in local_check.py:132
+=========         Host Frame: main in h200_routes.py:63
+========= 
+Traceback (most recent call last):
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_routes.py", line 76, in <module>
+    main()
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_routes.py", line 63, in main
+    gok, gmsg, _ = lc.graph_check(mod, state, case, weights)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/local_check.py", line 132, in graph_check
+    ok, msg = reference.check_implementation(fresh, reference.collect(data, out), weights)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/reference.py", line 655, in check_implementation
+    e4m3_hidden, e4m3_stream = ref_back(ref_front(data, weights, torch.float8_e4m3fn), weights, ids)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/reference.py", line 467, in ref_back
+    moe = _experts(p, local, topk_weights, weights)  # the all-reduce: identity
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/reference.py", line 440, in _experts
+    h = x[tok] @ dequantize(weights["w13"][e], weights["w13_sf"][e], weights["w13_gs"][e]).T
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/nvfp4.py", line 92, in dequantize
+    vals = unpack_e2m1(packed)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/nvfp4.py", line 46, in unpack_e2m1
+    mag = _grid(packed.device)[(codes & 0x7).long()]
+          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 128.00 MiB. GPU 0 has a total capacity of 139.80 GiB of which 57.50 MiB is free. Including non-PyTorch memory, this process has 135.12 GiB memory in use. Process 4222 has 4.60 GiB memory in use. Of the allocated memory 133.96 GiB is allocated by PyTorch, with 85.98 MiB allocated in private pools (e.g., CUDA Graphs), and 268.70 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+========= Target application returned an error
+========= ERROR SUMMARY: 15 errors
+memcheck exit 1
+== synccheck 15:57:23
+========= COMPUTE-SANITIZER
+[budget] ms (mandatory) at 1.1s: +79.7 +147.8 reserve (c1+lsk+sl, warm x7) -> 228.6 <= 250: BUILD f1.35
+[build] 0.3s arch=sm_90 variants=14
+[ms] dfl check: T4 dfl bs3 e0e+00 g0e+00 bs4 e0e+00 g0e+00; T8 dfl bs6 e0e+00 g0e+00 bs8 e0e+00 g0e+00; T32 dfl bs24 e0e+00 g0e+00 bs32 e0e+00 g0e+00; T128 dfl bs96 e0e+00 g0e+00 bs128 e0e+00 g0e+00; T256 dfl bs192 e0e+00 g0e+00 bs256 e0e+00 g0e+00
+[ms] ready in 3.3s, 14 variants, sf_fast=True (r18 FB)
+[budget] lsk (mandatory) at 4.4s: +30.4 +117.5 reserve (c1+sl, warm x7) -> 152.2 <= 250: BUILD f1.35
+[lsk] built in 0.3s for sm_90a
+[budget] csl2 at 4.6s: +61.4 +69.4 reserve (sl, a9 x8, warm x7) -> 135.5 <= 250; late failure + c1 alone -> 183.5 <= 290: ADMIT f1.35
+[csl2] C1 + SL2 built as one module in 0.4s
+[budget] swv at 5.0s: +62.1 +18.1 reserve (-, a9 x8, warm x7) -> 85.2 <= 250; late failure + sl alone -> 127.9 <= 290: ADMIT f1.35
+[swv] SL + WV8 + WV9 + merge_t built as one module in 0.3s (wgmma)
+[budget] mkw at 5.4s: +74.2 +18.1 reserve (-, a9 x8, warm x7) -> 97.7 <= 250: ADMIT f1.35
+[mkw] build 0.3s sm_90a variants=2
+[mkw] #0(2, 1, 128, 8, 1, 1):187r0L #1(2, 1, 128, 8, 0, 1):187r0L
+[mkw] repack 1.4s
+[mkw] prepare 1.7s buckets [256] worst rel 0.00e+00
+[budget] lt at 7.1s: +20.2 +18.1 reserve (-, a9 x8, warm x7) -> 45.4 <= 250: ADMIT f1.35
+[lt] built in 0.4s
+[lt] T256 o: lt; T256 pooler: lt; T256 qkv: lt
+[budget] a9 T1f at 7.6s: +1.1 +9.5 warm -> 18.2 <= 250: ADMIT
+[budget] a9 T8s at 9.1s: +2.0 +9.5 warm -> 20.6 <= 250: ADMIT
+[budget] a9 T8f at 9.3s: +1.1 +9.5 warm -> 19.8 <= 250: ADMIT
+[budget] a9 T32s at 9.4s: +1.1 +9.5 warm -> 19.9 <= 250: ADMIT
+[budget] a9 T128s at 9.5s: +1.1 +9.5 warm -> 20.0 <= 250: ADMIT
+[budget] a9 T128f at 9.6s: +1.1 +9.5 warm -> 20.2 <= 250: ADMIT
+[budget] a9 T256s at 9.8s: +1.1 +9.5 warm -> 20.3 <= 250: ADMIT
+[budget] a9 T256f at 9.9s: +1.1 +9.5 warm -> 20.5 <= 250: ADMIT
+[a9] T1f sl2(2, 0, 8, 132): ok k0e+00 v0e+00 h3e-02 ids0.00 (inconclusive)
+[a9] T8s wv8(33, 3): ok k0e+00 v0e+00 h4e-02 ids0.75 out4e-02 st4e-02
+[a9] T8f wv9(132, (64, 6, 2, 1, 0)): ok k0e+00 v0e+00 h3e-03 ids1.00 out4e-03 st3e-03
+[a9] T32s sl2(7, 0, 8, 1, 1): ok k0e+00 v0e+00 h4e-04 ids1.00 out2e-03 st2e-03
+[a9] T128s sl2(6, 0, 16): ok k0e+00 v0e+00 h5e-04 ids0.99 out2e-03 st2e-03
+[a9] T128f wv9(132, (128, 4, 2, 1, 32), 't'): ok k0e+00 v0e+00 h4e-03 ids0.95 out5e-03 st5e-03
+[a9] T256s wv9(4, (64, 6, 2, 1, 0), 't'): ok k0e+00 v0e+00 h5e-03 ids0.94 out6e-03 st6e-03
+[a9] T256f wv9(132, (128, 4, 2, 1, 15136), 't'): ok k0e+00 v0e+00 h4e-03 ids0.96 out6e-03 st5e-03
+[budget] warm T1 at 10.1s: -> 11.4 <= 290: ADMIT
+[budget] warm T8 at 10.1s: -> 11.5 <= 290: ADMIT
+[budget] warm T16 at 10.2s: -> 11.5 <= 290: ADMIT
+[budget] warm T32 at 10.2s: -> 11.6 <= 290: ADMIT
+[budget] warm T64 at 10.3s: -> 11.6 <= 290: ADMIT
+[budget] warm T128 at 10.4s: -> 11.7 <= 290: ADMIT
+[budget] warm T256 at 10.4s: -> 11.8 <= 290: ADMIT
+[warm] marlin JIT not built: Marlin fallbacks skipped; chain ends on the board-route MoE (no compile in prepare)
+[plans] 1: qkv=L0:s2p2 o=64/16/256/s1/w4/st4/ef pool=L0:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=L0:s2ep2 o=F64/16/256/s1/w4/st4/ef pool=L1:s1e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=L4:s2p2 o=F64/16/256/s1/w4/st4 pool=L4:s2e unp=L4:s1ep1 rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 32: qkv=R64/32/256/s3/w4/st4/ef o=F64/32/128/s1/w4/st4 pool=L5:s1e unp=L8:s1ep1 rt=L13:s8e pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=000 sl=0; 128: qkv=cublas o=cublas pool=cublasT unp=cublasT rt=64/128/64/s33/w4/st4/ef/at pdl=1 al=f gs=10 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=1; 256: qkv=LT0 o=LT0 pool=LT0 unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=0 mk=t/t h128=01 cb=000 sl=0
+[budget] prepare done at 10.6s (deadline 250, failsafe 290; builds at x0.03 of the slow-node estimates, factor 1.35)
+[budget] cz at 10.6s: +39.8 +0.0 reserve (-, a9 x0, warm x0) -> 50.4 <= 250: ADMIT f1.35
+[cz] built in 0.5s (sm_90a, 5 variants)
+[cz] setup 1.5s: pooler: Q=54 exc 4676 (0.0139%); qkv: Q=54 exc 2561 (0.0136%); unpooler: Q=54 exc 3202 (0.0095%) | adopted T1:pooler=C132s2p0 T1:qkv=C132s3p2 T8:pooler=C102s2p0 T8:qkv=C132s3p2 T16:pooler=C138s2p0 T16:qkv=C138s4p2 T16:unpooler=C104s1p0
+[budget] warm T1 at 12.1s: -> 13.4 <= 290: ADMIT
+[budget] warm T8 at 12.1s: -> 13.5 <= 290: ADMIT
+[budget] warm T16 at 12.2s: -> 13.5 <= 290: ADMIT
+[budget] warm T32 at 12.2s: -> 13.6 <= 290: ADMIT
+[budget] warm T64 at 12.2s: -> 13.6 <= 290: ADMIT
+[budget] warm T128 at 12.3s: -> 13.6 <= 290: ADMIT
+[budget] warm T256 at 12.3s: -> 13.6 <= 290: ADMIT
+[warm] marlin JIT not built: Marlin fallbacks skipped; chain ends on the board-route MoE (no compile in prepare)
+[plans_cz] 1: qkv=C132:s3p2 o=64/16/256/s1/w4/st4/ef pool=C132:s2e unp=L0:s4p2 rt=L10:s8 pdl=1 al=s gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 8: qkv=C132:s3p2 o=F64/16/256/s1/w4/st4/ef pool=C102:s2e unp=L0:s4ep2 rt=L10:s8e pdl=1 al=f gs=11 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p; 16: qkv=C138:s4p2 o=F64/16/256/s1/w4/st4 pool=C138:s2e unp=C104:s1e rt=L12:s8e pdl=1 al=f gs=00 pf=0 at=aa fb=0 moe=ms c1=11 pfa=-1/-1 pfw2=0 pfu=0@1 pfl=0 mkn=tbl pfr=0 k1p=1 mk=t/t h128=00 cb=1011 sl=1p
+[budget] prepare (cz) done at 12.4s
+[o11s] cand problems/decode_layer/cand_o11a_cz_frozen.py
+[o11s] kw [256] mkw256 1 T256f 15136 mkw128 None T128f 32 k1p 0
+[o11s] PASS T256f-k1pdl rdy 0 | update relative L2 error 5.980e-02 (worst row 1.119e-01) [bound 0.144]; attention input relative L2 error 3.909e-02 (worst row 7.872e-02) [bound 0.094] | graph PASS
+[o11s] PASS T256f rdy 0 | update relative L2 error 5.877e-02 (worst row 9.195e-02) [bound 0.144]; attention input relative L2 error 3.859e-02 (worst row 6.050e-02) [bound 0.094] | graph PASS
+[W1027 15:57:59.112398042 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 68747264, total: 150109880320).
+[W1027 15:57:59.113379942 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 70844416, total: 150109880320).
+Traceback (most recent call last):
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_routes.py", line 76, in <module>
+    main()
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/o14/h200_routes.py", line 63, in main
+    gok, gmsg, _ = lc.graph_check(mod, state, case, weights)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/local_check.py", line 132, in graph_check
+    ok, msg = reference.check_implementation(fresh, reference.collect(data, out), weights)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/reference.py", line 655, in check_implementation
+    e4m3_hidden, e4m3_stream = ref_back(ref_front(data, weights, torch.float8_e4m3fn), weights, ids)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/reference.py", line 467, in ref_back
+    moe = _experts(p, local, topk_weights, weights)  # the all-reduce: identity
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/reference.py", line 440, in _experts
+    h = x[tok] @ dequantize(weights["w13"][e], weights["w13_sf"][e], weights["w13_gs"][e]).T
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/nvfp4.py", line 92, in dequantize
+    vals = unpack_e2m1(packed)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/nvfp4.py", line 46, in unpack_e2m1
+    mag = _grid(packed.device)[(codes & 0x7).long()]
+                               ^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 256.00 MiB. GPU 0 has a total capacity of 139.80 GiB of which 67.56 MiB is free. Process 4222 has 5.33 GiB memory in use. Including non-PyTorch memory, this process has 134.39 GiB memory in use. Of the allocated memory 133.37 GiB is allocated by PyTorch, with 85.98 MiB allocated in private pools (e.g., CUDA Graphs), and 233.46 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+========= Target application returned an error
+========= ERROR SUMMARY: 0 errors
+synccheck exit 1
+script exit 1
+===== 0023-dec-san end 2026-10-27T15:58:02Z rc=1

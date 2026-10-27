@@ -1,0 +1,33 @@
+===== 0120-srv-serve5 lane=x gpu=all timeout=20m start 2026-10-27T23:00:24Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: bash -lc MODEL=/okc_cache/tiny-muse\ bash\ serving/tools/tiny_muse/launch_tiny.sh\ \>\ /okc_cache/tiny-serve.log\ 2\>\&1\ \&\ srv=\$\!\;\ t0=\$\(date\ +%s\)\;\ for\ i\ in\ \$\(seq\ 450\)\;\ do\ curl\ -sf\ http://127.0.0.1:30000/health_generate\ \>/dev/null\ 2\>\&1\ \&\&\ break\;\ kill\ -0\ \$srv\ 2\>/dev/null\ \|\|\ break\;\ sleep\ 2\;\ done\;\ echo\ \"server\ ready\ after\ \$\(\(\ \$\(date\ +%s\)\ -\ t0\ \)\)s\"\;\ python\ serving/tools/tiny_muse/client.py\ --concurrency\ 1\ --turns\ 3\ --max-new-tokens\ 220\;\ python\ serving/tools/tiny_muse/client.py\ --concurrency\ 4\ --turns\ 3\ --max-new-tokens\ 220\;\ kill\ \$srv\;\ wait\ \$srv\ \|\|\ true\;\ grep\ -iE\ \"decode\ batch\|error\|Traceback\"\ /okc_cache/tiny-serve.log\ \|\ tail\ -8 
+server ready after 81s
+server ok: HTTP 200, 0 B
+  req 0 turn 0: tokens 220  ttft    0.0 ms  wall   384.6 ms  itl  1.76 ms  ids-only
+  req 0 turn 1: tokens 220  ttft    0.0 ms  wall   318.2 ms  itl  1.45 ms  ids-only
+  req 0 turn 2: tokens 220  ttft    0.0 ms  wall   318.7 ms  itl  1.46 ms  ids-only
+
+3 turns ok, 0 bad, 660 tokens in 1.0s (645.6 tok/s aggregate, 645.6 tok/s/user)
+server ok: HTTP 200, 0 B
+  req 0 turn 0: tokens 220  ttft    0.0 ms  wall   496.4 ms  itl  2.27 ms  ids-only
+  req 0 turn 1: tokens 220  ttft    0.0 ms  wall   417.2 ms  itl  1.90 ms  ids-only
+  req 0 turn 2: tokens 220  ttft    0.0 ms  wall   337.6 ms  itl  1.54 ms  ids-only
+  req 1 turn 0: tokens 220  ttft    0.0 ms  wall   497.5 ms  itl  2.27 ms  ids-only
+  req 1 turn 1: tokens 220  ttft    0.0 ms  wall   416.7 ms  itl  1.90 ms  ids-only
+  req 1 turn 2: tokens 220  ttft    0.0 ms  wall   337.4 ms  itl  1.54 ms  ids-only
+  req 2 turn 0: tokens 220  ttft    0.0 ms  wall   496.6 ms  itl  2.27 ms  ids-only
+  req 2 turn 1: tokens 220  ttft    0.0 ms  wall   417.7 ms  itl  1.91 ms  ids-only
+  req 2 turn 2: tokens 220  ttft    0.0 ms  wall   337.0 ms  itl  1.54 ms  ids-only
+  req 3 turn 0: tokens 220  ttft    0.0 ms  wall   495.7 ms  itl  2.26 ms  ids-only
+  req 3 turn 1: tokens 220  ttft    0.0 ms  wall   417.2 ms  itl  1.90 ms  ids-only
+  req 3 turn 2: tokens 220  ttft    0.0 ms  wall   337.6 ms  itl  1.54 ms  ids-only
+
+12 turns ok, 0 bad, 2640 tokens in 1.3s (2106.8 tok/s aggregate, 526.7 tok/s/user)
+[2026-10-27 23:01:49] Decode batch, #running-req: 4, #full token: 3720, full token usage: 0.00, #swa token: 3720, swa token usage: 0.00, cuda graph: True, gen throughput (token/s): 2886.55, #queue-req: 0
+[2026-10-27 23:01:49] Decode batch, #running-req: 4, #full token: 3880, full token usage: 0.00, #swa token: 3880, swa token usage: 0.00, cuda graph: True, gen throughput (token/s): 2825.75, #queue-req: 0
+[2026-10-27 23:01:49] Decode batch, #running-req: 4, #full token: 4232, full token usage: 0.00, #swa token: 4232, swa token usage: 0.00, cuda graph: True, gen throughput (token/s): 1998.03, #queue-req: 0
+[2026-10-27 23:01:49] Decode batch, #running-req: 4, #full token: 4392, full token usage: 0.00, #swa token: 4392, swa token usage: 0.00, cuda graph: True, gen throughput (token/s): 2831.47, #queue-req: 0
+[2026-10-27 23:01:49] Decode batch, #running-req: 4, #full token: 4552, full token usage: 0.00, #swa token: 4552, swa token usage: 0.00, cuda graph: True, gen throughput (token/s): 2833.42, #queue-req: 0
+[2026-10-27 23:01:49] Decode batch, #running-req: 4, #full token: 4712, full token usage: 0.00, #swa token: 4712, swa token usage: 0.00, cuda graph: True, gen throughput (token/s): 2770.79, #queue-req: 0
+[2026-10-27 23:01:49] Decode batch, #running-req: 4, #full token: 4872, full token usage: 0.00, #swa token: 4872, swa token usage: 0.00, cuda graph: True, gen throughput (token/s): 2767.06, #queue-req: 0
+[2026-10-27 23:01:49] Decode batch, #running-req: 4, #full token: 5032, full token usage: 0.00, #swa token: 5032, swa token usage: 0.00, cuda graph: True, gen throughput (token/s): 2804.89, #queue-req: 0
+===== 0120-srv-serve5 end 2026-10-27T23:02:04Z rc=0

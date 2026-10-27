@@ -1,0 +1,14 @@
+===== 0113-r20-nsys-i2 lane=x gpu=all timeout=8m start 2026-10-27T22:40:30Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: bash h200/nsys.sh --cand problems/moe_w4a16/r20/cand_r20_fc.py --problem moe --index 2 --out h200/results/vjeux_r21k --name r20_i2 
+nsys.sh: h200/results/vjeux_r21k/r20_i2.nsys-rep
+--- kernel summary (h200/results/vjeux_r21k/r20_i2_cuda_gpu_kern_sum.csv)
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+38.9,366976,3,122325.3,122592.0,121600,122784,635.5,_replica_flush
+32.5,306913,3,102304.3,102400.0,100480,104033,1778.4,"void moe::moe_gemm<(int)8, (int)2, (int)2, (int)2, (int)67110913, (bool)1, (int)2, (bool)0, (bool)1>(moe::GemmArgs)"
+21.3,200706,3,66902.0,67585.0,64288,68833,2348.2,"void moe::moe_gemm<(int)8, (int)2, (int)2, (int)2, (int)67127809, (bool)0, (int)2, (bool)0, (bool)1>(moe::GemmArgs)"
+7.4,69601,3,23200.3,23360.0,21888,24353,1240.2,"void moe::moe_combine<(bool)1>(const int *, const float *, const float *, const __nv_bfloat16 *, __nv_bfloat16 *, int, int, int *)"
+replay 0: span   154.02 us  kernel time   194.98 us  idle  -40.96 us  kernels 3
+replay 1: span   151.07 us  kernel time   195.59 us  idle  -44.51 us  kernels 3
+replay 2: span   150.30 us  kernel time   186.66 us  idle  -36.35 us  kernels 3
+METRIC nsys_span_us=151.07
+===== 0113-r20-nsys-i2 end 2026-10-27T22:40:44Z rc=0

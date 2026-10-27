@@ -1,0 +1,91 @@
+===== 0085-cmp-attention lane=x gpu=all timeout=15m start 2026-10-27T22:23:57Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python3 h200/vjeux_cmp/cmp.py --problem attention 
+[cmp] attention: ours-r12d, vjeux  (40 reps, quick=False)
+
+==== [1/2] attention/ours-r12d: problems/attention_decode/cand_r12_frozen_d.py (own process) ====
+[attention/ours-r12d] muse_attention_decode gpu=NVIDIA H200 (132 SMs) weights 0.1s full
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[geom] optin=232448 | fd1@110000 ratio=1.325 old=c1/c512/st3/g16 new=sl/n2/c132/p/q/w smem=125192 ns=2 ncl=132 pages=110001 | fd1@130000 ratio=1.566 old=c1/c512/st3/g16 new=sl/n2/c132/p/q/w smem=141592 ns=2 ncl=132 pages=130001 | fd1@141000 ratio=1.699 old=c1/c640/st3/g16 new=sl/n2/c132/p/q/w smem=149792 ns=2 ncl=132 pages=141001 | fd16@130000 c1/c4480/st3/g16 | fd32@130000 c1/c5888/st3/g16 | sv40:nsplit=3 | sv48:nsplit=2 | sv56:nsplit=2 | sv64:nsplit=2
+[selftest] sd1 sl/n16/p/u rel=0.0016 krel=0.0000 OK 0.26s
+[selftest] sd16 sl/n6/p/w rel=0.0018 krel=0.0000 OK 0.02s
+[selftest] sd32 sl/n7/p/q/w rel=0.0017 krel=0.0000 OK 0.01s
+[selftest] sv1 wv/s33/d/f rel=0.0018 krel=0.0000 OK 0.00s
+[selftest] sv16 wv9/s8/bn64/st6/ld2/ovl/mt rel=0.0046 krel=0.0000 OK 0.74s
+[selftest] sv32 wv9/s4/bn64/st6/ld2/ovl/mt rel=0.0062 krel=0.0000 OK 0.01s
+[selftest] sv40 wv9/s3/bn64/st6/ld2/ovl/mt rel=0.0063 krel=0.0000 OK 0.01s
+[selftest] fd1 sl/n2/c132/p/q/w rel=0.0018 krel=0.0000 OK 0.01s
+[selftest] fd16 c1/c5120/st3/g32/k0 rel=0.0033 krel=0.0000 OK 0.00s
+[selftest] fd32 c1/c5120/st3/g32/k0 rel=0.0022 krel=0.0000 OK 0.00s
+[selftest] fv1 wv9/s132/bn64/st6/ld2/ovl rel=0.0020 krel=0.0000 OK 0.19s
+[selftest] fv16 wv9/s132/bn128/st4/ld2/ovl/mt rel=0.0050 krel=0.0000 OK 0.13s
+[selftest] fv32 wv9/s132/bn128/st4/ld2/ovl/mt rel=0.0065 krel=0.0000 OK 0.01s
+[selftest] sv48 wv9/s2/bn64/st6/ld2/ovl/mt rel=0.0074 krel=0.0000 OK 0.01s
+[selftest] sv64 wv9/s2/bn64/st6/ld2/ovl/mt rel=0.0070 krel=0.0000 OK 0.01s
+[selftest] done off=[] sv_hi=64 1.44s
+[table] fB1L1:sl/n2/c132/p/q/w; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16/p/u; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p/w; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p/q/w; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+[attention/ours-r12d] import 3.5s prepare 0.0s
+[attention/ours-r12d] timer: read flush 256 MB, gate 300 us, overhead 2.27 us
+[attention/ours-r12d] [1/12] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1: 6.14 us (raw 8.42, min 5.95, sd 0.32)  [0.1s]
+[attention/ours-r12d] [2/12] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1: 14.43 us (raw 16.70, min 14.14, sd 0.38)  [0.1s]
+[attention/ours-r12d] [3/12] batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic: 9.41 us (raw 11.68, min 9.18, sd 0.45)  [0.1s]
+[attention/ours-r12d] [4/12] batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 16 page=1 spread=agentic: 90.61 us (raw 92.88, min 89.12, sd 0.74)  [0.3s]
+[attention/ours-r12d] [5/12] batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic: 12.38 us (raw 14.66, min 12.16, sd 0.49)  [0.1s]
+[attention/ours-r12d] [6/12] batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 32 page=1 spread=agentic: 174.34 us (raw 176.61, min 172.58, sd 0.97)  [0.6s]
+[attention/ours-r12d] [7/12] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 1 page=1 q_len=8: 10.43 us (raw 12.70, min 10.08, sd 0.35)  [0.0s]
+[attention/ours-r12d] [8/12] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 1 page=1 q_len=8: 16.98 us (raw 19.25, min 16.67, sd 0.42)  [0.2s]
+[attention/ours-r12d] [9/12] batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 16 page=1 q_len=8 spread=agentic: 14.59 us (raw 16.86, min 14.27, sd 0.46)  [0.1s]
+[attention/ours-r12d] [10/12] batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 16 page=1 q_len=8 spread=agentic: 105.50 us (raw 107.78, min 104.38, sd 0.55)  [2.1s]
+[attention/ours-r12d] [11/12] batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 32 page=1 q_len=8 spread=agentic: 17.71 us (raw 19.98, min 17.28, sd 0.59)  [0.2s]
+[attention/ours-r12d] [12/12] batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic: 188.93 us (raw 191.20, min 187.23, sd 0.78)  [4.2s]
+USDT:2026-10-27 22:24:13 1233:1233 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:24:13 1233:1233 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[attention/ours-r12d] trace batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1: 1 kernels/call, 1 distinct, 7.5 us GPU of 6.1 us [1.2s]
+[attention/ours-r12d]        7.49 us x1   grid [16, 1, 1] block [256, 1, 1] void sl::sl_kernel<false, 8, 0, false, false, true>(sl::Params)
+USDT:2026-10-27 22:24:13 1233:1233 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:24:13 1233:1233 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[attention/ours-r12d] trace batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic: 1 kernels/call, 1 distinct, 11.0 us GPU of 9.4 us [0.0s]
+[attention/ours-r12d]       11.01 us x1   grid [6, 16, 1] block [256, 1, 1] void sl::sl_kernel<false, 8, 0, false, true, false>(sl::Params)
+USDT:2026-10-27 22:24:13 1233:1233 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:24:13 1233:1233 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[attention/ours-r12d] trace batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic: 1 kernels/call, 1 distinct, 14.8 us GPU of 12.4 us [0.0s]
+[attention/ours-r12d]       14.85 us x1   grid [7, 32, 1] block [256, 1, 1] void sl::sl_kernel<false, 8, 0, true, true, false>(sl::Params)
+[attention/ours-r12d] done: ok, geomean 26.9817 us, 14.9s
+
+==== [2/2] attention/vjeux: h200/vjeux_cmp/vjeux/muse_attention_decode.py (own process) ====
+[attention/vjeux] muse_attention_decode gpu=NVIDIA H200 (132 SMs) weights 0.11s full
+[attention/vjeux] import 0.0s prepare 0.0s
+[attention/vjeux] timer: read flush 256 MB, gate 300 us, overhead 2.18 us
+[attention/vjeux] [1/12] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1: 5.02 us (raw 7.20, min 4.77, sd 0.38)  [49.5s]
+[attention/vjeux] [2/12] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1: 11.57 us (raw 13.74, min 11.20, sd 0.34)  [1.8s]
+[attention/vjeux] [3/12] batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic: 8.06 us (raw 10.24, min 7.90, sd 0.45)  [0.1s]
+[attention/vjeux] [4/12] batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 16 page=1 spread=agentic: 83.01 us (raw 85.18, min 80.96, sd 0.74)  [0.3s]
+[attention/vjeux] [5/12] batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic: 9.98 us (raw 12.16, min 9.79, sd 0.45)  [0.1s]
+[attention/vjeux] [6/12] batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 32 page=1 spread=agentic: 160.53 us (raw 162.70, min 158.34, sd 1.36)  [0.6s]
+[attention/vjeux] [7/12] batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 1 page=1 q_len=8: 7.10 us (raw 9.28, min 6.88, sd 0.32)  [0.0s]
+[attention/vjeux] [8/12] batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 1 page=1 q_len=8: 14.59 us (raw 16.77, min 14.30, sd 0.32)  [0.2s]
+[attention/vjeux] [9/12] batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 16 page=1 q_len=8 spread=agentic: 11.68 us (raw 13.86, min 11.33, sd 0.45)  [0.1s]
+[attention/vjeux] [10/12] batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 16 page=1 q_len=8 spread=agentic: 96.53 us (raw 98.70, min 95.39, sd 0.70)  [2.1s]
+[attention/vjeux] [11/12] batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 32 page=1 q_len=8 spread=agentic: 14.91 us (raw 17.09, min 14.69, sd 0.45)  [0.2s]
+[attention/vjeux] [12/12] batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic: 176.93 us (raw 179.10, min 175.46, sd 0.92)  [4.2s]
+USDT:2026-10-27 22:25:18 1269:1269 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:25:18 1269:1269 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[attention/vjeux] trace batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1: 1 kernels/call, 1 distinct, 5.3 us GPU of 5.0 us [1.2s]
+[attention/vjeux]        5.28 us x1   grid [32, 1, 1] block [128, 1, 1] void (anonymous namespace)::attn_kernel<1, false, 13>((anonymous namespace)::Params)
+USDT:2026-10-27 22:25:18 1269:1269 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:25:18 1269:1269 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[attention/vjeux] trace batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic: 1 kernels/call, 1 distinct, 10.2 us GPU of 8.1 us [0.0s]
+[attention/vjeux]       10.21 us x1   grid [16, 16, 1] block [128, 1, 1] void (anonymous namespace)::attn_kernel<1, false, 1>((anonymous namespace)::Params)
+USDT:2026-10-27 22:25:18 1269:1269 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:25:18 1269:1269 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[attention/vjeux] trace batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic: 1 kernels/call, 1 distinct, 12.7 us GPU of 10.0 us [0.0s]
+[attention/vjeux]       12.74 us x1   grid [8, 32, 1] block [128, 1, 1] void (anonymous namespace)::attn_kernel<1, false, 1>((anonymous namespace)::Params)
+[attention/vjeux] done: ok, geomean 22.7505 us, 63.0s
+
+wrote h200/vjeux_cmp/results/attention.json and h200/vjeux_cmp/results/attention.md
+
+==============================================================================
+ours-r12d    ok           prepare     0.0s geomean 26.9817 us  ratio 1.186  w 1.1662
+vjeux        ok           prepare     0.0s geomean 22.7505 us  ratio -  w -
+===== 0085-cmp-attention end 2026-10-27T22:25:19Z rc=0

@@ -1,0 +1,52 @@
+===== 0039-att-sass-at2 lane=cpu timeout=300 start 2026-10-27T16:04:13Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: bash -c ls\ -d\ /okc_cache/torch_ext/\*l12b\*\ \|\ head\ -5\;\ bash\ problems/attention_decode/r12/h200_sass_at.sh\ \"/okc_cache/torch_ext/ad_l12b_\*/ad_l12b_\*.so\"\ ILb0ELi8ELi0ELb1E\ 6b90 
+/okc_cache/torch_ext/ad_l12b_199020c5c8ef
+/okc_cache/torch_ext/ad_l12b_baec7cbaaaf4
+/okc_cache/torch_ext/ad_l12b_ec408614ff43
+/okc_cache/torch_ext/ad_l12b_syncload_c469494a0c29
+so: /okc_cache/torch_ext/ad_l12b_syncload_c469494a0c29/ad_l12b_syncload_c469494a0c29.so
+== _ZN5sl12p9sl_kernelILb0ELi8ELi0ELb1EEEvNS_6ParamsE
+0x6a90     LDS.64 R26, [R55+0x21e0]
+0x6aa0     FMNMX R15, R15, R40, !PT
+0x6ab0     LDS.64 R32, [R55+0x21c8]
+0x6ac0     FSETP.NEU.AND P1, PT, R15, -INF , PT
+0x6ad0     LDS.64 R30, [R55+0x21d0]
+0x6ae0     FSEL R35, R15, RZ, P1
+0x6af0     LDS.64 R20, [R55+0x2a08]
+0x6b00     FADD R12, R18, -R35.reuse
+0x6b10     FADD R22, R22, -R35.reuse
+0x6b20     LDS.64 R14, [R55+0x1150]
+0x6b30     FADD R38, R38, -R35.reuse
+0x6b40     FADD R40, R40, -R35
+0x6b50     MUFU.EX2 R46, R22
+0x6b60     LDS.64 R24, [R55+0x2a10]
+0x6b70     MUFU.EX2 R12, R12
+0x6b80     MUFU.EX2 R47, R38
+0x6b90 <<< MUFU.EX2 R54, R40
+0x6ba0     FFMA R13, R12, R19, RZ
+0x6bb0     LDS.64 R18, [R55+0x2a18]
+0x6bc0     FFMA R38, R46, R23, R13
+0x6bd0     LDS.64 R22, [R55+0x2a20]
+== _ZN4sl129sl_kernelILb0ELi8ELi0ELb1EEEvNS_6ParamsE
+0x6a90     LDC R12, c[0x0][0x140]
+0x6aa0     ISETP.EQ.U32.AND P0, PT, R12, 0x1, PT
+0x6ab0     @!P0 BRA 0x6b30
+0x6ac0     WARPSYNC.ALL
+0x6ad0     MEMBAR.ALL.CTA
+0x6ae0     MEMBAR.ALL.GPU
+0x6af0     ERRBAR
+0x6b00     CGAERRBAR
+0x6b10     UCGABAR_ARV
+0x6b20     BRA 0x6b40
+0x6b30     WARPSYNC.ALL
+0x6b40     @!P0 BRA 0x6b80
+0x6b50     UCGABAR_WAIT
+0x6b60     CCTL.IVALL
+0x6b70     BRA 0x7000
+0x6b80     BAR.SYNC.DEFER_BLOCKING 0x0
+0x6b90 <<< BRA 0x7000
+0x6ba0     IABS R27, R2.reuse
+0x6bb0     S2R R28, SR_CgaCtaId
+0x6bc0     LEA.HI.SX32 R13, R0, 0x1, 0x1d
+0x6bd0     FMUL R12, R12, R17.reuse
+===== 0039-att-sass-at2 end 2026-10-27T16:04:15Z rc=0

@@ -1,0 +1,13 @@
+===== 0103-vj-memcheck lane=x gpu=all timeout=25m start 2026-10-27T22:39:43Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: env SOAK_REPS=2 SOAK_SYNC=1 SOAK_POOL=1 compute-sanitizer --tool memcheck --kernel-name regex=moe_fused python3 problems/moe_w4a16/vjeux_soak.py h200/vjeux_cmp/vjeux/muse_moe_w4a16.py 1:normal\,8:normal\,16:normal\,32:normal\,128:normal\,256:normal 
+========= COMPUTE-SANITIZER
+prepare 6.4s DIAG=False DIAG_BW=False reps=2 sync=1 pool=1 flush=0
+bs    1 normal replays 2 (0.0s) ref_ok=True mismatching replays 1 (50.000%) counter-nonzero syncs 0 first (1, 0, [0]) bad 16-row blocks {0: 1} BAD
+bs    8 normal replays 2 (0.0s) ref_ok=True mismatching replays 2 (100.000%) counter-nonzero syncs 0 first (0, 0, [2]) bad 16-row blocks {0: 3} BAD
+bs   16 normal replays 2 (0.0s) ref_ok=True mismatching replays 1 (50.000%) counter-nonzero syncs 0 first (0, 0, [9]) bad 16-row blocks {0: 1} BAD
+bs   32 normal replays 2 (0.0s) ref_ok=True mismatching replays 0 (0.000%) counter-nonzero syncs 0 first None bad 16-row blocks {} OK
+bs  128 normal replays 2 (0.0s) ref_ok=True mismatching replays 0 (0.000%) counter-nonzero syncs 0 first None bad 16-row blocks {} OK
+bs  256 normal replays 2 (0.0s) ref_ok=True mismatching replays 0 (0.000%) counter-nonzero syncs 0 first None bad 16-row blocks {} OK
+SOAK FAILURES 3
+========= ERROR SUMMARY: 0 errors
+===== 0103-vj-memcheck end 2026-10-27T22:39:57Z rc=0

@@ -1,0 +1,40 @@
+===== 0100-srv-verify lane=cpu gpu=all timeout=5m start 2026-10-27T22:11:37Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python serving/tools/tiny_muse/verify_tiny.py /okc_cache/tiny-muse 
+config
+  [ok  ] model_type registered by srt/configs/muse_spark.py  got muse_spark_text, want muse_spark_text
+  [ok  ] layer_types length  got 2, want 2
+  [ok  ] layer_rope_theta length  got 2, want 2
+  [ok  ] mlp_layer_types length  got 2, want 2
+  [ok  ] layer_types are supported  ['sliding_attention', 'full_attention']
+  [ok  ] RoPE type  got default, want default
+  [ok  ] hidden_size % 64 (Marlin assert)  got 0, want 0
+  [ok  ] moe_intermediate_size % 64 (Marlin assert)  got 0, want 0
+  [ok  ] top_k <= local experts  8 of 32
+  [ok  ] num_attention_heads % tp  got 0, want 0
+  [ok  ] NVFP4 group_size  got 16, want 16
+  [ok  ] quant_algo  got NVFP4, want NVFP4
+tensor coverage
+  [ok  ] every expected tensor is present  0 missing
+  [ok  ] no tensor the loader would reject  0 extra
+  [ok  ] tensor count  51 vs 51
+  [ok  ] local experts for the given --ep-size  got 32, want 32
+shapes and dtypes
+  [ok  ] all shapes and dtypes match  got 0, want 0
+NVFP4 layout (the quant method's own asserts)
+  [ok  ] layer 0: model.language_model.layers.0.mlp.experts.gate_up_proj_weight_scale is one FP8 per 16 weights  256 vs 256
+  [ok  ] layer 0: model.language_model.layers.0.mlp.experts.down_proj_weight_scale is one FP8 per 16 weights  256 vs 256
+  [ok  ] layer 1: model.language_model.layers.1.mlp.experts.gate_up_proj_weight_scale is one FP8 per 16 weights  256 vs 256
+  [ok  ] layer 1: model.language_model.layers.1.mlp.experts.down_proj_weight_scale is one FP8 per 16 weights  256 vs 256
+  [ok  ] every layer's experts take the packed NVFP4 path  [0, 1]
+attention packing (load_weights' head interleave)
+  [ok  ] layer 0 q_proj interleaves into 128 heads  rows 8192
+  [ok  ] layer 0 k_proj interleaves into 16 heads  rows 1024
+  [ok  ] layer 1 q_proj interleaves into 128 heads  rows 8192
+  [ok  ] layer 1 k_proj interleaves into 16 heads  rows 1024
+quantile sanity (weights are random but must be finite and scaled)
+  [ok  ] w13 global scale shape  got (32, 2), want (32, 2)
+size
+  [ok  ] weights on disk  3.00 GiB
+
+verify_tiny: PASS
+===== 0100-srv-verify end 2026-10-27T22:11:39Z rc=0

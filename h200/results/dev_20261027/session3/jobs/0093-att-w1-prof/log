@@ -1,0 +1,22 @@
+===== 0093-att-w1-prof lane=x gpu=all timeout=1200 start 2026-10-27T22:31:53Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python3 problems/attention_decode/r13/w1/cand_w1_lab.py 
+[m1] C1 + SL + WV built as one module in 0.0s
+[m2] WV8 + WV9 + merge_t built as one module in 0.0s
+[table] fB1L1:sl/n2/c132/p/q/w; fB1L8:wv9/s132/bn64/st6/ld2/ovl; fB16L1:c1/c5120/st3/g32/k0; fB16L8:wv9/s132/bn128/st4/ld2/ovl/mt; fB32L1:c1/c5120/st3/g32/k0; fB32L8:wv9/s132/bn128/st4/ld2/ovl/mt; sB1L1:sl/n16/p/u; sB1L8:wv/s33/d/f; sB16L1:sl/n6/p/w; sB16L8:wv9/s8/bn64/st6/ld2/ovl/mt; sB32L1:sl/n7/p/q/w; sB32L8:wv9/s4/bn64/st6/ld2/ovl/mt
+[r11] WV9 upgrades: (128, 4, 2, 1, 32) -> 15136 ok; (64, 6, 2, 1, 0) -> 14848 ok; (128, 4, 2, 0, 0) -> 4864 ok
+W1 lab module built in 39.8s (2 WV9 configs)
+W1 start 22:32:36 gpu NVIDIA H200 sm_90 cfgs [15871321216, 15879709824] deadline 1500s
+W1 fv16 route wv9/s132/bn128/st4/ld2/ovl/mt expected wv9 (132, (128, 4, 2, 1, 32), 't') -> True | prof cfg 15879709824 compiled True
+W1 fv16 graph cold us n12 | route 106.18 | prof 116.93 x0.908 b0 e0.0093 d0.0e+00 | nomerge 112.19 | merge_tu+1 node 4.74
+W1 fv16 role cyc/tile n12 | cons wait 300 qk 330 smx 1704 pv 15 act 2048 tot 2366 | load wait 342 iss 1569 tot 2280 | tr wait 972 work 1110 tot 2312
+W1 fv16 role raw cyc | cwait 22609 qk 24825 smx 128325 pv 1120 lwait 25747 liss 118811 twait 73660 twork 83711 | tiles 75 ctot 178589 ltot 172263 ttot 174595
+W1 fv16 ctas 132/132 empty 0 | span 103.94 us own 100.86 skew 0.26 | tiles p10 75 p90 76 max 76
+W1 fv16 us/tile@1.98GHz | cons act 1.034 | load iss 0.793 | tr work 0.560 | span/tile 2744 cyc | busy% cons 87 load 69 tr 48 | binder cons
+W1 fv32 route wv9/s132/bn128/st4/ld2/ovl/mt expected wv9 (132, (128, 4, 2, 1, 32), 't') -> True | prof cfg 15879709824 compiled True
+W1 fv32 graph cold us n12 | route 192.16 | prof 212.74 x0.904 b0 e0.0108 d0.0e+00 | nomerge 210.11 | merge_tu+1 node 2.62
+W1 fv32 role cyc/tile n12 | cons wait 253 qk 329 smx 1709 pv 13 act 2050 tot 2312 | load wait 344 iss 1574 tot 2271 | tr wait 956 work 1107 tot 2287
+W1 fv32 role raw cyc | cwait 38557 qk 49848 smx 258963 pv 2007 lwait 52544 liss 238843 twait 145065 twork 167838 | tiles 151 ctot 350509 ltot 344157 ttot 346499
+W1 fv32 ctas 132/132 empty 0 | span 200.70 us own 197.38 skew 0.26 | tiles p10 151 p90 152 max 152
+W1 fv32 us/tile@1.98GHz | cons act 1.036 | load iss 0.795 | tr work 0.559 | span/tile 2632 cyc | busy% cons 89 load 69 tr 48 | binder cons
+W1 done 43.0s (import +46s), bad replays 0
+===== 0093-att-w1-prof end 2026-10-27T22:32:40Z rc=0

@@ -1,0 +1,117 @@
+===== 0086-cmp-prefill lane=x gpu=all timeout=20m start 2026-10-27T22:25:20Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python3 h200/vjeux_cmp/cmp.py --problem prefill 
+[cmp] prefill: ours-r10f5, vjeux  (40 reps, quick=False)
+
+==== [1/2] prefill/ours-r10f5: problems/prefill_layer/r10/cand_r10_f5.py (own process) ====
+[prefill/ours-r10f5] muse_prefill_layer gpu=NVIDIA H200 (132 SMs) weights 0.2s full
+[fx] build 0.0s sm_90 variants=18
+[fx] regs K1#0:239r0L K1#1:80r0L K1#2:124r0L K1#3:128r16L K1#4:128r16L K1#5:80r0L K1#6:79r0L K1#7:127r0L K1#8:128r16L K2#9:96r0L K2#10:128r8L K2#11:128r32L K2#12:128r16L K2#13:128r16L K2#14:80r0L K2#15:79r0L K2#16:239r0L K2#17:128r16L
+[fx] self-test ok, worst rel err 4.76e-03, sf_fast=True
+[fx] occupancy table 0.1s
+[fx] prepare 0.8s ok=True
+[ck] build 51.5s sm_90 #0(8, 2, 16, 8, 1, 0, 1, 1):255r16L/occ1 #1(8, 2, 16, 8, 0, 0, 1, 1):255r16L/occ1
+[ckw] sm_90a #0(2, 1, 128, 8, 1):199r0L/169KB/occ1 #1(2, 1, 128, 8, 0):199r0L/169KB/occ1 #2(2, 1, 128, 4, 1, 0, 0, 2, 1):201r0L/169KB/occ1 #3(2, 1, 128, 4, 0, 0, 0, 2, 1):201r0L/169KB/occ1
+[ck] self-test ok, worst rel err 4.96e-03
+[ckw] self-test ok [('w', 0, 1), ('w', 2, 3)], worst rel err 4.96e-03; ckw_ok=True ckw2_ok=False
+[ckw] prepare 0.6s ok=True
+[ck] prepare 54.3s ok=True
+[validate] moe T16384 hf/128/(128, 256, 2, 0)/(128, 256, 1, 0)/b1024: 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 5.0e-03 | layer replay vs default 4.6e-03 4.6e-03 4.4e-03 ids_equal=True -> ok
+[validate] moe T3012 hf/128/(128, 192, 2, 1, 1, 1)/(128, 208, 2, 1, 0, 1)/b1024/0/132: 5.0e-03 4.8e-03 5.0e-03 5.0e-03 4.8e-03 5.0e-03 | layer replay vs default 4.4e-03 4.4e-03 4.2e-03 ids_equal=True -> ok
+[validate] moe T753 hf/128/(128, 256, 2, 0, 1)/(128, 192, 2, 0)/b256/512/132: 4.7e-03 4.7e-03 4.8e-03 4.8e-03 4.7e-03 4.8e-03 4.7e-03 4.8e-03 4.7e-03 | layer replay vs default 4.4e-03 4.4e-03 4.2e-03 ids_equal=True -> ok
+[plan] ('attn', 'full', 16384, 32768):('fa3c', 0, True); ('attn', 'full', 16384, 65536):('fa3c', 0, None); ('attn', 'full', 3012, 80000):('fa3c', 0, None); ('ck', 16384):(0, 1); ('ck', 3012):('w', 0, 1, 512); ('ck', 753):('w', 2, 3, 1048576); ('ck_nw', 3012):(0, 1, 256); ('deq_cfg',):(16, 512, 4, 16); ('moe', 16384):('hf', 128, (128, 256, 2, 0), (128, 256, 1, 0), 'b1024'); ('moe', 3012):('hf', 128, (128, 192, 2, 1, 1, 1), (128, 208, 2, 1, 0, 1), 'b1024', 0, 132); ('moe', 753):('hf', 128, (128, 256, 2, 0, 1), (128, 192, 2, 0), 'b256', 512, 132); ('nw', 16384):{'rownorm': 4, 'qkpost': 2}; ('router', 16384):cat; ('router', 3012):cat; ('router', 753):cat
+[prefill/ours-r10f5] import 9.9s prepare 62.3s
+[prefill/ours-r10f5] timer: read flush 256 MB, gate 300 us, overhead 2.46 us
+[prefill/ours-r10f5] [1/8] batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753: 690.54 us (raw 693.01, min 687.46, sd 1.35)  [0.8s]
+[prefill/ours-r10f5] [2/8] batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753: 1085.68 us (raw 1088.14, min 1082.30, sd 2.20)  [0.3s]
+[prefill/ours-r10f5] [3/8] batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753: 1880.54 us (raw 1883.01, min 1876.61, sd 9.60)  [0.3s]
+[prefill/ours-r10f5] [4/8] batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753: 3458.21 us (raw 3460.67, min 3449.09, sd 13.68)  [0.8s]
+[prefill/ours-r10f5] [5/8] batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384: 9679.70 us (raw 9682.16, min 9223.01, sd 207.77)  [1.3s]
+[prefill/ours-r10f5] [6/8] batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384: 9620.62 us (raw 9623.09, min 9087.58, sd 170.21)  [1.3s]
+[prefill/ours-r10f5] [7/8] batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384: 13641.65 us (raw 13644.11, min 13104.16, sd 150.64)  [2.0s]
+[prefill/ours-r10f5] [8/8] batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384: 16994.62 us (raw 16997.09, min 16423.26, sd 200.85)  [2.3s]
+USDT:2026-10-27 22:26:46 1346:1346 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:26:46 1346:1346 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[prefill/ours-r10f5] trace batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753: 21 kernels/call, 18 distinct, 776.2 us GPU of 690.5 us [0.0s]
+[prefill/ours-r10f5]      250.75 us x1   grid [132, 1, 1] block [256, 1, 1] void ckw::ckw_gemm<2, 1, 128, 4, true, 0, 0, 2, 1>(ckw::Args)
+[prefill/ours-r10f5]      152.00 us x3   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN
+[prefill/ours-r10f5]      123.17 us x1   grid [132, 1, 1] block [256, 1, 1] void ckw::ckw_gemm<2, 1, 128, 4, false, 0, 0, 2, 1>(ckw::Args)
+[prefill/ours-r10f5]       81.06 us x1   grid [2, 64, 1] block [384, 1, 1] nvjet_sm90_tss_64x96_64x10_2x1_v_bz_splitK_NNT
+[prefill/ours-r10f5]       41.15 us x2   grid [753, 1, 1] block [512, 1, 1] _boundary_kernel
+USDT:2026-10-27 22:26:46 1346:1346 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:26:46 1346:1346 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[prefill/ours-r10f5] trace batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753: 31 kernels/call, 25 distinct, 2331.8 us GPU of 1880.5 us [0.0s]
+[prefill/ours-r10f5]      322.94 us x1   grid [132, 1, 1] block [256, 1, 1] void ckw::ckw_gemm<2, 1, 128, 8, true, 0, 0, 1, 1>(ckw::Args)
+[prefill/ours-r10f5]      319.52 us x2   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT
+[prefill/ours-r10f5]      283.46 us x1   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN
+[prefill/ours-r10f5]      272.51 us x1   grid [2, 1, 66] block [384, 1, 1] kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_epi_9bd4acdb011739c6_g_col_sm9_ob
+[prefill/ours-r10f5]      224.06 us x2   grid [2112, 1, 1] block [128, 1, 1] _dequant_p_kernel
+USDT:2026-10-27 22:26:46 1346:1346 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:26:46 1346:1346 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[prefill/ours-r10f5] trace batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384: 28 kernels/call, 23 distinct, 9332.7 us GPU of 9620.6 us [0.0s]
+[prefill/ours-r10f5]     2520.90 us x3   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+[prefill/ours-r10f5]     2162.57 us x1   grid [2, 1, 66] block [384, 1, 1] kernel_cutlass_kernel_quackepiloguefrontendGemmMod__q_g1_epi_9bd4acdb011739c6_g_col_sm9_ob
+[prefill/ours-r10f5]     1483.59 us x1   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+[prefill/ours-r10f5]     1011.11 us x1   grid [1, 1, 132] block [384, 1, 1] kernel_cutlass_kernel_quackgemm_default_epiGemmDefaultSm90_object_at__TiledMMA_ThrLayoutVM
+[prefill/ours-r10f5]      890.34 us x2   grid [16384, 1, 1] block [512, 1, 1] _boundary_kernel
+[prefill/ours-r10f5] done: ok, geomean 4244.0832 us, 85.4s
+
+==== [2/2] prefill/vjeux: h200/vjeux_cmp/vjeux/muse_prefill_layer.py (own process) ====
+[prefill/vjeux] muse_prefill_layer gpu=NVIDIA H200 (132 SMs) weights 0.18s full
+LT tune T=753 qkv: torch.mm 40.8us, best 40.8us algo None of 8
+LT tune T=753 o: torch.mm 23.4us, best 21.7us algo 4 of 8
+LT T=753 router: pinned (33, 4, 2, 3) -> algo 6
+LT tune T=753 pooler: torch.mm 66.7us, best 66.7us algo None of 8
+LT tune T=753 unpooler: torch.mm 67.6us, best 67.6us algo None of 8
+LT tune T=3012 qkv: torch.mm 145.1us, best 145.1us algo None of 8
+LT tune T=3012 o: torch.mm 72.3us, best 72.3us algo None of 8
+LT tune T=3012 router: torch.mm 38.8us, best 38.8us algo None of 8
+LT tune T=3012 pooler: torch.mm 251.7us, best 251.7us algo None of 8
+LT tune T=3012 unpooler: torch.mm 251.9us, best 251.9us algo None of 8
+LT tune T=16384 qkv: torch.mm 767.3us, best 767.3us algo None of 8
+LT T=16384 o: pinned (201, 1, 0, 2) -> algo 6
+LT tune T=16384 router: torch.mm 197.7us, best 190.0us algo 1 of 8
+LT T=16384 pooler: pinned (29, 1, 0, 1) -> algo 5
+LT T=16384 unpooler: pinned (201, 1, 0, 2) -> algo 6
+ATTN own kernel validation (worst rel err): {0: 0.0151, 1: 0.0151, 8: 0.0151, 9: 0.0151, 16: 0.0151, 24: 0.0151, 43: 0.0151} -> [0, 1, 8, 9, 16, 24, 43]
+[prefill/vjeux] import 2.0s prepare 56.6s
+[prefill/vjeux] timer: read flush 256 MB, gate 300 us, overhead 2.24 us
+[prefill/vjeux] [1/8] batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753: 526.66 us (raw 528.90, min 523.23, sd 1.52)  [0.7s]
+[prefill/vjeux] [2/8] batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753: 873.14 us (raw 875.38, min 870.14, sd 1.74)  [0.2s]
+[prefill/vjeux] [3/8] batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753: 1626.32 us (raw 1628.56, min 1622.14, sd 12.92)  [0.3s]
+[prefill/vjeux] [4/8] batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753: 2965.73 us (raw 2967.97, min 2958.37, sd 40.61)  [0.6s]
+[prefill/vjeux] [5/8] batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384: 8914.83 us (raw 8917.07, min 8358.02, sd 236.44)  [1.2s]
+[prefill/vjeux] [6/8] batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384: 8754.14 us (raw 8756.38, min 8201.79, sd 182.02)  [1.2s]
+[prefill/vjeux] [7/8] batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384: 12231.28 us (raw 12233.52, min 11620.83, sd 211.69)  [1.8s]
+[prefill/vjeux] [8/8] batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384: 15058.14 us (raw 15060.38, min 14457.89, sd 190.08)  [2.3s]
+USDT:2026-10-27 22:27:59 1468:1468 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:27:59 1468:1468 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[prefill/vjeux] trace batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753: 16 kernels/call, 15 distinct, 642.5 us GPU of 526.7 us [1.2s]
+[prefill/vjeux]      232.90 us x1   grid [132, 1, 1] block [384, 1, 1] void okc_moe::moe_fused_persistent<0>(okc_moe::FusedArgs)
+[prefill/vjeux]      143.68 us x2   grid [2, 64, 1] block [384, 1, 1] nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN
+[prefill/vjeux]       66.08 us x1   grid [16, 48, 1] block [32, 16, 1] void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, 
+[prefill/vjeux]       38.88 us x1   grid [2, 63, 1] block [384, 1, 1] nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN
+[prefill/vjeux]       24.48 us x1   grid [753, 1, 1] block [256, 1, 1] void okc_attn::attn_combine2_kernel<2>(float const*, int, int, __nv_bfloat16 const*, __nv_
+USDT:2026-10-27 22:27:59 1468:1468 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:27:59 1468:1468 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[prefill/vjeux] trace batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753: 14 kernels/call, 13 distinct, 1715.1 us GPU of 1626.3 us [0.0s]
+[prefill/vjeux]      590.81 us x1   grid [132, 1, 1] block [384, 1, 1] void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)
+[prefill/vjeux]      318.85 us x2   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT
+[prefill/vjeux]      288.29 us x1   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN
+[prefill/vjeux]      146.53 us x1   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT
+[prefill/vjeux]       78.46 us x1   grid [3012, 1, 1] block [512, 1, 1] void okc_moe::boundary_kernel<512, false, false, 0>(__nv_bfloat16 const*, float const*, __
+USDT:2026-10-27 22:27:59 1468:1468 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:27:59 1468:1468 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[prefill/vjeux] trace batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384: 14 kernels/call, 13 distinct, 8404.9 us GPU of 8754.1 us [0.0s]
+[prefill/vjeux]     2909.17 us x1   grid [132, 1, 1] block [384, 1, 1] void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)
+[prefill/vjeux]     1654.67 us x2   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN
+[prefill/vjeux]     1452.36 us x1   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_128x160_64x5_2x1_v_bz_TNT
+[prefill/vjeux]      768.00 us x1   grid [2, 66, 1] block [384, 1, 1] nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+[prefill/vjeux]      475.01 us x1   grid [16384, 1, 1] block [512, 1, 1] void okc_moe::boundary_kernel<512, true, false, 2>(__nv_bfloat16 const*, float const*, __n
+[prefill/vjeux] done: ok, geomean 3655.4391 us, 69.8s
+
+wrote h200/vjeux_cmp/results/prefill.json and h200/vjeux_cmp/results/prefill.md
+
+==============================================================================
+ours-r10f5   ok           prepare    62.3s geomean 4244.0832 us  ratio 1.161  w 1.181
+vjeux        ok           prepare   56.57s geomean 3655.4391 us  ratio -  w -
+===== 0086-cmp-prefill end 2026-10-27T22:28:00Z rc=0

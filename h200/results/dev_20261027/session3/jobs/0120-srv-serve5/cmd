@@ -1,0 +1,3 @@
+bash
+-lc
+MODEL=/okc_cache/tiny-muse bash serving/tools/tiny_muse/launch_tiny.sh > /okc_cache/tiny-serve.log 2>&1 & srv=$!; t0=$(date +%s); for i in $(seq 450); do curl -sf http://127.0.0.1:30000/health_generate >/dev/null 2>&1 && break; kill -0 $srv 2>/dev/null || break; sleep 2; done; echo "server ready after $(( $(date +%s) - t0 ))s"; python serving/tools/tiny_muse/client.py --concurrency 1 --turns 3 --max-new-tokens 220; python serving/tools/tiny_muse/client.py --concurrency 4 --turns 3 --max-new-tokens 220; kill $srv; wait $srv || true; grep -iE "decode batch|error|Traceback" /okc_cache/tiny-serve.log | tail -8

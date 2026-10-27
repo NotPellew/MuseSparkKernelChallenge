@@ -111,8 +111,10 @@ def main(argv=None) -> int:
 
     base = args.url.rstrip("/")
     try:
-        h = json.loads(urllib.request.urlopen(f"{base}/health_generate", timeout=30).read())
-        print(f"server ok: {h if isinstance(h, (dict, str)) else h}")
+        # SGLang answers /health_generate with HTTP 200 and an EMPTY body (H200 #3, 2026-10-27), so don't parse JSON
+        with urllib.request.urlopen(f"{base}/health_generate", timeout=30) as r:
+            body = r.read()
+            print(f"server ok: HTTP {r.status}, {len(body)} B")
     except Exception as exc:  # noqa: BLE001
         print(f"server not reachable at {base}: {type(exc).__name__}: {exc}")
         return 2

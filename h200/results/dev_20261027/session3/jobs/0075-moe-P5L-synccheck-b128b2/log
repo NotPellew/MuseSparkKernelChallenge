@@ -1,0 +1,26 @@
+===== 0075-moe-P5L-synccheck-b128b2 lane=x timeout=600 start 2026-10-27T16:43:31Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: env -u PYTORCH_NO_CUDA_MEMORY_CACHING compute-sanitizer --tool synccheck --kernel-name regex=wsk python3 problems/moe_w4a16/r20/rev/san_lean.py problems/moe_w4a16/r20/cand_r20_fa.py 
+========= COMPUTE-SANITIZER
+SAN_FUSED entries=[('F', (4, 1, 4, 4, 32, 1, 0, 2))] bs=[128, 256]
+[W1027 16:43:38.525836742 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 36831232, total: 150109880320).
+[W1027 16:43:38.528160936 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 238157824, total: 150109880320).
+Traceback (most recent call last):
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/r20/rev/san_lean.py", line 47, in <module>
+    ok, msg = reference.check_implementation(d, out, W)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/reference.py", line 113, in check_implementation
+    ref = ref_kernel(data, weights)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/reference.py", line 103, in ref_kernel
+    h = x[tok] @ dequantize(weights["w13"][e], weights["w13_sf"][e], weights["w13_gs"][e]).T
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/nvfp4.py", line 92, in dequantize
+    vals = unpack_e2m1(packed)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/nvfp4.py", line 46, in unpack_e2m1
+    mag = _grid(packed.device)[(codes & 0x7).long()]
+                               ^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 256.00 MiB. GPU 0 has a total capacity of 139.80 GiB of which 227.12 MiB is free. Including non-PyTorch memory, this process has 139.57 GiB memory in use. Of the allocated memory 138.57 GiB is allocated by PyTorch, with 56.52 MiB allocated in private pools (e.g., CUDA Graphs), and 223.29 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+========= Target application returned an error
+========= ERROR SUMMARY: 0 errors
+===== 0075-moe-P5L-synccheck-b128b2 end 2026-10-27T16:43:39Z rc=1

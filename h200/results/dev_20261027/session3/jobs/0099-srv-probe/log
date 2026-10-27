@@ -1,0 +1,36 @@
+===== 0099-srv-probe lane=x gpu=all timeout=10m start 2026-10-27T22:39:16Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python serving/tools/tiny_muse/local_probe.py 
+
+== device
+gpu       NVIDIA H200
+sm        9.0   (132 SMs, 139.8 GiB)
+torch     2.14.1+cu130   triton 3.8.0
+
+== SGLang's serving-track dependencies
+  sgl_kernel     present   Marlin W4A16, FA3, silu_and_mul, moe_align_block_size
+  flashinfer     present   TRT-LLM FP4 MoE (SM100+), nvfp4_quantize
+  flash_attn     present   FA3/FA4 attention
+  transformers   present   config loading
+  orjson         present   sglang.srt.utils
+  -> SGLang cannot be imported here (see H200_COMMANDS.md for the VM).
+
+== the model's own backend choice on this device (no sglang needed)
+  auto        -> marlin
+  explicit    -> --moe-runner-backend marlin keeps Marlin (shapes ok)
+  guard       rejects the <SM100 check (so sm_120 needs the explicit marlin flag)
+
+== Triton ops the Marlin path uses (real modules, real shapes)
+  fused_post_expert_norm_weighted_sum  import ok
+  fused_norm_residual                  import ok
+  fused_muse_spark_routing             import ok
+    T=   8  torch (<32 tokens) rel 1.66e-03  ok
+    T=  32  triton             rel 1.66e-03  ok
+    T= 128  triton             rel 1.66e-03  ok
+    T= 256  triton             rel 1.66e-03  ok
+
+== verdict
+  runs here : our MoE kernel (mma.sync path), the Triton glue, the tiny checkpoint
+  not here  : SGLang itself (sgl_kernel/flashinfer/flash-attn-4 are a cu13 stack),
+              FA3, the Marlin baseline, the real drafter
+  -> end-to-end is the 1xH200 VM in the judge image, then the okc serve checks
+===== 0099-srv-probe end 2026-10-27T22:39:25Z rc=0

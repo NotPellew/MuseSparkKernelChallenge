@@ -1,0 +1,35 @@
+===== 0091-m10-probe lane=x gpu=all timeout=25m start 2026-10-27T22:30:50Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python3 problems/moe_w4a16/m10_probe/m10_probe.py 
+[m10] NVIDIA H200 sm_90, torch 2.14.1+cu130
+[build] 59.1s arch=sm_90 variants=24
+[m10] extension ready in 59.2s, 24 variants (3 payloads x 2 modes x 2 bs x K1/K2)
+[m10] generator: 256 experts (seed 5252) in 0.1s
+[m10] repacked 32 experts in 0.3s (w13 nrb=512, w2 nrb=256, sf_fast=True)
+[m10] check: 256 B full vs fp32 torch reference at bs16: rel L2 2.573e-04 (OK) in 0.2s
+[m10] bs16: 22 local pairs, 10 touched experts, 7 graphs
+[m10] bs32: 43 local pairs, 14 touched experts, 7 graphs
+[m10] 60 interleaved rounds (ABCABC, reversed on odd rounds) in 0.1s
+
+[m10] times are CUDA-graph replays, cold L2 (256 MB read) before each, median of 60; 192/160 B scales are GARBAGE by design (bytes and unpack only, output not checked)
+
+[m10] bs=16  touched experts=10  combine=7.36 us  (256 B full: median 90.66 us, MAD 0.67 %)
+[m10] bs=16  board reference for this shape: 106.4 us -> probe/board = 0.85 (far from 1.0 means this is not the board kernel; the payload ratios stay comparable)
+   payload  unpack |  wonly us     p10    /256 |  full us     p10    /256 |  gemm us    /256 |    GB/s bytes MB
+     256 B   bytes |     84.99   83.62  1.0000 |    90.66   89.63  1.0000 |    83.30  1.0000 | 3398.91    283.1
+     192 B   bytes |     84.13   82.75  0.9898 |    90.29   89.47  0.9959 |    82.93  0.9956 | 3319.16    275.3
+     160 B  5b LUT |     84.58   83.04  0.9951 |    97.41   96.32  1.0745 |    90.05  1.0811 | 3013.05    271.3
+
+[m10] bs=32  touched experts=14  combine=7.41 us  (256 B full: median 115.90 us, MAD 0.40 %)
+[m10] bs=32  board reference for this shape: 136.2 us -> probe/board = 0.85 (far from 1.0 means this is not the board kernel; the payload ratios stay comparable)
+   payload  unpack |  wonly us     p10    /256 |  full us     p10    /256 |  gemm us    /256 |    GB/s bytes MB
+     256 B   bytes |    105.60  103.90  1.0000 |   115.90  114.75  1.0000 |   108.50  1.0000 | 3653.24    396.4
+     192 B   bytes |    102.42  101.25  0.9698 |   114.99  114.02  0.9921 |   107.58  0.9916 | 3581.87    385.4
+     160 B  5b LUT |    101.94  100.74  0.9653 |   122.43  121.70  1.0563 |   115.02  1.0602 | 3302.33    379.8
+
+[m10] rule: ADOPT iff full(160 B + dummy unpack)/full(256 B) <= 0.9700 at BOTH bs, and wonly (GEMM only) confirms the bytes at both
+[m10]   bs16: full 90.66 -> 97.41 us  ratio 1.0745  FAIL (needs <= 0.9700)   | 6-bit column 0.9959   | gemm-only 1.0811
+[m10]   bs16: wonly gemm 77.63 -> 77.22 us  ratio 0.9946  byte effect visible (needs < 1.0)
+[m10]   bs32: full 115.90 -> 122.43 us  ratio 1.0563  FAIL (needs <= 0.9700)   | 6-bit column 0.9921   | gemm-only 1.0602
+[m10]   bs32: wonly gemm 98.19 -> 94.53 us  ratio 0.9627  byte effect visible (needs < 1.0)
+[m10] VERDICT DROP
+===== 0091-m10-probe end 2026-10-27T22:31:51Z rc=0

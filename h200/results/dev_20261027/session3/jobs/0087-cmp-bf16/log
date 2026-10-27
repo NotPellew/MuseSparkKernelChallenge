@@ -1,0 +1,158 @@
+===== 0087-cmp-bf16 lane=x gpu=all timeout=15m start 2026-10-27T22:28:01Z host=computeinstance-e00sgejhkm127zt1t3
+cmd: python3 h200/vjeux_cmp/cmp.py --problem bf16 
+[cmp] bf16: ours-r12a, vjeux  (40 reps, quick=False)
+
+==== [1/2] bf16/ours-r12a: dev/r12/cand_r12_a.py (own process) ====
+[bf16/ours-r12a] muse_bf16_proj gpu=NVIDIA H200 (132 SMs) weights 0.13s full
+2026-10-27 22:28:05,645 - INFO - core.py:564 - flashinfer.jit: Building JIT module tinygemm2; this can take several minutes on first use.
+[table] o1:T64/16/256/s1/st4e; o8:T64/16/256/s1/st4e; o16:T64/16/256/s1/st4; o32:T64/32/128/s1/st4; o64:T64/64/128/s1/st4; o128:cublas; o256:cublas; poo1:T64/16/256/s2/st4e; poo8:T64/16/256/s2/st4; poo16:T64/16/128/s4/st3; poo32:addmm; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:T64/16/256/s2/st4; qkv8:T64/16/256/s2/st4; qkv16:T64/16/256/s2/st4; qkv32:T64/32/256/s2/st4e; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:T32/16/128/s16/st4a; rou8:T32/16/128/s33/st4a; rou16:T32/16/128/s32/st4ea; rou32:T32/32/128/s16/st4ea; rou64:T64/64/64/s32/st4ea; rou128:T64/64/128/s16/st4ea; rou256:T64/64/128/s8/st4ea; unp1:tg; unp8:tg; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[prec] poo32:addmm m17-32 err<=2.3e-04 (F.linear<=1.7e-04) bad 0; poo64:addmm m33-64 err<=2.3e-04 (F.linear<=1.6e-04) bad 0; poo128:cublas_t m65-128 err<=2.2e-04 (F.linear<=2.2e-04) bad 0; poo256:cublas_t m129-256 err<=2.2e-04 (F.linear<=2.2e-04) bad 0; qkv64:cublas_t m33-64 err<=1.3e-04 (F.linear<=1.3e-04) bad 0; qkv128:addmm m65-128 err<=2.2e-04 (F.linear<=1.5e-04) bad 0; unp1:tg m1-1 err<=0.0e+00 (F.linear<=0.0e+00) bad 0; unp8:tg m2-8 err<=3.1e-06 (F.linear<=4.3e-05) bad 0; unp16:cublas_t m9-16 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp32:cublas_t m17-32 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp64:cublas_t m33-64 err<=1.6e-04 (F.linear<=1.6e-04) bad 0; unp128:cublas_t m65-128 err<=1.6e-04 (F.linear<=1.6e-04) bad 0
+[lsk] built in 0.2s for sm_90a (with lskc)
+[table+sk] qkv32:K64/32/256/s3/w4/st4eR
+[table+] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:L0:16x2d2e; poo8:L1:16x1d4e; poo16:L4:32x2d2e; poo32:L5:16x1d1e; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:L0:16x2d2; qkv8:L0:16x2d2e; qkv16:L4:32x2d2; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:D32/64/128/s16/w4/st5Sa; rou64:D64/64/64/s33/w4/st4a; rou128:T64/64/128/s16/st4ea; rou256:D128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[rk] built in 0.0s for sm_90a
+[rk-table] {('router', 32): ('tmap', (32, 64, 128, 16, 4, 5, 1, 1)), ('router', 64): ('tmap', (64, 64, 64, 33, 4, 4, 0, 1)), ('router', 128): ('tmap', (128, 64, 64, 33, 4, 4, 0, 1)), ('router', 256): ('tmap', (128, 64, 64, 16, 4, 4, 0, 1))}
+[table+r3] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:L0:16x2d2e; poo8:L1:16x1d4e; poo16:L4:32x2d2e; poo32:L5:16x1d1e; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:L0:16x2d2; qkv8:L0:16x2d2e; qkv16:L4:32x2d2; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:cublas_t; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[cz] packed in 0.1s: qkv_gate: Q=54 window 2^-19..2^-4 exc 2661 (0.0141%); pooler: Q=54 window 2^-19..2^-4 exc 4559 (0.0136%); unpooler: Q=54 window 2^-19..2^-4 exc 3299 (0.0098%)
+[cz-table] {('pooler', 1): ('lskc', (132, 2, 1, 0)), ('pooler', 8): ('lskc', (102, 2, 1, 0)), ('pooler', 16): ('lskc', (138, 2, 1, 0)), ('pooler', 32): ('lskc', (108, 2, 0, 0)), ('qkv_gate', 1): ('lskc', (132, 3, 0, 0)), ('qkv_gate', 8): ('lskc', (132, 3, 0, 0)), ('qkv_gate', 16): ('lskc', (138, 4, 0, 0)), ('unpooler', 16): ('lskc', (104, 1, 1, 0))}
+[table+cz] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:C132:16x2d2e; poo8:C102:32x2d2e; poo16:C138:32x2d1e; poo32:C108:32x2d1; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:C132:16x3d2; qkv8:C132:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:C104:32x1d2e; unp32:cublas_t; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lzk] built in 0.0s for sm_90a
+[lzk] poo:q54 exc 4559 (0.0136%) max/blk 31 48.0MB 0.01s; qkv:q54 exc 2661 (0.0141%) max/blk 30 27.0MB 0.01s; unp:q54 exc 3299 (0.0098%) max/blk 17 48.0MB 0.01s
+[lzk-table] {('pooler', 1): ('lzk', (2, 1, 0, 0)), ('pooler', 8): ('lzk', (0, 1, 0, 0)), ('pooler', 16): ('lzk', (5, 1, 0, 0)), ('pooler', 32): ('lzk', (39, 2, 1, 0)), ('qkv_gate', 1): ('lzk', (17, 3, 0, 0)), ('qkv_gate', 8): ('lzk', (17, 3, 0, 0)), ('unpooler', 16): ('lzk', (36, 1, 1, 0)), ('unpooler', 32): ('lzk', (39, 1, 1, 0))}
+[table+lzk] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:Z39:32x2d1ie; poo64:addmm; poo128:cublas_t; poo256:cublas_t; qkv1:Z17:16x3d2; qkv8:Z17:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:addmm; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[lt] built in 0.0s
+[lt] poo128: lt LTt:66/15/k1r0/s1c3/st35/cl5 err 2.1e-04 (F.linear 2.1e-04); poo256: lt LTt:66/17/k1r0/s0c0/st35/cl5 err 2.3e-04 (F.linear 2.3e-04); qkv128: lt LTt:66/28/k4r2/s0c0/st35/cl4 err 1.0e-04 (F.linear 1.4e-04)
+[lt-table] {('pooler', 128): (1, (66, 15, 1, 0, 1, 3, 35, 0, 5)), ('pooler', 256): (1, (66, 17, 1, 0, 0, 0, 35, 0, 5)), ('qkv_gate', 128): (1, (66, 28, 4, 2, 0, 0, 35, 0, 4))}
+[table+lt] o1:L0:16x1d2e; o8:D16/64/256/s1/w4/st4S; o16:D16/64/256/s1/w4/st4S; o32:D32/64/256/s1/w4/st4S; o64:D64/64/128/s1/w4/st4; o128:cublas; o256:cublas; poo1:Z2:16x1d4; poo8:Z0:16x1d2; poo16:Z5:16x1d3; poo32:Z39:32x2d1ie; poo64:addmm; poo128:LTt:66/15/k1r0/s1c3/st35/cl5; poo256:LTt:66/17/k1r0/s0c0/st35/cl5; qkv1:Z17:16x3d2; qkv8:Z17:16x3d2; qkv16:C138:32x4d1; qkv32:K64/32/256/s3/w4/st4eR; qkv64:cublas_t; qkv128:LTt:66/28/k4r2/s0c0/st35/cl4; qkv256:cublas; rou1:L10:16x8d2; rou8:L10:16x8d2e; rou16:L12:16x8d2e; rou32:PD32/64/128/s16/w4/st5Sa; rou64:PD64/64/64/s33/w4/st4a; rou128:PD128/64/64/s33/w4/st4a; rou256:PD128/64/64/s16/w4/st4a; unp1:L0:16x4d2; unp8:L0:16x4d2e; unp16:Z36:32x1d2ie; unp32:Z39:32x1d1ie; unp64:cublas_t; unp128:cublas_t; unp256:cublas
+[r12] no override
+[prepare] 11.1s
+[bf16/ours-r12a] import 0.1s prepare 11.1s
+[bf16/ours-r12a] timer: read flush 256 MB, gate 300 us, overhead 2.59 us
+[bf16/ours-r12a] [1/30] layer=qkv_gate load=decode 1 m=1: 9.97 us (raw 12.56, min 9.63, sd 0.48)  [0.1s]
+[bf16/ours-r12a] [2/30] layer=o load=decode 1 m=1: 5.68 us (raw 8.27, min 5.54, sd 0.35)  [0.0s]
+[bf16/ours-r12a] [3/30] layer=pooler load=decode 1 m=1: 15.23 us (raw 17.82, min 14.50, sd 0.59)  [0.0s]
+[bf16/ours-r12a] [4/30] layer=unpooler load=decode 1 m=1: 4.93 us (raw 7.52, min 4.80, sd 0.26)  [0.0s]
+[bf16/ours-r12a] [5/30] layer=router load=decode 1 m=1: 4.88 us (raw 7.47, min 4.77, sd 0.25)  [0.0s]
+[bf16/ours-r12a] [6/30] layer=qkv_gate load=decode 16 m=16: 11.92 us (raw 14.51, min 11.39, sd 0.46)  [0.0s]
+[bf16/ours-r12a] [7/30] layer=o load=decode 16 m=16: 6.00 us (raw 8.59, min 5.76, sd 0.29)  [0.0s]
+[bf16/ours-r12a] [8/30] layer=pooler load=decode 16 m=16: 15.30 us (raw 17.89, min 14.94, sd 0.53)  [0.0s]
+[bf16/ours-r12a] [9/30] layer=unpooler load=decode 16 m=16: 15.25 us (raw 17.84, min 14.91, sd 0.56)  [0.0s]
+[bf16/ours-r12a] [10/30] layer=router load=decode 16 m=16: 5.41 us (raw 8.00, min 5.18, sd 0.35)  [0.0s]
+[bf16/ours-r12a] [11/30] layer=qkv_gate load=decode 32 m=32: 12.93 us (raw 15.52, min 12.70, sd 0.50)  [0.0s]
+[bf16/ours-r12a] [12/30] layer=o load=decode 32 m=32: 6.14 us (raw 8.74, min 5.92, sd 0.36)  [0.0s]
+[bf16/ours-r12a] [13/30] layer=pooler load=decode 32 m=32: 18.18 us (raw 20.77, min 17.70, sd 0.67)  [0.0s]
+[bf16/ours-r12a] [14/30] layer=unpooler load=decode 32 m=32: 17.07 us (raw 19.66, min 16.67, sd 0.57)  [0.0s]
+[bf16/ours-r12a] [15/30] layer=router load=decode 32 m=32: 6.05 us (raw 8.64, min 5.73, sd 0.39)  [0.0s]
+[bf16/ours-r12a] [16/30] layer=qkv_gate load=verify 1 m=8: 10.67 us (raw 13.26, min 10.18, sd 0.39)  [0.0s]
+[bf16/ours-r12a] [17/30] layer=o load=verify 1 m=8: 5.95 us (raw 8.54, min 5.76, sd 0.45)  [0.0s]
+[bf16/ours-r12a] [18/30] layer=pooler load=verify 1 m=8: 15.01 us (raw 17.60, min 14.78, sd 0.55)  [0.0s]
+[bf16/ours-r12a] [19/30] layer=unpooler load=verify 1 m=8: 4.99 us (raw 7.58, min 4.83, sd 0.46)  [0.0s]
+[bf16/ours-r12a] [20/30] layer=router load=verify 1 m=8: 5.07 us (raw 7.66, min 4.90, sd 0.42)  [0.0s]
+[bf16/ours-r12a] [21/30] layer=qkv_gate load=verify 16 m=128: 16.21 us (raw 18.80, min 15.68, sd 0.48)  [0.0s]
+[bf16/ours-r12a] [22/30] layer=o load=verify 16 m=128: 6.93 us (raw 9.52, min 6.72, sd 0.37)  [0.0s]
+[bf16/ours-r12a] [23/30] layer=pooler load=verify 16 m=128: 20.59 us (raw 23.18, min 20.22, sd 0.29)  [0.0s]
+[bf16/ours-r12a] [24/30] layer=unpooler load=verify 16 m=128: 19.22 us (raw 21.81, min 18.69, sd 0.69)  [0.0s]
+[bf16/ours-r12a] [25/30] layer=router load=verify 16 m=128: 7.60 us (raw 10.19, min 7.33, sd 0.38)  [0.0s]
+[bf16/ours-r12a] [26/30] layer=qkv_gate load=verify 32 m=256: 18.94 us (raw 21.54, min 18.69, sd 0.34)  [0.0s]
+[bf16/ours-r12a] [27/30] layer=o load=verify 32 m=256: 8.75 us (raw 11.34, min 8.58, sd 0.48)  [0.0s]
+[bf16/ours-r12a] [28/30] layer=pooler load=verify 32 m=256: 25.49 us (raw 28.08, min 23.78, sd 1.04)  [0.0s]
+[bf16/ours-r12a] [29/30] layer=unpooler load=verify 32 m=256: 24.10 us (raw 26.69, min 23.81, sd 0.53)  [0.0s]
+[bf16/ours-r12a] [30/30] layer=router load=verify 32 m=256: 8.70 us (raw 11.30, min 8.51, sd 0.31)  [0.0s]
+USDT:2026-10-27 22:28:18 1561:1561 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:28:18 1561:1561 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[bf16/ours-r12a] trace layer=qkv_gate load=decode 1 m=1: 1 kernels/call, 1 distinct, 10.6 us GPU of 10.0 us [1.2s]
+[bf16/ours-r12a]       10.62 us x1   grid [432, 1, 1] block [256, 1, 1] void lzk::lzk_kernel<1, 1, 2, 4, 1>(uint4 const*, int const*, __nv_bfloat16 const*, __nv_b
+USDT:2026-10-27 22:28:18 1561:1561 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:28:18 1561:1561 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[bf16/ours-r12a] trace layer=pooler load=verify 16 m=128: 1 kernels/call, 1 distinct, 20.7 us GPU of 20.6 us [0.0s]
+[bf16/ours-r12a]       20.70 us x1   grid [2, 64, 1] block [384, 1, 1] nvjet_sm90_tst_64x64_64x13_1x2_h_bz_NNT
+USDT:2026-10-27 22:28:18 1561:1561 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:28:18 1561:1561 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[bf16/ours-r12a] trace layer=unpooler load=verify 32 m=256: 1 kernels/call, 1 distinct, 23.9 us GPU of 24.1 us [0.0s]
+[bf16/ours-r12a]       23.94 us x1   grid [2, 64, 1] block [384, 1, 1] nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT
+[bf16/ours-r12a] done: ok, geomean 10.2362 us, 16.3s
+
+==== [2/2] bf16/vjeux: h200/vjeux_cmp/vjeux/muse_bf16_proj.py (own process) ====
+[bf16/vjeux] muse_bf16_proj gpu=NVIDIA H200 (132 SMs) weights 0.13s full
+[okc] tune qkv_gate m=1: cgemv=12.06 sk2=12.32 torch=16.8 -> cgemv
+[okc] tune o m=1: cgemv=8.29 sk2=8.54 torch=9.47 -> cgemv
+[okc] tune pooler m=1: cgemv=16.99 sk2=17.31 torch=24.51 -> cgemv
+[okc] tune unpooler m=1: cgemv=6.56 sgemv=7.04 sk2=7.39 torch=10.02 -> cgemv
+[okc] tune router m=1: rgemv=6.75 sk2=7.87 torch=17.89 -> rgemv
+[okc] tune qkv_gate m=16: sk2=12.51 torch=16.99 -> sk2
+[okc] tune o m=16: sk2=8.51 torch=9.54 -> sk2
+[okc] tune pooler m=16: sk2=17.47 torch=24.22 -> sk2
+[okc] tune unpooler m=16: sk2=17.12 torch=21.5 -> sk2
+[okc] tune router m=16: sk2=7.71 torch=18.4 -> sk2
+[okc] tune qkv_gate m=32: sk2=13.76 torch=17.63 -> sk2
+[okc] tune o m=32: sk2=8.86 torch=9.73 -> sk2
+[okc] tune pooler m=32: sk2=18.34 torch=24.99 -> sk2
+[okc] tune unpooler m=32: sk2=17.89 torch=21.76 -> sk2
+[okc] tune router m=32: sk2=8.22 torch=18.59 -> sk2
+[okc] tune qkv_gate m=8: sk2=12.45 torch=17.02 -> sk2
+[okc] tune o m=8: sk2=8.64 torch=9.5 -> sk2
+[okc] tune pooler m=8: sk2=17.41 torch=24.22 -> sk2
+[okc] tune unpooler m=8: sk2=7.46 torch=10.11 -> sk2
+[okc] tune router m=8: sk2=7.9 torch=17.92 -> sk2
+[okc] tune qkv_gate m=128: gqx=17.76 torch=20.06 -> gqx
+[okc] tune o m=128: torch=10.27 torchT=10.37 -> torch
+[okc] tune pooler m=128: gq=24.42 torch=28.61 -> gq
+[okc] tune unpooler m=128: torch=23.1 torchT=22.14 -> torchT
+[okc] tune router m=128: rk=9.25 wide=12.13 gemm=13.15 torch=19.68 -> rk
+[okc] tune o m=256: torch=12.19 torchT=12.22 -> torch
+[okc] tune pooler m=256: torch=34.91 cutlass=30.98 -> cutlass
+[okc] tune unpooler m=256: torch=27.65 torchT=27.14 -> torchT
+[okc] tune router m=256: rk=10.05 wide=12.9 gemm=16.67 torch=20.77 -> rk
+[okc] disabled: []
+[bf16/vjeux] import 0.2s prepare 94.4s
+[bf16/vjeux] timer: read flush 256 MB, gate 300 us, overhead 2.24 us
+[bf16/vjeux] [1/30] layer=qkv_gate load=decode 1 m=1: 9.02 us (raw 11.26, min 8.70, sd 0.52)  [0.1s]
+[bf16/vjeux] [2/30] layer=o load=decode 1 m=1: 5.17 us (raw 7.41, min 4.93, sd 0.40)  [0.0s]
+[bf16/vjeux] [3/30] layer=pooler load=decode 1 m=1: 13.92 us (raw 16.16, min 13.70, sd 0.46)  [0.0s]
+[bf16/vjeux] [4/30] layer=unpooler load=decode 1 m=1: 3.86 us (raw 6.10, min 3.71, sd 0.33)  [0.0s]
+[bf16/vjeux] [5/30] layer=router load=decode 1 m=1: 3.97 us (raw 6.21, min 3.87, sd 0.21)  [0.0s]
+[bf16/vjeux] [6/30] layer=qkv_gate load=decode 16 m=16: 9.82 us (raw 12.06, min 9.60, sd 0.48)  [0.0s]
+[bf16/vjeux] [7/30] layer=o load=decode 16 m=16: 5.89 us (raw 8.13, min 5.63, sd 0.36)  [0.0s]
+[bf16/vjeux] [8/30] layer=pooler load=decode 16 m=16: 14.46 us (raw 16.70, min 14.21, sd 0.57)  [0.0s]
+[bf16/vjeux] [9/30] layer=unpooler load=decode 16 m=16: 14.30 us (raw 16.54, min 13.95, sd 0.49)  [0.0s]
+[bf16/vjeux] [10/30] layer=router load=decode 16 m=16: 5.10 us (raw 7.34, min 4.93, sd 0.27)  [0.0s]
+[bf16/vjeux] [11/30] layer=qkv_gate load=decode 32 m=32: 10.96 us (raw 13.20, min 10.59, sd 0.40)  [0.0s]
+[bf16/vjeux] [12/30] layer=o load=decode 32 m=32: 5.86 us (raw 8.10, min 5.70, sd 0.38)  [0.0s]
+[bf16/vjeux] [13/30] layer=pooler load=decode 32 m=32: 15.22 us (raw 17.46, min 14.75, sd 0.61)  [0.0s]
+[bf16/vjeux] [14/30] layer=unpooler load=decode 32 m=32: 14.85 us (raw 17.09, min 14.59, sd 0.55)  [0.0s]
+[bf16/vjeux] [15/30] layer=router load=decode 32 m=32: 5.44 us (raw 7.68, min 5.28, sd 0.36)  [0.0s]
+[bf16/vjeux] [16/30] layer=qkv_gate load=verify 1 m=8: 9.63 us (raw 11.87, min 9.28, sd 0.41)  [0.0s]
+[bf16/vjeux] [17/30] layer=o load=verify 1 m=8: 5.71 us (raw 7.95, min 5.54, sd 0.24)  [0.0s]
+[bf16/vjeux] [18/30] layer=pooler load=verify 1 m=8: 14.14 us (raw 16.38, min 13.89, sd 0.53)  [0.0s]
+[bf16/vjeux] [19/30] layer=unpooler load=verify 1 m=8: 4.62 us (raw 6.86, min 4.45, sd 0.33)  [0.0s]
+[bf16/vjeux] [20/30] layer=router load=verify 1 m=8: 5.12 us (raw 7.36, min 4.86, sd 0.27)  [0.0s]
+[bf16/vjeux] [21/30] layer=qkv_gate load=verify 16 m=128: 14.88 us (raw 17.12, min 14.66, sd 0.47)  [0.0s]
+[bf16/vjeux] [22/30] layer=o load=verify 16 m=128: 7.20 us (raw 9.44, min 7.01, sd 0.50)  [0.0s]
+[bf16/vjeux] [23/30] layer=pooler load=verify 16 m=128: 21.60 us (raw 23.84, min 21.28, sd 0.23)  [0.0s]
+[bf16/vjeux] [24/30] layer=unpooler load=verify 16 m=128: 19.02 us (raw 21.26, min 18.43, sd 0.43)  [0.0s]
+[bf16/vjeux] [25/30] layer=router load=verify 16 m=128: 6.42 us (raw 8.66, min 6.27, sd 0.33)  [0.0s]
+[bf16/vjeux] [26/30] layer=qkv_gate load=verify 32 m=256: 19.23 us (raw 21.47, min 18.78, sd 0.57)  [0.0s]
+[bf16/vjeux] [27/30] layer=o load=verify 32 m=256: 9.06 us (raw 11.30, min 8.86, sd 0.38)  [0.0s]
+[bf16/vjeux] [28/30] layer=pooler load=verify 32 m=256: 26.74 us (raw 28.98, min 26.18, sd 0.79)  [0.0s]
+[bf16/vjeux] [29/30] layer=unpooler load=verify 32 m=256: 24.16 us (raw 26.40, min 23.90, sd 0.50)  [0.0s]
+[bf16/vjeux] [30/30] layer=router load=verify 32 m=256: 7.23 us (raw 9.47, min 7.14, sd 0.46)  [0.0s]
+USDT:2026-10-27 22:29:58 1628:1628 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:29:58 1628:1628 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[bf16/vjeux] trace layer=qkv_gate load=decode 1 m=1: 1 kernels/call, 1 distinct, 9.6 us GPU of 9.0 us [0.8s]
+[bf16/vjeux]        9.63 us x1   grid [1152, 1, 1] block [288, 1, 1] void cgemv_kernel<2, 256, 8192>(unsigned char const*, unsigned char const*, __nv_bfloat16 
+USDT:2026-10-27 22:29:58 1628:1628 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:29:58 1628:1628 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[bf16/vjeux] trace layer=pooler load=verify 16 m=128: 1 kernels/call, 1 distinct, 21.0 us GPU of 21.6 us [0.0s]
+[bf16/vjeux]       20.99 us x1   grid [128, 1, 1] block [160, 1, 1] void gq_kernel<128, 1, 8, 2>(CUtensorMap_st, CUtensorMap_st, __nv_bfloat16*, int, int, int
+USDT:2026-10-27 22:29:58 1628:1628 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-27 22:29:58 1628:1628 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[bf16/vjeux] trace layer=unpooler load=verify 32 m=256: 1 kernels/call, 1 distinct, 23.7 us GPU of 24.2 us [0.0s]
+[bf16/vjeux]       23.71 us x1   grid [2, 64, 1] block [384, 1, 1] nvjet_sm90_tst_128x128_64x6_2x1_v_bz_NNT
+[bf16/vjeux] done: ok, geomean 9.4818 us, 98.1s
+
+wrote h200/vjeux_cmp/results/bf16.json and h200/vjeux_cmp/results/bf16.md
+
+==============================================================================
+ours-r12a    ok           prepare   11.06s geomean 10.2362 us  ratio 1.0796  w 1.0737
+vjeux        ok           prepare   94.41s geomean 9.4818 us  ratio -  w -
+===== 0087-cmp-bf16 end 2026-10-27T22:29:59Z rc=0
