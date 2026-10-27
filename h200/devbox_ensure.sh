@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Make sure the PREEMPTIBLE H200 dev box (alias okc-h200p) is up and its okc_dev container + job worker run, so an
+# agent can queue jobs. Run it right before `remote_dev.sh sync/queue okc-h200p`. Policy (Yannic 2026-10-28): the
+# VM runs as much as needed but as little as possible. It powers itself off after 20 idle minutes
+# (h200/h100_cloud_init.yaml), and this script starts it again only when someone has work, within vmctl.sh's daily
+# cap. Idempotent and serialised (flock), so two agents calling it at once start the VM only once.
+# Exit codes: 0 up and ready · 3 daily cap reached (ask the orchestrator / Yannic) · 4 odd VM state · 5 ssh or
+# container failed.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+exec 9>/tmp/okc_devbox_ensure.lock
+flock 9
+state() { bash h200/vmctl.sh status 2>/dev/null | awk '{print $2}'; }
+wait_state() {  # wait_state WANT SECONDS
+  local t=0 s
+  while (( t < $2 )); do s=$(state); [[ "$s" == "$1" ]] && return 0; sleep 10; t=$((t + 10)); done
+  return 1
+}
+s=$(state)
+case "$s" in
+  RUNNING) ;;
+  STOPPING) wait_state STOPPED 300 || { echo "devbox: stuck in STOPPING"; exit 4; } ;&
+  STOPPED)
+    bash h200/vmctl.sh start || exit $?
+    wait_state RUNNING 600 || { echo "devbox: did not reach RUNNING within 10 min"; exit 4; } ;;
+  STARTING|CREATING|UPDATING) wait_state RUNNING 600 || { echo "devbox: did not reach RUNNING ($s)"; exit 4; } ;;
+  *) echo "devbox: unexpected VM state '$s'"; exit 4 ;;
+esac
+timeout 420 bash -c 'until ssh -o ConnectTimeout=8 -o BatchMode=yes okc-h200p true 2>/dev/null; do sleep 10; done' \
+  || { echo "devbox: ssh not reachable"; exit 5; }
+st=$(bash h200/remote_dev.sh status okc-h200p 2>/dev/null)
+if ! grep -q "^container: *okc_dev running" <<<"$st" || ! grep -q "^job worker: *running" <<<"$st"; then
+  echo "devbox: (re)starting okc_dev + worker"
+  bash h200/remote_dev.sh up okc-h200p >/dev/null 2>&1 || { echo "devbox: remote_dev.sh up failed"; exit 5; }
+fi
+bash h200/remote_dev.sh status okc-h200p 2>/dev/null | grep -E "^(container|job worker|queue):" | sed 's/^/devbox: /'
+echo "devbox: READY (okc-h200p)"
