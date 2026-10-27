@@ -28,6 +28,7 @@ lanes.sh       8-GPU lanes: up / queue / sweep / wait-all / status / down
 lib.sh         paths, docker, the judge flag list (one source), health/start/stop helpers
 download.py    the downloader (runs inside the image, which has huggingface_hub)
 bench_client.py the load generator (aiohttp; runs inside the container)
+HANDOFF.md     agent handoff: what is built/tested, decisions, traps, exact restart steps
 ```
 
 Facts this is built on (measured from the Hub API, 2026-10-27): the checkpoint is **141 files / 533.0 GB (127
