@@ -1,0 +1,49 @@
+#cloud-config
+# User data for the PREEMPTIBLE H100 dev VM (Nebius). Paste this whole file into the Create-VM form's
+# "User data" (cloud-init) field. The form's own user name (okc) and SSH key (~/.ssh/okc_h200.pub) are still
+# set in the form as usual.
+#
+# It installs an idle auto-shutdown. Every 5 min a timer checks for work: a queued/running remote_dev job, a
+# GPU process, or an interactive login. After IDLE_MIN minutes without any of them (and never in the first
+# GRACE_MIN minutes after boot) it powers the VM off. On a PREEMPTIBLE Nebius VM a guest shutdown leaves it
+# STOPPED (its only recovery policy is FAIL), so compute billing ends; the disk keeps billing.
+# To keep it up regardless: `touch /home/okc/okc_dev/NO_IDLE_SHUTDOWN`. Log: `journalctl -t okc-idle`.
+write_files:
+  - path: /usr/local/sbin/okc-idle-check
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      IDLE_MIN=45 GRACE_MIN=60
+      D=/home/okc/okc_dev
+      [ -e "$D/NO_IDLE_SHUTDOWN" ] && exit 0
+      now=$(date +%s); boot=$(( now - $(cut -d. -f1 /proc/uptime) )); last=$boot
+      if [ -d "$D/jobs" ]; then
+        grep -qsxE 'queued|running' "$D"/jobs/*/state && exit 0
+        t=$(find "$D/jobs" -maxdepth 2 -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1 | cut -d. -f1)
+        [ -n "$t" ] && [ "$t" -gt "$last" ] && last=$t
+      fi
+      nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -q . && exit 0
+      who | grep -q . && exit 0                       # an interactive (tty) login keeps it up
+      [ $(( now - boot )) -lt $(( GRACE_MIN * 60 )) ] && exit 0
+      [ $(( now - last )) -lt $(( IDLE_MIN * 60 )) ] && exit 0
+      logger -t okc-idle "no work for ${IDLE_MIN} min (last activity $(date -u -d @$last +%H:%MZ)) -> poweroff"
+      /sbin/shutdown -h now "okc-idle: no work for ${IDLE_MIN} min"
+  - path: /etc/systemd/system/okc-idle.service
+    content: |
+      [Unit]
+      Description=OKC idle auto-shutdown check
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/okc-idle-check
+  - path: /etc/systemd/system/okc-idle.timer
+    content: |
+      [Unit]
+      Description=OKC idle auto-shutdown check every 5 min
+      [Timer]
+      OnBootSec=10min
+      OnUnitActiveSec=5min
+      [Install]
+      WantedBy=timers.target
+runcmd:
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, okc-idle.timer]

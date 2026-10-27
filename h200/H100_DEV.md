@@ -5,6 +5,13 @@ kernel has been developed blind: judge labs take ~12 min per sample and are rati
 bursts. An H100 has the same sm_90a ISA as the judge's H200, so agents can compile, profile (ncu/nsys), sanitize and
 A/B WGMMA/TMA kernels in seconds. Final timing and submit decisions stay on the judge (paired in-prepare labs).
 
+## PREEMPTIBLE setup (Yannic's choice, 2026-10-27)
+Nebius facts (docs.nebius.com/signup-billing/pricing-policy, …/compute/virtual-machines/preemptible): you pay the current SPOT price (updates ≤ every 15 min; range $0.79–$4.49 per GPU-hour), not your max; if spot rises above the policy's max the VM is STOPPED (60 s SIGTERM notice) and you restart it manually; disks are kept, DYNAMIC public IPs are not; preemptible VMs only support recovery policy FAIL, so a guest `shutdown` leaves them stopped (compute billing ends, disk keeps billing).
+1. **Pricing policy:** name `okc-h100-dev`, **max $2.00 per GPU-hour** (≈ 45 % of on-demand $4.49). We pay the spot price anyway; the max only decides when we get stopped. If the console's current spot is already above ~$1.70, use max = current + ~30 %, but stay ≤ $3.00 — above that, a focused on-demand H200 block (exact judge hardware) is the better buy. Worst case ≈ 8 h/day × $2 = $16/day. Check the H200's preemptible spot too: if it is close to the H100's, take the H200 (judge hardware, 141 GB, 4.8 TB/s).
+2. **Static public IP:** reserve/attach a static public IP in the VM's network settings — a dynamic one is lost on every preemption stop.
+3. **User data:** paste h200/h100_cloud_init.yaml (idle auto-shutdown after 45 idle min, 60-min grace after boot; `touch ~okc/okc_dev/NO_IDLE_SHUTDOWN` disables it; log `journalctl -t okc-idle`). Confirm on the first idle stop that the console shows STOPPED and billing stops.
+4. **How the orchestrator knows it is up:** send the static IP once → `ssh_setup.sh --host <ip> --alias okc-h100`; during a dev window the orchestrator keeps a background SSH watcher armed that wakes it within ~1 min of every boot, then runs `remote_dev.sh up okc-h100` and tells the agents. (Push alternative: with T3 Connect remote access enabled, a T3 webhook can be created that the VM pings from cloud-init on every boot — not available while remote access is off.)
+
 ## Rent (Yannic, in the Nebius console; the same project as the stopped H200 VM)
 1. Create VM: platform **gpu-h100-sxm**, preset **1 GPU** (e.g. 1gpu-16vcpu-200gb), image **ubuntu24.04-cuda13.0**
    (driver 580.x, Docker + NVIDIA container toolkit), boot disk ≥ 250 GB.
