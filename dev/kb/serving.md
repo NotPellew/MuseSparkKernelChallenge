@@ -7,6 +7,7 @@ End-to-end serving track knowledge base. Tracks rules, constraints, architectura
 ## 1. Track Overview & Economics
 
 - **Competition Dates / UNRESOLVED CLOSE-DATE CONFLICT**: Opens November 5, 2026 (12:00 PT). Live `GET /api/v1/serving` returns `tracks.serving.closes = 2026-11-20T00:00:00-08:00`, and live `llms.txt` says November 19 at 23:59 PT. Terms §3 instead says the Contest ends **November 18, 2026 at 11:59 PM PT**, while reserving the Sponsor's right to modify timing. `serving/RULES.md` states no opening or closing date. Plan work to the earlier November 18 deadline without treating that as resolving the conflict; do not rely on November 19 without organizer confirmation. [audit 10-27: was "closes November 18/19 attributed to serving/RULES.md and RECON:38"; source live `GET /api/v1/serving`, live `llms.txt`, terms.pdf §3 / `serving/RECON_2026-10-27.md:56-62`]
+- **DECISION (Yannic, 2026-10-27 ~20:55 UTC): plan for the earliest date — Nov 18, 23:59 PT (Nov 19 07:59 UTC) is the hard cutoff; Nov 19 is an uncounted buffer.**
 - **Prize Pool**: **$100,000** total cash purse awarded exclusively on this board:
   - 1st: $50,000 | 2nd: $30,000 | 3rd: $10,000 | 4th: $3,000 | 5th: $2,000 | 6th–10th: $1,000 each.
   - Kernel problem boards carry no cash prizes; all optimization work on kernel boards culminates here.
