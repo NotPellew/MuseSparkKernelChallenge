@@ -1,0 +1,39 @@
+[probe] NVIDIA GeForce RTX 5070 Ti sm_120 sms=70 L2=48MB torch=2.14.1+cu130 reps=6/variant flush=256MB
+[probe] stream extension built in 0.0s for sm_120a
+[probe] percentages are of 4.80 TB/s (--peak to change)
+[probe] smem/block optin = 99 KB
+[lzk] built in 0.0s for sm_120a
+[probe] empty graph = 4.10 us (subtracted from every row, as r21b does)
+[cal] 512MB fresh buffer Lc=647.2us(0.83TB/s) Li=631.8us(0.85TB/s) T36c=630.8us(0.85TB/s) T64c=632.9us(0.85TB/s)
+
+[case] pooler m=1 n=4096 k=8192 packed=50.3MB records=32768 lzk_row=Z2:16x1d4
+  a   Z2:16x1d4                  65.54us net= 61.44  0.82 TB/s ( 17% of 4.8)  [ref=PASS (relative L2 error 6.010e-05 (worst row 6.010e-05)); pack=bit-exact]
+  Lp   pattern                    67.70us net= 63.60  0.79 TB/s ( 16% of 4.8)
+  Lc   seq                        65.54us net= 61.44  0.82 TB/s ( 17% of 4.8)
+  Li   seq64                      63.49us net= 59.39  0.85 TB/s ( 18% of 4.8)
+  T32c 32768K S4 c 32thr          63.49us net= 59.39  0.85 TB/s ( 18% of 4.8)
+  T36c 36864K S4 c 32thr          63.49us net= 59.39  0.85 TB/s ( 18% of 4.8)
+  T64c 65536K S3 c 32thr          63.50us net= 59.41  0.85 TB/s ( 18% of 4.8)
+  T36i 36864K S4 i 32thr          63.49us net= 59.39  0.85 TB/s ( 18% of 4.8)
+  T64w 65536K S3 c 256thr         64.43us net= 60.34  0.83 TB/s ( 17% of 4.8)
+  d64w 64512K S3 c 256thr         65.60us net= 61.50  0.82 TB/s ( 17% of 4.8)
+  d32w 32256K S4 c 256thr         65.54us net= 61.44  0.82 TB/s ( 17% of 4.8)
+  d32i 32256K S4 i 256thr         65.54us net= 61.44  0.82 TB/s ( 17% of 4.8)
+
+[case] qkv_gate m=8 n=2304 k=8192 packed=28.3MB records=18432 lzk_row=Z17:16x3d2
+  a   Z17:16x3d2                 38.94us net= 34.85  0.81 TB/s ( 17% of 4.8)  [ref=PASS (relative L2 error 6.854e-05 (worst row 1.630e-04); 2 probe rows exact to 0.0e+00); pack=bit-exact]
+  Lp   pattern                    38.91us net= 34.82  0.81 TB/s ( 17% of 4.8)
+  Lc   seq                        38.91us net= 34.82  0.81 TB/s ( 17% of 4.8)
+  Li   seq64                      36.86us net= 32.77  0.86 TB/s ( 18% of 4.8)
+  T32c 32768K S4 c 32thr          38.91us net= 34.82  0.81 TB/s ( 17% of 4.8)
+  T36c 36864K S4 c 32thr          38.91us net= 34.82  0.81 TB/s ( 17% of 4.8)
+  T64c 65536K S3 c 32thr          38.91us net= 34.82  0.81 TB/s ( 17% of 4.8)
+  T36i 36864K S4 i 32thr          38.90us net= 34.80  0.81 TB/s ( 17% of 4.8)
+  T64w 65536K S3 c 256thr         38.91us net= 34.82  0.81 TB/s ( 17% of 4.8)
+  d64w 64512K S3 c 256thr         40.96us net= 36.86  0.77 TB/s ( 16% of 4.8)
+  d32w 32256K S4 c 256thr         38.91us net= 34.82  0.81 TB/s ( 17% of 4.8)
+  d32i 32256K S4 i 256thr         38.91us net= 34.82  0.81 TB/s ( 17% of 4.8)
+
+[bf16tma] layer m packedMB a_us b(best LDG) c(best TMA feed) d(TMA+decode) ; ratio = variant/a, keep = c/d
+[bf16tma] pooler    m=1     50.3 a= 65.54 b=Li/63.49us(0.97) c=T32c/63.49us(0.97) d=d32w/65.54us(1.00) keep=0.97
+[bf16tma] qkv_gate  m=8     28.3 a= 38.94 b=Li/36.86us(0.95) c=T36i/38.90us(1.00) d=d32w/38.91us(1.00) keep=1.00
