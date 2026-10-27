@@ -1,0 +1,386 @@
+{
+ "problem": "attention",
+ "problem_name": "muse_attention_decode",
+ "generated": "2026-10-27 23:05:13",
+ "host": {
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "sms": 70,
+  "mem_gb": 15.5,
+  "cc": "12.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 48.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": false,
+  "is_hopper": false
+ },
+ "timer": {
+  "flush_mb": 256,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush",
+  "overhead": {
+   "one_ns": 4095.999989658594,
+   "two_ns": 4095.999989658594,
+   "overhead_ns": 4095.999989658594
+  }
+ },
+ "quick": true,
+ "reps": 8,
+ "files": [
+  {
+   "problem": "attention",
+   "role": "ours-r12d",
+   "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/cand_r12_frozen_d.py",
+   "sha256": "bdc7f7f08c3d934e3c5cf91891a45d29b0710311cca2f6944d5f630180fbdfd3",
+   "status": "ok",
+   "shapes": [
+    {
+     "index": 0,
+     "label": "batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1",
+     "case": {
+      "batch": 1,
+      "ctx": 80000,
+      "heads": "tp8",
+      "layer": "sliding",
+      "page": 1,
+      "dist": "soft",
+      "load": "decode 1",
+      "weight": 46
+     },
+     "weight": 46,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 6.444e-03 (worst row 6.444e-03) [bound 0.150: 2.5 x the reference's 0.094 with FP8 E4M3 queries + 0.015]"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 6.444e-03 (worst row 6.444e-03) [bound 0.150: 2.5 x the reference's 0.094 with FP8 E4M3 queries + 0.015]"
+     },
+     "runs_ns": [
+      10176.00018531084,
+      10239.999741315842,
+      10239.999741315842,
+      10335.99954098463,
+      10688.000358641148,
+      10751.999914646149,
+      10751.999914646149,
+      14303.999952971935
+     ],
+     "raw_median_us": 10.512,
+     "us": 6.416,
+     "min_us": 6.08,
+     "p10_us": 6.08,
+     "sd_us": 1.382,
+     "n": 8,
+     "status": "pass"
+    },
+    {
+     "index": 2,
+     "label": "batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic",
+     "case": {
+      "batch": 16,
+      "ctx": 80000,
+      "heads": "tp8",
+      "layer": "sliding",
+      "page": 1,
+      "spread": "agentic",
+      "dist": "soft",
+      "load": "decode 16",
+      "weight": 46
+     },
+     "weight": 46,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 4.973e-03 (worst row 6.370e-03) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 4.973e-03 (worst row 6.370e-03) [bound 0.150: 2.5 x the reference's 0.072 with FP8 E4M3 queries + 0.015]"
+     },
+     "runs_ns": [
+      24512.000381946564,
+      24576.00086927414,
+      24576.00086927414,
+      24576.00086927414,
+      24576.00086927414,
+      24671.999737620354,
+      26655.999943614006,
+      29696.00073993206
+     ],
+     "raw_median_us": 24.576,
+     "us": 20.48,
+     "min_us": 20.416,
+     "p10_us": 20.416,
+     "sd_us": 1.852,
+     "n": 8,
+     "status": "pass"
+    },
+    {
+     "index": 4,
+     "label": "batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic",
+     "case": {
+      "batch": 32,
+      "ctx": 80000,
+      "heads": "tp8",
+      "layer": "sliding",
+      "page": 1,
+      "spread": "agentic",
+      "dist": "soft",
+      "load": "decode 32",
+      "weight": 46
+     },
+     "weight": 46,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 4.556e-03 (worst row 5.481e-03) [bound 0.150: 2.5 x the reference's 0.065 with FP8 E4M3 queries + 0.015]"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 4.556e-03 (worst row 5.481e-03) [bound 0.150: 2.5 x the reference's 0.065 with FP8 E4M3 queries + 0.015]"
+     },
+     "runs_ns": [
+      51199.99870657921,
+      51199.99870657921,
+      51295.99943757057,
+      51327.99968123436,
+      53247.99939990044,
+      53247.99939990044,
+      55296.000093221664,
+      55328.00033688545
+     ],
+     "raw_median_us": 52.288,
+     "us": 48.192,
+     "min_us": 47.104,
+     "p10_us": 47.104,
+     "sd_us": 1.795,
+     "n": 8,
+     "status": "pass"
+    }
+   ],
+   "reps": 8,
+   "quick": true,
+   "diag_flags": {},
+   "started": "2026-10-27 23:04:51",
+   "diag_on": [],
+   "gpu": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "sms": 70,
+    "mem_gb": 15.5,
+    "cc": "12.0",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "l2_mb": 48.0,
+    "triton": "3.8.0",
+    "is_h200_nvl": false,
+    "is_h200": false,
+    "is_hopper": false
+   },
+   "problem_name": "muse_attention_decode",
+   "small_weights": true,
+   "weights_s": 0.06,
+   "import_s": 0.68,
+   "prepare_s": 0.0,
+   "uses_state": false,
+   "timer": {
+    "flush_mb": 256,
+    "flush_kind": "read",
+    "gate_us": 300.0,
+    "order": "gate_flush",
+    "overhead": {
+     "one_ns": 4095.999989658594,
+     "two_ns": 4095.999989658594,
+     "overhead_ns": 4095.999989658594
+    }
+   },
+   "trace": {
+    "0": {
+     "kernels": [
+      {
+       "name": "void sl::sl_kernel<false, 8, 0, false, false, true>(sl::Params)",
+       "calls": 1,
+       "us": 13.248,
+       "grid": [
+        8,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 115,
+       "smem": 75920,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 13.248,
+     "memcpy_us": 0.0,
+     "n_kernels": 1,
+     "n_distinct": 1,
+     "replay_us": 6.416,
+     "label": "batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1",
+     "top_share": 100.0,
+     "top": [
+      "void sl::sl_kernel<false, 8, 0, false, false, true>(sl::Params)"
+     ]
+    },
+    "2": {
+     "kernels": [
+      {
+       "name": "void sl::sl_kernel<false, 8, 0, false, true, false>(sl::Params)",
+       "calls": 1,
+       "us": 24.16,
+       "grid": [
+        6,
+        16,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 100496,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 24.16,
+     "memcpy_us": 0.0,
+     "n_kernels": 1,
+     "n_distinct": 1,
+     "replay_us": 20.48,
+     "label": "batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic",
+     "top_share": 100.0,
+     "top": [
+      "void sl::sl_kernel<false, 8, 0, false, true, false>(sl::Params)"
+     ]
+    },
+    "4": {
+     "kernels": [
+      {
+       "name": "void sl::sl_kernel<false, 8, 0, true, true, false>(sl::Params)",
+       "calls": 1,
+       "us": 53.791,
+       "grid": [
+        7,
+        32,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 92392,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 53.791,
+     "memcpy_us": 0.0,
+     "n_kernels": 1,
+     "n_distinct": 1,
+     "replay_us": 48.192,
+     "label": "batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic",
+     "top_share": 100.0,
+     "top": [
+      "void sl::sl_kernel<false, 8, 0, true, true, false>(sl::Params)"
+     ]
+    }
+   },
+   "trace_shapes": [
+    0,
+    2,
+    4
+   ],
+   "geomean_us": 18.5008,
+   "total_s": 2.1,
+   "wall_s": 3.1,
+   "worker_rc": 0
+  },
+  {
+   "problem": "attention",
+   "role": "vjeux",
+   "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/vjeux_cmp/vjeux/muse_attention_decode.py",
+   "sha256": "0cc4a0668acf7553c0d2c6d5c3a2e7d5c85374a70ad774463e9d2fd9e5d0f883",
+   "status": "sm_90a_only",
+   "shapes": [
+    {
+     "index": 0,
+     "label": "batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1",
+     "case": {
+      "batch": 1,
+      "ctx": 80000,
+      "heads": "tp8",
+      "layer": "sliding",
+      "page": 1,
+      "dist": "soft",
+      "load": "decode 1",
+      "weight": 46
+     },
+     "weight": 46,
+     "status": "sm_90a_only",
+     "error": "RuntimeError: Error building extension 'okc_attn_v298_120a': [1/2] /usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_attn_v298_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_120a,code=sm_120a -DOKC_SM90=1 --expt-relaxed-constexpr -std=c++20 -c /home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298_120a/cuda.cu -o cuda.cuda.o \nFAILED: [code=255] cuda.cuda.o \n/usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_attn_v298_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3"
+    }
+   ],
+   "reps": 8,
+   "quick": true,
+   "diag_flags": {},
+   "started": "2026-10-27 23:04:54",
+   "diag_on": [],
+   "gpu": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "sms": 70,
+    "mem_gb": 15.5,
+    "cc": "12.0",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "l2_mb": 48.0,
+    "triton": "3.8.0",
+    "is_h200_nvl": false,
+    "is_h200": false,
+    "is_hopper": false
+   },
+   "problem_name": "muse_attention_decode",
+   "small_weights": true,
+   "weights_s": 0.06,
+   "import_s": 0.0,
+   "prepare_s": 0.0,
+   "uses_state": false,
+   "timer": {
+    "flush_mb": 256,
+    "flush_kind": "read",
+    "gate_us": 300.0,
+    "order": "gate_flush",
+    "overhead": {
+     "one_ns": 4095.999989658594,
+     "two_ns": 4095.999989658594,
+     "overhead_ns": 4095.999989658594
+    }
+   },
+   "arch": "sm_90a_only",
+   "trace": {},
+   "trace_shapes": [
+    0,
+    2,
+    4
+   ],
+   "geomean_us": null,
+   "total_s": 18.4,
+   "wall_s": 19.4,
+   "worker_rc": 0
+  }
+ ],
+ "compare": {
+  "ref": null,
+  "per_file": {},
+  "per_shape": {}
+ }
+}

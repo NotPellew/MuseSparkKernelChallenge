@@ -1,0 +1,835 @@
+{
+ "problem": "moe",
+ "problem_name": "muse_moe_w4a16",
+ "generated": "2026-10-27 23:00:38",
+ "host": {
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "sms": 70,
+  "mem_gb": 15.5,
+  "cc": "12.0",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "l2_mb": 48.0,
+  "triton": "3.8.0",
+  "is_h200_nvl": false,
+  "is_h200": false,
+  "is_hopper": false
+ },
+ "timer": {
+  "flush_mb": 256,
+  "flush_kind": "read",
+  "gate_us": 300.0,
+  "order": "gate_flush",
+  "overhead": {
+   "one_ns": 4095.999989658594,
+   "two_ns": 4095.999989658594,
+   "overhead_ns": 4095.999989658594
+  }
+ },
+ "quick": true,
+ "reps": 8,
+ "files": [
+  {
+   "problem": "moe",
+   "role": "ours-r19",
+   "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/cand_r19_fc.py",
+   "sha256": "3e05a4f4fca5910eb1aa1664b9292adc71c20486ab743884c32d4f8d6d6c8fce",
+   "status": "ok",
+   "shapes": [
+    {
+     "index": 0,
+     "label": "bs=1 load=decode 1 sharding=ep8",
+     "case": {
+      "bs": 1,
+      "sharding": "ep8",
+      "load": "decode 1",
+      "weight": 60
+     },
+     "weight": 60,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 2.541e-03 (worst row 2.541e-03)"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 2.541e-03 (worst row 2.541e-03)"
+     },
+     "runs_ns": [
+      77760.0035071373,
+      77823.99654388428,
+      77823.99654388428,
+      77983.99776220322,
+      78079.99849319458,
+      79871.9972372055,
+      81983.99841785431,
+      89088.00035715103
+     ],
+     "raw_median_us": 78.032,
+     "us": 73.936,
+     "min_us": 73.664,
+     "p10_us": 73.664,
+     "sd_us": 3.942,
+     "n": 8,
+     "status": "pass"
+    },
+    {
+     "index": 2,
+     "label": "bs=32 load=decode 32 sharding=ep8",
+     "case": {
+      "bs": 32,
+      "sharding": "ep8",
+      "load": "decode 32",
+      "weight": 60
+     },
+     "weight": 60,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 2.541e-03 (worst row 2.640e-03)"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 2.541e-03 (worst row 2.640e-03)"
+     },
+     "runs_ns": [
+      645151.9727706909,
+      647040.0094985962,
+      647167.980670929,
+      647167.980670929,
+      647167.980670929,
+      647167.980670929,
+      649215.9962654114,
+      659488.0223274231
+     ],
+     "raw_median_us": 647.168,
+     "us": 643.072,
+     "min_us": 641.056,
+     "p10_us": 641.056,
+     "sd_us": 4.494,
+     "n": 8,
+     "status": "pass"
+    },
+    {
+     "index": 5,
+     "label": "bs=256 load=verify 32 sharding=ep8",
+     "case": {
+      "bs": 256,
+      "sharding": "ep8",
+      "load": "verify 32",
+      "weight": 60
+     },
+     "weight": 60,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 2.550e-03 (worst row 2.751e-03)"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 2.550e-03 (worst row 2.751e-03)"
+     },
+     "runs_ns": [
+      1642495.9897994995,
+      1648640.0365829468,
+      1658879.9953460693,
+      1665088.0575180054,
+      1666048.0499267578,
+      1679360.032081604,
+      1689599.9908447266,
+      1718368.0534362793
+     ],
+     "raw_median_us": 1665.568,
+     "us": 1661.472,
+     "min_us": 1638.4,
+     "p10_us": 1638.4,
+     "sd_us": 24.432,
+     "n": 8,
+     "status": "pass"
+    }
+   ],
+   "reps": 8,
+   "quick": true,
+   "diag_flags": {},
+   "started": "2026-10-27 22:58:15",
+   "diag_on": [],
+   "gpu": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "sms": 70,
+    "mem_gb": 15.5,
+    "cc": "12.0",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "l2_mb": 48.0,
+    "triton": "3.8.0",
+    "is_h200_nvl": false,
+    "is_h200": false,
+    "is_hopper": false
+   },
+   "problem_name": "muse_moe_w4a16",
+   "small_weights": true,
+   "weights_s": 0.09,
+   "import_s": 0.01,
+   "prepare_s": 32.44,
+   "uses_state": true,
+   "timer": {
+    "flush_mb": 256,
+    "flush_kind": "read",
+    "gate_us": 300.0,
+    "order": "gate_flush",
+    "overhead": {
+     "one_ns": 4095.999989658594,
+     "two_ns": 4095.999989658594,
+     "overhead_ns": 4095.999989658594
+    }
+   },
+   "trace": {
+    "0": {
+     "kernels": [
+      {
+       "name": "void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, false>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 50.624,
+       "grid": [
+        70,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 127,
+       "smem": 82016,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, false>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 29.504,
+       "grid": [
+        70,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 41056,
+       "occupancy_pct": 17,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+       "calls": 1,
+       "us": 8.64,
+       "grid": [
+        1,
+        1,
+        1
+       ],
+       "block": [
+        512,
+        1,
+        1
+       ],
+       "regs": 98,
+       "smem": 544,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 88.768,
+     "memcpy_us": 0.0,
+     "n_kernels": 3,
+     "n_distinct": 3,
+     "replay_us": 73.936,
+     "kernel_share": 120.1,
+     "top": [
+      "void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, false>(moe::GemmArgs)",
+      "void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, false>(moe::GemmArgs)",
+      "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)"
+     ]
+    },
+    "2": {
+     "kernels": [
+      {
+       "name": "void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, true>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 454.788,
+       "grid": [
+        70,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 128,
+       "smem": 52032,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false, true>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 228.226,
+       "grid": [
+        70,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 128,
+       "smem": 52032,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+       "calls": 1,
+       "us": 24.993,
+       "grid": [
+        32,
+        1,
+        1
+       ],
+       "block": [
+        512,
+        1,
+        1
+       ],
+       "regs": 98,
+       "smem": 544,
+       "occupancy_pct": 15,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 708.007,
+     "memcpy_us": 0.0,
+     "n_kernels": 3,
+     "n_distinct": 3,
+     "replay_us": 643.072,
+     "kernel_share": 110.1,
+     "top": [
+      "void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, true>(moe::GemmArgs)",
+      "void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false, true>(moe::GemmArgs)",
+      "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)"
+     ]
+    },
+    "5": {
+     "kernels": [
+      {
+       "name": "void moe::moe_gemm<8, 4, 1, 1, 1, true, 3, false, false>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 1099.355,
+       "grid": [
+        210,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 15296,
+       "occupancy_pct": 50,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_gemm<8, 4, 1, 1, 513, false, 3, false, false>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 678.524,
+       "grid": [
+        210,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 15296,
+       "occupancy_pct": 50,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+       "calls": 1,
+       "us": 66.687,
+       "grid": [
+        256,
+        1,
+        1
+       ],
+       "block": [
+        512,
+        1,
+        1
+       ],
+       "regs": 98,
+       "smem": 544,
+       "occupancy_pct": 33,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 1844.566,
+     "memcpy_us": 0.0,
+     "n_kernels": 3,
+     "n_distinct": 3,
+     "replay_us": 1661.472,
+     "kernel_share": 111.0,
+     "top": [
+      "void moe::moe_gemm<8, 4, 1, 1, 1, true, 3, false, false>(moe::GemmArgs)",
+      "void moe::moe_gemm<8, 4, 1, 1, 513, false, 3, false, false>(moe::GemmArgs)",
+      "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)"
+     ]
+    }
+   },
+   "trace_shapes": [
+    0,
+    2,
+    5
+   ],
+   "geomean_us": 429.0779,
+   "total_s": 34.4,
+   "wall_s": 35.4,
+   "worker_rc": 0
+  },
+  {
+   "problem": "moe",
+   "role": "ours-r20",
+   "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/r20/cand_r20_fc.py",
+   "sha256": "901076977f5e357e8b2adb44b2177b9bfc6e263fff786763b8914e808afde226",
+   "status": "ok",
+   "shapes": [
+    {
+     "index": 0,
+     "label": "bs=1 load=decode 1 sharding=ep8",
+     "case": {
+      "bs": 1,
+      "sharding": "ep8",
+      "load": "decode 1",
+      "weight": 60
+     },
+     "weight": 60,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 2.541e-03 (worst row 2.541e-03)"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 2.541e-03 (worst row 2.541e-03)"
+     },
+     "runs_ns": [
+      77536.00180149078,
+      77760.0035071373,
+      77823.99654388428,
+      77823.99654388428,
+      77823.99654388428,
+      77919.99727487564,
+      79871.9972372055,
+      93184.00174379349
+     ],
+     "raw_median_us": 77.824,
+     "us": 73.728,
+     "min_us": 73.44,
+     "p10_us": 73.44,
+     "sd_us": 5.391,
+     "n": 8,
+     "status": "pass"
+    },
+    {
+     "index": 2,
+     "label": "bs=32 load=decode 32 sharding=ep8",
+     "case": {
+      "bs": 32,
+      "sharding": "ep8",
+      "load": "decode 32",
+      "weight": 60
+     },
+     "weight": 60,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 2.541e-03 (worst row 2.640e-03)"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 2.541e-03 (worst row 2.640e-03)"
+     },
+     "runs_ns": [
+      645120.0246810913,
+      645215.9881591797,
+      647167.980670929,
+      647167.980670929,
+      649215.9962654114,
+      649215.9962654114,
+      655359.9834442139,
+      661696.0167884827
+     ],
+     "raw_median_us": 648.192,
+     "us": 644.096,
+     "min_us": 641.024,
+     "p10_us": 641.024,
+     "sd_us": 5.726,
+     "n": 8,
+     "status": "pass"
+    },
+    {
+     "index": 5,
+     "label": "bs=256 load=verify 32 sharding=ep8",
+     "case": {
+      "bs": 256,
+      "sharding": "ep8",
+      "load": "verify 32",
+      "weight": 60
+     },
+     "weight": 60,
+     "check_eager": {
+      "ok": true,
+      "msg": "relative L2 error 2.550e-03 (worst row 2.751e-03)"
+     },
+     "check_replay": {
+      "ok": true,
+      "msg": "relative L2 error 2.550e-03 (worst row 2.751e-03)"
+     },
+     "runs_ns": [
+      1634304.0466308594,
+      1658975.9588241577,
+      1661952.018737793,
+      1665024.0421295166,
+      1675295.9489822388,
+      1681504.0111541748,
+      1886208.0574035645,
+      1901376.0089874268
+     ],
+     "raw_median_us": 1670.16,
+     "us": 1666.064,
+     "min_us": 1630.208,
+     "p10_us": 1630.208,
+     "sd_us": 107.875,
+     "n": 8,
+     "status": "pass"
+    }
+   ],
+   "reps": 8,
+   "quick": true,
+   "diag_flags": {},
+   "started": "2026-10-27 22:58:51",
+   "diag_on": [],
+   "gpu": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "sms": 70,
+    "mem_gb": 15.5,
+    "cc": "12.0",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "l2_mb": 48.0,
+    "triton": "3.8.0",
+    "is_h200_nvl": false,
+    "is_h200": false,
+    "is_hopper": false
+   },
+   "problem_name": "muse_moe_w4a16",
+   "small_weights": true,
+   "weights_s": 0.09,
+   "import_s": 0.01,
+   "prepare_s": 2.98,
+   "uses_state": true,
+   "timer": {
+    "flush_mb": 256,
+    "flush_kind": "read",
+    "gate_us": 300.0,
+    "order": "gate_flush",
+    "overhead": {
+     "one_ns": 4095.999989658594,
+     "two_ns": 4095.999989658594,
+     "overhead_ns": 4095.999989658594
+    }
+   },
+   "trace": {
+    "0": {
+     "kernels": [
+      {
+       "name": "void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, false>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 51.359,
+       "grid": [
+        70,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 127,
+       "smem": 82016,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, false>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 28.767,
+       "grid": [
+        70,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 41056,
+       "occupancy_pct": 17,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+       "calls": 1,
+       "us": 7.84,
+       "grid": [
+        1,
+        1,
+        1
+       ],
+       "block": [
+        512,
+        1,
+        1
+       ],
+       "regs": 98,
+       "smem": 544,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 87.966,
+     "memcpy_us": 0.0,
+     "n_kernels": 3,
+     "n_distinct": 3,
+     "replay_us": 73.728,
+     "kernel_share": 119.3,
+     "top": [
+      "void moe::moe_gemm<8, 8, 2, 1, 2049, true, 2, false, false>(moe::GemmArgs)",
+      "void moe::moe_gemm<8, 4, 1, 1, 18945, false, 3, false, false>(moe::GemmArgs)",
+      "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)"
+     ]
+    },
+    "2": {
+     "kernels": [
+      {
+       "name": "void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, true>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 449.153,
+       "grid": [
+        70,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 128,
+       "smem": 52032,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false, true>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 227.296,
+       "grid": [
+        70,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 128,
+       "smem": 52032,
+       "occupancy_pct": 0,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+       "calls": 1,
+       "us": 28.064,
+       "grid": [
+        32,
+        1,
+        1
+       ],
+       "block": [
+        512,
+        1,
+        1
+       ],
+       "regs": 98,
+       "smem": 544,
+       "occupancy_pct": 15,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 704.513,
+     "memcpy_us": 0.0,
+     "n_kernels": 3,
+     "n_distinct": 3,
+     "replay_us": 644.096,
+     "kernel_share": 109.4,
+     "top": [
+      "void moe::moe_gemm<8, 2, 2, 2, 67110913, true, 2, false, true>(moe::GemmArgs)",
+      "void moe::moe_gemm<8, 2, 2, 2, 67127809, false, 2, false, true>(moe::GemmArgs)",
+      "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)"
+     ]
+    },
+    "5": {
+     "kernels": [
+      {
+       "name": "void moe::moe_gemm<8, 4, 1, 1, 1, true, 3, false, false>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 1096.647,
+       "grid": [
+        210,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 15296,
+       "occupancy_pct": 50,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_gemm<8, 4, 1, 1, 513, false, 3, false, false>(moe::GemmArgs)",
+       "calls": 1,
+       "us": 674.564,
+       "grid": [
+        210,
+        1,
+        1
+       ],
+       "block": [
+        256,
+        1,
+        1
+       ],
+       "regs": 80,
+       "smem": 15296,
+       "occupancy_pct": 50,
+       "grid_variants": 1
+      },
+      {
+       "name": "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)",
+       "calls": 1,
+       "us": 69.985,
+       "grid": [
+        256,
+        1,
+        1
+       ],
+       "block": [
+        512,
+        1,
+        1
+       ],
+       "regs": 98,
+       "smem": 544,
+       "occupancy_pct": 33,
+       "grid_variants": 1
+      }
+     ],
+     "kernel_us": 1841.196,
+     "memcpy_us": 0.0,
+     "n_kernels": 3,
+     "n_distinct": 3,
+     "replay_us": 1666.064,
+     "kernel_share": 110.5,
+     "top": [
+      "void moe::moe_gemm<8, 4, 1, 1, 1, true, 3, false, false>(moe::GemmArgs)",
+      "void moe::moe_gemm<8, 4, 1, 1, 513, false, 3, false, false>(moe::GemmArgs)",
+      "void moe::moe_combine<true>(int const*, float const*, float const*, __nv_bfloat16 const*, __nv_bfloat16*, int, int, int*)"
+     ]
+    }
+   },
+   "trace_shapes": [
+    0,
+    2,
+    5
+   ],
+   "geomean_us": 429.2974,
+   "total_s": 4.5,
+   "wall_s": 5.5,
+   "worker_rc": 0
+  },
+  {
+   "problem": "moe",
+   "role": "vjeux",
+   "file": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/vjeux_cmp/vjeux/muse_moe_w4a16.py",
+   "sha256": "fadb138dcf234f2d07fb0a5d0a6f2d098dcdfe7fc969e2b5a91b0214fbf1ddb8",
+   "status": "sm_90a_only",
+   "shapes": [],
+   "reps": 8,
+   "quick": true,
+   "diag_flags": {
+    "DIAG": "False",
+    "DIAG_VARIANTS": "{}",
+    "DIAG_BW": "False",
+    "DIAG_BW_MODES": "(5, 8, 12, 16) + tuple(range(17, 25))"
+   },
+   "started": "2026-10-27 23:00:19",
+   "diag_on": [],
+   "gpu": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "sms": 70,
+    "mem_gb": 15.5,
+    "cc": "12.0",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "l2_mb": 48.0,
+    "triton": "3.8.0",
+    "is_h200_nvl": false,
+    "is_h200": false,
+    "is_hopper": false
+   },
+   "problem_name": "muse_moe_w4a16",
+   "small_weights": true,
+   "weights_s": 0.09,
+   "import_s": 18.3,
+   "error": "RuntimeError: Error building extension 'okc_moe_w4a16_v216x_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm120': [1/2] /usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_moe_w4a16_v216x_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm120 -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_120,code=sm_120 -lineinfo -DOKC_NS=3 -DOKC_FNST=4 -DOKC_NSF=3 -DOKC_NW=16 -DOKC_FAST1=0 -DOKC_EPI4=0 -DOKC_WGS=1 -DOKC_PRMTSC=1 -DOKC_DQ7=1 -std=c++20 -c /home/yannic/.cache/torch_extensions/py312_cu130/okc_moe_w4a16_v216x_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm120/cuda.cu -o cuda.cuda.o \nFAILED: [code=255] cuda.cuda.o \n/usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_moe_w4a16_v216x_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm120 -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-cons",
+   "error_file": "h200/vjeux_cmp/results/logs/moe__vjeux.err.txt",
+   "wall_s": 19.4,
+   "worker_rc": 0
+  }
+ ],
+ "compare": {
+  "ref": null,
+  "per_file": {},
+  "per_shape": {}
+ }
+}
