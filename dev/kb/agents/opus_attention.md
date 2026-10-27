@@ -26,7 +26,7 @@ Maximize speedup on `muse_attention_decode` across all 12 evaluation shapes (sli
 - **Adopted Push-B1 Merge**: Allowed producer CTAs to push results directly into L2/smem buffers, bypassing serialized global memory synchronizations (`problems/attention_decode/NOTES.md:528`).
 - **Adopted PIPE on Full d1**: Enabled double-buffered asynchronous pipelines using SM90 mbarriers for single-batch full attention, dropping latency by 0.87 µs (`problems/attention_decode/NOTES.md:574`).
 - **Deferred NOFC (Fence Removal) Pending Better Evidence**: Retained `fence_async_smem` conservatively. Astra found the formal removal question AMBIGUOUS and explicitly no demonstrated race; diagnostics had measured a small win, so this is not a proven dead end (`dev/research/ASTRA_wv9_fence.md:5-7`). [audit 10-27: was "Astra proved removal is racy"; source `dev/research/ASTRA_wv9_fence.md:5-7` / `problems/attention_decode/NOTES.md:875-891`]
-- **Rejected PW on Sliding Verify**: Kept pre-kernel separate on `sv16`/`sv32` because the blocked pre-kernel was 12% slower in H200 lab tests (`problems/attention_decode/NOTES.md:179`).
+- **Rejected PW on Sliding Verify**: Kept pre-kernel separate on `sv16`/`sv32` because the blocked pre-kernel was 12% slower in H200 lab tests (`problems/attention_decode/NOTES.md:370-374`). [audit 10-27: was "source NOTES:179"; source `problems/attention_decode/NOTES.md:370-374`]
 
 ---
 

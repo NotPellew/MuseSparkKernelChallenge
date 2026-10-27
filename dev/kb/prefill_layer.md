@@ -21,8 +21,8 @@ Prefill layer problem knowledge base. Tracks all experiments, measured results, 
 | `problems/prefill_layer/r11/cand_r11_lab1.py` | `3c26abbf8d6ad0eff389e6614799d919` | `a8a0cda8836b4c9a` | 1.5234× (254307.55 µs) | Lab only (never submit) | Timed path is byte-identical to `f5`. The 1.523× vs 1.4986× difference is consistent with judge run-to-run noise, not evidence of a kernel gain (`NOTES.md:640`). [audit 10-27: was "pure judge run-to-run noise"; source job a8a0cda8836b4c9a / `problems/prefill_layer/NOTES.md:1`] |
 | `problems/prefill_layer/r10/cand_r10_lab4.py` | `86823286...` | `726958798bee436b` | 1.4791× (261909.98 µs) | Clean | Lab 4 candidate where KPS2 pair won and was promoted to `f5` (`problems/prefill_layer/NOTES.md:8`). |
 | `problems/prefill_layer/cand_r10_f4.py` | `...` | `06a520c9` / `d60fc443` | 1.4838× / 1.4652× | Kimi CLEAN | Prior board row (`dev/research/kimi_presubmit_prefill_r10_f4.md`). |
-| `problems/prefill_layer/cand_r8_f2.py` | `...` | `25f81651` / `773bf78c` | 1.3933× / 1.4235× | Clean | Round 8 frozen baseline (`problems/prefill_layer/NOTES.md:45`). |
-| `problems/prefill_layer/cand_r6_f2.py` | `...` | `9f1d82a3` / `b981734b` | 1.3180× / 1.3755× | Clean | Round 6 frozen baseline (4.37% delta on identical code!) (`NOISE_LEDGER_2026-10-27.md:205`). |
+| `problems/prefill_layer/cand_r8_f2.py` | `...` | `25f81651` / `773bf78c` | 1.3933× / 1.4235× | Clean | Round 8 frozen baseline (`problems/prefill_layer/NOTES.md:50`). [audit 10-27: was "source NOTES:45"; source `problems/prefill_layer/NOTES.md:50`] |
+| `problems/prefill_layer/cand_r6_f2.py` | `...` | `9f1d82a3` / `b981734b` | 1.3180× / 1.3755× | Clean | Round 6 frozen baseline (4.37% delta on identical code!) (`dev/research/NOISE_LEDGER_2026-10-27.md:221`). [audit 10-27: was "source NOISE:205"; source `dev/research/NOISE_LEDGER_2026-10-27.md:221`] |
 
 ### In-Flight Lanes
 - **Prefill Optimization Round**: Currently paused. Standalone prefill does not move the overall leaderboard rank (which tracks `muse_decode_layer` rank) (`dev/research/ideas/BACKLOG_2026-10-27.md:12`). Work prioritized after the decode-step lanes. Scheduled H200 task P4 (NCU probe of 16K grouped GEMM) remains in queue.
@@ -36,16 +36,16 @@ Grouped by architectural theme.
 ### Theme A: Initial Exploration & Dequantization Architectures (R1–R4)
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
-| P-01 | Baseline uncompressed layer | Stock starter scripts | Check `f41c1f6729464776` (`sweep1`) | 1.013× | ADOPTED | Initial working baseline | Superseded | `problems/prefill_layer/NOTES.md:30` |
-| P-02 | Sweep 2 candidate | `cand_sweep2.py` | Check `80a598265ccc428c` | FAILED | REJECTED | Crash on timed shape B1 ctx0 full T=16384 | Never | `problems/prefill_layer/NOTES.md:32` |
-| P-03 | Standalone PyTorch dequant pass | `cand_f1_nw.py` | Checks `499dfae8` / `f389dcd4` | 1.2284× / 1.2145× | ADOPTED | Established separate dequant box + dense GEMM architecture | Superseded by R4 | `dev/research/NOISE_LEDGER_2026-10-27.md:203` |
-| P-04 | Hybrid dequant + quack BF16 GEMM | `cand_r4_f4.py` | Checks `15f2918c` / `1f1d5972` | 1.2841× / 1.2781× | ADOPTED | Replaces standard cuBLAS with quack grouped GEMM | Base for R6 | `dev/research/NOISE_LEDGER_2026-10-27.md:204` |
+| P-01 | Baseline uncompressed layer | Stock starter scripts | Check `f41c1f6729464776` (`sweep1`) | 1.013× | ADOPTED | Initial working baseline | Superseded | `problems/prefill_layer/NOTES.md:79-89` [audit 10-27: was "source NOTES:30"; source `problems/prefill_layer/NOTES.md:79-89`] |
+| P-02 | Sweep 2 candidate | `cand_sweep2.py` | Check `80a598265ccc428c` | FAILED | REJECTED | Crash on timed shape B1 ctx0 full T=16384 | Never | `problems/prefill_layer/NOTES.md:91-105` [audit 10-27: was "source NOTES:32"; source `problems/prefill_layer/NOTES.md:91-105`] |
+| P-03 | Standalone PyTorch dequant pass | `cand_f1_nw.py` | Checks `499dfae8` / `f389dcd4` | 1.2284× / 1.2145× | ADOPTED | Established separate dequant box + dense GEMM architecture | Superseded by R4 | `dev/research/NOISE_LEDGER_2026-10-27.md:219` [audit 10-27: was "source NOISE:203"; source `dev/research/NOISE_LEDGER_2026-10-27.md:219`] |
+| P-04 | Hybrid dequant + quack BF16 GEMM | `cand_r4_f4.py` | Checks `15f2918c` / `1f1d5972` | 1.2841× / 1.2781× | ADOPTED | Replaces standard cuBLAS with quack grouped GEMM | Base for R6 | `dev/research/NOISE_LEDGER_2026-10-27.md:220` [audit 10-27: was "source NOISE:204"; source `dev/research/NOISE_LEDGER_2026-10-27.md:220`] |
 
 ### Theme B: Grouped GEMM Scaling & Pipeline Tuning (R6–R8)
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
-| P-05 | Pre-gathered GEMM1 dispatch | `cand_r6_f1.py` / `f2.py` | Checks `9f1d82a3` / `b981734b` | 1.3180× / 1.3755× | ADOPTED | Overlaps token gather with activation quantization | Base for R8 | `problems/prefill_layer/NOTES.md:40` |
-| P-06 | MoE GEMM schedule at T=753/16K | `cand_r8_f2.py` | Checks `25f81651` / `773bf78c` | 1.3933× / 1.4235× | ADOPTED | Tuned tile configurations for short vs long sequence prefill | Base for R10 | `problems/prefill_layer/NOTES.md:45` |
+| P-05 | Pre-gathered GEMM1 dispatch | `cand_r6_f1.py` / `f2.py` | Checks `9f1d82a3` / `b981734b` | 1.3180× / 1.3755× | ADOPTED | Overlaps token gather with activation quantization | Base for R8 | `problems/prefill_layer/NOTES.md:52-54` [audit 10-27: was "source NOTES:40"; source `problems/prefill_layer/NOTES.md:52-54`] |
+| P-06 | MoE GEMM schedule at T=753/16K | `cand_r8_f2.py` | Checks `25f81651` / `773bf78c` | 1.3933× / 1.4235× | ADOPTED | Tuned tile configurations for short vs long sequence prefill | Base for R10 | `problems/prefill_layer/NOTES.md:50` [audit 10-27: was "source NOTES:45"; source `problems/prefill_layer/NOTES.md:50`] |
 | P-07 | Lab 4 pre-gathered GEMM variants | `cand_r8_lab4.py` | Check `a6f249477a20417f` | 1.4061× | ADOPTED | Pre-gathered inputs at T=3012 (128,192,2,1,1,1) | Merged into r8_f2 | `problems/prefill_layer/NOTES.md:606-617` [audit 10-27: was "Check r8_lab4, 1.41×"; source job a6f249477a20417f] |
 
 ### Theme C: Round 10 KPS2 MoE Tuning (`cand_r10_f5`)
@@ -53,7 +53,7 @@ Grouped by architectural theme.
 |---|---|---|---|---|---|---|---|---|
 | P-08 | 14 ckw variant sweep on SM90 | `cand_r10_lab4.py` | Check `726958798bee436b` | 1.4791× | ADOPTED | Variants #2/#3 (KPS2 pair) achieved 201 regs / 0 spills / 169 KB smem | Promoted to f5 | `problems/prefill_layer/NOTES.md:8` |
 | P-09 | Freeze KPS2 candidate (`f5`) | `cand_r10_f5.py` | Scored `eb5ae001cc3149f1` | **1.4986×** (check 1.4946×) | ADOPTED | Won on t1 s (1.458×), t4 s (1.551×), t1 f (1.295×); board row swap | Active board row | `NOTES.md:632` |
-| P-10 | Pre-filtering frozen configs | `cand_r10_f4.py` | Scored `d60fc443` | 1.4652× (check 1.4838×) | ADOPTED | Pinned stable heuristic dispatch table | Superseded by f5 | `dev/research/NOISE_LEDGER_2026-10-27.md:207` |
+| P-10 | Pre-filtering frozen configs | `cand_r10_f4.py` | Scored `d60fc443` | 1.4652× (check 1.4838×) | ADOPTED | Pinned stable heuristic dispatch table | Superseded by f5 | `dev/research/NOISE_LEDGER_2026-10-27.md:223` [audit 10-27: was "source NOISE:207"; source `dev/research/NOISE_LEDGER_2026-10-27.md:223`] |
 
 ### Theme D: Fused MoE Engines vs Dequant Box (R11 A/B Experiment)
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
@@ -67,7 +67,7 @@ Grouped by architectural theme.
 |---|---|---|---|---|---|---|---|---|
 | P-14 | Softmax `ex2.approx.f16x2` + no-max | Softmax vectorization | SASS compilation / bound | NaN / 2× MUFU | REFUTED | nvcc emits 2× MUFU + PRMT; logit 43.8 overflows fp16 (65504) | Only with new hardware/SASS evidence; no-max remains invalid | `dev/research/ideas/VERIFY_prefill_2026-10-27.md:43-68` [audit 10-27: was "revisit sm_100+ and stale source line"; source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:43-68`] |
 | P-15 | TMA on ckw MoE kernels (`ckw2`) | Bulk TMA loads | R10-4 H200 lab | All four variants slower; e.g. 221/345 µs vs 201/312 µs | REJECTED | The cp.async ring was not the limiter; TMA did not improve consumer latency | Never | `problems/prefill_layer/NOTES.md:841-846,899-901` [audit 10-27: was "unspecified slower / misalignment rationale / NOTES:1"; source `problems/prefill_layer/NOTES.md:841-846,899-901`] |
-| P-16 | Swapping on sub-3% check gains | Candidate promotion | Group route analysis | Max delta 4.37% | REJECTED | Prefill identical-file pairs move by up to 4.37% from judge noise | Minimum N=3 checks | `dev/research/NOISE_LEDGER_2026-10-27.md:205` |
+| P-16 | Swapping on sub-3% check gains | Candidate promotion | Group route analysis | Max delta 4.37% | REJECTED | Prefill identical-file pairs move by up to 4.37% from judge noise | Minimum N=3 checks | `dev/research/NOISE_LEDGER_2026-10-27.md:221-225,239-241` [audit 10-27: was "source NOISE:205"; source `dev/research/NOISE_LEDGER_2026-10-27.md:221-225,239-241`] |
 
 ---
 
@@ -81,12 +81,12 @@ Grouped by architectural theme.
   sm_90a lacks hardware support for vector half2 exp; nvcc decomposes it into two `MUFU.EX2.F16` instructions and a `PRMT` byte permutation, saving zero cycles.
 - **TMA on ckw MoE Kernels (`ckw2`)** (`problems/prefill_layer/NOTES.md:841-846,899-901`):
   All four TMA variants were slower than the plain cp.async ring (for example 221/345 µs versus 201/312 µs cold-alone); the ring was not the limiter. [audit 10-27: was "unspecified degradation, cited NOTES:1"; source `problems/prefill_layer/NOTES.md:841-846`]
-- **Boundary recompute (`rc`, 1-D and 2-D)**: measured slower on H200: 16K 839.6 → 927–955 µs alone and 941 µs in situ; 3012 168 → 184 µs; 753 51 → 56 µs. Epilogue fusion is a different, still-open idea. [audit: added; source `dev/research/ideas/IDEAS_prefill_2026-10-27.md:646-655` / `dev/research/ideas/VERIFY_prefill_2026-10-27.md:107`]
-- **`cp.async` + `.L2::cache_hint` + `createpolicy`**: illegal instruction on H200 in R10-6; do not reuse that cache-policy path. [audit: added; source `dev/research/ideas/IDEAS_prefill_2026-10-27.md:652-654`]
-- **Pre-gathering tokens per expert at 16K**: the copy exceeded the GEMM gain in R8-4. Rectangular per-expert M remains a separate unmeasured design. [audit: added; source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:109`]
-- **Hand-written dense GEMM for the current 660–790 TF range**: Round 1/R4 found no headroom over the library; this does not prohibit the narrow t1-full QKV algorithm search in REVISIT. [audit: added; source `dev/research/ideas/IDEAS_prefill_2026-10-27.md:657` / `dev/research/ideas/VERIFY_prefill_2026-10-27.md:123`]
-- **Boundary streaming hints / `evict_first`**: neutral to worse in R6/R8-4. [audit: added; source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:107`]
-- **Persistent whole-layer megakernel**: measured 2 µs slower than PDL + 32 KB pre-stage. [audit: added; source `dev/research/ideas/BACKLOG_2026-10-27.md:75-80` / `dev/research/ideas/IDEAS_prefill_2026-10-27.md:658`]
+- **Boundary recompute (`rc`, 1-D and 2-D)**: measured slower on H200: 16K 839.6 → 927–955 µs alone and 941 µs in situ; 3012 168 → 184 µs; 753 51 → 56 µs. Epilogue fusion is a different, still-open idea. [audit: added] Source `dev/research/ideas/IDEAS_prefill_2026-10-27.md:646-655` / `dev/research/ideas/VERIFY_prefill_2026-10-27.md:107`]
+- **`cp.async` + `.L2::cache_hint` + `createpolicy`**: illegal instruction on H200 in R10-6; do not reuse that cache-policy path. [audit: added] Source `dev/research/ideas/IDEAS_prefill_2026-10-27.md:652-654`]
+- **Pre-gathering tokens per expert at 16K**: the copy exceeded the GEMM gain in R8-4. Rectangular per-expert M remains a separate unmeasured design. [audit: added] Source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:109`]
+- **Hand-written dense GEMM for the current 660–790 TF range**: Round 1/R4 found no headroom over the library; this does not prohibit the narrow t1-full QKV algorithm search in REVISIT. [audit: added] Source `dev/research/ideas/IDEAS_prefill_2026-10-27.md:657` / `dev/research/ideas/VERIFY_prefill_2026-10-27.md:123`]
+- **Boundary streaming hints / `evict_first`**: neutral to worse in R6/R8-4. [audit: added] Source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:107`]
+- **Persistent whole-layer megakernel**: measured 2 µs slower than PDL + 32 KB pre-stage. [audit: added] Source `dev/research/ideas/BACKLOG_2026-10-27.md:75-80` / `dev/research/ideas/IDEAS_prefill_2026-10-27.md:658`]
 - **Promoting Candidates on Single Check Gains $< 3.0\%$** (`dev/research/NOISE_LEDGER_2026-10-27.md:200-245`):
   Prefill exhibits massive cross-run variance (up to 4.37% overall delta and 15.4% per-shape delta on identical code). Never swap or submit a candidate based on a single check without at least $N = 3$ confirmations.
 
@@ -116,9 +116,9 @@ Grouped by architectural theme.
    - **Cheapest next measurement**: Read an existing nsys timeline if available; do not build or spend a judge check on speculation (`dev/research/ideas/VERIFY_prefill_2026-10-27.md:124`). [audit 10-27: was "dedicated H200 nsys"; source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:124`]
 5. **P8: Optional `_wsum` → K2 Epilogue H200 Micro (Replaces the Dropped General Dispatch Sweep)**:
    - **Why promising**: Removing about 65% of `_wsum` could help, but FP32 atomics over T×8192 are a contention risk and a single judge check cannot resolve the gain under router noise. The general per-shape dense dispatch matrix was dropped; P5 above is its only surviving leg (`dev/research/ideas/VERIFY_prefill_2026-10-27.md:125,170-171`). [audit: added]
-   - **Expected gain**: About +0.7% at best (estimate, Grok verifier). [audit: added; source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:125`]
+   - **Expected gain**: About +0.7% at best (estimate, Grok verifier). [audit: added] Source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:125`]
    - **Trigger condition**: A contention-aware design and an H200 micro win; not a standalone judge-check candidate.
-   - **Cheapest next measurement**: H200 micro at T=3012, only after higher-priority items. [audit: added; source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:125,170`]
+   - **Cheapest next measurement**: H200 micro at T=3012, only after higher-priority items. [audit: added] Source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:125,170`]
 
 ---
 

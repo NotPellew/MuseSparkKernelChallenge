@@ -11,7 +11,7 @@ Dense projections problem knowledge base. Tracks all experiments, measured resul
 - **MD5**: `fb6958060bac55180b4e5bd698186ef2`
 - **Job ID**: `9a6aabaa811e487f` (Scored run, 2026-10-27 15:27 UTC)
 - **Score**: **1.3763×** speedup (`score_us`: 3509.87 µs, rank 243)
-- **Source**: `NOTES.md:589`, `dev/r12/NOTES.md:450`, `dev/research/NOISE_LEDGER_2026-10-27.md:107`
+- **Source**: `NOTES.md:588`, `dev/r12/NOTES.md:237-250`, `dev/research/NOISE_LEDGER_2026-10-27.md:107` [audit 10-27: was "NOTES:589 and dev/r12/NOTES:450"; source `NOTES.md:588` / `dev/r12/NOTES.md:237-250`]
 
 ### Best Candidates
 | Candidate File | MD5 | Check / Run ID | Score / Speedup | Review Status | Notes |
@@ -85,7 +85,7 @@ Grouped by architectural theme.
 - **BN=128, S=2 wide WGMMA tile for pooler $m \ge 128$ (B6)** (`dev/research/ideas/BACKLOG_2026-10-27.md:21`): This specific kernel used 255 registers and 272 bytes of stack spilling and ran 4.7× to 7.6× slower than cuBLAS on pooler $m=128/256$. It does not close small-m WGMMA or a zero-spill redesign. [audit 10-27: was "all hand-written WGMMA tiles at m≥128"; source `dev/research/ideas/BACKLOG_2026-10-27.md:21`]
 - **132-CTA one-shot weight issue for unpooler (U1)** (`dev/research/ideas/BACKLOG_2026-10-27.md:26`): Tested in H200 job `0066`. Ran 1.16× slower at $m=1$ and 3.06× slower at $m=8$.
 - **Stream-K G=132 / split-K=2 for qkv upper batches (U2)** (`dev/research/ideas/BACKLOG_2026-10-27.md:27`): Tested in H200 job `0066`; ran 1.50×–3.27× slower than cuBLAS at $m=160/192/256$. This verdict is for the measured geometry, not every possible stream-K design. [audit 10-27: was "all qkv256 stream-K restructuring"; source `dev/research/ideas/BACKLOG_2026-10-27.md:27`]
-- **No-reduce qkv128/pooler128 sibling descriptors from Lab 2**: qkv128 same-tile `LTt:66/28/k1r0` ratio 1.7337; pooler128 sibling ratio 1.6591. The installed pooler freeze is tile 15, so do not retime it as a new algorithm. [audit: added; source `dev/r12/NOTES.md:345-365` / check 9085c5444b1a463d]
+- **No-reduce qkv128/pooler128 sibling descriptors from Lab 2**: qkv128 same-tile `LTt:66/28/k1r0` ratio 1.7337; pooler128 sibling ratio 1.6591. The installed pooler freeze is tile 15, so do not retime it as a new algorithm. [audit: added] Source `dev/r12/NOTES.md:345-365` / check 9085c5444b1a463d]
 - **In-image BF16 GEMM replacements probed in O6**: no deep_gemm/flashinfer/torch route beat the board by ≥3% at $m=128/256$; best was flashinfer pooler $m=256$ at +2.0%. Do not repeat the same probe without a new library or kernel (`NOTES.md:596`). [audit: added]
 - **Compressed lskc on short-K / small shapes (E1)** (`NOTES.md:664`): Evaluated in check `7aec9601928249de`. `o` at $K=1024$ was 1.13×–2.6× slower; qkv at $m=32$ was 1.87×–5.82× slower; unpooler at $m=1/8$ was 1.87×–4.43× slower.
 - **Pooler `evict_last` on x / `evict_first` on W (B10)** (`dev/research/ideas/BACKLOG_2026-10-27.md:25`): O5b showed x crosses DRAM once (about 1% of traffic at $m=16/32$, 6% at $m=256$), so this x-reread hint scheme has no useful traffic to remove. [audit 10-27: was "all L2 hints / bus saturated"; source `dev/research/ideas/BACKLOG_2026-10-27.md:25` / `NOTES.md:597`]
@@ -106,27 +106,27 @@ Grouped by architectural theme.
    - **Cheapest next measurement**: Implement the pooler $m=1/8$ local codec, then H200 paired A/B before one judge check. [audit 10-27: was "another CPU simulation"; source `dev/research/ideas/OFFLINE_bf16_B5_B7_2026-10-27.md:200-211`]
 3. **E2: Small-m WGMMA/TMA Kernel (Pooler First)**:
    - **Why promising**: Small-m WGMMA was never built; the failed B6 kernel targeted $m \ge 128$. Decode 12-bit W into registers as the wgmma A operand and keep x in an smem ring (`dev/research/BF16_GAP_vs_public_2026-10-27.md:300-311`). [audit: added]
-   - **Expected gain**: +1.2% to +2.2% board if the design lands; report's probability-weighted central value +0.8% (estimate, DeepSeek). [audit: added; source `dev/research/BF16_GAP_vs_public_2026-10-27.md:259-268`]
+   - **Expected gain**: +1.2% to +2.2% board if the design lands; report's probability-weighted central value +0.8% (estimate, DeepSeek). [audit: added] Source `dev/research/BF16_GAP_vs_public_2026-10-27.md:259-268`]
    - **Trigger condition**: E0 indicates occupancy/MLP binding; kill if the first working pooler version is not ≥1 µs better at $m=16$.
    - **Cheapest next measurement**: H200 prototype A/B on pooler $m=8/16/32$ (`dev/research/BF16_GAP_vs_public_2026-10-27.md:300-311`). [audit: added]
 4. **E3: Router $m=8/16$ onto Split-K `_tmap`**:
    - **Why promising**: These sizes currently use single-block lsk at about 1.18 TB/s, while `_tmap` handles the same weight bytes much faster at $m=32$ (`dev/research/BF16_GAP_vs_public_2026-10-27.md:313-320`). [audit: added]
-   - **Expected gain**: +0.4% to +0.5% board (estimate, DeepSeek). [audit: added; source `dev/research/BF16_GAP_vs_public_2026-10-27.md:263-264,313-320`]
+   - **Expected gain**: +0.4% to +0.5% board (estimate, DeepSeek). [audit: added] Source `dev/research/BF16_GAP_vs_public_2026-10-27.md:263-264,313-320`]
    - **Trigger condition**: Add $m=8/16$ table rows and measure the exposed `rk_zero` separately.
    - **Cheapest next measurement**: One H200 lab A/B against 4.85/5.32 µs incumbents. [audit: added]
 5. **E4: Pooler/Unpooler $m=32$ without Smem-Staged x**:
    - **Why promising**: The 64 MB L2 x-traffic diagnosis survives, but lzx smem staging lost. TMA multicast across CTAs owning different W rows, or a wider row block, is untested (`dev/research/BF16_GAP_vs_public_2026-10-27.md:322-328`). [audit: added]
-   - **Expected gain**: +0.4% to +0.8% board (estimate, DeepSeek). [audit: added; source `dev/research/BF16_GAP_vs_public_2026-10-27.md:265,322-328`]
+   - **Expected gain**: +0.4% to +0.8% board (estimate, DeepSeek). [audit: added] Source `dev/research/BF16_GAP_vs_public_2026-10-27.md:265,322-328`]
    - **Trigger condition**: E0 indicates access-pattern binding; kill multicast if a 4-CTA cluster does not cut pooler32 by ≥1 µs.
    - **Cheapest next measurement**: H200 4-CTA multicast prototype. [audit: added]
 6. **E5: Freeze the Two Measured LT Near-Misses as a Ride-Along**:
    - **Why promising**: qkv128 tile15/split1/cluster6 measured 0.9709 and unpooler256 measured 0.9713, both poison-clean and just above the 0.97 freeze bar (`dev/research/BF16_GAP_vs_public_2026-10-27.md:330-335`). [audit: added]
-   - **Expected gain**: About +0.24% board (estimate, DeepSeek from measured ratios). [audit: added; source `dev/research/BF16_GAP_vs_public_2026-10-27.md:330-335`]
+   - **Expected gain**: About +0.24% board (estimate, DeepSeek from measured ratios). [audit: added] Source `dev/research/BF16_GAP_vs_public_2026-10-27.md:330-335`]
    - **Trigger condition**: Another BF16 candidate check is already planned; do not spend a standalone check for this small gain.
    - **Cheapest next measurement**: Add both restore-guarded table rows to that candidate and confirm once. [audit: added]
 7. **E6: Per-Slice Router Partials + Last-Arriver Reduction (Distinct from B4)**:
    - **Why promising**: `rk_zero` remains exposed, but split=1 and first-writer both lost. Plain per-slice partial slots with a fixed-order last-arriver sum have not been tried (`dev/research/BF16_GAP_vs_public_2026-10-27.md:337-344`). [audit: added]
-   - **Expected gain**: About +0.5% if it lands, low confidence (estimate, DeepSeek). [audit: added; source `dev/research/BF16_GAP_vs_public_2026-10-27.md:337-344`]
+   - **Expected gain**: About +0.5% if it lands, low confidence (estimate, DeepSeek). [audit: added] Source `dev/research/BF16_GAP_vs_public_2026-10-27.md:337-344`]
    - **Trigger condition**: A new kernel with per-slice slots and deterministic reduction, not another first-writer/atomic variant.
    - **Cheapest next measurement**: H200 prototype at $m=32/128/256$ with poison and counter-reset checks. [audit: added]
 
