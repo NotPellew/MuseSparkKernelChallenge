@@ -1,9 +1,11 @@
 # Lane: MoE r19 mkw (board row)
 
+> **Audit 2026-10-27.** The `NOTES.md:NNN` pointers in this snapshot predate the r21 handoff that was prepended to `problems/moe_w4a16/NOTES.md` (~78 lines). They are section pointers, checked where the claim is load-bearing; re-anchor on the job id / md5 for precision. `[audit 10-27]`
+
 Status: finished and submitted. This is the live `muse_moe_w4a16` row.
 
 - Model: Opus (Claude), 2026-10-27 ~10:20–12:59 UTC. Folder `problems/moe_w4a16/r19/`.
-- Handoff: `problems/moe_w4a16/NOTES.md:656-726`. Reviews: `dev/research/kimi_presubmit_moe_r19fc.md`, `problems/moe_w4a16/REVIEW_grok_r19fc.md`.
+- Handoff: `problems/moe_w4a16/NOTES.md:343` and the r19 FC guide at `:746-787`. Reviews: `dev/research/kimi_presubmit_moe_r19fc.md`, `problems/moe_w4a16/REVIEW_grok_r19fc.md`.
 - File: `problems/moe_w4a16/cand_r19_fc.py` md5 `7e0bf974e0e6c79fbde194302c82d191`.
 - Check `5b993804feaf4d88` **1.928× [1.899, 1.957]**, 5/5, prepare 105.2 s. Scored `9578a411f18646a5` **1.930× [1.901, 1.959]** (`NOTES.md:569`). Live rank 244 at 1.93× (`okc leaderboard`, 2026-10-27).
 

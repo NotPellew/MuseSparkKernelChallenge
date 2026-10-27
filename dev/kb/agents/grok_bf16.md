@@ -24,7 +24,7 @@ Maximize geometric mean speedup on `muse_bf16_proj` across all 30 evaluation sha
 
 ## 3. Decisions & Why
 - **Adopted cuBLASLt Freezes for Pooler 128/256**: The judge's default split-K 4 algorithms suffered from a 3.3 µs `splitKreduce` overhead. Freezing non-reducing descriptor alternatives dropped pooler runtimes to 20.91 µs ($m=128$) and 24.20 µs ($m=256$) (`dev/research/kimi_presubmit_bf16_r12a.md:72`).
-- **Rejected Hand-Written WGMMA / Stream-K for $m \ge 128$**: Custom kernels suffered from register spills (255 regs + 272 B stack) and ran 1.5× to 7× slower than cuBLASLt (`dev/research/ideas/BACKLOG_2026-10-27.md:30`).
+- **Rejected the Measured Hand-Written WGMMA / Stream-K Designs for $m \ge 128$**: The B6 kernel used 255 regs + 272 B stack and lost 4.7×/7.6×; U2's G=132/split-K=2 geometry lost 1.50×–3.27× (`dev/research/ideas/BACKLOG_2026-10-27.md:21,27`). [audit 10-27: was "1.5× to 7× and stale source line"; source `dev/research/ideas/BACKLOG_2026-10-27.md:21,27`]
 - **Rejected B5 (24-Bit Router) & E1 (Short-K Compressed Projections)**: Measured losses across all variants in Lab 5; decided to freeze `cand_r12_a.py` and halt further short-K compression until NCU stall attribution is completed (`dev/r12/NOTES.md:762`).
 
 ---
@@ -33,16 +33,16 @@ Maximize geometric mean speedup on `muse_bf16_proj` across all 30 evaluation sha
 - **24-bit split router (B5)**: ~3× slower at all $m \le 32$ (check `7aec9601928249de`).
 - **First-writer in-kernel `rk_zero` (B4)**: 1.22×–1.25× slower at $m=32, 128, 256$ (H200 session 15:42 UTC).
 - **Compressed lskc on short-K `o` (K=1024)**: 1.13×–2.6× slower than plain BF16.
-- **Compressed qkv / unpooler at $m=32$**: 1.87×–5.82× slower than plain BF16.
-- **L2 cache eviction hints (B10)**: Activation tensor $x$ is already ~95% L2-resident, yielding zero benefit from `evict_last`/`first`.
+- **Compressed qkv at $m=32$ and unpooler at $m=1/8$**: qkv was 1.87×–5.82× slower; unpooler was 1.87×–4.43× slower (`dev/r12/NOTES.md:774-776`). [audit 10-27: was "qkv/unpooler at m=32, both 1.87×–5.82×"; source `dev/r12/NOTES.md:774-776`]
+- **Pooler `evict_last` on x / `evict_first` on W (B10)**: O5b showed x crosses DRAM once (about 1% of traffic at $m=16/32$, 6% at $m=256$), so this x-reread scheme has no useful traffic to remove (`dev/research/ideas/BACKLOG_2026-10-27.md:25`). [audit 10-27: was "all L2 hints yield zero benefit"; source `dev/research/ideas/BACKLOG_2026-10-27.md:25`]
 
 ---
 
 ## 5. Final Numbers & Evidence
 - **Board Submission**: Scored run `9a6aabaa811e487f` = **1.3763×** speedup (`score_us`: 3509.87 µs, rank 243).
 - **Exact Check (`a2299f3c4d3b4a3f`)**: Passed 9/9 tests. Speedup **1.3942×** [1.3733, 1.4151] (`score_us`: 3464.99 µs).
-- **Lab Check 2 (`9085c5444b1a463d`)**: Passed 9/9. Speedup 1.3705×. Pinned pooler algorithms.
-- **Lab Check 3 (`6771fc588ad440b2`)**: Passed 9/9. Speedup 1.3839×.
+- **Lab Check 2 (`9085c5444b1a463d`)**: Passed 9/9. Speedup 1.3705×. Screened no-reduce qkv128/pooler128 siblings; they lost at ratios 1.7337/1.6591 and were not installed. [audit 10-27: was "Pinned pooler algorithms"; source `dev/r12/NOTES.md:345-365` / job 9085c5444b1a463d]
+- **Lab Check 3 (`6771fc588ad440b2`)**: Passed 9/9. Speedup 1.3839×; this confirmed the installed pooler LT route (`dev/r12/NOTES.md:247-252`). [audit 10-27: was "unannotated result"; source `dev/r12/NOTES.md:247-252`]
 - **Lab Check 5 (`7aec9601928249de`)**: Passed 9/9. Speedup 1.3725× (timed path = r12_a). Nothing adopted; verified losses on B5 and E1.
 - **Review Status**: DeepSeek presubmit review completed **CLEAN** (`dev/research/deepseek_presubmit_bf16_r12a.md`); Kimi presubmit review completed **CLEAN** (`dev/research/kimi_presubmit_bf16_r12a.md`); Nearby route audit H9 completed **CLEAN** (`dev/research/NEARBY_ROUTE_AUDIT_2026-10-27.md:37-68`).
 

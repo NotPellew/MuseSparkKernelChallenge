@@ -2,6 +2,8 @@
 
 Written 2026-10-27 ~21:20 UTC by the Grok documentation lane. The overall board follows this problem's rank (`dev/research/ideas/BACKLOG_2026-10-27.md:96`: 176 of the top-200 overall ranks matched decode that day). Numbers are copied from the cited source.
 
+> **Audit 2026-10-27 (Grok-file review).** Bare `:NNN` citations point into `problems/decode_layer/NOTES.md` unless marked `root NOTES.md`; they were re-anchored by content against the 21:45 UTC working copy (git `c3778ad`). Anchor on the job id / md5 in the same row when a line number matters. Audit changes are tagged `[audit 10-27: …]`.
+
 Judge checks are cross-node. Believe a single-check delta only above **1%** (tail 2.5%). `dev/research/NOISE_LEDGER_2026-10-27.md:38`. In-prepare paired ratios are the adoption evidence. H200 dev-box runs are a different node. Local sm_120 is correctness only.
 
 ## Current state
@@ -10,15 +12,15 @@ Live board (`okc leaderboard muse_decode_layer --json`, 2026-10-27):
 
 | | |
 |---|---|
-| Rank | **172** / 812 (171 ahead). Leader pjmullin3 **2.3986×**. `to_first` **1.3141** |
+| Rank | **174** / 813 (173 ahead), read 22:05 UTC; the KB's 21:20 reading was 172 / 812 and the job is unchanged. Leader pjmullin3 **2.3986×**. `to_first` **1.3141** [audit 10-27] |
 | File | `problems/decode_layer/cand_o11a_cz_frozen.py` (md5 `464c8be1375ed23ce2ec7e7c95d58aae`) |
-| Scored job | `3ae6567800da43a0` **1.8253×**. Leaderboard `value` 12392.37 µs. 8 attempts. Root NOTES at submit time: **1.825× [1.798, 1.853]**, then rank 157 (`NOTES.md:619`). Rank 172 is the later live reading of the same job |
+| Scored job | `3ae6567800da43a0` **1.8253×**. Leaderboard `value` 12392.37 µs. 8 attempts. Root NOTES at submit time: **1.825× [1.798, 1.853]**, then rank 157 (`NOTES.md:619`). The live rank moves as others submit; same job throughout |
 | Exact-file check | `9112c3e65e874d36` **1.83292× [1.805, 1.860]**, 13/13, score_us 12341, baseline_us 22620, prepare plain 195.0 s / cz **213.8 s** (`problems/decode_layer/NOTES.md:41`) |
 | What it is | o10k plus mkw256 (r19 hot/cold at MS bucket 256 only) and WV9 var 15136 on T256 full. Deadline 250, failsafe 290. D8 not in the file. `fz` not flipped (`NOTES.md:6`) |
 | Plain twin | `cand_o11a_frozen.py` md5 `b12880964d982cf806fdb9e8faf1ed5a` |
 | Reviews | Kimi CLEAN (`dev/research/kimi_presubmit_decode_o11a.md`) and DeepSeek CLEAN (`dev/research/deepseek_presubmit_decode_o11a.md`). Yannic submitted (`NOTES.md:617-619`) |
 
-**CONFLICT.** `h200/BOARD.json:34-42` still pins decode to `cand_o10k_cz_frozen.py`, job `50a62b8b7d9f427b`, judge 1.794. That job was the previous row (`NOTES.md:557`). The live row is o11a. `problems/decode_layer/NOTES.md:95` still says o11a was "Not submitted" (written 15:26 UTC, before the 17:06 submit). Trust the leaderboard job id.
+**Pin refreshed (audit 10-27).** `h200/BOARD.json` now pins this row to `cand_o11a_cz_frozen.py`, job `3ae6567800da43a0`, judge 1.8253, through the byte copy `h200/candidates/decode_layer/board1027b/o11a_cand_o11a_cz_frozen.py` (sha256 `4f808f7e…`) [audit 10-27: was "`h200/BOARD.json:34-42` still pins decode to `cand_o10k_cz_frozen.py`, job `50a62b8b7d9f427b`, judge 1.794"]. `problems/decode_layer/NOTES.md:95` still says o11a was "Not submitted" (written 15:26 UTC, before the 17:06 submit); trust the leaderboard job id.
 
 Best candidates not on the board:
 
@@ -28,7 +30,7 @@ Best candidates not on the board:
 | `cand_o12_frozen.py` | `86acc66b` (NOTES; full not re-hashed here: md5sum gave `86acc66b031a9cffb878a08d261ed7e0`) | `dff373efdfea4fd3` | **1.8136× [1.786, 1.841]**, 13/13 | No board gain vs o11a 1.8253 / check 1.8329. Absolute geomean vs o11a **0.987 (−1.3%)**. Cross-node; baseline 2–7% faster on that node. `NOTES.md:666` |
 | `cand_o10k_cz_frozen.py` | `1b5a2e4a8e30954f17e3b8f9789e094f` | `41ad4f5f68214f10` **1.838×** (prepare 201.8 s, `NOTES.md:554`) | scored `50a62b8b7d9f427b` **1.794× [1.767, 1.821]** | Previous row. The 1.838 vs 1.794 gap is two nodes (~2.4%, inside the 2.5% tail). Do not quote 1.838 as the row |
 
-o12 = attention generator applied to MoE generator applied to o11b applied to o11a. o12b adds fc's eager prepare sweep on the fenced fb CUDA body. Adopted attention rows inside o12: **t32s, t256s** only. T128 wsk is off. o11b rows are off. `problems/decode_layer/NOTES.md:131`, `:208-214`.
+o12 = attention generator applied to MoE generator applied to o11b applied to o11a. o12b adds fc's eager prepare sweep on the fenced fb CUDA body. Adopted attention rows inside o12: **t32s, t256s** only. T128 wsk is off. o11b rows are off. `problems/decode_layer/NOTES.md:131`, `:208-214`. The attention row these ports come from is **F-d** `problems/attention_decode/cand_r12_frozen_d.py` (md5 `94581c47`, job `fe834b0689e44541`, 2.2469×), which replaced F-c12 (`3d9daafa`) [audit 10-27].
 
 In-flight / not started:
 
@@ -77,7 +79,7 @@ In-flight / not started:
 | D-A-T1S | SL2 n16 push+UNR replacing the r3 fork | same | `1aeb0cf4` | attn **1.0160** (9.95 → 10.11); layer **1.0079** | REJECTED | not faster than the r3 fork | — | `:195` |
 | D-C1FIX | Routing-edge: exact hi/lo score fix | o10g | G-2 `da849a99042b4281` | c1-only d16f ×0.9957 (97.36 vs 96.93 µs), d32f ×0.9918 (190.56 vs 188.96). Layer seeds ~1.00 | ADOPTED as correctness | the edge was a tolerance tail, not a speed bug. G-3 score 1.7308× is noise vs 1.728 | — | `:439`, `:354` |
 | D-C1FP | Fold exp2 scale into one FMA + early q prologue | o10h, G-4 then G-5 | G-4 `5435b5878fd844dd`; G-5 `d30c8524` **1.7499×** | adopted on the lab, not visible in the geomean | ADOPTED | single checks cannot resolve ~0.1% | — | `:441-442` |
-| D-NOFC | Remove the WV9 consumer fence | not in o11a | backlog + Astra | rejected; PTX model ambiguous | REJECTED | fence stays | — | `BACKLOG:79`, `NOTES.md:21` |
+| D-NOFC | Remove the WV9 consumer fence | not in o11a | backlog + Astra | rejected; PTX model ambiguous | REJECTED | fence stays | — | `BACKLOG:79`, `problems/attention_decode/NOTES.md:493` [audit 10-27: was "`NOTES.md:21`", which is the WV9 CUDA rewrite section] |
 | D-EX2 | Packed `ex2.approx.f16x2` | attention SASS, cited for the layer | attention NOTES 113-115 via backlog | **2× MUFU.EX2.F16 + PRMT** on sm_90a | REFUTED | no issue saving; fp16 softmax overflows (logit bound ~44) | — | `BACKLOG:79` |
 
 ### Projections, lskc, compression
@@ -118,10 +120,10 @@ In-flight / not started:
 
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
-| D-ADM | Remaining-time admission for every build | o9j after Kimi NEEDS FIX | O9-11 vs o9h; Kimi presubmit | prepare **184.4 s** vs o9h **294.2 s**. A late failure at 1.12–1.15× reached **301–309 s** | ADOPTED | the blocker was real | — | `:604` |
+| D-ADM | Remaining-time admission for every build | o9j after Kimi NEEDS FIX | O9-11 vs o9h; Kimi presubmit | prepare **184.4 s** vs o9h **294.2 s**. A late failure at 1.12–1.15× reached **301–309 s** | ADOPTED | the blocker was real | — | `:603` [audit 10-27: was ":604", a later entry] |
 | D-DEAD | o11a deadlines | frozen o11a | exact `9112c3e6` and lab `c22652a7` | deadline **250**, failsafe **290**, safety 1.35. cz done **213.8 s**. mkw predicted 229.6, admitted 137.2 s (exact) / 133.7 s (lab) | ADOPTED | do not raise failsafe above 290 | — | `NOTES.md:23`, `:41` |
 | D-WSK-B | o12 wsk prepare estimate | region map + o12b check | `b1f590ec` prepare **235.1 s** | `PREP_EST_S["wsk"]` = 46. Deadline **265**, failsafe **290** | ADOPTED in o12b | 235 is under 290. Headroom is small | do not add another module | `NOTES.md:131`, `NOTES.md:666` |
-| D-LEAN | Sanitizer prepare went LEAN and skipped the ported routes | H200 0023 | racecheck + illegal address on the lean path | the address was **not** real: lean memcheck `0062` passed T1 | REFUTED as a device bug | tool / budget interaction | bypass the budget when the point is to sanitize mkw/WV9 | `NOTES.md:601`, `:604` |
+| D-LEAN | Sanitizer prepare went LEAN and skipped the ported routes | H200 0023 | racecheck + illegal address on the lean path | the address was **not** real: lean memcheck `0062` passed T1 | REFUTED as a device bug | tool / budget interaction | bypass the budget when the point is to sanitize mkw/WV9 | root `NOTES.md:601-602`, `:109` [audit 10-27: was "`NOTES.md:601`, `:604`", mixing root and decode numbering] |
 | D-MARLIN | Cold Marlin JIT on fallback | o10k guard | check `41ad4f5f` **1.838×**; scored `50a62b8b` **1.794×** | log: Marlin fallbacks skipped, no compile in prepare | ADOPTED | o10j still let SAFE_PLAN / moe='marlin' entries compile | — | `NOTES.md:548-554` |
 | D-CAPT | cudaMalloc during capture when the caching allocator is off | memcheck 0062 | host API only | **21** errors (stream-capture cudaMalloc + one cuFuncSetAttribute). No device errors | NEUTRAL | known artifact | do not treat Triton `cuFuncSetAttribute` INVALID_VALUE as a kernel fault | `NOTES.md:109`, `:604` |
 
@@ -149,7 +151,7 @@ Row count in the tables above: **66**.
 - mkw128 in this layer: 1.0633 / 1.0417. `c22652a7`.
 - WV9 15136 at T128 full (0.9717), 14848 at T8 full (0.9904) and T256 sliding (0.9986). Same lab.
 - SL2 push+UNR at T1 sliding: slower than the r3 fork (attn 1.016). `1aeb0cf4`.
-- Last-CTA combine (`fz` as MoE built it): bs256 380→590 µs on the MoE problem. Do not flip the layer's `fz` bit to "try it". `moe NOTES:1506`.
+- Last-CTA combine (`fz` as MoE built it): bs256 380→590 µs on the MoE problem. Do not flip the layer's `fz` bit to "try it". `moe NOTES:1543` [audit 10-27: was "1506", the check table].
 - Projection bandwidth kernel aimed at the IDEAS_decode 1.5–3.1 TB/s claim. O3b measured 3.90–4.22 TB/s marginal and a ~4.3 µs launch tax. `BACKLOG:40`.
 - Packed f16x2 exp. `BACKLOG:79`.
 - WV9 consumer fence removal (NOFC). `BACKLOG:79`.
@@ -169,7 +171,7 @@ Row count in the tables above: **66**.
 4. **W3: why t1f and t16s win attention-only and lose in the layer.** Attention cuts of 1.36 µs and 0.5 µs disappeared (t16s got 0.8 µs slower). Suspects: PDL entry and the o stage. The L2 prefetch stream is already off at buckets 1 and 16. Expected ≤ **+0.13%** decode. Cheapest measurement: the cheap-model item in `problems/attention_decode/NOTES.md` ("W3"). `NOTES.md:201-217`.
 5. **T128 wsk only with a live paired A/B ≤ 0.97 on both scored layers.** Local A/B already rejected it. MoE Fh does win bs128 (−6.4% vs the hybrid on the H200). The layer is a different traffic mix, which is why mkw128 lost (1.06/1.04). Trigger: the o12b A/B is done and there is prepare headroom (o12b already used 235 s). One lab row, not a freeze. `NOTES.md:131`, `NOTES.md:602`.
 6. **D8 / K=1024 lskc for `o`, only with tiles that did not lose in `7aec9601`.** The o11a review's +1.1% was ~0.99 per shape and missed 0.97, and the WK=8 in-layer probe was 0.9859. Trigger: a bf16 tile that beats plain `o` by enough that 1/0.97 is plausible, then one decode paired row. `NOTES.md:18`, `NOTES.md:651`, `NOTES.md:664`.
-7. **Scale-index compression on the MoE bytes inside the layer (M10).** Same trigger as the MoE KB: verifiers agree, then a loads-only probe. Decode feels it only while the expert stream is the limiter. `BACKLOG:55`.
+7. **Scale-index compression on the MoE bytes inside the layer (M10) — DISPUTED.** DeepSeek keeps 5-bit (−4.17% expert bytes ≈ +2.0–3.0% decode); Grok drops it (ceiling ≈ +1.9% MoE, inside CI). Trigger: the full kernel ≥ 3% faster at **both** bs16 and bs32 with the real unpack, decided by the MoE H200 probe; decode feels it only while the expert stream is the limiter [audit 10-27: was "Same trigger as the MoE KB: verifiers agree, then a loads-only probe"]. `BACKLOG:55`, `VERIFY_bundling_deepseek`, `VERIFY_bundling_grok`.
 8. **Real sm_90a sanitizer of the SL2 port (t32s) and WV9 `pf` (t256s).** Local sanitizers were 0, with a firing control. Attention job 0071 covered the same transforms on the attention problem. The decode file has not had that H200 pass. `NOTES.md:180-185`, `:218`.
 9. **Fence-half cost of wsk in-layer.** Coop is free on the MoE problem (`940fe6ba`, ≤ 0.2 µs). The fence is unmeasured in the layer. Low expected gain. Only if the o12b A/B says wsk is otherwise a win and someone wants the last 1 µs.
 
@@ -183,7 +185,7 @@ Row count in the tables above: **66**.
 - **`fz` silently clears DF** unless df is passed. Do not flip the bit in a port. `NOTES.md:64`, `BACKLOG:44`.
 - **mkw_split stays non-PDL.** It sits between row-norm and cold K1. `NOTES.md:63`.
 - **Consumer WAR fence is required** on wsk even when SASS looks ordered. The layer port must copy the fenced body (`WSK_PFENCE=1`), not FA. `NOTES.md:635`.
-- **Cooperative launch is free and is what makes the grid a contract.** MoE lab `940fe6ba`. A refusal inside capture invalidates the capture, so the prepare sweep has to happen first. That sweep is why o12b exists. `moe NOTES:105-111`.
+- **Cooperative launch is free and is what makes the grid a contract.** MoE lab `940fe6ba`. A refusal inside capture invalidates the capture, so the prepare sweep has to happen first. That sweep is why o12b exists. `moe NOTES:143` [audit 10-27: was "105-111"].
 - **Cold Marlin JIT must not be reachable from prepare.** o10k filters Marlin out of the fallback chain and does not touch SAFE_PLAN as a reference compile. A disk-cache probe can false-positive. `NOTES.md:548-552`.
 - **Racecheck can fault this file inside the tool** (`0080`, `0081`) and then poison the context with `CUDA_ERROR_ILLEGAL_ADDRESS`. Confirm with memcheck before blaming the kernel. 0082 passed. `NOTES.md:105-107`.
 - **Host sanitizer noise:** Triton `loadBinary` → `cuFuncSetAttribute` INVALID_VALUE, and cudaMalloc during capture when the caching allocator is off. Not device errors. `NOTES.md:107-109`.

@@ -39,17 +39,17 @@ Two single checks of different code must differ by more than **$X\%$** before co
 
 ## 2. Competition & Board Rules
 
-- **The Overall Leaderboard Equivalence Rule**:
-  - The overall leaderboard order equals the **`muse_decode_layer`** rank.
-  - Verified empirically: 176 of the top-200 overall ranks match the decode_layer rank exactly (our overall rank 166 = decode 166). Gaps represent teams without a valid decode submission.
-  - **Operational Rule**: Standalone wins in `muse_attention_decode`, `muse_bf16_proj`, or `muse_moe_w4a16` improve overall team standings **only once ported and integrated into `decode_layer`**.
+- **Observed Overall Leaderboard Alignment (Not a Published Identity)**:
+  - Empirical snapshot: 176 of the top-200 overall ranks matched `muse_decode_layer` rank exactly (our overall rank 166 = decode 166); gaps represented teams without a valid decode submission. This is evidence for prioritization, not a published rule that the boards are identical. [audit 10-27: was "overall order equals decode_layer rank"; source `dev/research/ideas/BACKLOG_2026-10-27.md:96,100` / `NOTES.md:576`]
+  - **Operational Rule**: Treat standalone wins in `muse_attention_decode`, `muse_bf16_proj`, or `muse_moe_w4a16` as needing a `decode_layer` port to improve our overall standing; do not claim the published scoring formula is a strict rank identity. [audit 10-27: was "standalone wins count only after porting, as an absolute formula"; source `dev/research/ideas/BACKLOG_2026-10-27.md:96,100`]
+- **Serving Close-Date Conflict (Unresolved)**: Live `GET /api/v1/serving` says `2026-11-20T00:00:00-08:00` (November 19 at 23:59 PT), and live `llms.txt` agrees. Terms §3 says November 18 at 11:59 PM PT and reserves the Sponsor's right to change timing. `serving/RULES.md` has no date. Plan to November 18 without assuming the conflict is resolved; organizer confirmation is required before relying on November 19. [audit: added; source live `GET /api/v1/serving`, live `llms.txt`, terms.pdf §3 / `serving/RECON_2026-10-27.md:56-62`]
 - **Permanent Withdrawal Rule**:
   - `okc withdraw <job>` is permanent and irreversible.
   - If a team withdraws a previous valid row to promote a candidate and that candidate fails post-competition review, the withdrawn row cannot be restored.
 - **Final Evaluation & Review Protocol**:
   - All provisional leaderboard positions are subject to human review after the submission deadline.
-  - Submissions will be rerun multiple times on held-out test data with fresh random seeds; official ranks are computed from the **medians of these reruns**.
-  - Entries are tested on scored shapes and **nearby shapes**. Submissions that crash, timeout, or exhibit disproportionate slowdowns on nearby configurations face disqualification.
+  - Submissions will be rerun multiple times on held-out test data; official ranks are computed from the **medians of these reruns**. [audit 10-27: was "held-out data with fresh random seeds"; source `AGENTS.md:24-34`]
+  - Entries are tested on scored shapes and **nearby shapes**. Positions come from the scored shapes; an entry that is **much slower** on nearby shapes gets a closer look, not an automatic disqualification (`AGENTS.md:34`). [audit 10-27: was "disproportionate nearby slowdowns face disqualification"; source `AGENTS.md:34`]
 - **Disqualification Constraints**:
   - Disallowed: Timing harness tampering, performing work outside timed calls, caching/replaying outputs across requests, lower-precision computation (e.g. FP8 where BF16 is required), and runtime JIT compilation during prepare that exceeds time caps.
 

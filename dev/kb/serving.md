@@ -6,7 +6,7 @@ End-to-end serving track knowledge base. Tracks rules, constraints, architectura
 
 ## 1. Track Overview & Economics
 
-- **Competition Dates**: Opens November 5, 2026 (12:00 PT); closes November 18/19, 2026 (23:59 PT) (`serving/RULES.md`, `serving/RECON_2026-10-27.md:38`).
+- **Competition Dates / UNRESOLVED CLOSE-DATE CONFLICT**: Opens November 5, 2026 (12:00 PT). Live `GET /api/v1/serving` returns `tracks.serving.closes = 2026-11-20T00:00:00-08:00`, and live `llms.txt` says November 19 at 23:59 PT. Terms §3 instead says the Contest ends **November 18, 2026 at 11:59 PM PT**, while reserving the Sponsor's right to modify timing. `serving/RULES.md` states no opening or closing date. Plan work to the earlier November 18 deadline without treating that as resolving the conflict; November 19 is usable only if the live terms/API remain as above or the organizer confirms. [audit 10-27: was "closes November 18/19 attributed to serving/RULES.md and RECON:38"; source live `GET /api/v1/serving`, live `llms.txt`, terms.pdf §3 / `serving/RECON_2026-10-27.md:56-62`]
 - **Prize Pool**: **$100,000** total cash purse awarded exclusively on this board:
   - 1st: $50,000 | 2nd: $30,000 | 3rd: $10,000 | 4th: $3,000 | 5th: $2,000 | 6th–10th: $1,000 each.
   - Kernel problem boards carry no cash prizes; all optimization work on kernel boards culminates here.
@@ -19,7 +19,7 @@ End-to-end serving track knowledge base. Tracks rules, constraints, architectura
 
 ### Submission & Execution Limits
 - **Run Quotas**: 1 scored run per day (`okc serve submit patch.diff`); 3 check runs per day (`okc serve check patch.diff`).
-- **Check Run Parameters**: Runs concurrency $c = 16$ only, 1 repetition, 2 conversations per slot, 8 rescore conversations, 35-minute deadline (`serving/RECON_2026-10-27.md:43`).
+- **Check Run Parameters**: Runs concurrency $c = 16$ only, 1 repetition, 2 conversations per slot, 8 rescore conversations, 35-minute deadline (`serving/RECON_2026-10-27.md:56-57`). [audit 10-27: was "source RECON:43"; source `serving/RECON_2026-10-27.md:56-57` / live `GET /api/v1/serving`]
 - **Scored Run Parameters**: Runs all 4 rungs ($c = 1, 4, 16, 32$), up to 90 minutes on 8×H200.
 
 ### Hard Correctness Gates
@@ -111,8 +111,8 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
   - $T=256$ ($c=32$): 20.2 ms saved.
 
 ### Priority 2: Gated Attention (`muse_attention_decode` $\to$ `sglang/srt/layers/attention`)
-- **Impact**: Provides 1.8×–2.1× speedups on verify shapes ($T=8, 32, 128, 256$).
-- **Candidate Body**: WV9 WGMMA verify kernels from `problems/attention_decode/cand_r12_frozen_c.py`.
+- **Impact**: The overall attention-board speedup does not transfer directly to serving. Recon's verify-bucket estimate was about 1.19×–1.27× on full layers and 1.05×–1.09× on sliding layers, with actual in-situ gains still to be measured (`serving/RECON_2026-10-27.md:372-376`). [audit 10-27: was "1.8×–2.1× on verify shapes"; source `serving/RECON_2026-10-27.md:372-376`]
+- **Candidate Body**: WV9 WGMMA verify kernels from active robust row `problems/attention_decode/cand_r12_frozen_d.py` (job `fe834b0689e44541`, 2.2469× overall). [audit 10-27: was "cand_r12_frozen_c.py"; source job fe834b0689e44541 / live attention leaderboard]
 - **Integration**: Plugs into `flashattention_backend.py` for FP8 KV cache decode/verify.
 
 ### Priority 3: Dense Projections (`muse_bf16_proj`)
@@ -125,7 +125,7 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
 
 1. **Output Matching Gate Disqualification**:
    - *Risk*: Floating point re-association in custom GEMM reductions causes small numeric divergence from stock Marlin.
-   - *Mitigation*: The first check run (`okc serve check`) on Nov 5 will submit a candidate with non-trivial divergence to measure tolerance. A bit-exact fallback patch (retaining stock GEMMs but streamlining CUDA graphs and scheduling) is maintained as insurance.
+   - *Mitigation*: The first check run (`okc serve check`) on Nov 5 will submit a candidate with non-trivial divergence to measure tolerance. A bit-exact fallback patch (retaining stock GEMMs but streamlining CUDA graphs and scheduling) is planned, not yet built (`serving/RECON_2026-10-27.md:528-530,581-593`). [audit 10-27: was "fallback is maintained as insurance"; source `serving/RECON_2026-10-27.md:528-530` / `serving/PREP_STATUS.md:188-201`]
 2. **Weight Memory Blowup (No Duplicate Weight Copies)**:
    - *Risk*: 62 layers $\times$ 32 local experts = **52.3 GiB** per rank. H200 has 141 GiB total memory. SGLang sets `--mem-fraction-static 0.85` (~120 GiB), leaving the rest for KV cache and activations. Any kernel requiring duplicate weight storage (e.g. `r20 wsk`) will trigger Out-Of-Memory.
    - *Mitigation*: Strict enforcement of Contract Rule 2: weight transformations must be in-place permutations of the checkpoint bytes (`serving/PORT_PLAN_moe.md:35`).

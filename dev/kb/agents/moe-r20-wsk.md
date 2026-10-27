@@ -1,9 +1,11 @@
 # Lane: MoE r20 wsk (submit candidate, not the row)
 
+> **Audit 2026-10-27.** The `NOTES.md:NNN` pointers in this snapshot predate the r21 handoff that was prepended to `problems/moe_w4a16/NOTES.md` (~78 lines). They are section pointers, checked where the claim is load-bearing; re-anchor on the job id / md5 for precision. `[audit 10-27]`
+
 Status: finished design and checks. Not submitted. The H200 soak is the remaining gate.
 
 - Model: Opus (Claude), 2026-10-27 ~12:23–20:30 UTC. Session ended to save Claude usage. Folder `problems/moe_w4a16/r20/`.
-- Design: `problems/moe_w4a16/DESIGN_r20.md`. Handoff: `problems/moe_w4a16/NOTES.md:45-250`.
+- Design: `problems/moe_w4a16/DESIGN_r20.md`. Handoff: `problems/moe_w4a16/NOTES.md:134-250`.
 - Thread (idle at KB write): [MoE warp-specialized wgmma kernel](t3-thread://v1/thread:provider:claudeAgent:native-thread:provider-thread%3Aprovider%3AclaudeAgent%3Anative-thread%3Apending%253Arun%253Athread%253Aacb87d51-f3e8-4f63-8392-01ca5884cb7e%253Aordinal%253A1%3Aafa3bf2f2743f2ab6).
 - Reviews: Kimi + Grok fc-delta CLEAN (`NOTES.md:656-657`). Astra: do not submit FA (`NOTES.md:635`).
 
@@ -27,7 +29,7 @@ Sibling draws of the same family: FA `e197b550` **2.0025×**, FB `c66627ca` **1.
 
 - **Do not submit FA.** Astra, verbatim in root NOTES (`NOTES.md:635`): "MoE r20 wsk weight code/scale ring: fence.proxy.async.shared::cta MISSING in frozen FA at both release paths (F:4236/F:4292)". FB/FC set `WSK_PFENCE=1`. 12 `FENCE.VIEW.ASYNC.S`, one before each consumer arrive (`NOTES.md:94-96`). The SASS showed no hazard. The fence is a contract fix.
 - **Coop is free.** Paired lab `940fe6badaf345a0`: C11−C10 at bs128 **+0.15 / +0.21 µs**, bs256 **−0.00 / +0.02 µs**, bitwise equal (`NOTES.md:171-174`).
-- **Prepare sweep.** Every dispatchable size is launched eagerly before the bucket is enabled. A refusal inside capture invalidates the capture (`NOTES.md:109-111`, `:196-205`).
+- **Prepare sweep.** Every dispatchable size is launched eagerly before the bucket is enabled. A refusal inside capture invalidates the capture (`NOTES.md:109-111`, `:143`).
 - **WS_MINBS {128: 91}.** Fc/Fk lost at bs64. bs 65–90 stay on r19 (`NOTES.md:91-93`).
 
 ## Dead ends (the handoff's own list)

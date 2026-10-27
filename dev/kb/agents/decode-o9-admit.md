@@ -8,7 +8,7 @@ Status: finished. The admission rule is still how every later decode file decide
 
 ## The blocker
 
-Kimi o9i review NEEDS FIX. Verbatim (`NOTES.md:604`):
+Kimi o9i review NEEDS FIX. Verbatim (`problems/decode_layer/NOTES.md:603`) [audit 10-27: was 604]:
 
 > BLOCKER: fallback prepare time. `_build_ok` only checks elapsed time before an optional build; late combined-build failure at 1.12-1.15x slow-node times reaches 301-309 s before a9/warm-up.
 

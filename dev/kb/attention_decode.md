@@ -7,24 +7,24 @@ Gated attention decode problem knowledge base. Tracks all experiments, measured 
 ## 1. Current State
 
 ### Active Board Row
-- **File**: `problems/attention_decode/cand_r12_frozen_c.py` (`problems/attention_decode/submission.py` link)
-- **MD5**: `c7ad99607c04789f5803cfa6b0616158`
-- **Job ID**: `3d9daafa0ba446ba` (Scored run, 2026-10-27 18:34 UTC)
-- **Score**: **2.1942×** speedup (`score_us`: 1716.47 µs, printed CI: [2.161, 2.227], rank 111)
-- **Source**: `NOTES.md:659`, `problems/attention_decode/NOTES.md:48-55`
+- **File**: `problems/attention_decode/cand_r12_frozen_d.py` (`problems/attention_decode/submission.py` link) [audit 10-27: was "cand_r12_frozen_c.py"; source job fe834b0689e44541]
+- **MD5**: `94581c47df3299fac5728c75ef339f17` [audit 10-27: was "c7ad99607c04789f5803cfa6b0616158"; source job fe834b0689e44541 / `NOTES.md:670`]
+- **Job ID**: `fe834b0689e44541` (Scored run, 2026-10-27 21:08 UTC) [audit 10-27: was "3d9daafa0ba446ba"; source job fe834b0689e44541]
+- **Score**: **2.2469×** speedup (`score_us`: 1676.25 µs, printed CI: [2.213, 2.281], rank 98) [audit 10-27: was "2.1942×, 1716.47 µs, rank 111"; source job fe834b0689e44541 / live leaderboard]
+- **Source**: `NOTES.md:670`, job `fe834b0689e44541`, live leaderboard checked 2026-10-27. F-d became the row by itself; Yannic submitted with no withdraw. [audit 10-27: was "F-c12 active and swap/withdraw pending"; source `NOTES.md:670` / job fe834b0689e44541]
 
 ### Best Candidates
 | Candidate File | MD5 | Check / Run ID | Score / Speedup | Review Status | Notes |
 |---|---|---|---|---|---|
-| `problems/attention_decode/cand_r12_frozen_d.py` | `94581c47df3299fac5728c75ef339f17` | `9f588870fd924da1` | 2.1771× (1729.90 µs) | DeepSeek CLEAN, Kimi K3.1 pending | F-d robustness candidate: prepare self-tests, ctx extended to 141k, sliding verify to b64 (`NOTES.md:670`) |
-| `problems/attention_decode/cand_r12_frozen_c.py` | `c7ad99607c04789f5803cfa6b0616158` | `3d9daafa0ba446ba` | 2.1942× (1716.47 µs) | Kimi CLEAN | Active board row. Paired lab R12-9: `aab4f701` (2.1796×) |
+| `problems/attention_decode/cand_r12_frozen_d.py` | `94581c47df3299fac5728c75ef339f17` | `fe834b0689e44541` (run) / `9f588870fd924da1` (check) | **2.2469×** (1676.25 µs) / 2.1771× | DeepSeek + Kimi K3.1 double-clean | Active robust board row: prepare self-tests, ctx extended to 141k, sliding verify to b64 [audit 10-27: was "check only 2.1771×, Kimi pending"; source job fe834b0689e44541 / `NOTES.md:670`] |
+| `problems/attention_decode/cand_r12_frozen_c.py` | `c7ad99607c04789f5803cfa6b0616158` | `3d9daafa0ba446ba` | 2.1942× (1716.47 µs) | Kimi + Grok double-clean | Prior board row; remains a fallback. Paired lab R12-9: `aab4f701` (2.1796×) [audit 10-27: was "Active board row, Kimi CLEAN"; source `NOTES.md:658-659,670` / live leaderboard] |
 | `problems/attention_decode/cand_r12_frozen_b.py` | `8b7445a0829234ed52af3668608b255f` | `c33f3be0d3f74437` | 2.1836× (1724.82 µs) | Kimi + Grok double-clean | Prior board row. Push-b1 + PIPE full d1 (`NOTES.md:589`) |
 | `problems/attention_decode/cand_r11_frozen_b.py` | `bdb24acdedeb3338` | `6a40ca411b9549c4` | 2.1278× (1770.04 µs) | Clean | WV9 softmax instruction diet base (`problems/attention_decode/NOTES.md:899`) |
 | `problems/attention_decode/cand_r10_frozen_e.py` | `ebc0f6f28695029e` | `5ac71a4903ea4d8e` | 2.1023× (check) / 2.089× (`89cbcc51`) | Opus + Kimi CLEAN | Round 10 stage B base (`problems/attention_decode/NOTES.md:2110`) |
 
 ### In-Flight Lanes
-- **Grok 4.7 Robustness Lane**: Completed `cand_r12_frozen_d.py` (check `9f588870`, 2.177×, 16/16). Awaiting Kimi K3.1 review. Yannic decision pending on whether to swap/withdraw c12 so d becomes the scored row for final review evaluation (`NOTES.md:670`).
-- **Opus Attention Agent**: Concluded session on 2026-10-27. Left prepared work items W1 (WV9 TU role budget cut), W2 (sliding verify B1 chain reduction), and W3 (decode-layer in-layer diagnosis) (`problems/attention_decode/NOTES.md:44-63`).
+- **Grok 4.7 Robustness Lane**: Complete and submitted. F-d is the active board row at 2.2469× (`fe834b0689e44541`); the c12-versus-d swap question is moot and no withdraw occurred. [audit 10-27: was "awaiting Kimi review and Yannic swap/withdraw decision"; source job fe834b0689e44541 / `NOTES.md:670`]
+- **Opus Attention Agent**: Concluded session on 2026-10-27. W1 and W3 remain prepared; W2's page-table prefetch was measured slower and is closed, so only a materially different sliding-v1 redesign remains (`problems/attention_decode/NOTES.md:241-340`). [audit 10-27: was "W2 chain reduction open without qualification"; source `problems/attention_decode/NOTES.md:278-299`]
 
 ---
 
@@ -45,55 +45,56 @@ Grouped by architectural theme.
 | A-04 | R2 tuning & chunk sweep | `cand_r2a.py` | Check `b1c44eac8f354d78` | 1.550× [1.527, 1.573] | ADOPTED | Best chunk size and threadblock mapping found for decode | Superseded by R3 | `problems/attention_decode/NOTES.md:1015` |
 | A-05 | Freeze R2 table | `cand_r2a_frozen.py` | Check `8eb3f8034dbb426f` | 1.5622× | ADOPTED | Stable frozen table | Superseded by R3 | `problems/attention_decode/NOTES.md:1010` |
 | A-06 | Compact sliding kernel SL v1 | `cand_r3a.py` (TUNE_SL) | Check `2e0dda1dd5fd4c01` | 1.718× | ADOPTED | Specialized compact kernel for sliding window cases | Superseded by SL v2 | `problems/attention_decode/NOTES.md:990` |
-| A-07 | SL v2 frozen dispatch | `cand_r3_frozen.py` | Check `916f5b4ea1d14e69` | 1.7374× | ADOPTED | Fixed barrier hazards and streamlined sliding fetch | Superseded by R4 | `problems/attention_decode/NOTES.md:998` |
+| A-07 | SL v2 frozen dispatch | `cand_r3_frozen.py` | Check `916f5b4ea1d14e69` | 1.739× | ADOPTED | Pre-barrier-fix frozen file; the sync twin separately measured 1.747× | Superseded by R4 | `problems/attention_decode/NOTES.md:1086-1089` [audit 10-27: was "1.7374× and barrier-fixed file"; source `problems/attention_decode/NOTES.md:1086-1089`] |
 
 ### Theme C: Round 4 & Round 8 WGMMA Full Verify (WV Kernels)
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
-| A-08 | B32 sliding waves + barrier fix | `cand_r4_lab.py` | Check `b3dde664e8a7471f` | 1.796× | ADOPTED | Restructured sliding waves to maximize warp occupancy | Superseded | `problems/attention_decode/NOTES.md:1092` |
-| A-09 | WGMMA full verify prototype | `cand_r4b_lab.py` | Check `a653b762ad924f83` | 1.815× | ADOPTED | Replaces CUDA core GEMM with SM90 WGMMA for verify | Superseded | `problems/attention_decode/NOTES.md:1115` |
+| A-08 | B32 sliding waves + barrier fix | `cand_r4_lab.py` | Check `b3dde664e8a7471f` | 1.7915× | ADOPTED | Restructured sliding waves to maximize warp occupancy | Superseded | `problems/attention_decode/NOTES.md:1092-1093` [audit 10-27: was "1.796×"; source job b3dde664e8a7471f] |
+| A-09 | WGMMA full verify prototype | `cand_r4b_lab.py` | Check `a653b762ad924f83` | 1.8142× | ADOPTED | Replaces CUDA core GEMM with SM90 WGMMA for verify | Superseded | `problems/attention_decode/NOTES.md:1141-1143` [audit 10-27: was "1.815×"; source job a653b762ad924f83] |
 | A-10 | R4 frozen baseline | `cand_r4_frozen_d.py` | Check `1c880d5cb59844ba` | 1.8639× | ADOPTED | Combined SL v2 + WV v1 frozen routing | Superseded by R8 | `problems/attention_decode/NOTES.md:1049` |
-| A-11 | WV8 WGMMA vs FA3 h128 | `cand_r8_frozen_a.py` | Check `4f2b53078a224cf9` | 1.8586× | ADOPTED | Beat FlashAttention-3 baseline on full v1 (21.23 µs vs 22.0 µs) | Superseded by WV9 | `problems/attention_decode/NOTES.md:1632` |
+| A-11 | WV8 WGMMA vs FA3 h128 | `cand_r8_frozen_a.py` | Check `4f2b53078a224cf9` | 1.8586× | ADOPTED | Beat FlashAttention-3 baseline on full v1 (20.99 µs vs 22.0 µs) | Superseded by WV9 | `problems/attention_decode/NOTES.md:1632-1635` [audit 10-27: was "21.23 µs for this check"; source `problems/attention_decode/NOTES.md:1632-1635`] |
 
 ### Theme D: Round 9 & 10 Warp-Specialized TMA Engine (WV9)
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
-| A-12 | WV9 TMA async producer/consumer | `cand_r9_frozen_a.py` | Check F1 (`24a9dd62`) | ~2.02× | ADOPTED | Dedicated TMA load warps feeding WGMMA compute warps | Base for R10 | `problems/attention_decode/NOTES.md:1757` |
-| A-13 | Full v1 on WV9 | `cand_r9_frozen_b.py` | Check F2 (`4a8212c5`) | ~2.04× | ADOPTED | Extended WV9 warp-specialization to batch-1 full verify | Base for R10 | `problems/attention_decode/NOTES.md:1765` |
+| A-12 | WV9 TMA async producer/consumer | `cand_r9_frozen_a.py` | Check F1 `bfec3e8ce5f444aa` (MD5 `24a9dd62`) | 1.9431× | ADOPTED | Dedicated TMA load warps feeding WGMMA compute warps | Base for R10 | `problems/attention_decode/NOTES.md:1801-1824` [audit 10-27: was "Check 24a9dd62, ~2.02×"; source job bfec3e8ce5f444aa] |
+| A-13 | Full v1 on WV9 | `cand_r9_frozen_b.py` | Check F2 `c94d30f8ae544244` (MD5 `4a8212c5`) | 1.9850× | ADOPTED | Extended WV9 warp-specialization to batch-1 full verify | Base for R10 | `problems/attention_decode/NOTES.md:1826-1842` [audit 10-27: was "Check 4a8212c5, ~2.04×"; source job c94d30f8ae544244] |
 | A-14 | WV9 nearby robustness & merge tail | `cand_r10_frozen_e.py` | Scored `89cbcc512f12446b` | 2.089× (check 2.1023×) | ADOPTED | Tuned chunk sizes and tail cleanup for WV9 | Base for R11 | `problems/attention_decode/NOTES.md:2128` |
 | A-15 | C1 decode-query tail fix | `cand_r10_frozen_fp.py` | Check `14b598ee5af748d9` | 2.0681× | ADOPTED | Guarded against block-diagonal A row tail bounds in C1 | Kept in all baselines | `problems/attention_decode/NOTES.md:965` |
 
 ### Theme E: Round 11 & 12 Instruction Diet, Push Merges, & PIPE
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
-| A-16 | WV9 softmax instruction diet | `cand_r11_frozen_a.py` | Check F-a (`3e2ad1a0`) | 2.12× | ADOPTED | Squeezed 6944/6656/4864 SASS instruction footprints | Base for F-b | `problems/attention_decode/NOTES.md:832` |
-| A-17 | Freeze R11 configuration | `cand_r11_frozen_b.py` | Scored `6a40ca411b9549c4` | 2.1278× [2.122, 2.128] | ADOPTED | Clean frozen table with reduced register pressure | Base for R12 | `problems/attention_decode/NOTES.md:899` |
+| A-16 | WV9 softmax instruction diet | `cand_r11_frozen_a.py` | Check F-a `fb6a462aa5a0408a` (MD5 `3e2ad1a0`) | 2.1082× | ADOPTED | Squeezed 6944/6656/4864 SASS instruction footprints | Base for F-b | `problems/attention_decode/NOTES.md:832-847` [audit 10-27: was "Check 3e2ad1a0, 2.12×"; source job fb6a462aa5a0408a] |
+| A-17 | Freeze R11 configuration | `cand_r11_frozen_b.py` | Scored `6a40ca411b9549c4` | 2.1278× [2.096, 2.160] | ADOPTED | Clean frozen table with reduced register pressure | Base for R12 | `problems/attention_decode/NOTES.md:899` [audit 10-27: was "CI [2.122, 2.128]"; source job 6a40ca411b9549c4] |
 | A-18 | Push-b1 merge at sd1 and fd1 | `cand_r12_frozen_a.py` | Check `277abe033f46425b` | 2.1337× | ADOPTED | Push merge at sliding/full d1 (sd1 ×1.056, fd1 ×1.024) | Base for F-b12 | `problems/attention_decode/NOTES.md:528` |
 | A-19 | SL decode PIPE (cp.async mbarriers) | `cand_r12_frozen_b.py` | Scored `c33f3be0d3f74437` | 2.1836× [2.151, 2.216] | ADOPTED | Full d1 PIPE: 17.90 → 17.03 µs; board row swap | Base for F-c12 | `problems/attention_decode/NOTES.md:363` |
-| A-20 | PDL pre-kernel into WV9 (PW) | `cand_r12_frozen_c.py` | Scored `3d9daafa0ba446ba` | 2.1942× [2.161, 2.227] | ADOPTED | PW win on full v1 (×1.062); paired lab R12-9 `aab4f701` confirmed | Active board row | `problems/attention_decode/NOTES.md:464` |
-| A-21 | Swap-AB decode tile (SW) | `cand_r12_lab4.py` (H200) | H200 lab 4 | SASS 371 → 252 instrs | NEUTRAL | Loop instruction reduction offset by dispatch jitter | Low | `problems/attention_decode/NOTES.md:179` |
+| A-20 | PDL pre-kernel into WV9 (PW) | `cand_r12_frozen_c.py` | Scored `3d9daafa0ba446ba` | 2.1942× [2.161, 2.227] | ADOPTED | PW win on full v1 (×1.062); paired lab R12-9 `aab4f701` confirmed | Superseded by F-d | `problems/attention_decode/NOTES.md:464` [audit 10-27: was "Active board row"; source job fe834b0689e44541 / live leaderboard] |
+| A-21 | Swap-AB decode tile (SW) | `cand_r12_lab4.py` → F-c12/F-d | H200 lab 4; paired R12-9 `aab4f701` | SASS 371 → 252; adopted on sd1/sd16/sd32/full d1 | ADOPTED | Measured wins shipped in F-c12 and inherited by F-d | Shipped | `problems/attention_decode/NOTES.md:370-376,419-424,464-471` [audit 10-27: was "NEUTRAL, offset by dispatch jitter"; source `problems/attention_decode/NOTES.md:419-424,464-471`] |
 | A-22 | PW on sliding v16 / v32 | `cand_r12_lab4.py` (H200) | H200 lab 4 | 0.94×–0.95× loss | REJECTED | Blocked pre-kernel ~12% slower on sliding paths | Never for sliding | `problems/attention_decode/NOTES.md:179` |
 | A-23 | Sliding v1 warp-per-row merge | `cand_r12_lab6.py` (H200) | H200 lab 6 | MT33 ×1.003; splits ×0.69–0.83 | REJECTED | Smaller splits (17, 9) heavily regress; MT33 remains best | Never for splits < 33 | `problems/attention_decode/NOTES.md:184` |
 
 ### Theme F: Robustness, Fences, & Disproved Hypotheses
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
-| A-24 | F-d robustness & ctx scaling | `cand_r12_frozen_d.py` | Check `9f588870fd924da1` | 2.1771× (16/16 pass) | ADOPTED | Robust nearby shapes (ctx 110k/130k ×1.17, sv48 ×1.714) | Swap for final review | `problems/attention_decode/NOTES.md:17` |
-| A-25 | Remove WV9 consumer fence (NOFC) | `fence_async_smem` cut | Static analysis / lab | Data race risk, 0% win | REFUTED | PTX async model requires fence; removing creates race | Never | `dev/research/ASTRA_wv9_fence.md` |
-| A-26 | Packed `ex2.approx.f16x2` | Softmax exp vectorization | SASS compilation dump | 2× MUFU + PRMT | REFUTED | Hardware has no native fp16x2 exp instruction on sm_90a | sm_100+ hardware | `problems/attention_decode/NOTES.md:113` |
-| A-27 | No-max fp16 softmax | Skip running max tracking | Mathematical bound check | Overflow ($e^{43.8} > 65504$) | REFUTED | Attention logit bound reaches ~43.8; overflows fp16 max | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:115` |
-| A-28 | Per-row 1-D bulk TMA loads | `cp.async.bulk` row gather | H200 lab `4bb66d03` | 2.1× slower | REJECTED | Sparse KV gather is DRAM latency bound, not issue bound | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:120` |
-| A-29 | FA3 softmax/PV ping-pong | Two WV9 consumer WGs | H200 microbench | 133.8–142.5 µs vs 132.8 µs | REJECTED | Phase offset overhead exceeds overlap benefit | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:118` |
-| A-30 | Sliding d1 row-split + L2 window | Replicate window across CTAs | Analytical model | 8× byte traffic (+1.6 µs) | REFUTED | Memory traffic increase exceeds latency savings | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:119` |
+| A-24 | F-d robustness & ctx scaling | `cand_r12_frozen_d.py` | Scored `fe834b0689e44541`; check `9f588870fd924da1` | **2.2469×** run / 2.1771× check | ADOPTED | Active robust board row; nearby ctx 110k/130k ×1.17, sv48 ×1.714 | Active board row | `NOTES.md:670` [audit 10-27: was "check only, swap for final review"; source job fe834b0689e44541 / live leaderboard] |
+| A-25 | Remove WV9 consumer fence (NOFC) | `fence_async_smem` cut | R11-3 diagnostics + Astra specification review | Full v16/v32 ×1.014/×1.010 faster; formal safety AMBIGUOUS | DISPUTED | No demonstrated race, but no unconditional proof of safe removal; keep fence pending new evidence | New formal/memory-model evidence, then paired A/B | `dev/research/ASTRA_wv9_fence.md:5-7,122-135`; `problems/attention_decode/NOTES.md:875-891` [audit 10-27: was "REFUTED, data race, 0% win"; source `dev/research/ASTRA_wv9_fence.md:5-7` / `problems/attention_decode/NOTES.md:875-891`] |
+| A-26 | Packed `ex2.approx.f16x2` | Softmax exp vectorization | SASS compilation dump | 2× MUFU + PRMT | REFUTED | Hardware has no native fp16x2 exp instruction on sm_90a | Only with new SASS evidence on other hardware | `problems/attention_decode/NOTES.md:736-737` [audit 10-27: was "revisit on sm_100+"; source `problems/attention_decode/NOTES.md:736-737`] |
+| A-27 | No-max fp16 softmax | Skip running max tracking | Mathematical bound check | Overflow ($e^{43.8} > 65504$) | REFUTED | Attention logit bound reaches ~43.8; overflows fp16 max | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:79` |
+| A-28 | Per-row 1-D bulk TMA loads | `cp.async.bulk` row gather | H200 lab `4bb66d03` | 2.1× slower | REJECTED | Sparse KV gather is DRAM latency bound, not issue bound | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:89,97` |
+| A-29 | FA3 softmax/PV ping-pong | Two WV9 consumer WGs | H200 microbench | 133.8–142.5 µs vs 132.8 µs | REJECTED | Phase offset overhead exceeds overlap benefit | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:60` |
+| A-30 | Sliding d1 row-split + L2 window | Replicate window across CTAs | Analytical model | 8× byte traffic (+1.6 µs) | REFUTED | Memory traffic increase exceeds latency savings | Never | `dev/research/ideas/BACKLOG_2026-10-27.md:34` |
 
 ---
 
 ## 3. Do Not Retry (Structural Measured Losses)
 
-- **Removing WV9 consumer fence (`fence_async_smem` / NOFC)** (`dev/research/ASTRA_wv9_fence.md`): PTX memory consistency requires an explicit fence between TMA mbarrier arrival and consumer shared memory access. Omitting it creates an architectural data race with no measurable cycle improvement.
-- **Packed `ex2.approx.f16x2` on SM90** (`problems/attention_decode/NOTES.md:113-115`): sm_90a lacks a dual-issue half2 exponentiation instruction; nvcc lowers it to two scalar `MUFU.EX2.F16` instructions and a `PRMT` byte permutation, worsening register pressure.
-- **Unscaled/No-Max FP16 Softmax** (`dev/research/ideas/BACKLOG_2026-10-27.md:115`): Logits in the judge distribution reach ~43.8; $e^{43.8} \approx 1.05 \times 10^{19}$, causing immediate overflow beyond the fp16 limit (65,504) and producing NaNs.
-- **Per-row bulk TMA loads (`cp.async.bulk`)** (`r7` lab `4bb66d03`, `problems/attention_decode/NOTES.md:115`): Benchmarked at 2.1× slower on H200. Gather across non-contiguous KV pages cannot saturate bulk TMA pipelines.
+- **W2 page-table prefetch before the FUSE q prologue** (`problems/attention_decode/r13/cand_w2_lab.py`, check `b9674da031cd44ee`): bitwise-identical but slower on every measured shape: sv1 ×1.0773, sv2 ×1.0813, sv1p64 ×1.0766, sv1kv ×1.1047. Do not rerun this check or the same hoist; only a materially different chain/drain design is open. [audit: added; source `problems/attention_decode/NOTES.md:278-299`]
+- **SL with cluster size NS=1 while push/DSMEM is active**: real-sm_90a memcheck reported invalid shared writes (“Cluster needs to have at least 2 blocks”). Correct outputs without the tool do not make this route valid. [audit: added; source `problems/attention_decode/NOTES.md:381-387`]
+- **Packed `ex2.approx.f16x2` on SM90** (`problems/attention_decode/NOTES.md:736-737`): sm_90a lacks a dual-issue half2 exponentiation instruction; nvcc lowers it to two scalar `MUFU.EX2.F16` instructions and a `PRMT` byte permutation, worsening register pressure.
+- **Unscaled/No-Max FP16 Softmax** (`dev/research/ideas/BACKLOG_2026-10-27.md:79`): Logits in the judge distribution reach ~43.8; $e^{43.8} \approx 1.05 \times 10^{19}$, causing immediate overflow beyond the fp16 limit (65,504) and producing NaNs.
+- **Per-row bulk TMA loads (`cp.async.bulk`)** (`r7` lab `4bb66d03`, `problems/attention_decode/NOTES.md:1533-1534`): Benchmarked at 2.1× slower on H200. Gather across non-contiguous KV pages cannot saturate bulk TMA pipelines.
 - **Pre-kernel folding into WV9 for sliding verify (`sv16`/`sv32`)** (H200 lab 4 `cand_r12_lab4.py`): The blocked pre-kernel executes ~12% slower; measured overall speedup regressed to 0.94×–0.95×.
 - **Warp-per-row split counts below 33 on sliding v1** (H200 lab 6 `cand_r12_lab6.py`): Split counts of 17 and 9 lose 0.69×–0.83× due to excessive merge latency.
 
@@ -102,30 +103,35 @@ Grouped by architectural theme.
 ## 4. REVISIT (Ranked Priorities)
 
 1. **W1: WV9 TU Role Budget Cut on Full Verify (`fv16` / `fv32`)**:
-   - **Why promising**: Full verify at v16 and v32 consumes 105–198 µs (62%–93% of the shape time). Profiling shows clear producer vs consumer warp stall imbalances.
-   - **Expected gain**: +2.0% to +4.0% overall score.
+   - **Why promising**: Full verify runs about 61%–65% above its DRAM floor; LOADONLY diagnostics reach 3.87–3.93 TB/s versus about 2.9 TB/s for the kernel. The role budget must identify the binder before editing (`problems/attention_decode/NOTES.md:241-257`). [audit 10-27: was "62%–93% of shape time and clear warp imbalance"; source `problems/attention_decode/NOTES.md:241-243`]
+   - **Expected gain**: +1.0% overall is the freeze bar; Opus estimated a ~25% chance of reaching it (estimate, Opus). [audit 10-27: was "+2.0% to +4.0%"; source `problems/attention_decode/NOTES.md:241-243,257`]
    - **Trigger condition**: Analysis of H200 `att-w1-prof` and `att-w1-nsys16/32` logs.
    - **Cheapest next measurement**: Profile `problems/attention_decode/r13/w1/cand_w1_lab.py` via `h200/remote_dev.sh queue okc-h200` (`problems/attention_decode/NOTES.md:79-88`).
-2. **W2: Sliding Verify B1 Dependent Chain Reduction (`sv1`)**:
-   - **Why promising**: Evaluates `wv_kernel<DEFER, FUSE>` with s33 + `wv_merge` taking ~8.6 µs (weight 46). Shortening the drain and dependent chain directly attacks this latency.
-   - **Expected gain**: +0.4% to +0.9% overall score.
-   - **Trigger condition**: Isolate drain latency in `wv_merge`.
-   - **Cheapest next measurement**: OKC check of `problems/attention_decode/r13/cand_w2_lab.py` (prior check `b9674da0` ran 2.1566×).
-3. **SW (Swap-AB decode tile) on SL Decode**:
-   - **Why promising**: Drops inner loop instruction count from 371 to 252 SASS instructions with zero register spills.
-   - **Expected gain**: +0.5% to +1.0% on sliding decode shapes (`sd1`, `sd16`, `sd32`).
-   - **Trigger condition**: Paired A/B test on a single node against `cand_r12_frozen_c.py`.
-   - **Cheapest next measurement**: OKC check of `cand_r12_lab4.py` (`R12-3`).
+2. **W2: Materially Different Sliding-v1 Drain/Merge Redesign**:
+   - **Why promising**: nsys still shows `wv_kernel` 7.3–7.7 µs plus a 2.5 µs `wv_merge` tail. The tested page-table hoist is closed; f16 partials were skipped because that precision is not explicitly permitted (`problems/attention_decode/NOTES.md:259-299`).
+   - **Expected gain**: Unquantified; the previous +0.4%–0.9% range belonged to the refuted split-count experiment, not a validated redesign. [audit 10-27: was "+0.4% to +0.9% and rerun b9674da0"; source `problems/attention_decode/NOTES.md:278-299` / `dev/research/ideas/BACKLOG_2026-10-27.md:32`]
+   - **Trigger condition**: A new mechanism that removes drain/merge work without repeating the failed hoist or unapproved f16 partials.
+   - **Cheapest next measurement**: Profile the proposed new mechanism on H200 before any judge check; do not rerun `b9674da031cd44ee`. [audit 10-27: was "OKC check of the already-failed cand_w2_lab.py"; source `problems/attention_decode/NOTES.md:288-299`]
+3. **Full-d1 Cross-Cluster In-Kernel Merge**:
+   - **Why promising**: Removing the separate `sl_merge` could attack an approximately 3 µs tail, but requires a safe grid-wide wait over 264 co-resident CTAs (cooperative launch or deadlock risk). This is strong-model work, not the already-shipped SW tile (`problems/attention_decode/NOTES.md:348-356`). [audit 10-27: was "SW on SL decode"; source `problems/attention_decode/NOTES.md:352-353,419-424`]
+   - **Expected gain**: Up to roughly +1.3% overall if the whole 3 µs tail is recovered (estimate, Opus arithmetic at 0.45%/µs). [audit 10-27: was "+0.5% to +1.0% for SW"; source `problems/attention_decode/NOTES.md:211-214,352-353`]
+   - **Trigger condition**: A forward-progress-safe design review.
+   - **Cheapest next measurement**: H200 prototype with memcheck and paired A/B; no judge check before that gate.
 4. **W3: Decode In-Layer Attention Port (`t1f` / `t16s`)**:
-   - **Why promising**: Standalone attention kernel improved by 4.0% (13.66 → 13.15 µs), but regressed by 1.1% when embedded in `decode_layer` due to graph launch placement.
-   - **Expected gain**: +1.0% to +1.5% decode layer score.
-   - **Trigger condition**: Run timeline O3 on decode layer.
+   - **Why promising**: t1f attention was ×0.931 standalone but ×1.0018 in-layer; t16s was ×0.960 standalone (13.66 → 13.15 µs) but ×1.0061 in-layer. The cause is not yet established (`problems/decode_layer/NOTES.md:189-204`). [audit 10-27: was "4.0% standalone, 1.1% layer regression due to graph placement"; source `problems/decode_layer/NOTES.md:191-204`]
+   - **Expected gain**: At most +0.13% decode score (estimate, Opus). [audit 10-27: was "+1.0% to +1.5%"; source `problems/attention_decode/NOTES.md:301-303` / `problems/decode_layer/NOTES.md:199`]
+   - **Trigger condition**: Run the prepared stop2/stop3/PDL diagnostic rows, not a generic O3 timeline.
    - **Cheapest next measurement**: Diagnostic run of `problems/decode_layer/o15/make_o12_att.py`.
-5. **A3: Batch-1 Full Decode Gap Investigation**:
-   - **Why promising**: A 4.6 µs unexplained gap exists between scored time (17.83 µs) and raw kernel time (13.2 µs).
-   - **Expected gain**: +0.5% to +1.0% if driver launch overhead can be recovered.
-   - **Trigger condition**: H200 timeline trace O4.
-   - **Cheapest next measurement**: Trace CUDA graph replay boundaries with nsys on H200.
+5. **Sliding-d1 Final Merge Chain**:
+   - **Why promising**: Fine NCU attributes about 30% of samples to the push-wait → store epilogue; after UNR, roughly 1.3 µs remains in an 8-thread chain (`problems/attention_decode/NOTES.md:348-351`). [audit 10-27: was "A3 full-B1 unexplained gap"; source `problems/attention_decode/NOTES.md:348-351` / `NOTES.md:578`]
+   - **Expected gain**: At most +0.5% overall from an estimated ≤0.4 µs saving (estimate, Opus). [audit 10-27: was "+0.5% to +1.0% from driver overhead"; source `problems/attention_decode/NOTES.md:348-351`]
+   - **Trigger condition**: SL_PROF confirms the remaining chain, and a 64–128-thread merge plus smem combine preserves numerics.
+   - **Cheapest next measurement**: H200 SL_PROF and paired A/B. The former A3 full-B1 gap was dropped as the documented warm-L2 versus cold-DRAM effect, not recoverable driver overhead (`NOTES.md:578`). [audit 10-27: was "trace O4 for a 4.6 µs unexplained gap"; source `NOTES.md:578`]
+6. **NOFC Memory-Model Clarification (Not a Measured Dead End)**:
+   - **Why promising**: R11-3 diagnostics measured full v16/v32 ×1.014/×1.010 without the consumer fence, but Astra found the formal removal question AMBIGUOUS and explicitly no demonstrated race (`dev/research/ASTRA_wv9_fence.md:5-7`). [audit: added]
+   - **Expected gain**: Unquantified overall; do not ship based on the diagnostic timing alone.
+   - **Trigger condition**: New formal or vendor memory-model evidence satisfying Astra's conditions (`dev/research/ASTRA_wv9_fence.md:122-135`).
+   - **Cheapest next measurement**: Specification review first; only then a paired H200 A/B. Keep the conservative fence until that evidence exists. [audit 10-27: was "absolute do-not-retry, proven race, 0% win"; source `dev/research/ASTRA_wv9_fence.md:5-7,122-135`]
 
 ---
 
@@ -136,9 +142,9 @@ Grouped by architectural theme.
   - **Decision Threshold $X = 2.0\%$**: Never swap board rows on margins under 2.0% without at least $N = 2$ duplicate checks or an in-process paired A/B lab.
   - SGLang's FlashAttention-3 runtime is essentially invariant (CV ~0.35%), while our C1/WV9 kernels vary by ~1.45% CV due to graph replay placement and L2 alignment. Thus, noise does **not** cancel in the speedup ratio; our score moves 1:1 with kernel runtime.
 - **Context Window Edge Effects** (`problems/attention_decode/NOTES.md:7-15`):
-  - Heuristics frozen at ctx 80,000 collapse when evaluated at ctx 120k–140k (e.g., full d1 ctx 120k dropped to 1.509×). Dynamic clamping based on sequence length is mandatory for final review compliance.
-- **PTX Memory Model Compliance** (`dev/research/ASTRA_wv9_fence.md`):
-  - SM90 asynchronous memory operations require strict fences. Microbenchmarks without data hazards under synthetic timing will fail under concurrent system contention.
+  - F-c12 heuristics frozen at ctx 80,000 degraded at longer contexts (full d1 ctx 120k = 1.509×), but the active F-d row widens full-layer coverage to about 141k and sliding verify to b64. F-c12 was faster than SGLang on every measured nearby shape, worst 1.144×; there was no evidence of “high disqualification risk,” and the robustness concern is now resolved by F-d (`problems/attention_decode/NOTES.md:21-40`; `AGENTS.md:34`). [audit 10-27: was "current heuristics collapse at 120k–140k"; source `problems/attention_decode/NOTES.md:21-40` / job fe834b0689e44541]
+- **PTX Memory Model Compliance** (`dev/research/ASTRA_wv9_fence.md:5-7,122-135`):
+  - Keep the conservative consumer fence pending better evidence. Astra found the formal model ambiguous and no demonstrated race; do not claim that NOFC is either proven safe or proven racy. [audit 10-27: was "NOFC creates a race and microbenchmarks will fail under contention"; source `dev/research/ASTRA_wv9_fence.md:5-7`]
 
 ---
 
@@ -156,6 +162,6 @@ Grouped by architectural theme.
 - **Active Window**: 2026-10-27 (19:30–21:00 UTC).
 - **Working Tree**: `problems/attention_decode/r13/`.
 - **Primary Handoff File**: `problems/attention_decode/NOTES.md:1-43`, `dev/research/deepseek_presubmit_attention_r12d.md`.
-- **Final Delivered State**: Produced `cand_r12_frozen_d.py` (MD5 `94581c47df3299fac5728c75ef339f17`, check `9f588870` = 2.1771×). Implemented prepare-time self-tests and expanded ctx/batch limits for held-out evaluation.
+- **Final Delivered State**: `cand_r12_frozen_d.py` (MD5 `94581c47df3299fac5728c75ef339f17`) passed exact check `9f588870` = 2.1771×, both reviews, and scored run `fe834b0689e44541` = **2.2469×**. It is the active robust board row. [audit 10-27: was "check only, Kimi review pending"; source job fe834b0689e44541 / `NOTES.md:670`]
 - **Resume-From-Here**:
-  Wait for Kimi K3.1 review report on `cand_r12_frozen_d.py`. If clean, advise human (Yannic) whether to withdraw `3d9daafa0ba446ba` so `9f588870` represents the official submission for final review.
+  No swap or withdraw decision remains. Preserve F-d's nearby-shape fixes and port the full-d1 span and sliding-verify b41–64 fixes into decode-layer attention (`NOTES.md:670`). [audit 10-27: was "wait for Kimi and decide whether to withdraw c12"; source `NOTES.md:670` / live leaderboard]

@@ -12,7 +12,7 @@ Maximize geometric mean speedup on `muse_prefill_layer` across all 8 evaluation 
 ## 2. What Was Done
 - **Rounds 8–9**:
   - Implemented pre-gathered grouped GEMM dispatch for $T=753$ and $T=16,384$.
-  - Shipped `cand_r8_f2.py` (1.3933×) and `cand_r9_f2.py` (1.43×).
+  - Shipped `cand_r8_f2.py` (1.3933×) and `cand_r9_f2.py` (1.4102×, check `921000ff885942a4`). [audit 10-27: was "cand_r9_f2.py 1.43×"; source job 921000ff885942a4 / `problems/prefill_layer/NOTES.md:755-772`]
 - **Round 10 Stage A & B**:
   - Investigated block-barrier latency in `ckw` MoE kernels (`cand_r10_lab4.py`, check `726958798bee436b` = 1.4791×).
   - Adopted the `KPS2` variant pair (#2/#3: 201 regs / 0 spills / 169 KB smem), removing one block synchronization barrier per stage for $T=753$ and increasing threshold to 512 routes for $T=3012$.
@@ -27,7 +27,7 @@ Maximize geometric mean speedup on `muse_prefill_layer` across all 8 evaluation 
 ## 3. Decisions & Why
 - **Adopted KPS2 MoE Variants in `f5`**: Probes confirmed MoE execution at $T=753$ was latency- and barrier-bound (loads and barriers took ~50% of runtime). KPS2 merged two $k=64$ passes per stage into one barrier, improving turn-1 sliding by 3.8% and turn-4 sliding by 2.8% (`problems/prefill_layer/NOTES.md:12-20`).
 - **Retained the Dequant Box (Rejected Fused W4A16 P1)**: The hypothesis that fused W4A16 grouped GEMMs would eliminate the 221 µs + 111 µs dequantization launches was refuted; fused kernels could not match the tensor core execution efficiency of clean BF16 tiles, and persistent grid-spinning engines deadlocked with concurrent side-stream GEMMs (`problems/prefill_layer/NOTES.md:1-5`).
-- **Rejected Softmax Vectorization without Running Max (P2)**: Prevented catastrophic check failure after proving max logit bound of 43.8 overflows FP16 max ($e^{43.8} > 65504$) (`dev/research/VERIFY_prefill_2026-10-27.md`).
+- **Rejected Softmax Vectorization without Running Max (P2)**: Prevented catastrophic check failure after proving max logit bound of 43.8 overflows FP16 max ($e^{43.8} > 65504$) (`dev/research/ideas/VERIFY_prefill_2026-10-27.md:59-66`). [audit 10-27: was "nonexistent dev/research/VERIFY_prefill path"; source `dev/research/ideas/VERIFY_prefill_2026-10-27.md:59-66`]
 
 ---
 
@@ -46,7 +46,7 @@ Maximize geometric mean speedup on `muse_prefill_layer` across all 8 evaluation 
 - **Exact Check (`b3a3a19af0664650`)**: Passed 5/5 tests. Speedup **1.4946×** [1.4722, 1.5170] (`score_us`: 259201.95 µs).
   - Per shape speedups: `t1 s` 1.458×, `t1 f` 1.295×, `t4 s` 1.551×, `t4 f` 1.332×.
 - **Lab Check 4 (`726958798bee436b`)**: Passed 5/5. Speedup 1.4791×.
-- **Lab Check 11 (`a8a0cda8836b4c9a`)**: Passed 5/5. Speedup 1.5234× (timed path = f5; delta is judge node noise).
+- **Lab Check 11 (`a8a0cda8836b4c9a`)**: Passed 5/5. Speedup 1.5234× (timed path = f5; the delta versus the f5 board run is consistent with judge noise, not a kernel improvement). [audit 10-27: was "delta is judge node noise"; source job a8a0cda8836b4c9a / `problems/prefill_layer/NOTES.md:1`]
 - **Review Status**: Pre-submit review completed **CLEAN** by DeepSeek (`dev/research/deepseek_presubmit_prefill_f5.md`) and GLM-5.3 Flash (`dev/research/glm_presubmit_prefill_f5.md`). 160/160 poisoned replays passed on local twin.
 
 ---

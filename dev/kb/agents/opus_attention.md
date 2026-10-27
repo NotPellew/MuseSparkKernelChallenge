@@ -25,7 +25,7 @@ Maximize speedup on `muse_attention_decode` across all 12 evaluation shapes (sli
 ## 3. Decisions & Why
 - **Adopted Push-B1 Merge**: Allowed producer CTAs to push results directly into L2/smem buffers, bypassing serialized global memory synchronizations (`problems/attention_decode/NOTES.md:528`).
 - **Adopted PIPE on Full d1**: Enabled double-buffered asynchronous pipelines using SM90 mbarriers for single-batch full attention, dropping latency by 0.87 µs (`problems/attention_decode/NOTES.md:574`).
-- **Rejected NOFC (Fence Removal)**: Retained `fence_async_smem` at `cand_r12_frozen_b.py:6390` after Astra proved PTX memory consistency model requires explicit barrier completion before consumer local reads (`dev/research/ASTRA_wv9_fence.md`).
+- **Deferred NOFC (Fence Removal) Pending Better Evidence**: Retained `fence_async_smem` conservatively. Astra found the formal removal question AMBIGUOUS and explicitly no demonstrated race; diagnostics had measured a small win, so this is not a proven dead end (`dev/research/ASTRA_wv9_fence.md:5-7`). [audit 10-27: was "Astra proved removal is racy"; source `dev/research/ASTRA_wv9_fence.md:5-7` / `problems/attention_decode/NOTES.md:875-891`]
 - **Rejected PW on Sliding Verify**: Kept pre-kernel separate on `sv16`/`sv32` because the blocked pre-kernel was 12% slower in H200 lab tests (`problems/attention_decode/NOTES.md:179`).
 
 ---
@@ -39,7 +39,7 @@ Maximize speedup on `muse_attention_decode` across all 12 evaluation shapes (sli
 ---
 
 ## 5. Final Numbers & Evidence
-- **Board Submission**: Scored run `3d9daafa0ba446ba` = **2.1942×** speedup (`score_us`: 1716.47 µs, CI [2.161, 2.227]).
+- **Lane Board Submission (Later Superseded by F-d)**: Scored run `3d9daafa0ba446ba` = **2.1942×** speedup (`score_us`: 1716.47 µs, CI [2.161, 2.227]). Active robust F-d later scored 2.2469× as `fe834b0689e44541`. [audit 10-27: was "Board Submission" without current successor; source job fe834b0689e44541 / live leaderboard]
 - **Paired Judge Lab (R12-9 `aab4f7013cd44245`)**: Evaluated against F-b12 routes on a single node: all 7 changed shapes were faster with CIs > 1.00 (`sd1` 1.030, `fd1` 1.013, `sd16` 1.019, `sd32` 1.062, `fv1` 1.056, `sv16` 1.074, `sv32` 1.039), estimated score **×1.0153**.
 - **Prior Scored Run (`c33f3be0d3f74437`)**: 2.1836× speedup (1724.82 µs).
 
@@ -72,5 +72,5 @@ From `problems/attention_decode/NOTES.md:44-63`:
 
 ## 7. Open Next Steps & Resume Protocol
 1. **Execute W1 Step 1**: Run `bash h200/remote_dev.sh queue okc-h200 --timeout 1200 --label att-w1-prof -- python3 problems/attention_decode/r13/w1/cand_w1_lab.py` to fill the role budget table in `problems/attention_decode/NOTES.md:140`.
-2. **Execute W2 Lab Check**: Benchmark `problems/attention_decode/r13/cand_w2_lab.py` (check `b9674da031cd44ee`) to shorten the dependent drain in `wv_merge`.
+2. **Do Not Rerun the W2 Page-Table Hoist**: Check `b9674da031cd44ee` already measured it slower on every shape (sv1 ×1.0773, sv2 ×1.0813, sv1p64 ×1.0766, sv1kv ×1.1047). Only a materially different drain/merge design remains open (`problems/attention_decode/NOTES.md:278-299`). [audit 10-27: was "benchmark cand_w2_lab.py"; source `problems/attention_decode/NOTES.md:288-299`]
 3. **Diagnose W3 In-Layer Gap**: Analyze why standalone wins at `t1f` / `t16s` regressed inside `decode_layer`.

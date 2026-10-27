@@ -7,7 +7,7 @@ Status: finished and submitted. This is the live `muse_decode_layer` row.
 - File: `cand_o11a_cz_frozen.py` md5 `464c8be1375ed23ce2ec7e7c95d58aae`. Plain twin `b12880964d982cf806fdb9e8faf1ed5a`.
 - Lab (the A/B, not the score): `c22652a75c024a24`, lab file **1.84757×**, prepare 210.1 s.
 - Exact check `9112c3e65e874d36` **1.83292× [1.805, 1.860]**, 13/13, prepare cz **213.8 s** (`problems/decode_layer/NOTES.md:41`).
-- Scored `3ae6567800da43a0` **1.825× [1.798, 1.853]** (`NOTES.md:619`). Live leaderboard 2026-10-27: **1.8253×**, rank **172**.
+- Scored `3ae6567800da43a0` **1.825× [1.798, 1.853]** (`NOTES.md:619`). Live leaderboard 2026-10-27 22:05 UTC: **1.8253×**, rank **174 / 813** (the KB's 21:20 reading was 172 / 812; same job). `[audit 10-27]`
 - Reviews: Kimi CLEAN and DeepSeek CLEAN (`NOTES.md:609`, `:617`).
 
 `problems/decode_layer/NOTES.md:95` still says "Not submitted". That line was written at 15:26 UTC, before the 17:06 submit. The leaderboard job is the row.

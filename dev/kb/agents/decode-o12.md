@@ -8,7 +8,7 @@ Status: two exact-file checks are in. Neither is the row. The paired A/B that wo
 
 ## What the files are
 
-Chain: `o12 = att(moe(o11b(o11a)))`.
+Chain: `o12 = att(moe(o11b(o11a)))`. The attention side is **F-d** `problems/attention_decode/cand_r12_frozen_d.py` (md5 `94581c47`, job `fe834b0689e44541`, 2.2469×), which replaced F-c12 (`3d9daafa`) [audit 10-27: was unnamed].
 
 - `cand_o12_frozen.py` md5 `86acc66b031a9cffb878a08d261ed7e0`. Check `dff373efdfea4fd3` **1.8136× [1.786, 1.841]** (`NOTES.md:666`).
 - `cand_o12b_frozen.py` md5 `3132caed99072813cc62f751d8b49060`. Check `b1f590ec3a284e0d` **1.8283× [1.801, 1.856]**, prepare **235.1 s** (`NOTES.md:666`). o12b adds fc's eager prepare sweep on the fenced fb body.

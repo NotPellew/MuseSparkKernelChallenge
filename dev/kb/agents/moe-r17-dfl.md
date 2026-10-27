@@ -1,5 +1,7 @@
 # Lane: MoE r17 DFL
 
+> **Audit 2026-10-27.** The `NOTES.md:NNN` pointers in this snapshot predate the r21 handoff that was prepended to `problems/moe_w4a16/NOTES.md` (~78 lines). They are section pointers, checked where the claim is load-bearing; re-anchor on the job id / md5 for precision. `[audit 10-27]`
+
 Status: finished. Superseded as the row by r18, but the sync design is still in the board file.
 
 - Dates: 2026-10-25, folder `problems/moe_w4a16/r17/`. Board at start: `cand_r15_f1.py` **1.741×**.

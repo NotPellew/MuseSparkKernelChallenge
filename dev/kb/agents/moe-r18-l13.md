@@ -1,5 +1,7 @@
 # Lane: MoE r18 L13 dequant
 
+> **Audit 2026-10-27.** The `NOTES.md:NNN` pointers in this snapshot predate the r21 handoff that was prepended to `problems/moe_w4a16/NOTES.md` (~78 lines). They are section pointers, checked where the claim is load-bearing; re-anchor on the job id / md5 for precision. `[audit 10-27]`
+
 Status: finished. The dequant is in the current row. The scored r18 runs were withdrawn when r19 landed.
 
 - Dates: 2026-10-26. Folder `problems/moe_w4a16/r18/`. Started from `cand_r17_fe.py` **1.779×** scored `578717773a3c42e0` (`NOTES.md:911`).
