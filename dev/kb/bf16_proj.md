@@ -154,3 +154,7 @@ Grouped by architectural theme.
 - **Final Delivered State**: Shipped `cand_r12_a.py` (scored 1.3763× as `9a6aabaa`, exact check 1.3942× as `a2299f3c`). Validated against all 9 correctness tests and nearby routes.
 - **Resume-From-Here**:
   Execute the E0 NCU profile on H200 to inspect `long_scoreboard` stalls and memory request patterns on pooler $m=16/32$. Do not attempt further weight compression on short-K shapes without profiling evidence.
+
+
+## Correction note (21:56 UTC 2026-10-27, DeepSeek DeepInfer study)
+- Any past 'DeepGEMM lost' / 'deep_gemm bf16_gemm_nt: no wins' result (e.g. dev/h200_lab/RESULTS.md:26) is SUSPECT: on SM90 a bare `deep_gemm.bf16_gemm_nt` call dispatches to cuBLASLt (IdentityEpilogue alpha=1.0 early-out); DeepGEMM's own wgmma kernel runs only after `deep_gemm.set_num_sms(n)` with n ≠ device SMs, or in deterministic mode (DeepGEMM apis/gemm.hpp:517-521, runtime.hpp:78-91). Status: REVISIT / NEEDS-MEASUREMENT (ceiling ≤ 0.4 % board).
