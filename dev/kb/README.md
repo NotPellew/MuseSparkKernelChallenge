@@ -74,3 +74,10 @@ Lane snapshots under `dev/kb/agents/`:
 - In flight, not a final handoff: `moe-r21-fsk.md`, `moe-r21k-zgc.md`. Do not edit `problems/moe_w4a16/r21/` or `r21k/`.
 
 Git history does not contain this work. The record is the Markdown. Append a dated TRIED row when a new check lands. Do not overwrite these files.
+
+
+## Public code policy (Yannic, 2026-10-27 21:21 UTC)
+- Code from public repos may be adapted **only if the repo's LICENSE permits it** (MIT / Apache-2.0 / BSD). Unlicensed or restrictive repos: read for ideas only, copy nothing.
+- Attribute every reuse in the file header and in NOTES / this KB: repo, commit, license, what was taken.
+- Reused code passes the same gates as our own: two independent reviews, sync rules (fence.proxy.async, PDL, cooperative launch for in-grid waits), soak, nearby shapes, prepare budget.
+- Never reuse anything that games the judge (output caching, work outside the timed call, lower precision). Serving patches are Apache-2.0, so reused code there must be Apache-compatible.
