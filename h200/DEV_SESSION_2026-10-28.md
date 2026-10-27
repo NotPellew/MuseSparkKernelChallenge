@@ -82,6 +82,25 @@ Draft 15:05 UTC; bf16 + decode-port items to be slotted when their agendas land.
 | end | orch | fetch all → `down` → remind Yannic to STOP the VM | 5 | |
 Rules: no `okc` from the VM; between slots the orchestrator fetches and the agent analyses while the next slot runs.
 
+## SESSION #3 — DENSE ORDER (revised 21:49 UTC 10-27; VM stays OFF until the orchestrator reports READY)
+Goal shift (Yannic): first UNDERSTAND what vjeux/okc-2026 (Apache-2.0) does differently by running it next to our rows; the rebase follows. Slot ids refer to the table below. Exclusive lane unless noted.
+
+| tier | order | item | min | why |
+|---|---|---|---|---|
+| A | 0 | setup: `ssh_setup.sh --host <ip>`, `remote_dev.sh up okc-h200`, sync incl. h200/vjeux_cmp, dev/r13_tma_probe, problems/moe_w4a16/m10_probe | 10 | — |
+| A | V | **vjeux vs ours, all five problems** — timing per scored shape + kernel trace per call (+ ncu top kernels): h200/vjeux_cmp/H200_COMMANDS.md (decode, MoE, attention, prefill, bf16) | ≤ 45 | Yannic: understand the difference before the rebase |
+| A | Vm | Kimi's MoE requests (problems/moe_w4a16/VJEUX_H200_REQUESTS.md, if written in time): ncu/nsys of vjeux MoE vs r20_fc per bucket | ~10 | MoE rebase |
+| A | 4 + 4c | bf16 E0 ncu + TMA-vs-LDG probe on our 12-bit bytes | 15 | bf16 hybrid round |
+| A | 3 | attention W1 step 1 (Yannic's must) | 15 | attention |
+| A | 5b | M10 scale-payload probe | 3 | M10 go / drop |
+| A | 7 | serving steps 1 (cpu lane, start at order 0) / 2 / 4 | 15–20 | gate for serving stage 2 |
+| B | 2b | decode scored A/B o12b vs o11a | 20–25 | only matters if we submit o12b before the rebase lands |
+| B | 1, 2 | MoE r20_fc soak; decode o12b soak + sanitizers | 40–55 | submit gates for the pre-rebase candidates |
+| B | 4b, 5, 6, 7b, Opus Q2 | bf16 E1 ncu, MoE lab L, prefill P4 ncu, Marlin-vs-ours battery, board-K2 L2 hit rate | ~50 | lower value now |
+| end | — | fetch all → `down` → Yannic stops the VM | 5 | — |
+
+Tier A ≈ 1 h 50 min of VM time (~$10 at $5.4/h); A + B ≈ 3 h 45 min (~$20).
+
 ## SESSION #3 (tonight 10-27, Yannic approved) — run order (exclusive lane unless noted; agents' own sections hold exact commands)
 | slot | owner | item | min | gate for |
 |---|---|---|---|---|
