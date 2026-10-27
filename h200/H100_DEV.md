@@ -1,0 +1,42 @@
+# H100 development box (Yannic approved 2026-10-27, ~22:45 UTC)
+
+Why: our local card (RTX 5070 Ti, sm_120) can't run WGMMA, TMA multicast or Hopper clusters, so every Hopper-native
+kernel has been developed blind: judge labs take ~12 min per sample and are rationed, and H200 rentals come in 1–2 h
+bursts. An H100 has the same sm_90a ISA as the judge's H200, so agents can compile, profile (ncu/nsys), sanitize and
+A/B WGMMA/TMA kernels in seconds. Final timing and submit decisions stay on the judge (paired in-prepare labs).
+
+## Rent (Yannic, in the Nebius console; the same project as the stopped H200 VM)
+1. Create VM: platform **gpu-h100-sxm**, preset **1 GPU** (e.g. 1gpu-16vcpu-200gb), image **ubuntu24.04-cuda13.0**
+   (driver 580.x, Docker + NVIDIA container toolkit), boot disk ≥ 250 GB.
+2. User name **okc**. SSH key: paste the output of `cat ~/.ssh/okc_h200.pub` (the same key as the H200 VM).
+3. Send the orchestrator the public IP. Expected price ~$2–3/h (check the console). Stop it in the console after
+   each block; keep the disk so caches stay warm.
+
+## Bring-up (orchestrator, ~10 min the first time)
+```
+bash h200/ssh_setup.sh --host <ip> --alias okc-h100
+bash h200/remote_dev.sh up okc-h100            # judge image, clock lock, okc_dev container, worker
+bash h200/remote_dev.sh status okc-h100
+```
+Then queue jobs exactly as on the H200: `bash h200/remote_dev.sh queue okc-h100 --timeout <t> --label <l> -- <cmd>`.
+
+## What it is for — and what it is NOT for
+| use it for | don't use it for |
+|---|---|
+| building and debugging WGMMA / TMA / warp-specialized kernels (sm_90a only) | final timing, submit decisions (judge only) |
+| ncu / nsys: issue utilisation, stalls, register use, SASS checks (setmaxnreg really applied?) | absolute bandwidth ceilings (H100 HBM3 3.35 TB/s vs H200 4.8; bandwidth-bound times are ~1.4× longer) |
+| compute-sanitizer memcheck / synccheck / racecheck in the exclusive lane | decode-layer 80k-context a9 self-checks (~134 GiB, more than the H100's 80 GB) |
+| soaks (≥ 2,000 queued graph replays, bitwise) | anything that sends our code to third parties |
+| relative A/B of compute-bound variants; quick sanity of bandwidth-bound variants (ratios only) | |
+
+Same as the judge: 132 SMs, ~1.98 GHz max clock, 50 MB L2, 228 KB smem/SM, sm_90a, same judge image.
+
+## Per-block priority list (update before each block)
+1. bf16 hybrid (Grok, dev/r13_hybrid/): v18 WGMMA/TMA kernels on real Hopper; ncu of our lsk/lzk at m ≤ 32 (E0).
+2. MoE small-batch (Kimi r21k ptx lane, and the next engine round): the TMA-fed consumer; ncu of consumer latency
+   (fsk lesson: IPC ~0.39 under a 96-reg cap).
+3. Sanitizers + soak for every candidate before its submit.
+4. Decode ports of whatever wins in 1–2 (shapes that fit in 80 GB).
+
+Agents request jobs in their folder's H200_REQUESTS.md (the same file works for the H100; note "H100 OK" when the job
+doesn't depend on H200 bandwidth).
