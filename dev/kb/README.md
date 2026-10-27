@@ -62,3 +62,15 @@ All agents working on the NotPellew codebase MUST follow this protocol:
      - `decode_layer`: $\Delta > 1.0\%$ (requires $N \ge 2$ checks)
      - `moe_w4a16`: $\Delta > 2.0\%$ (requires $N \ge 2$ checks)
    - Never swap board files or declare victory on sub-threshold margins.
+
+## 4. Filled 2026-10-27 ~21:20 UTC (Grok, MoE + decode only)
+
+`dev/kb/moe_w4a16.md` and `dev/kb/decode_layer.md` are the ledgers for those two problems. Live rows that hour: MoE `9578a411f18646a5` at 1.93× (rank 244); decode `3ae6567800da43a0` at 1.8253× (rank 172). `h200/BOARD.json` still pins decode to o10k. Trust the leaderboard job, then the KB.
+
+Lane snapshots under `dev/kb/agents/`:
+
+- Finished MoE: `moe-r17-dfl.md`, `moe-r18-l13.md`, `moe-r19-mkw.md`, `moe-r20-wsk.md`.
+- Finished decode: `decode-o9-admit.md`, `decode-o10-c1.md`, `decode-o11a.md`, `decode-o12.md`.
+- In flight, not a final handoff: `moe-r21-fsk.md`, `moe-r21k-zgc.md`. Do not edit `problems/moe_w4a16/r21/` or `r21k/`.
+
+Git history does not contain this work. The record is the Markdown. Append a dated TRIED row when a new check lands. Do not overwrite these files.
