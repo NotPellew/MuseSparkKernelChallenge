@@ -3,7 +3,7 @@
  "role": "ours-r12d",
  "file": "/home/okc/MuseSparkKernelChallenge/problems/attention_decode/cand_r12_frozen_d.py",
  "sha256": "bdc7f7f08c3d934e3c5cf91891a45d29b0710311cca2f6944d5f630180fbdfd3",
- "status": "running",
+ "status": "ok",
  "shapes": [
   {
    "index": 0,
@@ -808,6 +808,80 @@
    "sd_us": 0.586,
    "n": 40,
    "status": "pass"
+  },
+  {
+   "index": 11,
+   "label": "batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic",
+   "case": {
+    "batch": 32,
+    "ctx": 80000,
+    "heads": "tp8",
+    "layer": "full",
+    "page": 1,
+    "q_len": 8,
+    "spread": "agentic",
+    "dist": "coherent",
+    "load": "verify 32",
+    "weight": 16
+   },
+   "weight": 16,
+   "check_eager": {
+    "ok": true,
+    "msg": "relative L2 error 3.411e-02 (worst row 7.014e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+   },
+   "check_replay": {
+    "ok": true,
+    "msg": "relative L2 error 3.411e-02 (worst row 7.014e-02) [bound 0.093: 2.5 x the reference's 0.031 with FP8 E4M3 queries + 0.015]"
+   },
+   "runs_ns": [
+    189503.9975643158,
+    189567.99805164337,
+    190047.9942560196,
+    190208.00292491913,
+    190623.99864196777,
+    190623.99864196777,
+    190656.00633621216,
+    190656.00633621216,
+    190687.99912929535,
+    190720.00682353973,
+    190751.99961662292,
+    190816.0001039505,
+    190816.0001039505,
+    190880.00059127808,
+    190911.99338436127,
+    190944.00107860565,
+    190944.00107860565,
+    191008.00156593323,
+    191167.99533367157,
+    191200.00302791595,
+    191200.00302791595,
+    191200.00302791595,
+    191231.99582099915,
+    191231.99582099915,
+    191231.99582099915,
+    191231.99582099915,
+    191231.99582099915,
+    191264.00351524353,
+    191456.00497722626,
+    191520.00546455383,
+    191584.0059518814,
+    191743.99971961975,
+    191808.00020694733,
+    191839.99300003052,
+    191936.00118160248,
+    192159.9954366684,
+    192320.00410556793,
+    192415.9973859787,
+    192800.00030994415,
+    193504.00567054749
+   ],
+   "raw_median_us": 191.2,
+   "us": 188.928,
+   "min_us": 187.232,
+   "p10_us": 188.352,
+   "sd_us": 0.783,
+   "n": 40,
+   "status": "pass"
   }
  ],
  "reps": 40,
@@ -844,5 +918,115 @@
    "two_ns": 4319.99983265996,
    "overhead_ns": 2272.0000706613064
   }
- }
+ },
+ "trace": {
+  "0": {
+   "kernels": [
+    {
+     "name": "void sl::sl_kernel<false, 8, 0, false, false, true>(sl::Params)",
+     "calls": 1,
+     "us": 7.488,
+     "grid": [
+      16,
+      1,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 128,
+     "smem": 43152,
+     "occupancy_pct": 2,
+     "grid_variants": 1
+    }
+   ],
+   "kernel_us": 7.488,
+   "memcpy_us": 0.0,
+   "n_kernels": 1,
+   "n_distinct": 1,
+   "replay_us": 6.144,
+   "label": "batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1",
+   "top_share": 100.0,
+   "top": [
+    "void sl::sl_kernel<false, 8, 0, false, false, true>(sl::Params)"
+   ]
+  },
+  "2": {
+   "kernels": [
+    {
+     "name": "void sl::sl_kernel<false, 8, 0, false, true, false>(sl::Params)",
+     "calls": 1,
+     "us": 11.008,
+     "grid": [
+      6,
+      16,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 98,
+     "smem": 100496,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    }
+   ],
+   "kernel_us": 11.008,
+   "memcpy_us": 0.0,
+   "n_kernels": 1,
+   "n_distinct": 1,
+   "replay_us": 9.408,
+   "label": "batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic",
+   "top_share": 100.0,
+   "top": [
+    "void sl::sl_kernel<false, 8, 0, false, true, false>(sl::Params)"
+   ]
+  },
+  "4": {
+   "kernels": [
+    {
+     "name": "void sl::sl_kernel<false, 8, 0, true, true, false>(sl::Params)",
+     "calls": 1,
+     "us": 14.848,
+     "grid": [
+      7,
+      32,
+      1
+     ],
+     "block": [
+      256,
+      1,
+      1
+     ],
+     "regs": 80,
+     "smem": 92392,
+     "occupancy_pct": 0,
+     "grid_variants": 1
+    }
+   ],
+   "kernel_us": 14.848,
+   "memcpy_us": 0.0,
+   "n_kernels": 1,
+   "n_distinct": 1,
+   "replay_us": 12.384,
+   "label": "batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic",
+   "top_share": 100.0,
+   "top": [
+    "void sl::sl_kernel<false, 8, 0, true, true, false>(sl::Params)"
+   ]
+  }
+ },
+ "trace_shapes": [
+  0,
+  2,
+  4
+ ],
+ "geomean_us": 26.9817,
+ "total_s": 14.9,
+ "wall_s": 16.9,
+ "worker_rc": 0
 }
