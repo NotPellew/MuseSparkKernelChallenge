@@ -24,7 +24,7 @@ line=$(grep -n -v -E '^\s*(#|$)' "$Q" | head -1) || exit 0
 ln=${line%%:*}; spec=${line#*:}
 IFS='|' read -r label tmo cmd <<<"$spec"
 [[ -n "$label" && -n "$tmo" && -n "$cmd" ]] || { sed -i "${ln}s/^/#BAD /" "$Q"; exit 0; }
-bash h200/remote_dev.sh sync okc-h200p h200/spec >/dev/null 2>&1
+bash h200/remote_dev.sh sync --host okc-h200p h200/spec >/dev/null 2>&1   # sync takes --host (a bare host is read as a path); rc 23 from root-owned __pycache__ is harmless
 id=$(bash h200/remote_dev.sh queue okc-h200p --timeout "$tmo" --label "spec-$label" -- bash -lc "$cmd" 2>/dev/null | tail -1)
 [[ -n "$id" ]] || exit 0
 sed -i "${ln}s/^/#TAKEN $id $(date -u +%H:%MZ) /" "$Q"

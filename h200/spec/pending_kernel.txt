@@ -1,0 +1,22 @@
+# Speculative kernel-microarchitecture jobs, built 2026-10-28 by the implementation sub-agent (Beam A items).
+# Consumed top-down by h200/devbox_fill.sh when the queue is EMPTY and the VM is RUNNING, within the vmctl daily cap.
+# Format: LABEL|TIMEOUT|COMMAND (runs from the repo root in okc_dev, python3 = the judge image's python).
+#
+# Each job: one self-contained script, results under h200/results/spec/<id>/, own internal time budget, exits by
+# itself (no background processes). Read the matching README.md in h200/spec/<id>/ for hypothesis, what is measured,
+# and the result that would change our plan. Nothing here touches a submission, okc, or any existing file.
+#
+# Skipped and why (see h200/spec/k-mega/README.md): K-02 dormant moe_mega -- no flag selects it and the prepare-time
+# "single-kernel path ok" self-test actually exercises the 3-kernel fallback.
+# K-01's polynomial exp is a measured negative twice over, so only its instruction-throughput floor is measured
+# (k-softmax); K-09 (cost of determinism) is not a small patch in vjeux's fused MoE (needs a scratch epilogue plus a
+# fixup pass), so it is not built here.
+#
+# Needs (normally already on okc-h200p from the vjeux-cmp work): h200/replica_core.py, plus the bf16 TASK.md +
+# reference.py at the repo root and problems/attention_decode. If they are missing:
+#   bash h200/remote_dev.sh sync okc-h200p h200/replica_core.py TASK.md reference.py problems/attention_decode
+#
+k-graphfloor|8m|python3 h200/spec/k-graphfloor/micro_graph_floor.py --out h200/results/spec/k-graphfloor
+k-softmax|10m|python3 h200/spec/k-softmax/micro_softmax.py --out h200/results/spec/k-softmax
+k-ring|20m|python3 h200/spec/k-ring/ring_sweep.py --out h200/results/spec/k-ring
+k-cachehint|20m|python3 h200/spec/k-cachehint/hint_sweep.py --out h200/results/spec/k-cachehint

@@ -1,0 +1,15 @@
+# Speculative system/serving experiments (2026-10-28, beam SPEC_system_experiments). Measurements only;
+# nothing here enters a submission without the normal review gates. Format: LABEL|TIMEOUT|COMMAND, run in the
+# repo root inside okc_dev by h200/devbox_fill.sh (it syncs h200/spec, so the job scripts are there).
+#
+# ONE EXTRA SYNC IS NEEDED before these lines run (devbox_fill.sh only syncs h200/spec):
+#   bash h200/remote_dev.sh sync okc-h200p h200/vjeux_cmp h200/replica_core.py h200/profile_one.py h200/nsys.sh \
+#        h200/ncu_summary.py problems/decode_layer serving/tools/tiny_muse
+# The serving lines additionally need the tiny checkpoint in the image's /okc_cache/tiny-muse
+# (serving/tools/tiny_muse/H200_COMMANDS.md step 1, CPU lane, ~10 s) and nsys only for s-e3.
+# Each job writes h200/results/spec/<id>/ and prints its own verdict inputs at the end of the log.
+s-e4-graph-nodes|10m|python3 h200/spec/e4-graph-memset-nodes/e4_graph_nodes.py
+s-e15-stock-determinism|20m|bash h200/spec/e15-serve-determinism/run.sh
+s-e13-serve-kernels|20m|bash h200/spec/e13-serve-kernels/run.sh
+s-e3-nsys-gaps|20m|python3 h200/spec/e3-nsys-gaps/e3_gaps.py
+s-e18-clock-power|20m|bash h200/spec/e18-clock-power/run.sh
