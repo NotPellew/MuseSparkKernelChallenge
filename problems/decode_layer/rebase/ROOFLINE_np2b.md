@@ -582,7 +582,78 @@ base for step 1.
 |---|---|---|---|
 | OP1 | MoE structural holes (routing-table prologue, WGS gather / ranges, A→B bubble, final combine, A-phase spread) | 7–30 µs per call; decode 9–25 µs above the standalone fit at T ≥ 32 | Kimi (MoE constant lane); the T ≥ 32 WGS extras flagged to Kimi |
 | OP2 | attention at verify 16 / 32 full (KV 3.2–3.4 TB/s with 42–83 GFLOP) | lost 26–39 µs | attention lane (Sol) |
-| OP3 | qkv `sk2` on 96 of 132 SMs at T ≤ 32 | ~2.5 µs × 8 shapes ≈ 1.5–2 % | this lane, after F2 / routing / boundary1. Needs a stream-K split (cross-CTA reduction) in vjeux's sk2 |
+| OP3 | qkv `sk2` on 96 of 132 SMs at T ≤ 32 | ~2.5 µs × 8 shapes ≈ 1.5–2 % | this lane, analysis below; OPEN for Yannic. sk2 streams ~30 GB/s per SM, so time ∝ the busiest SM's rows × K. Now 24 rows × K on 96 SMs; the ideal is 17.45 on 132. sk2's own cluster K-split (CL) or 8- / 16-row blocks still leave the busiest SM at 1.15–1.4× the ideal, unless 4–5 small-ring CTAs fit per SM. A persistent stream-K (132 CTAs, contiguous (row-block, stage) ranges, FP32 partials of the split row blocks reduced in a fixup) reaches ~1.0× but is a rewrite of vjeux's sk2 producer and epilogue |
 | OP4 | T = 256 GEMMs at the compute / memory ridge (pr 34 µs, un 26 µs vs ~20 / 17) | ~1.5 % | open: needs a GEMM at ~80 % of both ceilings |
 | OP5 | small-T sliding attention latency (5.4–8.2 µs for 0.5 MB) | ~2 % | attention lane (Sol: t = 4.7 + MB / 3.2 µs) |
 | OP6 | filling HBM-idle windows with prefetch | MEASURED negative (0284, 0293) | closed: latency-bound glue kernels slow under extra traffic; recover glue time by fusion |
+
+### np2de: truly empty read-only fence on CUDA 13.0 (orchestrator 08:2x; dev/kb/infra.md UPDATE, prefill 0283: the
+empty `asm volatile("" ::: "memory")` alone cost 5.2 %)
+
+Site audit (source): every one of the 11 sites is followed by an unconditional compiler memory barrier.
+- R1–R4: `CTA_SYNC()` = `bar.sync` asm with "memory", or `__syncthreads()`.
+- R11: `bar.sync 2` asm with "memory".
+- R5, R6, R7–R10: `__syncwarp()`, then lane 0's `mbarrier.arrive` asm with "memory".
+
+So the empty clobber adds no ordering anywhere. `make_np2de.py` → `cand_vj_np2de.py` (md5 c6b4791b, byte-exact) =
+np2d with `#define NP_READ_PROXY_FENCE() do { } while (0)` in the CUDA < 13.4 branch (3 sources); the 13.4 branch is
+unchanged.
+
+Next-window jobs:
+- `opus-dec-np2de-sass`: fresh 13.0 builds of np2d and np2de. `lab/arrive_check.py` reports per-kernel SASS identity
+  and, where SASS differs, the shared-memory load count of every segment between releases, so a load that moved past
+  an arrive shows up.
+- `opus-dec-np2de-ab`: 6 + 6 blocks vs np2d.
+
+Both run after the np2d jobs.
+
+### Box results, 2026-10-28 09:28–09:35 UTC
+
+| job | what | result | label |
+|---|---|---|---|
+| 0314 | per-boundary PDL at T ≥ 128 (`lab/v_pdlx.py`: glue / + MoE / + split-K) vs np2c, nsys spans | **NOISE**: −0.10 / −0.04 / +0.09 % score; A/A repeat +0.10 %; T ≥ 128 per shape ±0.6 %. The full edges at verify 32 cost nothing measurable. Closed | MEASURED |
+| 0315 | np2d (F2 v1): fused vs separate at 7 T, gate | **correct**: rel s2 ≤ 2.4e-5, out ≤ 5e-5; prepare "F2 on"; GATE ALL OK | MEASURED |
+| 0316 | np2d (F2 v1) vs np2c, nsys spans | **−10.8 % score**: the fused unpooler kernel took 13.1 µs at T 1 (vs 5.4 + 5.0) and 96 µs at T 32 (vs 18.5 + 5.2) | MEASURED |
+
+Cause of 0316: every epilogue element did a shared-memory float `atomicAdd` into the same per-token slot. 16–64 lanes
+collided on one address, and that work grew with T. The gate weights were also recomputed per token and element (two
+`expf` each).
+
+**F2 v2** (`make_np2d.py` rewritten; np2d md5 6fd09bea, np2de bd4323d8, np2f 4ddaab89) changes three things:
+- per-column constants (α, β, 1+g) are computed once per CTA into shared memory;
+- all threads map onto (token, column) pairs, with warp-segmented shuffle reductions; at most 2-way shared atomics
+  remain, plus one global atomic per token and sum;
+- the apply phase uses no atomics.
+
+Local sm_90a compile is OK: 12 FUSE2 instantiations, no spills. The old np2d / np2de / np2f jobs were cancelled.
+**Job 0335**: correctness and gate of np2d and np2f, then spans np2c / np2d / np2f / np2c.
+
+Realistic ceiling (ESTIMATED from 0236 / 0253): the fused epilogue still does `_boundary2`'s work. It wins at most
+the boundary cost (removal minus work-skip, ~1 µs) plus whatever work it does more cheaply than the single-CTA-per-token
+kernel, minus the grid barrier (~1 µs). The gain is expected mainly at T 1 / 8.
+
+### F2 v2 and F1: MEASURED negative (job 0335, 10:14 UTC); np2d / np2f not frozen
+
+| variant | correctness | T 1 | T 8 | T 16 | T 32 | T ≥ 128 | score vs np2c |
+|---|---|---|---|---|---|---|---|
+| np2d (F2 v2) | SAN F2 ALL OK, gate OK | ±0.3 µs | −1.8 µs | −6.2…−7.0 µs | −15.5 µs | ±1 µs | **−2.23 %** |
+| np2f (F1 + F2 v2) | SAN F1 ALL OK, gate OK | −2.0…−2.4 µs | −5.6 µs | −12.7…−13.9 µs | −26 µs | ±1 µs | **−4.77 %** |
+| np2c repeat (A/A) | | | | | | | −0.03 % |
+
+Why a GEMM-epilogue fusion of these boundaries loses, from 0335 against 0236 / 0253:
+- **The latency chain stays.** The boundary's work is a chain of dependent steps: load the row, a full-row reduction,
+  a second full-row reduction, store. Fused, it becomes: read back the CTA's rows, a reduction across warps, a global
+  atomic, a grid barrier, read the sums back, apply. That is as many dependent L2 round trips as the separate kernel.
+- **It runs on fewer warps.** The fused tail runs on the GEMM's 4 consumer warps per SM, after the GEMM's own tail, so
+  each dependent step is exposed and the cost grows with T (more elements per thread). The separate `_boundary`
+  kernel has 16 warps per CTA.
+- **The removable part is small.** The kernel boundary itself is worth ~0.7–1.1 % per glue kernel (removal minus
+  work-skip, §3); the grid barrier alone costs about that.
+
+Conclusion: removing a glue kernel only pays if its latency chain overlaps with something long-running, as weight
+streaming does in the MoE. It does not pay when the chain is moved to the end of a GEMM. Hence:
+- F1 / F2: **rejected**.
+- Routing → MoE prologue stays the one promising fusion. MoE's phase A starts streaming weights as soon as the
+  experts are known; the x normalization can sit in the gather or x-load path, behind the weight ring fill.
+- The read-only-fence follow-up moved to np2c: `make_np2ce.py` → `cand_vj_np2ce.py` (md5 4c63515f). Jobs 0354
+  (13.0 SASS arrive check) and 0355 (6 + 6 A/B vs np2c).

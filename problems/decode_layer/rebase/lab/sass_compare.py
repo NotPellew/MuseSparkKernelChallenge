@@ -11,7 +11,7 @@ def sofiles(d):
     out = {}
     for so in glob.glob(os.path.join(d, "ext", "**", "*.so"), recursive=True):
         name = os.path.basename(os.path.dirname(so))
-        out[re.sub(r"^np2b?_", "", name)] = so
+        out[re.sub(r"^np2[a-z]*_", "", name)] = so
     return out
 
 

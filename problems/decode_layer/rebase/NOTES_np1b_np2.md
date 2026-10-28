@@ -358,3 +358,69 @@ No judge check yet (optional per the orchestrator until combined with a fusion w
 | 17 | 10613–10613 | 10586–10586 |  | `NP_READ_PROXY_FENCE();   // NotPellew np2c R10 (was h1 K2: fused router stage)` |
 | 18 | 11719–11719 | 11692–11692 |  | `name=f"np2c_dl_okc_bf16proj_v86y4_{arch}" + (f"_dly{bfp__SK2_DELAY}" if bfp__SK2_DELAY els` |
 
+## np2d: np2c + F2 (boundary2 in the unpooler sk2 epilogue) and np2de (empty read-only fence on 13.0)
+
+`cand_vj_np2d.py` md5 `0126ba00e1ab45ea6bcc352bcca43e7a` (`make_np2d.py`, from np2c, byte-exact). Design and the
+measured upper bound are in ROOFLINE_np2b.md §3 / §14. In short:
+- at T <= 32 the unpooler launches with 128 CTAs (cooperative + PDL);
+- after storing its BF16 rows, each CTA adds _boundary2's four per-token sums (Σfg², Σαβ s1 fg, Σβ² fg², Σ(α s1)²);
+- one grid barrier;
+- the CTA then applies _boundary2 to 64 columns for every token;
+- `_boundary1` of the same call zeroes the sums and the barrier counter;
+- prepare self-check (fused vs separate at T 1, 3, 8, 12, 16, 24, 32), F2 off on mismatch or exception.
+
+`cand_vj_np2de.py` md5 `c6b4791be1202dcb6967b204b3afd71d` (`make_np2de.py`, from np2d) = np2d with NP_READ_PROXY_FENCE
+empty (`do { } while (0)`) on CUDA < 13.4. The site audit is in make_np2de.py: every release after a site is a "memory"
+compiler barrier.
+
+Evidence: next-window jobs 0315–0319 (np2d), 0322 / 0323 (np2de); results appended below as they arrive.
+
+### np2d hunks vs np2c
+
+| # | new lines | old lines | tag | first new line |
+|---|---|---|---|---|
+| 1 | 5–6 | 5–5 |  | `# Changes by team NotPellew (cand_vj_np2d = cand_vj_np2c + F2 boundary2 in the unpooler ep` |
+| 2 | 5236–5236 | 5235–5235 |  | `_ATT7 = load_inline(name=f"np2d_muse_att_v298w1_{arch}", cpp_sources=ATT7_CPP_SRC, cuda_so` |
+| 3 | 9047–9047 | 9046–9046 | h1 K4 | `name=f"np2d_dl_okc_moe_w4a16_v216x_{tag}_sm{arch}",   # NotPellew h1 K4` |
+| 4 | 10216–10232 | 10215–10214 |  | `// NotPellew np2d F2: _boundary2 folded into the unpooler epilogue (FUSE2 instantiations o` |
+| 5 | 10285–10285 | 10267–10267 |  | `bool PK, bool FUSE, bool FUSE2 = false>` |
+| 6 | 10291–10291 | 10273–10273 |  | `float* __restrict__ part, int* __restrict__ rcnt, int pdl, B2Args b2) {` |
+| 7 | 10760–10764 | 10742–10741 |  | `float* b2acc = red + WSK * TOKS * RP;   // NotPellew np2d F2: [32 tokens][4 sums] + [32][r` |
+| 8 | 10797–10857 | 10774–10773 |  | `if constexpr (FUSE2) {   // NotPellew np2d F2: SB, SC, SD over this CTA's unpooler rows, f` |
+| 9 | 10869–10869 | 10785–10785 |  | `bool FUSE = false, bool FUSE2 = false>` |
+| 10 | 10872–10873 | 10788–10788 |  | `const uint8_t* wsr = nullptr, float* outr = nullptr, float* part = nullptr, int* rcnt = nu` |
+| 11 | 10889–10894 | 10804–10804 |  | `auto kern = sk2_kernel<MT, TOKR, NT, NWR, WSK, UPW, NSTAGE, COMP, HL, NACC, CL, OutT, PK, ` |
+| 12 | 10911–10911 | 10821–10821 |  | `if (CL > 1 \|\| pdl > 0 \|\| FUSE2) {` |
+| 13 | 10917–10917 | 10827–10827 |  | `cudaLaunchAttribute at_[3];` |
+| 14 | 10919–10923 | 10829–10828 |  | `if (FUSE2) {   // NotPellew np2d F2: the epilogue's grid barrier needs every CTA resident` |
+| 15 | 10939–10939 | 10844–10844 |  | `wsr, outr, part, rcnt, pdl, b2));` |
+| 16 | 10943–10943 | 10848–10848 |  | `wsr, outr, part, rcnt, 0, b2);` |
+| 17 | 10954–10970 | 10859–10858 |  | `}` |
+| 18 | 11353–11355 | 11241–11240 |  | `void sk2b(torch::Tensor Ws, torch::Tensor x, torch::Tensor out, torch::Tensor ptab, int64_` |
+| 19 | 11834–11834 | 11719–11719 |  | `name=f"np2d_dl_okc_bf16proj_v86y4_{arch}" + (f"_dly{bfp__SK2_DELAY}" if bfp__SK2_DELAY els` |
+| 20 | 11837–11837 | 11722–11722 |  | `functions=["skinny_tma_a", "gemm90", "wide", "sk2", "gq", "sk2f", "sk2_set_pdl", "sk2b"], ` |
+| 21 | 12012–12014 | 11897–11896 |  | `# NotPellew np2d F2: unpooler configs with 128 CTAs (cooperative, one grid barrier) for th` |
+| 22 | 12060–12063 | 11942–11942 |  | `'void sk2_set_pdl(int64_t) {}\n'` |
+| 23 | 12088–12097 | 11967–11966 |  | `blines = []   # NotPellew np2d F2: the fused unpooler + boundary2 instantiations` |
+| 24 | 12099–12100 | 11968–11968 |  | `.replace("@@SK2F_DISPATCH@@", "\n  ".join(flines))` |
+| 25 | 12228–12243 | 12096–12095 |  | `def bfp_fused_unpooler_b2(m, state, s1, gate2, gpost, gnext, sums, cnt):` |
+| 26 | 13349–13350 | 13201–13201 |  | `def _boundary1(P, S: tl.constexpr, T, STREAM, A1, B1, G, S1OUT, HOUT, USE_PDL: tl.constexp` |
+| 27 | 13359–13362 | 13210–13209 |  | `if ZB2:   # NotPellew np2d F2: this call's boundary2 sums and barrier counter (read by the` |
+| 28 | 14058–14058 | 13905–13904 |  | `_np2d_f2_check(st)   # NotPellew np2d F2 (before v18's warm-up re-runs the post-attention ` |
+| 29 | 14473–14521 | 14319–14318 |  | `def _np2d_f2_use(state, T):` |
+| 30 | 14532–14534 | 14329–14328 |  | `f2 = _np2d_f2_use(state, T) and not v2   # NotPellew np2d F2: the unpooler + boundary2 in ` |
+| 31 | 14552–14552 | 14346–14346 |  | `num_warps=16, USE_PDL=_pdl(T), launch_pdl=_pdl(T), B2S=b2s, B2C=b2c, ZB2=f2)` |
+| 32 | 14611–14614 | 14405–14404 |  | `if f2:   # NotPellew np2d F2: one launch, _boundary2 in the unpooler's epilogue` |
+
+### np2de hunks vs np2d
+
+| # | new lines | old lines | tag | first new line |
+|---|---|---|---|---|
+| 1 | 5–6 | 5–5 |  | `# Changes by team NotPellew (cand_vj_np2de = np2d with an empty read-only fence on CUDA < ` |
+| 2 | 1179–1180 | 1178–1178 |  | `#define NP_READ_PROXY_FENCE() do { } while (0)   // NotPellew np2de: no asm; every site's ` |
+| 3 | 5238–5238 | 5236–5236 |  | `_ATT7 = load_inline(name=f"np2de_muse_att_v298w1_{arch}", cpp_sources=ATT7_CPP_SRC, cuda_s` |
+| 4 | 5681–5682 | 5679–5679 |  | `#define NP_READ_PROXY_FENCE() do { } while (0)   // NotPellew np2de: no asm; every site's ` |
+| 5 | 9050–9050 | 9047–9047 | h1 K4 | `name=f"np2de_dl_okc_moe_w4a16_v216x_{tag}_sm{arch}",   # NotPellew h1 K4` |
+| 6 | 10243–10244 | 10240–10240 |  | `#define NP_READ_PROXY_FENCE() do { } while (0)   // NotPellew np2de: no asm; every site's ` |
+| 7 | 11838–11838 | 11834–11834 |  | `name=f"np2de_dl_okc_bf16proj_v86y4_{arch}" + (f"_dly{bfp__SK2_DELAY}" if bfp__SK2_DELAY el` |
+

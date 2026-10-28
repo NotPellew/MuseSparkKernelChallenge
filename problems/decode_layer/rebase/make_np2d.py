@@ -56,7 +56,7 @@ sub('bfp_SK2_SRC = r"""\n// NotPellew np2c: for the read-only sk2 sites (R7..R10
 struct B2Args {
   const float* s1;                // [M, 8192] residual stream after boundary 1 (FP32)
   const __nv_bfloat16* gate2;     // [8192] residual gate weight (alpha, beta as _gate_ab)
-  const __nv_bfloat16* gpost;     // [8192] post-FFN norm weight - 1
+  const __nv_bfloat16* gpost;     // [8192] post-FFN norm weight - 1 (null: none)
   const __nv_bfloat16* gnext;     // [8192] next layer's norm weight - 1
   float* sums;                    // [M, 4] SA, SB, SC, SD (zeroed earlier in the call by _boundary1)
   int* cnt;                       // grid barrier counter (zeroed by _boundary1)
@@ -84,59 +84,77 @@ sub('''           float* __restrict__ part, int* __restrict__ rcnt, int pdl) {
   const int dgv = SK2_DIAG ? dg : 0;''', '''           float* __restrict__ part, int* __restrict__ rcnt, int pdl, B2Args b2) {
 #if __CUDA_ARCH__ >= 900
   const int dgv = SK2_DIAG ? dg : 0;''')
-# zero the per-CTA sums before the store loop
-sub('''  constexpr int R4 = R / 4;
-  for (int idx = tid; idx < R4 * M; idx += NC) {''', '''  float* b2acc = red + WSK * TOKS * RP;   // NotPellew np2d F2: [32 tokens][4 sums] + [32][r1, r2], past the reduction buffer
-  if constexpr (FUSE2) {
-    for (int i = tid; i < 4 * 32 + 2 * 32; i += NC) b2acc[i] = 0.f;
-    named_bar(1, NC);
-  }
-  constexpr int R4 = R / 4;
-  for (int idx = tid; idx < R4 * M; idx += NC) {''')
-# per-row sums inside the store loop (bf16 output path)
-sub('''      __nv_bfloat162 lo = __floats2bfloat162_rn(v.x, v.y), hi = __floats2bfloat162_rn(v.z, v.w);
-      uint2 pk;
-      pk.x = *reinterpret_cast<uint32_t*>(&lo);
-      pk.y = *reinterpret_cast<uint32_t*>(&hi);
-      *reinterpret_cast<uint2*>(o) = pk;
+# F2 epilogue, after the unchanged store loop
+sub('''      *reinterpret_cast<uint2*>(o) = pk;
     }
   }
   if (trace && tid == 0) tr[15] = gtime();
-  if ((dgv & 32) && dbg != nullptr && tid == 0) {   // every CTA: SM id, start and end time''', '''      __nv_bfloat162 lo = __floats2bfloat162_rn(v.x, v.y), hi = __floats2bfloat162_rn(v.z, v.w);
-      uint2 pk;
-      pk.x = *reinterpret_cast<uint32_t*>(&lo);
-      pk.y = *reinterpret_cast<uint32_t*>(&hi);
-      *reinterpret_cast<uint2*>(o) = pk;
-      if constexpr (FUSE2) {   // NotPellew np2d F2: SB, SC, SD over this CTA's unpooler rows, from the stored BF16 values
-        const int c0 = cta * R + row;
-        const float fv[4] = {__low2float(lo), __high2float(lo), __low2float(hi), __high2float(hi)};
-        float sb = 0.f, sc = 0.f, sd = 0.f;
-#pragma unroll
-        for (int e = 0; e < 4; ++e) {
-          const float fg = fv[e] * (1.f + __bfloat162float(b2.gpost[c0 + e]));
-          float al, be;
-          np2d_gate_ab(b2.gate2[c0 + e], al, be);
-          sb += al * be * b2.s1[(size_t)tt * 8192 + c0 + e] * fg;
-          sc += be * be * fg * fg;
-          sd += fg * fg;
-        }
-        atomicAdd(&b2acc[tt * 4 + 1], sb);
-        atomicAdd(&b2acc[tt * 4 + 2], sc);
-        atomicAdd(&b2acc[tt * 4 + 3], sd);
-      }
+  if ((dgv & 32) && dbg != nullptr && tid == 0) {   // every CTA: SM id, start and end time''', '''      *reinterpret_cast<uint2*>(o) = pk;
     }
   }
-  if constexpr (FUSE2) {   // NotPellew np2d F2: SA, the grid-wide sums, one grid barrier, then _boundary2 on 64 columns
-    const int ec = b2.ec, e0 = cta * ec;
-    for (int idx = tid; idx < M * ec; idx += NC) {
-      const int tt = idx / ec, c = e0 + idx - tt * ec;
+  if constexpr (FUSE2) {   // NotPellew np2d F2: _boundary2 in the epilogue (per-column constants once, warp-segmented sums,
+                           // one grid barrier, then this CTA's columns for every token; no state survives the call)
+    named_bar(1, NC);   // this CTA's BF16 rows are stored (read back below)
+    const int ec = b2.ec, e0 = cta * ec, r0 = cta * R, ln = tid & 31;
+    float* cal = red + WSK * TOKS * RP;   // ring space past the reduction buffer: [R + ec] alpha, beta, 1 + gpost, 1 + gnext
+    float* cbe = cal + 128;
+    float* cgp = cbe + 128;
+    float* cgn = cgp + 128;
+    float* acc = cgn + 128;               // [32 tokens][SA, SB, SC, SD] of this CTA
+    float* rr = acc + 128;                // [32 tokens][r1, r2]
+    for (int i = tid; i < R + ec; i += NC) {   // columns 0..R-1: this CTA's unpooler rows; R..R+ec-1: its epilogue columns
+      const int c = i < R ? r0 + i : e0 + (i - R);
       float al, be;
       np2d_gate_ab(b2.gate2[c], al, be);
-      const float a = al * b2.s1[(size_t)tt * 8192 + c];
-      atomicAdd(&b2acc[tt * 4], a * a);
+      cal[i] = al;
+      cbe[i] = be;
+      cgp[i] = b2.gpost ? 1.f + __bfloat162float(b2.gpost[c]) : 1.f;
+      cgn[i] = 1.f + __bfloat162float(b2.gnext[c]);
+    }
+    for (int i = tid; i < 4 * 32; i += NC) acc[i] = 0.f;
+    named_bar(1, NC);
+    const __nv_bfloat16* fo = reinterpret_cast<const __nv_bfloat16*>(out);
+    {   // SB, SC, SD over this CTA's unpooler rows: idx = token * R + row, min(R, 32) consecutive lanes share a token
+      constexpr int SEG = R < 32 ? R : 32;
+      const int tot = (M * R + 31) / 32 * 32;   // whole warps (every lane takes part in the shuffles)
+      for (int idx = tid; idx < tot; idx += NC) {
+        const int tt = idx / R, r = idx - tt * R;
+        float sb = 0.f, sc = 0.f, sd = 0.f;
+        if (tt < M) {
+          const float fg = __bfloat162float(fo[(size_t)tt * N + r0 + r]) * cgp[r];
+          sb = cal[r] * cbe[r] * b2.s1[(size_t)tt * 8192 + r0 + r] * fg;
+          sc = cbe[r] * cbe[r] * fg * fg;
+          sd = fg * fg;
+        }
+#pragma unroll
+        for (int o = SEG / 2; o > 0; o >>= 1) {
+          sb += __shfl_xor_sync(0xffffffffu, sb, o);
+          sc += __shfl_xor_sync(0xffffffffu, sc, o);
+          sd += __shfl_xor_sync(0xffffffffu, sd, o);
+        }
+        if ((ln % SEG) == 0 && tt < M) {
+          atomicAdd(&acc[tt * 4 + 1], sb);
+          atomicAdd(&acc[tt * 4 + 2], sc);
+          atomicAdd(&acc[tt * 4 + 3], sd);
+        }
+      }
+    }
+    {   // SA over this CTA's share of the 8192 columns (ec is a multiple of 32: a warp's lanes share a token)
+      const int tot = (M * ec + 31) / 32 * 32;
+      for (int idx = tid; idx < tot; idx += NC) {
+        const int tt = idx / ec, c = idx - tt * ec;
+        float sa = 0.f;
+        if (tt < M) {
+          const float a = cal[R + c] * b2.s1[(size_t)tt * 8192 + e0 + c];
+          sa = a * a;
+        }
+#pragma unroll
+        for (int o = 16; o > 0; o >>= 1) sa += __shfl_xor_sync(0xffffffffu, sa, o);
+        if (ln == 0 && tt < M) atomicAdd(&acc[tt * 4], sa);
+      }
     }
     named_bar(1, NC);
-    for (int i = tid; i < M * 4; i += NC) atomicAdd(b2.sums + i, b2acc[i]);
+    for (int i = tid; i < M * 4; i += NC) atomicAdd(b2.sums + i, acc[i]);
     named_bar(1, NC);
     if (tid == 0) {   // every CTA is resident (cooperative launch); the counter was zeroed earlier in this call
       __threadfence();   // this CTA's output rows and sums before its arrival
@@ -149,7 +167,6 @@ sub('''      __nv_bfloat162 lo = __floats2bfloat162_rn(v.x, v.y), hi = __floats2
       }
     }
     named_bar(1, NC);
-    float* rr = b2acc + 4 * 32;
     for (int t = tid; t < M; t += NC) {
       const float sa = __ldcg(b2.sums + 4 * t), sb = __ldcg(b2.sums + 4 * t + 1);
       const float sc = __ldcg(b2.sums + 4 * t + 2), sd = __ldcg(b2.sums + 4 * t + 3);
@@ -158,16 +175,12 @@ sub('''      __nv_bfloat162 lo = __floats2bfloat162_rn(v.x, v.y), hi = __floats2
       rr[2 * t + 1] = rsqrtf((sa + 2.f * r1 * sb + r1 * r1 * sc) / 8192.f + 1e-5f);
     }
     named_bar(1, NC);
-    const __nv_bfloat16* fo = reinterpret_cast<const __nv_bfloat16*>(out);
     for (int idx = tid; idx < M * ec; idx += NC) {
-      const int tt = idx / ec, c = e0 + idx - tt * ec;
-      float al, be;
-      np2d_gate_ab(b2.gate2[c], al, be);
-      const float f = c < N ? __bfloat162float(__ldcg(fo + (size_t)tt * N + c)) : 0.f;
-      const float fg = f * (1.f + __bfloat162float(b2.gpost[c]));
-      const float s2 = al * b2.s1[(size_t)tt * 8192 + c] + be * fg * rr[2 * tt];
-      b2.sout[(size_t)tt * 8192 + c] = s2;
-      b2.hout[(size_t)tt * 8192 + c] = __float2bfloat16_rn(s2 * rr[2 * tt + 1] * (1.f + __bfloat162float(b2.gnext[c])));
+      const int tt = idx / ec, c = idx - tt * ec, col = e0 + c;
+      const float f = col < N ? __bfloat162float(__ldcg(fo + (size_t)tt * N + col)) : 0.f;
+      const float s2 = cal[R + c] * b2.s1[(size_t)tt * 8192 + col] + cbe[R + c] * f * cgp[R + c] * rr[2 * tt];
+      b2.sout[(size_t)tt * 8192 + col] = s2;
+      b2.hout[(size_t)tt * 8192 + col] = __float2bfloat16_rn(s2 * rr[2 * tt + 1] * cgn[R + c]);
     }
   }
   if (trace && tid == 0) tr[15] = gtime();
@@ -188,7 +201,7 @@ sub("    auto kern = sk2_kernel<MT, TOKR, NT, NWR, WSK, UPW, NSTAGE, COMP, HL, N
     "    auto kern = sk2_kernel<MT, TOKR, NT, NWR, WSK, UPW, NSTAGE, COMP, HL, NACC, CL, OutT, PK, FUSE, FUSE2>;\n"
     "    if constexpr (FUSE2) {   // NotPellew np2d F2: epilogue columns per CTA\n"
     "      const int grid = N / R * CL;\n"
-    "      TORCH_CHECK(CL == 1 && grid > 0 && 8192 % grid == 0 && M <= 32, \"sk2b: grid must divide 8192, M <= 32\");\n"
+    "      TORCH_CHECK(CL == 1 && grid > 0 && 8192 % grid == 0 && (8192 / grid) % 32 == 0 && R + 8192 / grid <= 128 && M <= 32, \"sk2b: grid, columns or M out of range\");\n"
     "      b2.ec = 8192 / grid;\n"
     "    }\n")
 sub('''    if (CL > 1 || pdl > 0) {
@@ -216,7 +229,7 @@ sub('''void sk2(at::Tensor Ws, at::Tensor x, at::Tensor out, at::Tensor ptab, in
   B2Args b2;
   b2.s1 = s1.data_ptr<float>();
   b2.gate2 = reinterpret_cast<const __nv_bfloat16*>(gate2.data_ptr());
-  b2.gpost = reinterpret_cast<const __nv_bfloat16*>(gpost.data_ptr());
+  b2.gpost = gpost.numel() ? reinterpret_cast<const __nv_bfloat16*>(gpost.data_ptr()) : nullptr;
   b2.gnext = reinterpret_cast<const __nv_bfloat16*>(gnext.data_ptr());
   b2.sums = sums.data_ptr<float>();
   b2.cnt = cnt.data_ptr<int>();

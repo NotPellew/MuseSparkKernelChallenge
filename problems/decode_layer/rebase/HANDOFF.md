@@ -102,6 +102,17 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
     _boundary1 of the same call, prepare self-check -> off on mismatch). Local nvcc 13.4 sm_90a compile OK.
   * Next-window queue (h200/next_window/queue.txt): opus-dec-pdlx, opus-dec-np2d-{check,spans,soak,ab,san}.
   * Routing -> MoE design and open-problem owners: ROOFLINE_np2b.md §14.
+- 08:20 UTC 10-28: **np2de** (orchestrator: truly empty read-only fence on 13.0): make_np2de.py -> cand_vj_np2de.py
+  md5 c6b4791be1202dcb6967b204b3afd71d = np2d with `do { } while (0)` on CUDA < 13.4. All 11 sites' releases are
+  "memory" compiler barriers (audit in make_np2de.py / ROOFLINE §14). Queued next window after the np2d jobs:
+  opus-dec-np2de-sass (13.0 SASS + lab/arrive_check.py), opus-dec-np2de-ab (6+6 vs np2d).
+- 08:37–09:37 UTC 10-28 (box back): pdlx 0314 NOISE (closed). np2d F2 v1: correct (0315) but −10.8 % (0316: shared
+  atomics in the epilogue). F2 v2 rewritten (np2d 6fd09bea, np2de bd4323d8, np2f = np2d + F1 4ddaab89; local compile
+  OK); stale jobs 0318/0319/0322/0323/0328/0329 cancelled; job 0335 = correctness + gate + spans of np2d / np2f.
+- 10:14 UTC 10-28: **F2 v2 / F1 REJECTED** (0335: correct, but −2.23 % / −4.77 % vs np2c; the fused epilogue keeps the
+  boundary's latency chain on 4 consumer warps per SM after the GEMM tail). np2c stays the base. np2ce (np2c + empty
+  read-only fence on 13.0, md5 4c63515f) queued: 0354 SASS arrive check, 0355 A/B. Next fusion candidate:
+  routing -> MoE prologue (with Kimi).
 
 ## Budget
 
