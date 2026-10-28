@@ -437,6 +437,9 @@ exec_job() {  # $1 dir: the whole job in this process; appends to $d/log, writes
   if [[ -s "$d/env" ]]; then while IFS= read -r l; do envs+=(-e "$l"); done <"$d/env"; fi
   # the lane the scheduler took for this job (only written when GPUS > 1)
   if [[ -s "$d/cuda_visible" ]]; then envs+=(-e "CUDA_VISIBLE_DEVICES=$(cat "$d/cuda_visible")"); fi
+  # tag every process of this job inside okc_dev: killing the docker exec client does not kill them, so
+  # `cancel --force` finds them by this tag (0392, 2026-10-28: a cancelled job kept 16 GB and the GPU busy)
+  envs+=(-e "OKC_JOB_ID=$(basename "$d")")
   while IFS= read -r l; do cmd+=("$l"); done <"$d/cmd"
   {
     echo "===== $(basename "$d") lane=$lane gpu=$(cat "$d/cuda_visible" 2>/dev/null || echo all) timeout=${to:-none} start $(date -u +%FT%TZ) host=$(hostname)"
@@ -1575,6 +1578,16 @@ if [[ "$ST" == running ]]; then
     case "$(job_state "$D")" in
       running|queued) kill -KILL -- "-$PID" 2>/dev/null || kill -KILL "$PID" 2>/dev/null ;;
     esac
+  fi
+  # the in-container processes outlive the killed docker exec client: kill everything tagged OKC_JOB_ID=$ID
+  SUDO=(); [[ $(id -u) -ne 0 ]] && sudo -n true 2>/dev/null && SUDO=(sudo -n)
+  LEFT="$("${SUDO[@]}" bash -c '
+    for p in /proc/[0-9]*; do
+      tr "\0" "\n" 2>/dev/null <"$p/environ" | grep -qx "OKC_JOB_ID=$1" && echo "${p#/proc/}"
+    done' _ "$ID" | tr '\n' ' ')"
+  if [[ -n "${LEFT// /}" ]]; then
+    "${SUDO[@]}" kill -TERM $LEFT 2>/dev/null; sleep 3; "${SUDO[@]}" kill -KILL $LEFT 2>/dev/null
+    echo "[remote_dev] also killed the job's in-container processes: $LEFT" >&2
   fi
   echo "[remote_dev] killed $ID (--force, pid ${PID:-?}); the worker continues with the next job" >&2
   exit 0

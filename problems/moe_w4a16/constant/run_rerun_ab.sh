@@ -77,7 +77,8 @@ run_one() {
   echo "AB_A_PATH=$AB_A_PATH"
   echo "AB_B_PATH=$AB_B_PATH"
   echo "AB_AA_OLD=$AB_AA_OLD AB_AA_NEW=$AB_AA_NEW"
-  python3 -u dev/tools/vj_ab.py run "$problem" --blocks 5 --reps 24 --out "$out"
+  # per-arm cap: 0392 hung 2h19m on route1 block 0 (one hang must not hold the box)
+  timeout -k 30 "${ARM_TIMEOUT_S:-1800}" python3 -u dev/tools/vj_ab.py run "$problem" --blocks 5 --reps 24 --out "$out"
   rc=$?
   echo "AB_RC:$name:$rc"
   if [ -f "$out" ]; then
@@ -95,7 +96,8 @@ H5OLD="okc_moe_w4a16_v216h5_"
 CAA="okc_moe_w4a16_constaa_"
 
 # Highest design weight first, so a timeout cannot cost the evidence that matters.
-run_one route1     moe "$A" $C/cand_const_route1.py     "$H5OLD" "$CAA" $R/route1_ab.json
+# route1 HANGS (MEASURED 0392, see HANDOFF 2026-10-28 16:40): skipped
+# run_one route1     moe "$A" $C/cand_const_route1.py     "$H5OLD" "$CAA" $R/route1_ab.json
 run_one wgsbalance moe "$A" $C/cand_const_wgsbalance.py "$H5OLD" "$CAA" $R/wgsbalance_ab.json
 run_one fast3      moe "$A" $C/cand_const_fast3.py      "$H5OLD" "$CAA" $R/fast3_ab.json
 run_one wgspre     moe "$A" $C/cand_const_wgspre.py     "$H5OLD" "$CAA" $R/wgspre_ab.json

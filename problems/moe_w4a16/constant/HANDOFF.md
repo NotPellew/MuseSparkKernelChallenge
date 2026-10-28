@@ -77,3 +77,8 @@ Interpretation MEASURED: counter resets and small-M final work are not the const
 - **No frozen candidate and no `okc check` id.** FAST1=3, one-warp routing, WGS preissue, tiny readiness, all-shape readiness, and fitted WGS costs all failed the paired A/B adoption rule.
 - The WS-helper generation defect is understood and fixed in tinyfix/readyall; `0351` proves the fix with full changing-input SOAK_ALL_OK and M=385. That correctness fix does not rescue the rejected performance designs.
 - No jobs owned by this lane remain. No `okc check`, submit, or withdraw was used. If resumed, use a new mechanism rather than more cost-weight guesses; the measured target remains the phase-B CTA spread and grid-barrier wait documented above.
+
+## 2026-10-28 16:40 UTC — rerun 0392 HUNG on route1 (MEASURED), cancelled
+- `0392-nw-notpellew-moe-rerun` (fixed vj_ab, md5 6b35cb9b) reached `AB_CHECK A bs1 ok=True` for route1 block 0 at 14:18 and then made no progress for 2h19m, GPU at 100% (0381 timed out at 30 min the same way). With the old tool bug, B was never actually route1, so **route1 had never run before**. Treat route1 as having a real hang (deadlock/spin on a never-satisfied wait) at bs1 or the first B shape. It stays REJECTED, and the old 0292 numbers are void anyway.
+- The remaining rerun arms (fast3, wgspre, tinyfix, readyall, wgsbalance, h5_nofence) did NOT run. Requeue them without route1, with a per-block timeout, so one hang can't hold the box for hours.
+- Infra: `remote_dev.sh cancel --force` killed the job's shell but left the in-container python (pid 3446256, 16 GB) on the GPU; it had to be removed with `sudo docker exec okc_dev pkill -9 -f ...`. Fix cancel to kill the container process group.
