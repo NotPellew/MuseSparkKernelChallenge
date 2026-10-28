@@ -46,7 +46,7 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
   - A/B 0489 + 0494: real ~+0.4 %;
   - gate, soaks, sanitizers OK;
   - judge check 2.0960× (noise vs np2b);
-  - reviews: Kimi FINDINGS non-blocking (fixed), KernelLab CLEAN (notes fixed); KernelLab is confirming the hw → hw2 dead-code-only diff.
+  - reviews: Kimi FINDINGS non-blocking (fixed), KernelLab CLEAN (notes fixed); KernelLab CONFIRMED the hw → hw2 diff is comment / dead-code only (21:50 CET; the 28m CLEAN carries over).
 - **Why I did NOT auto-submit:** +0.4 % is below decode's 1 % judge-noise band, so it misses my bar for submitting without asking.
 - **For submitting anyway:** the final ranking is the median of the organizers' reruns, where a real +0.4 % does count, and the file carries no correctness caveat.
 - **My recommendation:** submit it IF the MoE lane is not approved (nothing bigger is coming soon); otherwise fold it into the MoE freeze.
