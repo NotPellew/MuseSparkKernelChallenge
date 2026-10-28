@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Keep the PREEMPTIBLE dev box up while it still has work (Yannic 2026-10-28: "keep retrying as is" after Nebius
+# stopped it 3x in 30 min). Every 3 min (okc-devbox-keeper timer, no LLM):
+#   RUNNING -> remember the VM queue's queued+running count in h200/results/.last_queue
+#   STOPPED -> if the last remembered count was > 0 (stopped mid-work: preemption / price stop, NOT the VM's own
+#              idle shutdown, which only fires on an empty queue) or h200/WANT_BOX is fresh (< 2 h; touch it when a lane
+#              needs the box for work not yet queued), restart via devbox_ensure.sh (within the vmctl cap).
+# Flap guard: at most 8 keeper restarts per rolling hour. EDIT ONLY BY WRITING A NEW FILE AND mv-ING IT.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+LQ=h200/results/.last_queue; LOG=h200/results/vmctl.log
+st=$(bash h200/vmctl.sh status 2>/dev/null | awk '{print $2}')
+if [[ "$st" == RUNNING ]]; then
+  c=$(ssh -o BatchMode=yes -o ConnectTimeout=10 okc-h200p 'D=/home/okc/okc_dev; echo $(( $(grep -lsx queued "$D"/jobs/*/state | wc -l) + $(grep -lsx running "$D"/jobs/*/state | wc -l) ))' 2>/dev/null) || exit 0
+  [[ "$c" =~ ^[0-9]+$ ]] && echo "$c $(date -u +%s)" > "$LQ"
+  exit 0
+fi
+[[ "$st" == STOPPED ]] || exit 0
+pending=0; [[ -f "$LQ" ]] && pending=$(awk '{print $1}' "$LQ")
+want=0; [[ -e h200/WANT_BOX ]] && (( $(date +%s) - $(stat -c %Y h200/WANT_BOX) < 7200 )) && want=1
+(( pending > 0 || want == 1 )) || exit 0
+recent=$(awk -v t="$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%S)" '$1 >= t && /START by keeper/' "$LOG" 2>/dev/null | wc -l)
+(( recent < 8 )) || { logger -t okc-devbox-keeper "flap guard: $recent restarts in the last hour, not restarting"; exit 0; }
+echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) START by keeper (stopped with ${pending} jobs pending, want=${want})" >> "$LOG"
+bash h200/devbox_ensure.sh >/dev/null 2>&1
+exit 0
