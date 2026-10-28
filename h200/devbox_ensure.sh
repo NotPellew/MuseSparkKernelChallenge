@@ -34,6 +34,8 @@ timeout 420 bash -c 'until ssh -o ConnectTimeout=8 -o BatchMode=yes okc-h200p tr
 st=$(bash h200/remote_dev.sh status okc-h200p 2>/dev/null)
 if ! grep -q "^container: *okc_dev running" <<<"$st" || ! grep -q "^job worker: *running" <<<"$st"; then
   echo "devbox: (re)starting okc_dev + worker"
+  # files written by the root container block the full-repo rsync of `up` (2026-10-28): hand them back to okc first
+  ssh -o BatchMode=yes -o ConnectTimeout=10 okc-h200p "sudo -n chown -R okc:okc /home/okc/MuseSparkKernelChallenge" >/dev/null 2>&1 || true
   bash h200/remote_dev.sh up okc-h200p >/dev/null 2>&1 || { echo "devbox: remote_dev.sh up failed"; exit 5; }
 fi
 bash h200/remote_dev.sh status okc-h200p 2>/dev/null | grep -E "^(container|job worker|queue):" | sed 's/^/devbox: /'
