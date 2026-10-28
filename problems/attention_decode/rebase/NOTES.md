@@ -1,6 +1,55 @@
 # Attention rebase notes
 
-Status at 2026-10-28 00:43 UTC: **FROZEN**. The file for review is `rebase/cand_vj_hard.py` md5 `87b4ea6fd6bf4c6d5d80642be7d4565b`. Do not `okc submit`. Do not edit the frozen file. The header still says "Not frozen" because those bytes are the checked file.
+## REVIEW GUIDE (frozen `cand_vj_hard4.py`)
+
+The file for the q_len route is `rebase/cand_vj_hard4.py` md5 `fb98ce3132e2452e26600492be48f010`. Do not edit it. Do not `okc submit`. `cand_vj_hard3.py` stays frozen too: its CUDA is what hard4 compiles, and the K2 review guide below still applies to those bytes.
+
+Check `5d600ee2b2e44059` **pass 2.5660× [2.527, 2.604]**, score_us 1467.78, baseline_us 3766.3, 16/16, no `prepare_s`. Content hash `5d5310c27ace8c0d2cc9f8cfc3d9b6b4a19f25b1b188272bc88f4b3dc7c63b1a`. Node `n-mcawtvyff5ndtc5n7rfc5engrq`, driver 580.178.04. Versus hard3 2.5948× this is **−1.11%** (judge NEUTRAL, inside 2%). Heavy-shape medians match hard3. Short shapes moved by tenths of a microsecond on a different node.
+
+What changed versus hard3, Python only:
+
+- `kernel_fn` sends `q_len` 2..7 through `_launch_q8` when `_q8_ok`. Scored `q_len` 1 and 8 still call `_launch`.
+- Pad rows are appended to `k_cache` and `v_cache`. Scratch identity is `(data_ptr, numel after grow)`, not `id()`. Job `0200` faulted because `id()` was recycled after `empty_cache`.
+- `load_inline` name `okc_attn_v298h4`. n_splits stays 252. No K3, no K5, no global proxy fence.
+
+Job `0202` nearby ratios 0.0042 / 0.0083 / 0.0050. Job `0203` rejected n_splits 264 (batch-1 full 1.0387, not better than that shape's A/A 1.0323). Job `0205`: QLEN_OK, QLEN_GRAPH_OK, SOAK_ALL_OK, synccheck the known `+0x153a0` flat-kernel barrier only.
+
+## REVIEW GUIDE (frozen `cand_vj_hard3.py`)
+
+The file for the next review is `rebase/cand_vj_hard3.py` md5 `8c222e4322b21dd8276caeada0aea432`. Do not edit it. Do not `okc submit`. `cand_vj_hard.py` stays frozen too. Its header still says "Not frozen" (Argon N1, DeepSeek N1). Leave those bytes.
+
+Check `2c03677732454b72` **pass 2.5948× [2.556, 2.634]**, score_us 1451.46, baseline_us 3766.3, 16/16, no `prepare_s`. Content hash `b7d6809c25149d9b1d6e155de645ebbf383f97f021691835464973961789e654`. Node `n-pdvovmvyiyrqmsczyisltml3mn`. Versus base 2.5530× this is **+1.64%** (judge NEUTRAL). Versus hard 2.5678× it is +1.05%. Versus published 2.5810× it is +0.53%.
+
+| shape | hard3 µs | hard µs | base µs | baseline µs | hard3 speedup |
+|---|---:|---:|---:|---:|---:|
+| decode 1 sliding | 5.262 | 5.319 | 5.273 | 20.592 | 3.913 |
+| decode 1 full | 10.850 | 12.163 | 11.096 | 31.312 | 2.886 |
+| decode 16 sliding | 7.962 | 7.944 | 8.187 | 26.752 | 3.360 |
+| decode 16 full | 86.342 | 86.446 | 86.819 | 200.592 | 2.323 |
+| decode 32 sliding | 9.816 | 9.928 | 10.127 | 31.216 | 3.180 |
+| decode 32 full | 166.207 | 166.223 | 166.175 | 385.072 | 2.317 |
+| verify 1 sliding q=8 | 6.932 | 6.902 | 6.872 | 22.992 | 3.317 |
+| verify 1 full q=8 | 14.157 | 14.259 | 14.218 | 35.984 | 2.542 |
+| verify 16 sliding q=8 | 11.541 | 11.770 | 11.835 | 29.344 | 2.543 |
+| verify 16 full q=8 | 100.058 | 100.752 | 100.452 | 204.768 | 2.046 |
+| verify 32 sliding q=8 | 14.513 | 14.739 | 15.029 | 34.272 | 2.361 |
+| verify 32 full q=8 | 183.328 | 184.005 | 183.993 | 390.480 | 2.130 |
+
+This file is the base plus K2 only. Line 2141: `fence_proxy_async()` immediately before the producer `bar.sync 2, NP`, inside `if constexpr (TMAPG_ON)`, q_len 1 only. Line 5136: `load_inline` name `okc_attn_v298h3`. No `g_np_coopl`, no `cudaLaunchAttributeCooperative`, no K5, no `prepare()`, no `fence.proxy.async.global`.
+
+`0186`: synccheck is the upstream flat-kernel barrier only (`attn_kernel<8, true, 0>` at `+0x153a0`, 6080 errors). Soak 12/12 `SOAK_ALL_OK` at 2000 replays. Exact-file A/B overall NOISE 1.0058 [1.0006, 1.0110], A/A ±0.76%, REAL LOSS on batch-1 full 1.0288 and batch-16 sliding 1.0327. K2 stays. K3 was a REAL LOSS on its own (job `0156`, geomean 1.0087, batch-1 full 1.0878) and is not in this file.
+
+## Earlier status (`cand_vj_hard.py` review bytes)
+
+Status at 2026-10-28 01:53 UTC: **review bytes unchanged.** The file those reviews hashed is still `rebase/cand_vj_hard.py` md5 `87b4ea6fd6bf4c6d5d80642be7d4565b`. Do not `okc submit`. Do not edit that file. The header still says "Not frozen" because those bytes are the checked file (Argon nit N1 and DeepSeek nit N1: leave it).
+
+Job `0156` (rc 0, 4m48s): k2 overall NOISE 1.0031 with a batch-1 full REAL LOSS 1.0244, k3 REAL LOSS 1.0087 (batch-1 full 1.0878, batch-16 sliding 1.0207). A/A ±0.55%. hard3 keeps K2 and drops K3. `cand_vj_hard3.py` is now frozen; the guide is at the top. N5 (q_len 2–7) is an extra after that freeze, only as an abstat REAL WIN.
+
+DeepSeek correctness review #2 is CLEAN WITH NITS (`dev/research/REVIEW_attn_hard_correctness_deepseek_2026-10-28.md`). With Argon, that is two clean correctness reviews of these bytes. N5 is the nearby item: `q_len` other than 1 or 8, including `batch 2, ctx 120000, q_len 4`, uses the upstream torch `_fallback`. After hard3, route q_len 2–7 to the q_len 8 kernel or to F-d, and adopt it only as an abstat REAL WIN with a correctness gate.
+
+Generic-global to TMA audit (base, read-only): no same-kernel handoff. Page-table bulk load and KV TMA/cp.async read inputs. New KV is stored generically and then copied from shared `S.kn`/`S.vn` into the tile. `ws_acc` is generic atomics and loads. No `fence.proxy.async.global` is required on this file.
+
+Job `0116-ab-attn-h` (2026-10-28 01:04:25 UTC): **REAL LOSS**, geomean B/A 1.0076 [1.0039, 1.0112], A/A ±0.48%. Losses on batch-1 full q_len 1 (1.0885) and batch-32 sliding q_len 1 (1.0177). The other ten shapes are NOISE. Gemini's efficiency review estimated ~0 cost; this A/B overrides it. The earlier "decode-1 full +9.6% is one-check noise" line in the guide below is wrong under this protocol: that shape is a REAL LOSS. K5 stays off (Argon residual R1, decode jobs 0041 and 0050). The numbered hunk guide below is still the guide for the hashed bytes.
 
 ## REVIEW GUIDE (frozen `cand_vj_hard.py`)
 

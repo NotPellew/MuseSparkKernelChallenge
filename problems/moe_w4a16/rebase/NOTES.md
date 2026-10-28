@@ -17,7 +17,7 @@ Check `56a1e76b67d94cb3`, finished 2026-10-28 02:28 UTC, **pass 2.2961× [2.262,
 
 H200 `0185` (rc 0): synccheck ERROR SUMMARY 0. `soak_change` SOAK_ALL_OK, M=385 last row zero after a different call. Known block-0 bitwise class on bs 1/8/16 only, counters clean. Stacked A/B `0185`: **REAL LOSS** geomean 1.0104 [1.0084, 1.0124], A/A ±0.31%. Losses on bs1 1.0220, bs8 1.0238, bs16 1.0084, bs32 1.0060, bs256 1.0034. bs128 NOISE. JSON: `rebase/ab_hard3/hard3.json`.
 
-Later labs are not this file. `0194` routes M=16 to WGS (`cand_vj_h_m16b.py`, same binaries): bs16 REAL WIN 0.9767, no per-shape REAL LOSS. `0193` adds the 4-slot WGS ring and loses at bs32 (1.0146). Details are in `HANDOFF.md`.
+Later labs are not this file. `0194` routes M=16 to WGS on the dev box (`cand_vj_h_m16b.py`, same binaries): bs16 REAL WIN 0.9767, no per-shape REAL LOSS. That routing plus a parallel compile is `cand_vj_hard4.py` md5 `7deafd58e682937d61cd27df1128295d`, check `1a097aaf87834835` **2.2856×**, and it is **not frozen**: judge bs16 speedup fell to 1.845× from hard3's 1.958×. `0196` moved the WSB fence earlier and measured NOISE, so the fence stays at the hard3 site. `0193` adds the 4-slot WGS ring and loses at bs32 (1.0146). Details are in `HANDOFF.md`. Reviews re-verify Astra's three fixes on these hard3 bytes.
 
 What this file is, versus the unmodified base:
 

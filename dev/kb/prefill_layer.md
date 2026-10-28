@@ -72,7 +72,7 @@ Grouped by architectural theme.
 ### Theme F: vjeux rebase (2026-10-28)
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
-| P-VJ-BASE | Rebase onto vjeux `muse_prefill_layer.py`, unmodified kernel | `problems/prefill_layer/rebase/cand_vj_base.py` md5 `9a3884c8f5ac016e35815c6e7c337851` | judge check `76bc6f9c3f55495d`; barrier audit of 34 `named_bar_sync` sites | **1.7917× [1.765, 1.819]**, pass, 5/5, prepare_s 54.248 | **FROZEN**. NEUTRAL vs published vjeux 1.798× (−0.35%, inside 3%). About +19.6% vs board 1.4986×. Not submitted | Header, license, and one `prepare_s` print only. Audit found no two-PC barrier. No K1 edit | A synccheck that prints a divergent barrier on one of those ids. Extras only via `abstat.py` with no per-shape REAL LOSS | `problems/prefill_layer/rebase/NOTES.md` |
+| P-VJ-BASE | Rebase onto vjeux `muse_prefill_layer.py`, unmodified kernel | `problems/prefill_layer/rebase/cand_vj_base.py` md5 `9a3884c8f5ac016e35815c6e7c337851` | judge check `76bc6f9c3f55495d`; barrier audit of 34 `named_bar_sync` sites | **1.7917× [1.765, 1.819]**, pass, 5/5, prepare_s 54.248 | **FROZEN**. NEUTRAL vs published vjeux 1.798× (−0.35%, inside 3%). About +19.6% vs board 1.4986×. Not submitted | Header, license, and one `prepare_s` print only. Audit found no two-PC barrier. No K1 edit | Job `0211`: sliding q_len 300 and full q_len 753 synccheck clean (reference ok, no divergent barrier). Page-64 outliers did not finish in 45 minutes. FlashAttn `+0xc670` is upstream, in prepare's validator. No hard file. Extras only via `abstat.py` with no per-shape REAL LOSS | `problems/prefill_layer/rebase/NOTES.md` |
 
 ---
 
