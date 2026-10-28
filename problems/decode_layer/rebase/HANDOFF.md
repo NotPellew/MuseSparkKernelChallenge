@@ -171,6 +171,139 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
   D-RF-NP2G. **No wins, so nothing to freeze; np2c stays the base.** A duplicate np2g gate (0394, from a restarted
   watcher) was cancelled before it ran. My "box down" note at ~14:10 was stale; the 13:05 watcher had already seen the
   box at ~13:25 and queued 0386–0390.
+- 14:20–17:25 UTC 10-28: **OP3 (qkv sk2 on 96 of 132 SMs) CLOSED** (ROOFLINE §17, KB D-RF-QKSW / D-RF-QKSK).
+  * Config sweep lab/make_qk.py: CL 2 / 3 cluster K-split, 8 consumer warps. Every config is slower (0395, −0.65…−2.21 %).
+  * Stream-K timing proxy lab/make_qksk.py: the same work on 132 CTAs, no fixup. qkv changes only −0.2…+0.75 µs
+    (0414); the SM count is not the limit.
+  * Unused: make_np2qk.py, lab/np2qk_jobs.sh, lab/san_qk.py (ready, no winning config). Nothing to freeze; np2c stays.
+  * Tools added: lab/nvcc13_check.py (NVCC13_PTXAS=1 writes ptxas -v), lab/warm_build.py (used by
+    dev/tools/localwarm.sh).
+
+- 17:30–18:05 UTC 10-28: **T128/256 in-chain penalty (HANDED OVER to Opus #2, gemm_largeT lane, 18:05 UTC).**
+  * Item 1 MEASURED (0425, np2c; lab/chain_iso.py + lab/chain_job.sh): every kernel node is cloned into a one-node
+    graph (same args and attributes) and timed alone after a cold-L2 flush vs inside the full replay (median of 15).
+    Chain − isolated µs (v16 sl / v16 full / v32 sl / v32 full):
+    - attention −0.29 / +2.02 / −0.51 / +3.14;
+    - pr (nvjet) +2.34 / +1.92 / +3.74 / +3.26;
+    - MoE −1.92 / −4.29 / −1.18 / −2.11;
+    - un (cuBLASLt) +2.14 / +2.11 / +2.30 / +2.11;
+    - qkv, o, bnd1, route, bnd2 within ±0.8;
+    - sums +2.0 / +1.6 / +3.6 / +4.9.
+    np2c's fence change does not touch these kernels' timing paths, but the base is now np2b, so re-run on np2b
+    before quoting deltas: `bash lab/chain_job.sh problems/decode_layer/rebase/cand_vj_np2b.py chain_np2b 15`.
+  * Lifetime map (source reading, T128 / T256, sizes ESTIMATED from shapes):
+    | buffer | MB | writer | last reader | note |
+    |---|---|---|---|---|
+    | qkv out bf16 [T, 2304] | 0.6 / 1.2 | qkv | attention | dead after attention |
+    | o_in bf16 [T, 1024] | 0.25 / 0.5 | attention | o | |
+    | P_o bf16 [T, 8192] (v18) | 2 / 4 | o | _boundary1 (row t by program t only) | **discard in _boundary1** |
+    | s1 fp32 [T, 8192] | 4 / 8 | _boundary1 | _boundary2 | **residual: never discard** (evict_last store candidate) |
+    | h bf16 [T, 8192] | 2 / 4 | _boundary1 | pr (cuBLAS) | pr's input |
+    | P_pr fp32 [T, 4608] | 2.4 / 4.7 | pr | _route (row t by program t only) | **discard in _route** |
+    | xm bf16 [T, 4096] | 1 / 2 | _route | MoE (gathered into xA) | discard after the MoE grid barrier |
+    | MoE xA / xB bf16 (padded rows x 8 KB each) | ~2–4 each | MoE | MoE phases A / B | stored with st_keep (evict_last!); discard after the grid barrier |
+    | MoE ybuf fp32 (pairs x 16 KB) | ~2.5 / ~5 | MoE phase B | MoE final combine (token's CTA) | evict_last; discard after the token's combine |
+    | m bf16 [T, 4096] | 1 / 2 | MoE | un (cuBLAS) | un's input |
+    | P_un bf16 [T, 8192] | 2 / 4 | un | _boundary2 | end of call: the untimed flush pays |
+    | s2 fp32 / out bf16 | outputs | _boundary2 | – | never discard |
+  * Dirty MB inherited (ESTIMATED): pr ~9 / ~18 (P_o, s1, h, qkv, o_in); un ~6 / ~12 (MoE scratch kept evict_last
+    plus m); MoE ~3.4 / ~6.7 (P_pr, xm). This fits the MEASURED pr / un penalties and Opus #2's 0410 slopes.
+  * Discard plan, half-built (no code shipped): _boundary1 (T > 32, S 1, bf16; P_o row t, 128 lines), _route (P_pr row
+    t, 144 lines), MoE WGS (after the grid barrier: xA / xB / x ranges split over CTAs; ybuf rows of each token after
+    its combine's closing CTA_SYNC; `#define OKC_WGSFINSS 1` branch). **Triton ordering finding:**
+    tl.inline_asm_elementwise("discard.global.L2 [$1], 128; mov.u32 $0, 0;", "=r,l,f", [addr_i64, dep], is_pure=False)
+    with dep = a value reduced over the whole row (e.g. its sum of squares) orders the discard after every thread's
+    loads. Without that dependency LLVM may hoist the loads past the asm (no memory clobber). Local test: /tmp only,
+    not kept.
+
+- 18:05–18:15 UTC 10-28: **glue kernels on many CTAs (base np2b) REJECTED** (ROOFLINE §18, KB D-RF-GLUE).
+  * lab/make_glue.py -> v_glue.py (md5 eb3aa9ca; + v_glue_{all,b1,rt,b2}.py arms, NP_GLUE_DEFAULT set).
+  * Cluster boundaries and a warp top-8 router: unit-tested exact vs Triton (lab/glue_unit.py), nvcc 13.0 OK,
+    preflight PASS.
+  * 0431 spans: every kernel slower at every T <= 32 shape (weighted −0.07…−0.98 %). No A/B spent, nothing to
+    freeze; np2b stays the safe base.
+  * New tool: lab/ab_np2b.sh (block A/B vs np2b with A/A, merge / abstat / per-shape) for later candidates.
+
+- 18:10 UTC 10-28: glue lane closed on 0431's per-kernel numbers. The phase-timed follow-up lab/make_glue2.py -> v_glue2.py
+  (b1 as 1 / 2 / 8 CTAs with the same 1024 threads per token, globaltimer stamps) is built and nvcc 13.0 OK (61–64
+  regs, no spills) but NOT run (orchestrator moved me to the MoE A->B gap).
+- 18:10 UTC 10-28: **MoE A->B gap lane** (orchestrator). Queued Kimi's never-run chunked jobs as written:
+  0442 (run_ab.sh, 5+5 blocks vs its hard3 base copy) and 0443 (run_phase.sh / phase_spread.py).
+  * Preflight (MEASURED, local judge nvcc): cand_chunked vs cand_chunked_base = WARN. The flags are the new
+    publication fences (MEMBAR / FENCE.VIEW.ASYNC up) and the non-scored fallback's spill 4->8. The war column is
+    equal to the base (tiny / tiny2 9, mid 10, WGS 3), so chunked adds no new in-flight-LDS hazard.
+  * **For the fence audit:** the hard3 base itself shows war 9 / 9 / 10 / 3 (fallback 21 / 19), and np2b shows MoE
+    tiny / tiny2 8, mid 10, WGS 3 plus bf16_proj skinny_tma kernels war 3–8 (/tmp/np2g/preflight_np2b.log; preflight
+    np2b alone: PASS).
+
+- 18:17 UTC 10-28: **np2w** (orchestrator: WAR fix for the SUBMITTED decode file's skinny_tma_kernel).
+  * make_np2w.py -> cand_vj_np2w.py md5 f94e8b59fd6080533f379383e6506085 (byte-exact regeneration).
+  * Fix: dep = OR of one destination register of every slot load; redux.sync replaces __syncwarp(); the arrive address
+    gets + (dep & ((uint32_t)M >> 31)). Zero MEMBAR.
+  * Preflight vs np2b PASS: all 16 skinny_tma_kernel instances war 3–8 -> 0; the other 78 kernels SASS-identical; regs
+    ±1, +2…+16 instructions, no spills.
+  * Jobs 0444 (gate + soaks) and 0445 (lab/ab_np2b.sh: 6 blocks + A/A vs np2b). **Later decode candidates build on np2w.**
+- **QUEUED (Yannic-approved, after np2w and the MoE A->B work): remove _route_split.**
+  * Top-k in the pooler+router kernel's LAST router CTA (per-call counter zeroed earlier, no grid barrier; off the
+    critical path while the pooler CTAs still stream).
+  * Pooler epilogue: x' = pooled * (1 + gpre) plus per-CTA per-token partial sums of squares in fixed slots, summed in
+    fixed order.
+  * MoE: rstd per token on its phase-A outputs before SiLU (np2g's 9 sites). Its first weight stages need only the
+    routing.
+  * Spans first; A/B only if the spans win. Base np2w.
+  * np2g lessons to apply: no routing in the MoE prologue; keep the WGS T >= 128 build untouched (a T <= 32-only build
+    or compile-time gate); do the xss reads early.
+
+- 18:35 UTC 10-28 (MEASURED):
+  * np2w gate + soak + change soak ALL OK (0444); A/B vs np2b NOISE 1.0013 (A/A geo 1.0012) (0445). **np2w is the base.**
+  * Kimi's chunked A->B: REAL LOSS 1.0135 (bs1 +6.4 %, bs8 +2.4 %) (0442); phase spread (0443): see
+    dev/kb/moe_w4a16.md M-CHUNK.
+  * Next: tiny / tiny2 / mid OKC_NS 4–5 (deeper phase-B ring during the A->B bubble) on np2w.
+
+- 19:10 UTC 10-28 **constraint for the queued routing removal (sk2f) and any sk2 change** (orchestrator, KernelLab
+  GROKBOT 10-28i, MEASURED on judge nvcc 13.0 SASS: 0 / 390 sk2 / sk2f arrives with a shared load in flight):
+  * The full fence.proxy.async.shared::cta at cand_vj_np2w.py:10442 / 10523 / 10560 / 10594 is LOAD-BEARING (83
+    load->arrive pairs). Never weaken or remove it unless every loaded value is register-consumed before its arrive.
+  * Gate for sk2 changes, in addition to preflight war (which misses load->branch->arrive):
+    PREFLIGHT_DUMP_SASS=<dir> .venv/bin/python dev/tools/preflight.py <cand> --base problems/decode_layer/rebase/cand_vj_np2w.py
+    python3 dev/research/sk2_xblock_war_2026-10-28.py <dir>/<file>.sass sk2
+    Count SYNCS.ARRIVE* hits only; zero is the bar.
+  * Prior art for top-k in the last router CTA: SGLang PR #36557 (Apache-2.0, closed unmerged; ideas only), link in
+    dev/research/GROKBOT_answer_2026-10-28h.md.
+
+- 19:29 UTC 10-28: **T >= 128 glue, tokens per program and occupancy, REJECTED** (lab/GLUELT_NOTES.md, KB D-RF-GLUELT).
+  * lab/make_gluelt.py -> lab/v_gluelt.py md5 903b0acc (fork of np2b, not np2w; CUDA untouched). Preflight vs np2b PASS.
+  * 0462: H200 bit-exact on t2, t4, and boundary1 maxnreg=64. Spans, score-weighted: t2 −0.03% (T >= 128 −0.24%), t4 −1.82%,
+    occ +0.11% of which the T >= 128 shapes are −0.003%. boundary1 t2 is −1.4 µs at T = 128 and +1.3 µs at T = 256;
+    route and boundary2 t2/t4 are slower. No combo wins verify 16 and verify 32 together. No A/B spent.
+
+- 19:45 UTC 10-28: OKC_NS 4 / 5 in the small MoE builds REJECTED (0470 spans: −0.56 / −1.16 %, MoE slower at every
+  T <= 16 shape; KB M-RINGNS). MoE A->B gap: chunked readiness and a deeper ring both lose. Tools: lab/make_ns.py,
+  lab/ns_job.sh, lab/ab_base.sh (A/B vs any base + its A/A), lab/v_aa_np2w.py (np2w A/A copy, md5 357ee717).
+
+- 19:55 UTC 10-28: **np2rr** (_route_split removal, T <= 16 fused path) built: make_np2rr.py -> cand_vj_np2rr.py md5
+  df0406caf26a34edd377dd90f04cb717 (byte-exact regeneration).
+  * sk2f: the last of the 32 router-tile finalizers (rcnt[32], mod-32 acq_rel) runs top-8 for all tokens (np2g's redux
+    code) and writes ids / lids / wts. Its pooler epilogue writes x' and per-(CTA, token) Σp² slots (no atomics).
+  * MoE tiny / tiny2 / mid: rstd from the 128 slots in fixed order before route(); gate / up times rstd at the 8
+    non-WGS SwiGLU sites. The WGS build compiles to identical SASS.
+  * Local MEASURED:
+    - preflight vs np2w PASS: MoE small builds' war equal to np2w (8 / 8 / 10), WGS identical, no spills.
+    - KernelLab analyzer: 36 sk2 functions, 390 arrives, 83 fence-protected pairs (the 4 load-bearing fences, kept),
+      0 unprotected.
+    - sk2f regs 85 / 87 / 128 / 134 (np2w 85 / 87 / 130 / 135).
+  * Jobs: 0493 spans vs np2w; then `bash lab/np2rr_jobs.sh check` (gate + soaks) and `ab` (vs np2w + v_aa_np2w)
+    only if the spans win.
+
+- 20:05 UTC 10-28: **np2rr v1 REJECTED in spans** (0493: −2.10 % weighted; sk2f +6…+10 µs, MoE +2…+6 µs at T 8 / 16,
+  _route_split's 3.7–4.5 µs saved). Diagnosis and the v2 design (router-first + routing warp, [token][cta] slots, early
+  norm loads) in KB D-RF-NP2RR. Waiting for the orchestrator's go / no-go on v2. No gate / A/B spent on v1.
+
+- 20:15 UTC 10-28: **np2rr v2a** (cand_vj_np2rr2a.py md5 59519542): 0504 spans −1.31 % (v1 −2.29 %); decode 1 neutral,
+  verify 1 −3.1 %, decode 16 −5.3 %. KB D-RF-NP2RR2A. Box rounds used for v2a + v2b: 1 of 3. Reported before v2b.
+- 20:18 UTC 10-28: **np2rr lane CLOSED** on KernelLab's v2a stop line (d16-sliding MoE 74.3 vs np2w 70.7 µs, line +1 µs).
+  v2b not built. Files kept: make_np2rr.py (v1 / v2a), lab/np2rr_jobs.sh. REVISIT only with a fix for the MoE growth
+  (route() waiting on the frs prologue, or sk2f CTAs draining before the cooperative MoE starts).
 
 ## Budget
 
@@ -179,3 +312,10 @@ Decode checks: ≤ 3 before 00:00 UTC 10-28 (used 3: 76f9e776, 51158996, 248bd7d
 ## Next
 
 See NOTES.md §Plan.
+
+## Coordination: gemm_largeT lane (Opus sub-agent, started 15:27 UTC 2026-10-28)
+
+- Separate lane: dense projections at verify T = 128 / 256 (pooler+router, unpooler, o; ROOFLINE_np2b OP4). Works only in
+  `problems/decode_layer/gemm_largeT/` (its own HANDOFF.md there); copies np2c, never edits np2c or rebase/ files other
+  than this section. Touches only the T > 32 paths of `dense()` / `_after_attention`, so it does not overlap the
+  qkv sk2 (T <= 32) work. Box jobs labelled `opus-glt-*`.

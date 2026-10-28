@@ -27,7 +27,7 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
   - Change: `discard.global.L2` of dead rows in `_boundary1` / `_route` (T > 32), plus pinned cuBLASLt plans at T 128 / 256.
   - **Plan:** it's below decode's 1 % noise band, so no solo submit. It goes into a combined decode freeze with any later wins (np2rr v2 routing removal; `_boundary1` split if the re-run proxy says GO). Reviews running: Kimi (main), KernelLab (second).
 - **Other lanes:**
-  - np2rr v1 (routing-kernel removal): −2.1 % spans; v2 staged rewrite in progress.
+  - np2rr (routing-kernel removal): CLOSED on the agreed stop line. v1 −2.29 %, v2a −1.31 %: the MoE still grows +3.6 µs at d16; v2b not built (see KB D-RF-NP2RR2A, REVISIT 10).
   - `_boundary1` proxy: the removed-ideal arm measures +2.03 %. The first proxy chain was invalid (a sequential 128-flag acquire poll); re-run with one counter.
   - Closed with numbers: MoE A→B gap, MoE dynamic tail, glue on many CTAs, glue at T ≥ 128, attention full-q8 load path.
   - Nearby-shape baseline: all PASS; a T 32→33 cliff (+33 %), KernelLab assessing.
