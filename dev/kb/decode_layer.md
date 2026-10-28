@@ -265,3 +265,13 @@ Lessons:
 - **vjeux's layer is not replay-deterministic** (float-atomic split-KV merge, small MoE builds): soak with a
   reference-check criterion (`rebase/soak_vj.py`), not bitwise equality.
 - **Judge prepare is compile-bound** (≈ 75 of 95 s); the dev box's cold cache took 304 s (nvcc + cold Marlin JIT).
+
+### Rebase extras under the noise-aware A/B protocol (2026-10-28 00:39–00:58 UTC, lab only; frozen file untouched)
+
+Dev box okc-h200p, 6 blocks per arm (fresh process + prepare each, AB/BA alternating) + A/A (frozen vs separately built
+copy), `dev/tools/abstat.py`. Details: `problems/decode_layer/rebase/lab/AB_RESULTS.md`.
+
+| id | idea | evidence | result | verdict | revisit-if |
+|---|---|---|---|---|---|
+| D-VJ-V18AB | v18 kernels (MIT) for qkv / o / unpooler at T 65..256 on top of the frozen rebase | H200 jobs 0090–0107 (+ gate 0110, soak 0111) | geomean **0.9931 [0.9921, 0.9941]**, A/A band ±0.17%; verify 16/32 shapes −1.8…−2.7% vs A/A; T ≤ 32 shapes untouched (residuals inside the per-shape A/A spread) | **REAL WIN (−0.69%)**, not yet ported (sanitizers of qb_kernel / ol_projection / rl_early_projection pending; ~+66 s judge prepare) | port next round behind a prepare deadline, then block A/B + exact-file check |
+| D-VJ-NNAB | transposed BF16 unpooler (cuBLAS NN) at T 33..128 | same jobs | 0.9998 [0.9991, 1.0005]; T128 −0.3/−0.4% | NOISE overall; superseded by v18 at T128 | — |
