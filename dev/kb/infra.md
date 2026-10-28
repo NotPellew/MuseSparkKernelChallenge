@@ -184,3 +184,16 @@ Status: no hardware failure has ever been observed without these fences. They ar
 | `fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster` | MEMBAR.ALL.CTA + FENCE.VIEW.ASYNC.S | — | same |
 | `fence.proxy.async::generic.release.sync_restrict::shared::cluster::read.cluster` (PTX 9.4, the read-only WAR fence) | **nothing (NOP)** | **nothing** | **rejected: "Unknown modifier"** |
 Reading: NVIDIA's own newest compiler lowers the spec's read-only proxy fence, made for exactly our "LDS reads → arrive → TMA refill" case, to NO instruction on Hopper and Blackwell. Our 5.25 % prefill cost comes from MEMBAR.ALL.CTA + FENCE.VIEW.ASYNC.S, which the full fence needs to also order WRITES. The judge toolchain can't assemble the read-only form. Option: `#if CUDA >= 13.4` emit the read-only fence, `#else` emit nothing. That is the identical machine code to what 13.4 produces, and spec-compliant wherever the instruction exists. Valid only at sites whose consumer does READS only (no generic writes into the stage).
+
+**DECISION (Yannic 06:48 UTC 2026-10-28): version-guarded read-only fence at READ-ONLY consumer sites.** Standard macro (use verbatim):
+```
+// Read-only WAR proxy fence: the consumer only READ this stage (ld.shared/ldmatrix) and now hands it back for a TMA refill.
+// PTX 9.4 form; nvcc 13.4 lowers it to no instruction on sm_90a/sm_100a. CUDA < 13.4 (the judge's 13.0) cannot assemble it,
+// so emit nothing there: identical machine code (MEASURED, dev/kb/infra.md §Fence lowering).
+#if defined(__CUDACC_VER_MAJOR__) && (__CUDACC_VER_MAJOR__ > 13 || (__CUDACC_VER_MAJOR__ == 13 && __CUDACC_VER_MINOR__ >= 4))
+#define NP_READ_PROXY_FENCE() asm volatile("fence.proxy.async::generic.release.sync_restrict::shared::cluster::read.cluster;" ::: "memory")
+#else
+#define NP_READ_PROXY_FENCE() asm volatile("" ::: "memory")
+#endif
+```
+Rules: only where every generic access to the stage between the full-wait and the empty arrive is a READ. Any generic WRITE into the stage keeps the full `fence.proxy.async.shared::cta`. Global-memory writer fences (decode/MoE K6) are writes and stay. Every file using it documents a per-site reader/writer table, and goes through the block A/B, sanitizers, soak and reviews again.
