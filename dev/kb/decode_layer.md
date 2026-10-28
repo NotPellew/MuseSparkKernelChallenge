@@ -287,3 +287,13 @@ Lesson: `.shared::cta` proxy fences do not cover global memory. A generic global
 .global`) later reads, even in another CTA after a release/acquire counter, needs `fence.proxy.async.global`
 (writer side before the release; we also fence the TMA issuer after the acquire). Grep every `cp.async.bulk` whose
 source is written in the same kernel.
+
+### np2: v18 ported into np1b (2026-10-28 00:59–02:20 UTC)
+
+| id | idea | evidence | result | verdict |
+|---|---|---|---|---|
+| D-VJ-NP2 | v18 ported into np1b: `rebase/cand_vj_np2.py` (4631f9f0, make_np2.py; MIT notice; lzma+b85 embedded source, sha-pinned; 150 s admission deadline; per-layer FP64 self-check; qkv / o / unpooler at 65 <= T <= 256) | H200 block A/B np2 vs np1b 0164–0175 (6 blocks + A/A), gate 0176 47/47, soak 0177 ALL OK, changing-input soak 0178 ALL OK, v18 kernel sanitizers 0120–0122 = 0; judge `92b0adf806cb471f` **2.0845× [2.053, 2.116]**, prepare 163.5 s; v18 bitwise deterministic (0181), per-call audit ALL OK (0183) | **REAL WIN geomean 0.9924 [0.9913, 0.9934]** (A/A ±0.22%); verify 16/32 −1.7…−3.1% vs per-shape A/A; T ≤ 32 shapes noise vs A/A | FROZEN candidate (np1b stays the submit candidate until the orchestrator decides) |
+
+Lesson: a change that alters rounding upstream of the router (v18's BF16 outputs) moves *which* tokens of a fixed input
+sit at a near-tie, so the queued-replay soak's id-flip counts move between shapes (0 → 252 / 320 on verify 16 / 32
+sliding). Judge the flips by reference.check on the flipped replays and by a changing-input soak, not by the count.

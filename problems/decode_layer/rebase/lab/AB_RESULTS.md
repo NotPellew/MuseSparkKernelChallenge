@@ -59,3 +59,10 @@ Per shape, against the per-shape A/A ratio (difference of log ratios, t-interval
 - Port shape: embed v18 with its MIT notice, build it in prepare behind a deadline (B3-style, skip if late), numerics
   check per (layer, bucket) as in `v_v18.py`, use it for qkv / o / unpooler at T 65..256 only; then the block A/B again
   on the port itself (≥ 3 blocks + A/A) and one exact-file judge check.
+
+## The port itself: np2 vs np1b (2026-10-28 ~02:00 UTC, jobs 0164–0175)
+
+`cand_vj_np2.py` (4631f9f0) vs `cand_vj_np1b.py` (5e530be3), 6 blocks + A/A (`v_aa_np1b.py`), same protocol:
+**REAL WIN 0.9924 [0.9913, 0.9934]**, A/A ±0.22%; verify 16/32 −1.7…−3.1% vs the per-shape A/A (`pershape_aa.py`),
+T ≤ 32 shapes noise vs A/A. Results `results/out_np2`, `results/out_aa4`, `results/ab_np2.json`, `results/verdict_np2.json`.
+Judge `92b0adf806cb471f` 2.0845×. Details: ../NOTES_np1b_np2.md "np2 evidence".

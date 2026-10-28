@@ -92,3 +92,130 @@ Sanitizers on a driver that builds ONLY these three (`lab/san_v18_kernels.py`: `
 
 (An earlier attempt ran v18's whole prepare under the sanitizer, > 10 min; its force-cancel left an orphaned
 compute-sanitizer process holding a torch-extension build lock, which stalled the next v18 job until killed by hand.)
+
+## np2 evidence (H200 dev box okc-h200p, exact file md5 4631f9f0)
+
+| job | what | result |
+|---|---|---|
+| 0118 | v18 kernel trace at m 65..256 × qkv / o / unpooler | qb_kernel (qkv m 128), ol_projection (o 65..224), rl_early_projection (o 256), rest cuBLAS |
+| 0120 / 0121 / 0122 | memcheck / synccheck / racecheck of v18's three kernels only (`lab/san_v18_kernels.py`) | 0 / 0 / 0 |
+| 0164–0175 | block A/B np2 (B) vs np1b (A), 6 blocks + A/A (np1b vs `lab/v_aa_np1b.py`, a separately built copy), AB/BA alternating, 40 cold-L2 replay pairs per shape per block, interleaved in time; `abstat.py` → `lab/results/verdict_np2.json` | **REAL WIN: geomean 0.9924 [0.9913, 0.9934]**, A/A band ±0.22% (A/A geo 1.0005). Every replay of every block passed reference.check |
+| 0176 | gate (`gate_vj.py`): 13 tests + 12 scored + 7 nearby + 15 extra, eager + graph | **GATE ALL OK** (47), guards OK; `[np2] v18 ... enabled ['o', 'qkv', 'un'], worst rel 1.7e-03` each |
+| 0177 | soak (`soak_vj.py`): 15 shapes × 1000 queued replays + interleaved queue | **SOAK ALL OK** (see "route flips" below) |
+| 0178 | changing-input soak (`lab/soak_change.py`): 14 shapes × 300 replays, 4 differently routed inputs | **CHANGE SOAK ALL OK** |
+| 0181 | v18 bitwise determinism (`lab/v18_determinism.py`) | 0 differing outputs (qkv / o / un, m 65..256, eager + graph) |
+| 0183 | v18 per-call audit (`lab/v18_call_audit.py`): every m 65..256 × qkv / o / un, three calls, outputs vs each other and vs all 103 prepare-time state tensors | **ALL OK**: fresh output per call, no aliasing, not overwritten by the next call, rel < 1e-2 vs FP64 |
+| judge `92b0adf806cb471f` | exact file (launched 02:09 UTC, done 02:14) | **2.0845× [2.053, 2.116]**, 13/13, flags none, prepare **163.5 s** (np1b 97.6 s to its end, then `[np2] v18 prepare 65.4s, check + warm 0.3s, enabled ['o', 'qkv', 'un']`). np1b `d0f244ec` 2.0721, np1 `bdc0c721` 2.0695 |
+
+Judge per-shape speedups (paired vs SGLang; one run each, per-shape judge noise is ±2–3%):
+
+| shape | weight | np1 `bdc0c721` | np1b `d0f244ec` | np2 `92b0adf8` | v18 runs? |
+|---|---|---|---|---|---|
+| decode 1 sliding | 46 | 2.239 | 2.229 | 2.199 | no |
+| decode 1 full | 16 | 2.176 | 2.188 | 2.151 | no |
+| decode 16 sliding | 46 | 1.944 | 1.921 | 1.900 | no |
+| decode 16 full | 16 | 2.053 | 2.088 | 2.038 | no |
+| decode 32 sliding | 46 | 1.664 | 1.645 | 1.696 | no |
+| decode 32 full | 16 | 1.967 | 2.026 | 1.976 | no |
+| verify 1 sliding | 46 | 2.281 | 2.307 | 2.331 | no |
+| verify 1 full | 16 | 2.244 | 2.256 | 2.286 | no |
+| verify 16 sliding | 46 | 2.026 | 2.016 | **2.076** | yes |
+| verify 16 full | 16 | 2.046 | 2.029 | **2.077** | yes |
+| verify 32 sliding | 46 | 2.167 | 2.150 | **2.220** | yes |
+| verify 32 full | 16 | 2.156 | 2.201 | 2.194 | yes |
+| **overall** | | 2.0695 | 2.0721 | **2.0845** | |
+
+The judge's +0.6% over np1b is inside its ~1% run-to-run noise on its own; the lab block A/B (REAL WIN, −0.76%) is
+the evidence, and the judge agrees in direction (three of the four v18 shapes +2.4…+3.3%; the T ≤ 32 shapes move
+both ways by up to ±2.5%, as between np1 and np1b, which differ only on the MoE path).
+
+Per shape vs the per-shape A/A (`lab/pershape_aa.py out_np2 out_aa4`; difference of log ratios, 6 + 6 blocks):
+
+| shape | T | v18 runs? | A/A | np2/np1b | np2 − A/A [95% CI] |
+|---|---|---|---|---|---|
+| decode 1 sliding | 1 | no | 1.0035 | 1.0047 | +0.12% [−0.51, +0.75] noise |
+| decode 1 full | 1 | no | 1.0062 | 1.0048 | −0.13% [−0.73, +0.46] noise |
+| decode 16 sliding | 16 | no | 0.9973 | 0.9992 | +0.19% [−0.16, +0.53] noise |
+| decode 16 full | 16 | no | 1.0015 | 1.0015 | −0.00% [−0.26, +0.26] noise |
+| decode 32 sliding | 32 | no | 1.0004 | 0.9999 | −0.06% [−0.47, +0.35] noise |
+| decode 32 full | 32 | no | 0.9984 | 0.9994 | +0.10% [−0.28, +0.48] noise |
+| verify 1 sliding | 8 | no | 1.0013 | 1.0006 | −0.07% [−0.75, +0.61] noise |
+| verify 1 full | 8 | no | 1.0051 | 1.0037 | −0.14% [−0.50, +0.21] noise |
+| **verify 16 sliding** | 128 | yes | 1.0001 | **0.9692** | **−3.14% [−3.77, −2.50] WIN** |
+| **verify 16 full** | 128 | yes | 0.9972 | **0.9773** | **−2.01% [−2.13, −1.89] WIN** |
+| **verify 32 sliding** | 256 | yes | 0.9981 | **0.9751** | **−2.33% [−2.52, −2.13] WIN** |
+| **verify 32 full** | 256 | yes | 1.0015 | **0.9850** | **−1.66% [−1.86, −1.46] WIN** |
+
+abstat's own per-shape flags vs its global ±0.22% band, "REAL LOSS" on decode 1 full (1.0048) and verify 1 full (1.0037),
+are T = 1 / 8 shapes where v18 does not run (byte-identical code path in A and B); the A/A shows the same offset there
+(1.0062 / 1.0051), so against the per-shape A/A both are noise (as for v18 in the lab A/B and np1b's verify 1 full).
+Same lab result as the pre-port `v_v18.py` A/B (0.9931, AB_RESULTS.md): the port carries the win over intact.
+
+Prepare (dev box): np2's own prepare 10.5–10.7 s warm, v18 part 1.3 s (warm caches); first block (fresh np2_ extension
+names, v18's nvcc builds) 90.4 s. Judge (cold): see the check row.
+
+### Route flips in the soak (0177): data-dependent near-ties, all pass reference.check
+
+The queued-replay soak counts replays whose top-k ids differ from the first replay of the same graph ("id-flips"):
+float-atomic merges (vjeux's split-KV attention, MoE sum-of-squares) make replays bitwise different, and a token whose
+two best router scores are within that noise can swap an expert. np2 vs np1 (0059) / base (0022) on the same seeds:
+
+| shape | base | np1 | np2 |
+|---|---|---|---|
+| verify 16 sliding (T 128) | 0 | 0 | 252 (worst rel vs replay 1: 3.15e-02) |
+| verify 32 sliding (T 256) | 0 | 0 | 320 |
+| verify 32 full (T 256) | 158 | 177 | 236 |
+| B48 verify sliding (T 384) | 240 | 311 | 242 |
+| interleaved | 43 | 29 | 34 |
+
+v18 rounds qkv / o / unpooler to BF16 (as SGLang's GEMMs; np1 used FP32-out cuBLAS for o / unpooler at T > 32), which
+moves which tokens of a fixed input sit near a routing tie; on the soak's seed two more T 128 / 256 shapes now have one.
+On other data (changing-input soak 0178, 4 inputs per shape) the counts are 0–5 per 300. Every flipped replay that was
+re-checked (40 per shape) passes reference.check; the gate's per-shape errors are unchanged. Whether v18 itself is
+bitwise deterministic: **yes** (`lab/v18_determinism.py`, job 0181: qkv / o / unpooler at m 65, 100, 128, 200, 256,
+100 eager calls + 200 cold-L2 graph replays each, 0 differing outputs; torch.mm likewise 0), so the flips come only
+from the upstream float atomics, as in base / np1.
+
+### np2 hunks vs np1b (`python3 review_hunks.py cand_vj_np2.py cand_vj_np1b.py`)
+
+| # | new lines | old lines | tag | first new line |
+|---|---|---|---|---|
+| 1 | 5–6 | 5–6 | N1 | `# Changes by team NotPellew (cand_vj_np2 = cand_vj_np1b + v18 at 65 <= T <= 256, generated` |
+| 2 | 211–237 | 211–210 | N1 | the MIT notice (Copyright (c) 2026 Nathen Fernandes) |
+| 3 | 5226 | 5199 | K4 | `_ATT7 = load_inline(name=f"np2_muse_att_v298w1_{arch}", ...` (extension rename) |
+| 4 | 9028 | 9001 | K4 | `name=f"np2_dl_okc_moe_w4a16_v216x_{tag}_sm{arch}"` (extension rename) |
+| 5 | 11692 | 11665 | K4 | `name=f"np2_dl_okc_bf16proj_v86y4_{arch}" ...` (extension rename) |
+| 6 | 12705–12766 | 12678–12677 | N2 / N3 | `NP2_V18_T`, `NP2_V18_S`, `NP2_V18_TOL`, `_np2_v18_use`, `_np2_v18_run`, `_np2_v18_prepare` |
+| 7 | 12776–12777 | 12687–12686 | N2 | `dense()`: `if name in ("o", "un") and _np2_v18_use(state, name, T):` |
+| 8 | 13878 | 13787–13786 | N3 | `_np2_v18_prepare(weights, st, _np_t0)` after `_check_guards()` |
+| 9 | 14234–14235 | 14142–14141 | N2 | kernel_fn qkv: `elif _np2_v18_use(state, "qkv", T):` |
+| 10 | 14395–15158 | 14301–14300 | N4 | `_NP2_V18_SHA`, `_np2_v18_load()`, `_NP2_V18_PACKED` (lzma + base85) |
+
+Regenerate: `python3 problems/decode_layer/rebase/make_np2.py` → cand_vj_np2.py 4631f9f0764c4a0087ae573daa47cac1
+(verified byte-exact 10-28 02:09 UTC); it md5-checks its np1b input (5e530be3) and pins the v18 blob's sha256.
+
+## np2 REVIEW GUIDE (read this first)
+
+What to review, in order (np2 = np1b + hunks 1–10 above; np1b's own review covers everything else):
+
+1. **Dispatch (hunks 6, 7, 9).** v18 runs only when 65 <= T <= 256, `st["v18"]` exists and that layer passed its
+   self-check; the ordering keeps np1b's bfp path first (T <= 32 only, so disjoint) and cuBLAS / Triton as the fallback.
+   Output: BF16 [T, N] viewed as one [1, T, N] partial (the consumers already accept this from bf16_proj at T <= 32).
+2. **Prepare (hunks 6, 8).** Runs after all of np1b's prepare, the guards and the attention self-test. Admission
+   deadline 150 s from prepare start; any exception in load / prepare → v18 off (np1b behaviour); a layer whose FP64
+   self-check (m 65, 100, 128, 129, 200, 256; rel L2 < 1e-2; measured 1.7e-3) fails stays on cuBLAS. Then `_np_warm`
+   again (the post-attention path is warmed with v18 on). No state crosses calls: v18's state is prepare-time weights
+   (its own repacked copies) plus a cuBLASLt workspace (scratch, as cuBLAS's own); its kernel_fn allocates the output per
+   call (audited at every m 65..256, job 0183).
+3. **The embedded v18 (hunk 10).** lzma + base85 of v18's Python source with its 40 inner zlib/base64 CUDA payloads
+   inlined (the upstream file itself ships them compressed); sha256-pinned, `exec`'d in its own namespace. Readable copy:
+   `lab/v18_inflated_source.py` (to inspect: `lzma.decompress(base64.b85decode(_NP2_V18_PACKED))`). The three kernels
+   on the np2 path and the static checklist + sanitizer results are in "v18 on the np2 path" above.
+4. **License (hunks 1, 2).** MIT notice of NathenFernandes/muse-bf16-proj @ 86aff75e carried in full, after vjeux's
+   Apache-2.0 text.
+
+Precision: v18 is BF16 x BF16 with FP32 accumulation, BF16 output, the same as SGLang's own projections (the
+reference); no lower-precision path. Risks: (a) judge cold prepare ≈ np1b 94 s + v18 cold (~66 s in the r13 hybrid's
+checks), inside 300 s; if np1b ever reaches 150 s, v18 is skipped (score falls back to np1b). (b) Route-tie flips
+moved shapes (above); benign by reference.check. (c) The compressed blob is less readable to a human reviewer than
+plain source; the inflated copy and the one-line decode are documented here.
