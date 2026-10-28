@@ -186,3 +186,12 @@ Phase 0 (H200 job 0341, MEASURED): the kernel is producer/memory-bound. The load
 | A-FQ8-PF | producer page indices 2 / 3 tiles ahead (registers) | `fullq8/cand_fq8_pf2.py` / `_pf3.py` | H200 0365 multi-arm, 5 blocks, A/A ±0.45 % | pf2 1.0033 NOISE + b2 REAL LOSS 1.013; pf3 1.0114 REAL LOSS | NOT ADOPTED | even the load-only path gets slower (0.9193 → 0.9244): the ncu page-index stall is a symptom, not the limit | — | `fullq8/results/ma_pf/` |
 | A-FQ8-W0 | upstream `OKC_W0ENABLE=1` (uneven key shares of the 2 CTAs per SM; vjeux left it off) at W0_L8 1100 / 1135 / 1170 | lab `fullq8/lab_fq8.py` | H200 0370 multi-arm, 5 blocks, A/A ±0.55 % | 1135 1.0163 REAL LOSS; 1170 1.0213 REAL LOSS; 1100 0.9976 NOISE (b32 REAL WIN 0.993, b2 REAL LOSS 1.019) | NOT ADOPTED | b2 loses at every W0 value (fixed cost of the start-of-kernel registration); adds an in-grid wait | — | `fullq8/results/ma_w0/` |
 | A-FQ8-PP | explicit warpgroup ping-pong | — | source: vjeux `OKC_TURN` (+1.3 %), A-29 | not built | REFUTED for this kernel | 4 consumer WGs per SM already interleave; ceiling 4–7 % (Phase 0) | a consumer-bound regime (not this one) | `fullq8/HANDOFF.md` |
+
+## TRIED addition (20:02 UTC 2026-10-28): full-layer q_len 8 load-path investigation (Kimi K3.1, problems/attention_decode/loadpath/, CLOSED; report dev/research/ATTN_FULLQ8_LOADPATH_2026-10-28.md)
+
+| id | idea | evidence | result | verdict | revisit-if |
+|---|---|---|---|---|---|
+| A-LP-CEIL | "3.87 vs 4.45 TB/s": what does the real paged-KV pattern reach? | real-page-table stream microbench + NCU | **4.053 TB/s** (NCU 4.074); contiguous pages 4.339 (LDG). Sorting gives nothing; physical page contiguity is the gap. 4.45 is bulk copy only | CEILING MEASURED | — |
+| A-LP-STAGE | 5th / 6th pipeline stage (5-stage layout fits: 115,712 B/CTA) | spans / A/B | flat | REJECTED | — |
+| A-LP-ALT | larger grids, half-swaps, SEGK, yielding, last-CTA finalize, extra workspace copies, TMA gathers; dynamic scheduling (spills at preflight) | H200 arms, reference-checked | all lose or no robust win | REJECTED | — |
+| A-LP-BUDGET | where verify-16/32 full time goes | phase timing | exposed compute 6.24 / 6.67 µs; **merge/finalize 8.18 / 8.30 µs**; B32 slowest-CTA tail ~10 µs; Q staging 0.77 µs | MEASURED | remaining (non-additive) ceilings: v16 full merge 8.3 % / tail 8.2 % / LDG 9.7 %; v32 full 4.6 / 5.5 / 7.1 % of the shape. Only a materially new scheduler + merge design would reach them |

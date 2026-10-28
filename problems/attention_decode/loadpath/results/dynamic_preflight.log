@@ -1,0 +1,30 @@
+extract  dynamic_lab.py
+extract  deep_lab.py
+compile  2 unique device TUs, jobs=3
+  ok    attn_main            12.9s  20 kernels
+  ok    attn_main            13.2s  20 kernels
+WARN  dynamic_lab.py vs deep_lab.py  13.9s
+
+static
+  PASS  size  269855 bytes
+  PASS  entry  kernel_fn
+  base  deep_lab.py
+  base PASS  size  269852 bytes
+  base PASS  entry  kernel_fn
+
+builds
+  PASS  attn_main           20 kernels    13.2s    234 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  attn_main          void (anonymous namespace)::attn_kernel<1, true, 0>((anonymou... regs  128 spill    0/0    stack     0 smem       0 instr   3633 MBAR   3 FENCE   6 BAR  13 ARR  14 HG   0 LDS  144 LDG   53 STG  45 SMAX  2 cta  2 lda   4 war   2
+  attn_main          void (anonymous namespace)::attn_kernel<8, true, 0>((anonymou... regs   80 spill  222/512  stack   104 smem       0 instr   6485 MBAR   9 FENCE   6 BAR  18 ARR  12 HG   0 LDS  170 LDG  109 STG  91 SMAX  2 cta  2 lda   0 war   1
+  (18 kernels identical to base, 2 shown)
+
+flags
+  WARN  fence              attn_main  _ZN48_GLOBAL__N__X_00_attn_main_cu_8cf030b511attn_kernelILi1ELb1ELi0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 4->6
+  WARN  new-spill          attn_main  _ZN48_GLOBAL__N__X_00_attn_main_cu_8cf030b511attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE  spill stores 0->222  loads 0->512
+  WARN  fence              attn_main  _ZN48_GLOBAL__N__X_00_attn_main_cu_8cf030b511attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE  MEMBAR 11->9
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/loadpath/dynamic_lab.preflight.json

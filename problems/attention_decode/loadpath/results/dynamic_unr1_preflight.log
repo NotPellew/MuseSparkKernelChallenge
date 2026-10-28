@@ -1,0 +1,28 @@
+extract  dynamic_unr1_lab.py
+extract  dynamic_lab.py
+compile  2 unique device TUs, jobs=3
+  ok    attn_main            13.1s  20 kernels
+  ok    attn_main            13.4s  20 kernels
+WARN  dynamic_unr1_lab.py vs dynamic_lab.py  14.1s
+
+static
+  PASS  size  269853 bytes
+  PASS  entry  kernel_fn
+  base  dynamic_lab.py
+  base PASS  size  269855 bytes
+  base PASS  entry  kernel_fn
+
+builds
+  PASS  attn_main           20 kernels    13.1s    234 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  attn_main          void (anonymous namespace)::attn_kernel<8, true, 0>((anonymou... regs   80 spill  212/368  stack   112 smem       0 instr   5406 MBAR   7 FENCE   4 BAR  14 ARR  10 HG   0 LDS  158 LDG  109 STG  91 SMAX  2 cta  2 lda   0 war   1
+  (19 kernels identical to base, 1 shown)
+
+flags
+  WARN  fence              attn_main  _ZN48_GLOBAL__N__X_00_attn_main_cu_8cf030b511attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE  MEMBAR 9->7
+  WARN  fence              attn_main  _ZN48_GLOBAL__N__X_00_attn_main_cu_8cf030b511attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 6->4
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/loadpath/dynamic_unr1_lab.preflight.json

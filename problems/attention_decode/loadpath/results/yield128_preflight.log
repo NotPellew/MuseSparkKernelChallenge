@@ -1,0 +1,27 @@
+extract  yield128_lab.py
+extract  deep_lab.py
+compile  2 unique device TUs, jobs=3
+  ok    attn_main            13.2s  20 kernels
+  ok    attn_main            13.5s  20 kernels
+PASS  yield128_lab.py vs deep_lab.py  14.4s
+
+static
+  PASS  size  269858 bytes
+  PASS  entry  kernel_fn
+  base  deep_lab.py
+  base PASS  size  269852 bytes
+  base PASS  entry  kernel_fn
+
+builds
+  PASS  attn_main           20 kernels    13.2s    234 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  attn_main          void (anonymous namespace)::attn_kernel<8, true, 0>((anonymou... regs   80 spill    0/0    stack     0 smem       0 instr   6425 MBAR  11 FENCE   6 BAR  21 ARR   4 HG   0 LDS  154 LDG  152 STG 132 SMAX  2 cta  2 lda   0 war   0
+  (19 kernels identical to base, 1 shown)
+
+diffs
+  note  attn_main  _ZN48_GLOBAL__N__X_00_attn_main_cu_8cf030b511attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE  instr 6409->6425
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/loadpath/yield128_lab.preflight.json
