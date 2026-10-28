@@ -113,6 +113,48 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
   boundary's latency chain on 4 consumer warps per SM after the GEMM tail). np2c stays the base. np2ce (np2c + empty
   read-only fence on 13.0, md5 4c63515f) queued: 0354 SASS arrive check, 0355 A/B. Next fusion candidate:
   routing -> MoE prologue (with Kimi).
+- 10:27–10:47 UTC 10-28: np2ce ≡ np2c (0354: 13.0 SASS identical 125/125; 0359 A/B NOISE 1.0011), not frozen; elect.sync
+  on sk2 NOISE (0359 0.9993); glue num_warps sweep NOISE (0361). np2c stays the base.
+- 10:47–11:00 UTC 10-28: **routing -> MoE (np2g) design work, PARKED for the prefetch-piggyback probe** (orchestrator
+  priority). No np2g files written yet. Design state (all from source reading, nothing measured):
+  * T <= 32 builds: tiny (T 1, NW 8, FAST1, WS), tiny2 (T 8, FINPF), mid (T 16, SPLIT), main WGS (T 32, NW 16).
+  * Routing step after the producer-return blocks and before `#if FAST1_ON` (consumer threads only; CTA_SYNC = bar 1,
+    NT): warp per token, 8 logits per lane, sigmoid(x * 0.1767766952966369) + bias, 8 rounds of warp argmax (largest,
+    lowest index on ties = tl.argmax), redux.sync-based; write S.eid (local ids) directly, weights to a new
+    `float frw[256]`, per-token rstd to `float frs[32]` in Smem; CTA 0 writes the global `ids` output.
+    route() skips its topk_ids load block when fused; FAST1 reads S.eid; topk_w sites (8678 FINPF __ldg, 8746, 8800,
+    8820) read S.frw.
+  * Smem budget (MEASURED with lab/moe_smem_size.py, host nvcc): tiny / tiny2 / mid 214784 B dynamic (17.7 KB slack),
+    main WGS 231168 B (1280 B slack: +1152 B for frw + frs fits, 128 B left).
+  * Pre-expert norm: pooler sk2 epilogue (store loop, bf16 OutT, N 4096) writes x' = bf16(bf16(p) * (1 + gpre)) and
+    adds the per-token sum of bf16(p)^2 (segment-reduced over the R/4 lanes of a token, one RED per token per CTA,
+    xss padded to 128 B per token) via a one-shot host setter consumed by the next pooler launch (checked from
+    Python; T 1 / 8 / 16 use sk2f 'pooler' R 32, T 32 the separate 'pooler32_r144' R 32). Phase-A epilogue: gt / up
+    *= rstd[token] at all 9 SwiGLU sites (6037 6443 6483 6516 6748 6788 6821 7633 8066; token = S.ent[st + tk] >> 3).
+    xss zeroed by _boundary1 (USE gluev2 -> fused path off).
+  * Cost concern: 8 argmax rounds ~0.4-0.6 us per warp-token on the critical path (before FAST1's weight issue); two
+    tokens per warp at T 16 / 32 -> interleave them. Removal measured +2.80 % (0253).
+- 11:03 UTC 10-28: **prefetch piggyback probe** (orchestrator lead, CLAIMED): lab/make_pp.py -> v_pp_{e,o,op}.py.
+  Extra prefetch-only CTAs (up to one CTA per SM in total) in the attention launch at the 1-D sliding shapes
+  (decode 1 sliding grid 32, verify 1 sliding grid 33; every other attention grid is full or 2-D), issuing
+  cp.async.bulk.prefetch.L2 of o's sk2 stream (o) or o + 16 MB of the fused pooler stream head (op); e = empty extra
+  CTAs (control). Attention register counts unchanged for the instances used there (local ptxas). Jobs 0374 (spans)
+  and 0375 (6-block A/B + A/A).
+- 11:18 UTC 10-28: **piggyback REAL LOSS** on every arm (0375: e 1.0040, o 1.0047, op 1.0036; A/A ±0.26 %). o with
+  its whole stream in L2 gains only 0.24 µs (sk2 at T <= 32 is not DRAM-bound); attention +0.6 µs from the empty
+  extra CTAs and +0.9–1.6 µs from the traffic. ROOFLINE §15, KB D-RF-PP. The megakernel condition is NOT met.
+- 11:20 UTC 10-28 (orchestrator: GROKBOT 2026-10-28b §4): **PDLKV probe** lab/make_pdlkv.py -> v_pdlkv.py (ATTN7
+  -DOKC_PDLKV=1; np2c built it with the default 0) and v_pdlkvq.py (+ the qkv sk2 triggers launch_dependents at entry
+  via dg bit 16; np2c triggers after the main loop). Local compile OK. Jobs: 0378 / 0379 killed by VM stops; re-queued
+  as 0380 (gate + spans) and 0383 (A/B). The VM stopped at 11:23, 11:42 and ~11:48 UTC ("idle shutdown or
+  preemption"); watcher /tmp/np2g/watch_kv.sh re-queues a job that a stop kills (rc 96).
+- 11:30 UTC 10-28: 13.4-branch fence audit (orchestrator spec note): every NP_READ_PROXY_FENCE site R1–R11 is
+  executed by every lane / thread that read the slot, unconditionally, before __syncwarp / bar.sync and the
+  single-lane arrive (R6 under a warp-uniform `lg`; R7 after the escape loop, all lanes). Correct as written.
+- 11:45 UTC 10-28: **np2g built offline** (make_np2g.py -> cand_vj_np2g.py md5 4f0b2f0cfe6ed3e02ee11a93f2f792dc =
+  np2c + R2M: routing in the MoE prologue, pooler epilogue x' + per-token sums, rstd at the 9 SwiGLU sites, one-shot
+  setters, prepare self-check vs the unfused path). Local sm_90a compile OK for all 4 MoE builds + bf16_proj; no
+  spills; WGS moe_fused registers unchanged, tiny / tiny2 / mid 149–153 -> 154–155. Not yet run on a GPU.
 
 ## Budget
 

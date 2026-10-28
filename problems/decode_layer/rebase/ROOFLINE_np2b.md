@@ -657,3 +657,69 @@ streaming does in the MoE. It does not pay when the chain is moved to the end of
   experts are known; the x normalization can sit in the gather or x-load path, behind the weight ring fill.
 - The read-only-fence follow-up moved to np2c: `make_np2ce.py` → `cand_vj_np2ce.py` (md5 4c63515f). Jobs 0354
   (13.0 SASS arrive check) and 0355 (6 + 6 A/B vs np2c).
+
+### np2ce (np2c + truly empty read-only fence on 13.0): 13.0 SASS identical (job 0354, 10:27 UTC)
+
+Fresh builds of np2c and np2ce on the box's CUDA 13.0 (`lab/arrive_check.py`, `lab/sass_compare.py`): **125 / 125
+kernel functions have identical SASS**. No load-count change across any release. Every vjeux / v18 / Triton kernel
+is SASS-identical (the cubins differ only in path metadata). In decode, the empty `asm volatile("" ::: "memory")`
+changes no machine code (unlike prefill's 0283). So np2ce = np2c and there is nothing to gain or freeze. The A/B arm in
+0359 only records noise. The elect.sync MoE arm (0360) was dropped: Grok measured MoE hard5 REAL LOSS 1.0043. The sk2
+arm stays in 0359 as the one batched elect A/B.
+
+**np2ce result (MEASURED 0359):** NOISE 1.0011 [0.9999, 1.0023]; elect.sync on sk2 NOISE 0.9993. Glue num_warps sweep
+(0361): within noise. np2c stays the base.
+
+## 15. Prefetch piggyback (orchestrator lead 11:00 UTC; CLAIMED upper bound 10–15 µs at bs1): REAL LOSS (0374, 0375)
+
+`lab/make_pp.py` → `lab/v_pp_{e,o,op}.py`. Extra prefetch-only CTAs ride in the SAME attention launch, up to one CTA
+per SM in total. They take the highest block indices, issue `cp.async.bulk.prefetch.L2` (16 KB pieces, warp 0) and
+return at kernel entry before any sync; every coop / unev decision uses the real grid.
+- **Where it applies:** only at the 1-D sliding attention grids, decode 1 sliding (32 → 132 CTAs) and verify 1 sliding
+  (33 → 132; cooperative). Every other attention grid is 2-D (decode 16 / 32 sliding: 256 CTAs) or already
+  252–264 CTAs (full).
+- **Arms:** e = extra CTAs with nothing to prefetch (control); o = the o projection's whole sk2 stream (12.6 MB);
+  op = o + the first 16 MB of the fused pooler stream (stage-major, so the head is the first stages of every CTA).
+- **Checks:** output check OK on every arm. The `[pp]` log confirms 100 / 99 extra CTAs at exactly those two shapes
+  and 0 elsewhere.
+
+Per kernel, decode 1 sliding (nsys incr µs, same session, MEASURED 0374):
+
+| arm | attn | o | bnd1 | pr | span |
+|---|---|---|---|---|---|
+| np2c | 5.38 | 3.87 | 5.38 | 15.97 | 82.7 |
+| e (empty extra CTAs) | 5.97 | 3.87 | 5.17 | 16.14 | 83.2 |
+| o (o's 12.6 MB in L2) | 6.90 | **3.63** | 5.26 | 15.92 | 84.0 |
+| op (o + 16 MB pooler head) | 7.58 | 3.86 | 4.90 | **15.49** | 83.5 |
+
+Block A/B vs np2c (6 blocks, shared A/A ±0.26 %, MEASURED 0375):
+
+| arm | geomean B/A [95% CI] | verdict | decode 1 sliding vs A/A | verify 1 sliding vs A/A |
+|---|---|---|---|---|
+| e | 1.0040 [1.0033, 1.0047] | REAL LOSS | +0.60 % (noise) | **+1.33 %** |
+| o | 1.0047 [1.0040, 1.0053] | REAL LOSS | **+1.50 %** | **+1.08 %** |
+| op | 1.0036 [1.0028, 1.0044] | REAL LOSS | **+1.01 %** | **+0.62 %** |
+
+(Per shape vs A/A: `lab/pershape_aa.py`. verify 1 full also reads +0.7–0.9 % with 0 extra CTAs there. That is the
+modified attention build itself, an entry branch on every instance; it does not change the conclusion.)
+
+What it shows (MEASURED):
+1. **L2-resident weights barely speed up the weight-streaming kernels at T ≤ 32.**
+   - o with its entire 12.6 MB stream prefetched: 3.87 → 3.63 µs (−0.24).
+   - pr with 16 of its 61 MB prefetched: −0.48 µs.
+   - So sk2 at these sizes is bound by its per-SM pipeline (ring depth × latency, decode, epilogue) and its ramp, not
+     by DRAM bandwidth. Even a perfect fill of every HBM-idle window would recover ~1–2 µs at bs1, not 10–15.
+2. **The fill costs more than it returns.** At decode 1 sliding:
+   - 100 empty extra CTAs alone add ~0.6 µs to attention: dispatch of 58–94 KB-smem CTAs onto SMs that the qkv kernel
+     is still leaving.
+   - The prefetch traffic adds another 0.9–1.6 µs: the latency-bound attention loads queue behind it, the same effect
+     as `_boundary1` in 0293.
+3. The two earlier negatives were a 1-CTA side branch (0284) and the next kernel's PDL window (0293). This is the
+   multi-CTA same-launch version; it closes the "fill the HBM-idle windows" family for decode T ≤ 32.
+
+**Consequence for a megakernel restructure** (Yannic's approval was conditional on this probe paying): the
+condition is **not met**. Mechanism (a) of the Hazy / MPK megakernels (the next stage's weight loads during the
+current stage) buys little here for the same reason as point 1. What a persistent layer could still remove is the
+glue latency chains and the per-kernel ramps / tails. F1 / F2 (§14) showed that moving a glue chain into a GEMM tail
+does not shorten it. A megakernel would have to run the boundaries' reductions on all SMs with a fast grid barrier
+instead. That is a separate, unmeasured hypothesis.
