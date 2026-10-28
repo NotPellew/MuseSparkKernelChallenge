@@ -5,7 +5,7 @@
 #   STOPPED -> if the last remembered count was > 0 (stopped mid-work: preemption / price stop, NOT the VM's own
 #              idle shutdown, which only fires on an empty queue) or h200/WANT_BOX is fresh (< 2 h; touch it when a lane
 #              needs the box for work not yet queued), restart via devbox_ensure.sh (within the vmctl cap).
-# Flap guard: at most 8 keeper restarts per rolling hour. EDIT ONLY BY WRITING A NEW FILE AND mv-ING IT.
+# At most one restart attempt per 60 min (Yannic); a failed start just waits for the next hour. EDIT ONLY BY WRITING A NEW FILE AND mv-ING IT.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 LQ=h200/results/.last_queue; LOG=h200/results/vmctl.log
@@ -19,8 +19,9 @@ fi
 pending=0; [[ -f "$LQ" ]] && pending=$(awk '{print $1}' "$LQ")
 want=0; [[ -e h200/WANT_BOX ]] && (( $(date +%s) - $(stat -c %Y h200/WANT_BOX) < 7200 )) && want=1
 (( pending > 0 || want == 1 )) || exit 0
-recent=$(awk -v t="$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%S)" '$1 >= t && /START by keeper/' "$LOG" 2>/dev/null | wc -l)
-(( recent < 8 )) || { logger -t okc-devbox-keeper "flap guard: $recent restarts in the last hour, not restarting"; exit 0; }
-echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) START by keeper (stopped with ${pending} jobs pending, want=${want})" >> "$LOG"
-bash h200/devbox_ensure.sh >/dev/null 2>&1
+# Yannic 2026-10-28: "try once every hour or so to restart the VM. If you get an error wait." -> at most 1 attempt / 60 min
+recent=$(awk -v t="$(date -u -d '-60 min' +%Y-%m-%dT%H:%M:%S)" '$1 >= t && /START (by keeper|attempt by keeper)/' "$LOG" 2>/dev/null | wc -l)
+(( recent < 1 )) || exit 0
+echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) START attempt by keeper (stopped with ${pending} jobs pending, want=${want})" >> "$LOG"
+bash h200/devbox_ensure.sh >/dev/null 2>&1 || echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) keeper: start failed (rc $?), next attempt in ~60 min" >> "$LOG"
 exit 0
