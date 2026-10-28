@@ -110,3 +110,78 @@ Offline validation exhausts positive sliding key counts through 2055 and split
 counts through 1024, checks flag bounds and finalizer row coverage, and compares
 the exact original fence statement sequence and Apache header. It does not prove
 GPU execution or measure latency. Ring4/ring6 remain unchanged pending real A/B.
+
+## Kimi ready re-check — 2026-10-28
+
+Independently traced unchanged ready md5 `789c32a7c6cda4f54a42341da6e24250`
+against the CUDA 13.0 PTX 9.0 memory model and cooperative-launch guide.
+**MEASURED source/primary-spec inspection: no new ordering or progress defect
+found for ordered invocations; this is not runtime qualification.** In
+particular:
+
+- `red.global.add` is a generic-proxy operation. Every reduction writer reaches
+  the whole-CTA barrier before thread 0's `st.release.gpu`; PTX's transitive
+  base-causality rule carries those writes through the matching
+  `ld.acquire.gpu`. The finalizer's warp and CTA barriers extend each acquired
+  flag's publication to every output/reset thread. The payload and flag paths
+  use the same generic addresses; no async-proxy composition is introduced.
+- Noncooperative splitting rounds to whole 64-key tiles. Only splits with keys
+  reach publication, split 0 awaits exactly `ceil(n_keys/chunk)`, and a
+  speculative-length miss returns before this publication path. Empty trailing
+  splits neither release nor require a flag.
+- `bp*n_splits+split` stays inside the separately allocated `[4096,8192)` range
+  under the host grid-product cap. Split 0 clears flags only after all its
+  output writers' second CTA barrier; producers never access flags after their
+  release. Ordered graph/kernel completion separates invocations.
+- The `-1` residency marker does not enable the existing flat-only registration
+  paths on these launches. The actual ONE/SPEC-selected instance is queried with
+  its real dynamic shared memory, and the flag path is taken only for a fitting
+  `cudaLaunchCooperativeKernel`; fallback retains original finalization.
+
+The `gatepre` control adds a second, later read-only L2 prefetch hint on
+immutable QKV gate rows; hard3 already has the early hint. It introduces no
+ordering requirement. The unqueued `finwarm` control has an unresolved concern:
+its dry finalizer still performs ordinary workspace loads which may overlap
+another CTA's reductions. Do not treat its compile pass as a protocol pass or
+queue it without resolving that concern.
+
+## Distributed q8 sense flags — source review before A/B
+
+`dist8` and `dist8s` respond to the measured ready/last losses by retaining the
+baseline's distributed q8 output slices. They replace only the nonflat sliding
+cooperative barrier; q1 and the original finalizer arithmetic are unchanged.
+`dist8s` retains the original barrier above 16 splits to bound quadratic fan-in.
+**MEASURED source/primary-spec review: no new ordering defect found under the
+existing all-resident cooperative-launch guarantee. Runtime is UNTESTED.**
+
+- Publication uses the same generic reduction → whole-CTA barrier → per-split
+  `st.release.gpu` chain as reviewed above. Every CTA's warp 0 then acquires all
+  `nact` flags and reaches a warp barrier followed by the existing whole-CTA
+  barrier before any output/reset read. Each finalizer therefore has release /
+  acquire visibility of every active split's FP32 workspace writes.
+- Each aligned 64-bit flag contains `bp` in its high word and `epoch+1` in its
+  low word. A remapped flag from another request/layout has the wrong high
+  word; a stale flag for the same request has the wrong epoch. No host layout
+  state or reset is needed, including when captured graphs of different shapes
+  are interleaved. Split 0 writes the new epoch only after acquiring every
+  active flag; consequently every active CTA has already completed its early
+  epoch load. A late CTA cannot start publishing a newer epoch mid-barrier.
+  Empty splits neither read nor publish and are not awaited. Kernel/graph
+  completion separates the next invocation's epoch read from this update.
+- Split 0 clears both legacy parity counters after the same fan-in, keeping a
+  later original-barrier fallback from inheriting a stale key count. The
+  `[4096,8192)` int32 range holds 2048 aligned 64-bit flags; the device route
+  requires `B*kv_pairs*n_splits <= 2048` and uses 64-bit release/acquire access.
+  No input data or output is cached in this synchronization state.
+- Every active split releases unconditionally before its fan-in. The existing
+  host occupancy guard must keep the whole cooperative grid resident, just as
+  for hard3's original spin barrier; this experiment does not strengthen that
+  upstream limitation or add a cooperative API launch. A speculative-length
+  miss returns before publication and retries with the actual active set.
+
+`gate.py`'s sense-aware soak computes the actual active set per request and
+requires every active flag to equal the current epoch after every replay, with
+both parity counters clear. Original-barrier routes are excluded. This check is
+PREPARED, not hardware evidence. CUDA 13.4 device-only compilation succeeded
+for all 20 instances of both files with zero reported spills; judge build,
+correctness, sanitizers and timing remain open.

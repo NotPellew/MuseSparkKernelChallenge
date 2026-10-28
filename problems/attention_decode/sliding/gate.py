@@ -22,6 +22,30 @@ def checked(mod,data,label):
     if not ok:raise RuntimeError(msg)
     return out
 
+def flag_bad(mod,data):
+    cnt=mod._WS[str(data['qkv'].device)][2]
+    if not getattr(mod,'_SENSE_FLAGS',False):
+        return (cnt[4096:8192]!=0).any()
+    cfg=data['config'];B,L=cfg['batch'],cfg['q_len'];pairs=cfg['num_kv_heads']//2
+    if L!=8 or not cfg['window']:return torch.zeros((),device='cuda',dtype=torch.bool)
+    plan=mod._plan(B,pairs,L,cfg['window'],data['page_table'].shape[1],cfg['page_size'],data['qkv'].device)
+    plan.update(mod._TUNED.get((B,L,True,pairs),{}))
+    n=plan['n_splits'];cs=plan['cs']
+    coop=int(plan.get('coop',0 if (cs>1 or n<64) else int(n*B*pairs<=mod._num_sms(data['qkv'].device))))
+    if cs>1 or not coop or n>mod._DIST8_MAX or B*pairs*n>2048:return torch.zeros((),device='cuda',dtype=torch.bool)
+    device=data['qkv'].device
+    bp=torch.arange(B*pairs,device=device);peers=torch.arange(n,device=device)
+    seq=data['seq_lens'].repeat_interleave(pairs)
+    lo=(seq+1-cfg['window']).clamp_min(0);keys=seq+L-lo
+    chunk=((keys+63)//64+n-1)//n*64
+    active=(keys+chunk-1)//chunk
+    epoch=cnt[24576+bp].to(torch.int64) & 0xffffffff
+    expected=(bp.to(torch.int64)<<32) | epoch
+    flags=cnt[4096:8192].view(torch.int64)[bp[:,None]*n+peers[None,:]]
+    wrong=(peers[None,:]<active[:,None]) & (flags!=expected[:,None])
+    parity=(cnt[8192+bp]!=0) | (cnt[12288+bp]!=0)
+    return wrong.any() | parity.any()
+
 def soak(mod,base,shape,reps):
     data=reference.generate_input(seed=7301,**H.parse(shape))
     gen=torch.Generator(device='cuda').manual_seed(1849)
@@ -55,10 +79,9 @@ def soak(mod,base,shape,reps):
         gotk=data['k_cache'].view(torch.uint8).reshape(-1,cols).index_select(0,loc)
         gotv=data['v_cache'].view(torch.uint8).reshape(-1,cols).index_select(0,loc)
         bad=bad | (gotk!=want_k[k]).any() | (gotv!=want_v[k]).any()
-        # Publication flags must be clean on EVERY ordered replay, not just after
-        # the final state. This lab-only read is outside the candidate/timing path.
+        # Validate reset flags or the current sense-epoch state on EVERY replay.
         if hasattr(mod,'_WS'):
-            bad=bad | (mod._WS[str(data['qkv'].device)][2][4096:8192]!=0).any()
+            bad=bad | flag_bad(mod,data)
         failures.add_(bad.to(torch.int32));maxerr.copy_(torch.maximum(maxerr,err.max()))
         if (i+1)%100==0:torch.cuda.synchronize()
     torch.cuda.synchronize()
@@ -109,7 +132,24 @@ if __name__=='__main__':
             torch.cuda.synchronize()
             ok,msg=reference.check_implementation(data,reference.collect(data,out))
             if not ok:raise RuntimeError(msg)
-            if hasattr(mod,'_WS') and torch.count_nonzero(mod._WS[str(data['qkv'].device)][2][4096:8192]).item():
-                raise RuntimeError('ready flags not reset after speculative fallback')
+            if hasattr(mod,'_WS') and flag_bad(mod,data).item():
+                raise RuntimeError('publication flag/epoch state invalid after speculative fallback')
             print('SPEC_MISS_EMPTY_GRAPH_REF',l,ok,flush=True)
+    if a.mode=='reference' and getattr(mod,'_SENSE_FLAGS',False):
+        cases=[]
+        for j,shape in enumerate(H.SCORED[1::2]):
+            data=reference.generate_input(seed=9400+j,**H.parse(shape));out=checked(mod,data,f'INTERLEAVE_SETUP {shape}')
+            g=torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g):out=mod.kernel_fn(data)
+            g.replay();torch.cuda.synchronize()
+            ok,msg=reference.check_implementation(data,reference.collect(data,out))
+            if not ok:raise RuntimeError(msg)
+            cases.append((g,data,out,shape))
+        for rep in range(4):
+            for g,data,out,shape in cases:
+                g.replay();torch.cuda.synchronize()
+                ok,msg=reference.check_implementation(data,reference.collect(data,out))
+                if not ok:raise RuntimeError(msg)
+                if flag_bad(mod,data).item():raise RuntimeError(f'interleaved flag/epoch mismatch: {shape}')
+        print('INTERLEAVED_SHAPE_GRAPH_REF 12 replays OK',flush=True)
     print('GATE_ALL_OK',a.mode,flush=True)

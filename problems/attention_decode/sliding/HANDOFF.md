@@ -1,19 +1,16 @@
 # Sliding latency lane — 2026-10-28
 
-Owner: Astra takeover from Sol implementation sub-agent. Only `sliding/` is owned,
-plus the explicitly requested append to `h200/next_window/queue.txt`; Git read-only.
-No submit/withdraw. Attention checks used by this lane: **0 / 2**.
+Owner: Kimi implementation takeover from Astra/Sol. Only `sliding/` is owned;
+Git read-only. No submit/withdraw. Attention checks used by this lane: **0 / 2**.
 
 ## Status
 
-**Current:** phase 0 is MEASURED (0276); all original candidate modules built on
-the judge toolchain (0286), but 0287 failed the baseline precheck and produced
-**no valid abstat verdict**. The capture-check fix is prepared; five next-window
-jobs are appended. `ready` has now had a source/primary-spec protocol review;
-runtime correctness, performance and sanitizers remain unqualified. Two new
-offline candidates (`last`, `fin4`) isolate finalizer choice and output-load
-grouping. No frozen improvement or new check id. Base hard3 md5
-`8c222e4322b21dd8276caeada0aea432`; source and Apache attribution retained.
+**Current:** no candidate met the REAL WIN/no-per-shape-REAL-LOSS gate, so hard3
+remains the best file. Final measured outcomes and raw evidence are below,
+ending with jobs 0362/0363. **Frozen md5: none. Check id: none.** Base hard3
+md5 `8c222e4322b21dd8276caeada0aea432`; source and Apache attribution retained.
+All lane background waits are complete. Full soak/sanitizer gates were not run
+for candidates that failed the performance gate.
 
 **MEASURED (source inspection)**: hard3 already has `OKC_IDXFIRST=1`, issues historical KV before Q norm/RoPE, and `OKC_STN=3` (per-request ring). See original hard3 lines 327, 634, 2476–2538. The report's early-issue suggestion is already present in this implementation; it is not an unimplemented fix. Q8 batch32 already selects 4 splits/request (128 CTAs) in `_TUNED`.
 
@@ -172,3 +169,229 @@ local result directories. Do not duplicate these jobs when the next window opens
 After results arrive, inspect every shape and load CI, hash-match source, verify
 all runtime gates, then spend at most the two remaining attention checks on a
 qualified candidate. **Frozen md5: none. Check id: none.**
+
+## Box resumed — 2026-10-28 08:41 UTC
+
+Orchestrator lifted the cap for this session and authorized direct batched queueing
+of follow-up work. The five entries are now real FIFO jobs: **0309** build,
+**0310** corrected initial A/B, **0311** last/fin4 controls, **0312** winner gates,
+**0313** conditional small-ready. Blocking `remote_dev.sh wait --timeout 7200`
+processes are active for all five; their receipts go to `results/job03xx.log`.
+Do not enqueue duplicates. Original candidate bytes remain unchanged while jobs
+run. No new check has been consumed; no candidate is frozen.
+
+## Kimi implementation takeover — 2026-10-28 08:50 UTC
+
+Read this handoff, `PROTOCOL.md`, `dev/kb/infra.md`, the attention roofline
+sections 4–6, and the primary CUDA 13.0 release/acquire and cooperative-launch
+documentation. Re-checked the ready source's publication chain, active-split
+calculation, flag bounds/reset, other `resident` uses, actual selected-kernel
+occupancy query, and cooperative launch. **MEASURED source/primary-spec review:
+no new cross-CTA ordering or progress defect found; runtime remains UNTESTED.**
+No candidate bytes changed, no new jobs queued, no judge check consumed.
+
+**MEASURED job state:** 0309 finished rc 0 with `BUILD_OK` for base, ring4,
+ring6, ready, last and fin4. At 08:48 UTC, 0310–0313 remained FIFO-queued behind
+12 unrelated exclusive jobs. Attached fresh blocking waits to the existing ids;
+no duplicate experiments. Local queue inspection is not a performance verdict.
+
+### Prepared, unqueued latency controls (09:07 UTC)
+
+`make_latency.py` generates two standalone controls from pinned hard3, both with
+the original split counts and finalizer plan on noncluster sliding routes:
+
+- `cand_gatepre.py`, md5 `06c778feea9ede8b7ceceb2d502509f5`: split 0 issues one
+  `prefetch.global.L2` per gate row after historical KV/Q setup and before the
+  tile loop. The pattern follows the existing C1 gate prefetch; no data or
+  precision operation changes. **CLAIMED mechanism:** hide finalizer gate-load
+  latency. Full layers and cluster routes retain the original module.
+- `cand_finwarm.py`, md5 `7eb812ce9be863d5044b1162e6654bd2`: enables the
+  existing `OKC_FINWARM` dry finalizer call in the dedicated sliding module.
+  **CLAIMED mechanism:** overlap cold finalizer instruction/data access with the
+  tile chain. It may instead add too much prologue work. Cooperative routes are
+  unchanged by the existing guard. **OPEN protocol concern:** the dry call still
+  performs ordinary workspace loads; another CTA may already be issuing its FP32
+  reductions to those addresses. Do not queue/freeze this variant unless that
+  potentially racing read is removed or justified; compile success does not
+  settle it.
+
+**MEASURED offline only:** CUDA 13.4 sm_90a device-only compilation succeeded
+for all 20 instances of each file with zero reported spill loads/stores
+(`device_compile_latency.log`). `offline_validate.py` passed the pinned source,
+Apache header and exact 36 original fence statement sequence for all eight
+candidates (`results/offline_manifest.json`). Neither file is queued, GPU-tested,
+or frozen; the five original candidate md5s remain unchanged. No check consumed.
+
+## Job 0310 verdicts — MEASURED 09:21 UTC
+
+The corrected capture/replay precheck passed for every A/B block. Five
+independent A/B blocks and five separately built A/A blocks, 24 cold-L2 gated
+replays per shape, give the following B/A results (A/A band in parentheses):
+
+| candidate | six-shape geomean [95% CI] | verdict | per-shape ratios in b1q1, b1q8, b16q1, b16q8, b32q1, b32q8 order |
+|---|---|---|---|
+| ring4 | 1.06661 [1.05684, 1.07647] (±1.85%) | **REAL LOSS** | 0.99882 N, 1.00404 N, 1.04626 L, 1.11050 L, 1.13728 L, 1.11112 L |
+| ring6 | 1.09011 [1.07829, 1.10206] (±1.62%) | **REAL LOSS** | 0.99677 N, 0.99993 N, 1.08920 L, 1.13448 L, 1.21012 L, 1.12597 L |
+| ready | 1.13372 [1.11573, 1.15199] (±1.44%) | **REAL LOSS** | 1.07966 L, 1.23276 L, 1.13962 L, 1.11085 L, 1.12417 L, 1.12102 L |
+
+N = NOISE, L = REAL LOSS. Raw hash-bound evidence is in
+`results/ab_{ring4,ring6,ready}/{ab,verdict}.json`; full remote log is
+`results/job0310.log`. The deeper-ring/one-CTA placement and the distributed
+flag finalizer are therefore rejected on scored shapes, not merely unqualified.
+Ready has no small-grid REAL WIN, so `batch_small_ready.sh` must not specialize
+it. Neither candidate proceeds to gates or `okc check`. No frozen improvement.
+
+## Jobs 0311–0313 verdicts — MEASURED 09:24 UTC
+
+Five A/B + five A/A blocks again passed all capture/reference checks:
+
+| experiment | geomean [95% CI] | verdict | interpretation |
+|---|---|---|---|
+| last / base | 1.04747 [1.03260, 1.06256] | **REAL LOSS** | q8 b1/b16/b32 = 1.17817/1.08684/1.07575, all REAL LOSS; q1 all NOISE |
+| fin4 / base | 1.04529 [1.03288, 1.05784] | **REAL LOSS** | q8 all REAL LOSS; b16q1 also REAL LOSS; other q1 NOISE |
+| fin4 / last | 0.98386 [0.96711, 1.00090] | **NOISE overall** | q8 b1/b16/b32 = 0.96951/0.96503/0.98237, each REAL WIN; q1 NOISE, no regressions |
+
+Thus four-pass output-load grouping is a real improvement **within the losing
+last-CTA finalizer**, but does not recover the baseline's distributed q8
+finalization. No q1-only specialization has a REAL WIN. Do not combine last or
+ready with gatepre/fin4. Raw evidence: `results/ab_{last,fin4}/`,
+`results/fin4_vs_last/`, and `results/job0311.log`.
+
+Job 0312 printed `GATE_NO_STATISTICALLY_QUALIFIED_CANDIDATE`; job 0313 printed
+`SMALL_READY_NO_QUALIFIED_SMALL_GRID`. Neither ran full/nearby gates,
+references, soak, or sanitizers. Full logs saved. No check consumed, no freeze.
+
+### Next batch (09:27 UTC)
+
+`cand_gatepre.py` (md5 above) is the only newly queued control. Judge-image CPU
+build job **0331-kimi-att-gatepre-build** and exclusive five-block + A/A job
+**0332-kimi-att-gatepre-ab** were queued after `devbox_ensure` and a scoped
+sync. Its sm_90a SASS contains `CCTL.E.PF2`, confirming the prefetch was not
+compiled away. Job 0331 finished rc 0 with `BUILD_OK gatepre` at 09:29 UTC.
+**MEASURED source correction (09:31):** hard3 already issues the same gate-row
+prefetch at original lines 2455–2459. The queued candidate is therefore a
+**second, later prefetch / placement experiment**, not first-time gate
+prefetching; its verdict must be interpreted that way. `batch_gate.sh` now
+accepts an explicit already-qualified name; no gates run automatically for this
+candidate. `finwarm` remains unqueued for its workspace-read protocol concern.
+`cand_last_gatepre.py` was compile-tested locally but is not queued because
+last is a measured loss.
+
+### Distributed q8 barrier batch (09:44 UTC; final protocol 10:02)
+
+The measured ready/last q8 losses motivated preserving distributed output while
+removing the hot request counter. Current standalone candidates:
+
+- `cand_dist8.py`, md5 `0ed0e3368723af1a24c0c5e01c5b2c0b`: nonflat sliding
+  cooperative q8 grids use 64-bit sense flags and distributed output, capped at
+  2048 total split flags. Split 0 advances epoch only after fan-in proves all
+  active CTAs read the old value. Legacy parity counters are cleared for
+  fallback safety.
+- `cand_dist8s.py`, md5 `c506c39b055e4d5925dbc878ad4967a2`: same, but only up
+  to 16 splits/request; b1's 33-split request retains the original barrier to
+  avoid quadratic fan-in. q1 is original in both.
+
+Each aligned flag is `(bp << 32) | (epoch+1)`. A remapped flag from another
+request/layout has the wrong high word; a stale same-request flag has the wrong
+epoch. No host layout state, reset operation, or capture-order assumption is
+needed. `PROTOCOL.md` records the release/acquire, active-set, epoch, storage,
+fallback and forward-progress review. The path relies on hard3's existing
+all-resident guard, not a new cooperative API launch. **CLAIMED mechanism:**
+reduce request wait/detect without ready's serialized output or a reset tail.
+It may lose through `nact^2` flag loads.
+
+**Pre-A/B corrections:** jobs **0337 and 0339 were both cancelled while queued;
+neither ran**. Jobs 0336/0338 were compile-only and are superseded as full-file
+build evidence. The final 64-bit protocol supersedes the earlier 32-bit and
+host-invalidation versions. No dist8 GPU execution has occurred.
+
+**MEASURED offline only:** all 20 final instances of each compile on CUDA 13.4
+sm_90a with zero reported spills (`device_compile_dist8.log`). Provenance and
+all 36 original fence lines pass. `gate.py` decodes the 64-bit value and checks
+every active flag on every sense-route soak replay, with parity counters clear;
+original-barrier and >2048-flag routes are excluded. Its multi-shape reference
+sequence exercises layout transitions. Runtime tests are PREPARED. Final build
+**0349-kimi-att-dist8c-build** and A/B **0350-kimi-att-dist8c-ab** were queued
+at 10:02 UTC after `devbox_ensure` and scoped sync. No full gates, judge check,
+or freeze yet.
+
+### Gate-prefetch verdict / final dist8 build (10:07 UTC)
+
+**MEASURED job 0332:** the second, later gate prefetch is **NOISE**, geomean
+0.99757 [0.98548, 1.00981], A/A band ±1.32%. Per-shape b1q1/b1q8/b16q1/
+b16q8/b32q1/b32q8 = 0.98820/1.00170/0.97939/1.00358/1.00033/1.01259,
+all NOISE, no REAL LOSS. Five A/B + five A/A blocks and all reference checks
+passed (`results/ab_gatepre/`, `results/job0332.log`). It does not qualify for
+full gates or combination. The placement hypothesis is not a measured win.
+
+**MEASURED job 0349:** final 64-bit dist8/dist8s judge-image build rc 0,
+`BUILD_OK` for both. A/B 0350 remains pending. `gate.py` now also captures the
+three scored q8 graphs and interleaves 12 replays across their layouts, checking
+reference outputs and decoded flag state; this is PREPARED, not yet run.
+
+### Job 0350 verdict / stage-only next batch (10:20 UTC)
+
+Five A/B + five A/A blocks passed all capture/reference checks. **MEASURED:**
+
+- `dist8`: geomean 1.01543 [1.00144, 1.02961], **NOISE overall**, but b1q8
+  1.05168 and b16q8 1.02167 are **REAL LOSS**. Other q8 b32 = 1.00850 NOISE;
+  all q1 NOISE. A/A band ±1.91%.
+- `dist8s`: geomean 1.00386 [0.99042, 1.01748], **NOISE overall**, but b16q8
+  1.02876 is **REAL LOSS**. b1q8 1.00163 and b32q8 1.01268 NOISE; all q1
+  NOISE. A/A band ±1.69%.
+
+Thus distributed flag fan-in costs more than it saves on the cooperative q8
+barrier, including the <=16-split route. Neither qualifies for gates or a
+judge check. Raw evidence: `results/ab_{dist8,dist8s}/`, `results/job0350.log`.
+No runtime correctness failure was reported by the A/B prechecks; full
+sanitizers/soak were not run because the performance gate failed.
+
+`make_stage.py` now isolates ring depth from the ring4/ring6 split+placement
+loss. `cand_st4.py` md5 `8f75f514acd33510333b20ab612595fe` and `cand_st6.py`
+md5 `24c376c39e2a15ccc16ef5ba49693a2d` use STN=4/6 with hard3's original split
+plan and no forced one-CTA smem floor. All 20 instances of each compile with
+zero reported spills; original fences and Apache header pass. `batch_stage.sh`
+will run five A/B + A/A blocks for both. These are UNTESTED, not wins. Judge
+build **0362-kimi-att-stage-build** and A/B **0363-kimi-att-stage-ab** were
+queued at 10:23 UTC after `devbox_ensure` and scoped sync.
+
+## Final outcome — MEASURED 10:43 UTC
+
+Job 0362 built st4/st6 successfully on the judge toolchain. Job 0363 completed
+five A/B + five A/A blocks with all reference prechecks passing:
+
+| candidate | geomean [95% CI] | verdict | per-shape REAL LOSS |
+|---|---|---|---|
+| st4 | 1.01851 [1.01028, 1.02681] | **REAL LOSS** | b16q8 1.04623, b32q1 1.01879, b32q8 1.04911 |
+| st6 | 1.02855 [1.01186, 1.04552] | **REAL LOSS** | b16q8 1.05292, b32q1 1.04621, b32q8 1.06775 |
+
+Other shapes were NOISE. A/A bands were ±1.70%/±1.64%. Raw evidence:
+`results/ab_{st4,st6}/` and `results/job0363.log`. Deeper stages lose even with
+hard3's original split plan; the ring hypothesis is rejected both combined and
+isolated. Neither proceeds to full gates.
+
+**Lane summary:** ring4/ring6/ready/last/fin4 are REAL LOSS; st4/st6 are REAL
+LOSS; dist8/dist8s have per-shape REAL LOSS; the second gate prefetch is NOISE
+with no qualifying win. `fin4_vs_last` proves q8 load grouping helps within the
+last-CTA route, but that route itself loses to hard3. No measured fixed-latency
+improvement was found. **No frozen file, no frozen md5, no `okc check`, no
+submit/withdraw. Attention checks remain 0 / 2.**
+
+Open problems for a future owner:
+
+- Fixed q1/q8 latency remains at hard3's phase-0 levels. A new mechanism must
+  beat hard3, not merely the rejected last/ready routes.
+- Distributed q8 output is essential; last and ready lose by serializing it.
+  Distributed flag fan-in also loses, so flag count/reset elimination alone is
+  not enough.
+- `finwarm` remains unqueued because its dry finalizer performs potentially
+  racing workspace reads. Do not run it without resolving that protocol issue.
+- The sense-aware and interleaved-shape gates are prepared but unexecuted for
+  dist8 because its performance failed. Its 64-bit source protocol review must
+  not be mistaken for a hardware correctness or performance pass.
+- Existing hard3 residency-guard limitations and every original fence remain
+  unchanged. No precision changes were made anywhere in this lane.
+
+Local final checks: `git diff --check`, Python compilation, shell syntax,
+source hashes, Apache header, and all 36 original fence statement lines pass.
+All lane background tasks are complete.

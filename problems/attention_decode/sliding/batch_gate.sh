@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export MAX_JOBS=4
 lane=problems/attention_decode/sliding
-winner=$(python3 "$lane/qualify.py" select ring4 ring6 ready last fin4)
+if (($#)); then winner=$1; else winner=$(python3 "$lane/qualify.py" select ring4 ring6 ready last fin4 gatepre dist8 dist8s st4 st6); fi
 if [[ -z "$winner" ]]; then echo 'GATE_NO_STATISTICALLY_QUALIFIED_CANDIDATE'; exit 0; fi
 file="$lane/cand_${winner}.py"
 echo "GATE_SELECTED $winner"

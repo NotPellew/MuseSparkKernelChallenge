@@ -1,0 +1,36 @@
+--- problems/attention_decode/sliding/cand_dist8.py	2026-10-28 10:58:53.564462907 +0100
++++ problems/attention_decode/sliding/cand_dist8s.py	2026-10-28 10:58:53.565154695 +0100
+@@ -1,5 +1,5 @@
+ # okc: problem=muse_attention_decode
+-# NotPellew sliding lab dist8, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
++# NotPellew sliding lab dist8s, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
+ # hard3: base plus the K2 page-index fence only. K3 is not in this file.
+ # Source: https://github.com/vjeux/okc-2026 commit 3fa2f6b8c529a1107581dda54cfbb0b818223437
+ #   file muse_attention_decode.py. Apache License 2.0.
+@@ -5161,7 +5161,7 @@
+     major, minor = torch.cuda.get_device_capability()
+     arch = f"{major}{minor}" + ("a" if major >= 9 else "")
+     return load_inline(
+-        name=f"okc_attn_sl_dist8{tag}_{arch}",
++        name=f"okc_attn_sl_dist8s{tag}_{arch}",
+         cpp_sources=CPP_SRC,
+         cuda_sources=CUDA_SRC,
+         functions=["run"],
+@@ -5436,14 +5436,14 @@
+ 
+ 
+ _SLIDING_MOD = None
+-_LAB_FLAGS = ('-DNP_DIST8=1',)
++_LAB_FLAGS = ('-DNP_DIST8=1', '-DNP_DIST8_MAX=16')
+ _SENSE_FLAGS = True
+-_DIST8_MAX = 1024
++_DIST8_MAX = 16
+ 
+ def _sliding_module():
+     global _SLIDING_MOD
+     if _SLIDING_MOD is None:
+-        _SLIDING_MOD = _build(tag="_dist8", flags=_LAB_FLAGS)
++        _SLIDING_MOD = _build(tag="_dist8s", flags=_LAB_FLAGS)
+     return _SLIDING_MOD
+ 
+ 

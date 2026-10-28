@@ -1,0 +1,67 @@
+--- problems/attention_decode/sliding/cand_base.py	2026-10-28 10:05:43.000662033 +0100
++++ problems/attention_decode/sliding/cand_gatepre.py	2026-10-28 10:05:43.002557066 +0100
+@@ -1,5 +1,5 @@
+ # okc: problem=muse_attention_decode
+-# NotPellew sliding lab base, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
++# NotPellew sliding lab gatepre, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
+ # hard3: base plus the K2 page-index fence only. K3 is not in this file.
+ # Source: https://github.com/vjeux/okc-2026 commit 3fa2f6b8c529a1107581dda54cfbb0b818223437
+ #   file muse_attention_decode.py. Apache License 2.0.
+@@ -2748,6 +2748,17 @@
+     if (L == 8) fence_proxy_async();   // new keys written with st.shared, read by the QK wgmma
+   }
+ 
++#if defined(NP_GATEPRE) && NP_GATEPRE
++  if constexpr (!FLAT) {
++    // Split 0 prefetches each gate row once; the last/cooperative finalizer consumes them after the tile chain.
++    if (first && p.cs <= 1 && tid < L * 16) {
++      const int j = tid >> 4, hh = tid & 15;
++      const char* gp = reinterpret_cast<const char*>(p.qkv + (ix_t)(b * L + j) * p.ld_qkv +
++          (p.Hq + 2 * p.Hkv) * 64 + (16 * pair + hh) * 64);
++      asm volatile("prefetch.global.L2 [%0];" :: "l"(gp));
++    }
++  }
++#endif
+   if constexpr (!FLAT && OKC_FINWARM) {   // warm the cold last-CTA finalize code while the first tiles load
+     if (p.cs <= 1 && !p.coop && p.nc == 1) fin_nc1<L, NT>(p, b, pair, bp, 0.f, 1);
+   }
+@@ -5134,7 +5145,7 @@
+     major, minor = torch.cuda.get_device_capability()
+     arch = f"{major}{minor}" + ("a" if major >= 9 else "")
+     return load_inline(
+-        name=f"okc_attn_sl_base{tag}_{arch}",
++        name=f"okc_attn_sl_gatepre{tag}_{arch}",
+         cpp_sources=CPP_SRC,
+         cuda_sources=CUDA_SRC,
+         functions=["run"],
+@@ -5407,7 +5418,30 @@
+     return (data["qkv"].numel() < (1 << 31) and data["page_table"].numel() < (1 << 31) and out_elems < (1 << 31))
+ 
+ 
++
++_SLIDING_MOD = None
++_LAB_FLAGS = ('-DNP_GATEPRE=1',)
++
++def _sliding_module():
++    global _SLIDING_MOD
++    if _SLIDING_MOD is None:
++        _SLIDING_MOD = _build(tag="_gatepre", flags=_LAB_FLAGS)
++    return _SLIDING_MOD
++
++
++def _lab_plan(data):
++    cfg=data["config"]
++    pairs=cfg["num_kv_heads"]//2
++    plan=_plan(cfg["batch"],pairs,cfg["q_len"],cfg["window"],data["page_table"].shape[1],cfg["page_size"],data["qkv"].device)
++    plan.update(_TUNED.get((cfg["batch"],cfg["q_len"],True,pairs),{}))
++    return plan if plan["cs"] <= 1 else None
++
++
+ def kernel_fn(data: Inputs) -> torch.Tensor:
+     if not _supported(data["config"]) or not _fits(data):
+         return _fallback(data)
++    if data["config"]["window"]:
++        plan=_lab_plan(data)
++        if plan is not None:
++            return _launch(data,_mod=_sliding_module(),**plan)
+     return _launch(data)

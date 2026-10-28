@@ -24,7 +24,7 @@ def main():
     expected=fences(base)
     license=base[base.index('# Apache License, Version 2.0'):base.index('import ')]
     manifest={}
-    for name in ('base','ring4','ring6','ready','last','fin4'):
+    for name in ('base','ring4','ring6','ready','last','fin4','gatepre','finwarm','dist8','dist8s','st4','st6'):
         path=HERE/f'cand_{name}.py';s=path.read_text();ast.parse(s)
         assert s.startswith('# okc: problem=muse_attention_decode\n')
         assert license in s
@@ -44,6 +44,8 @@ def main():
     for splits in range(1,1025):
         reqs=4096//splits
         assert 4096+(reqs-1)*splits+splits-1<8192
+        reqs64=2048//splits
+        assert (reqs64-1)*splits+splits-1<2048
     # fin_nc1 mapping: GP=4 changes independent pass scheduling only.
     for length,nt in [(1,128),(8,256),(8,512)]:
         passes=length*16//(nt//8)
