@@ -1,5 +1,24 @@
 #!/usr/bin/env python3
-"""abstat v2: a drop-in for dev/tools/abstat.py. Its only change is the PER-SHAPE verdict, which now uses each
+"""abstat v2.1 (KernelLab 2026-10-28, from v2): adds a PAIRED per-shape test when A/B block i and A/A block i ran with
+the same capture/timing order (harness diag 0469: the side cloned+captured second is ~1-1.3 % slower at b1; with
+ab_block_v2's alternated capture that becomes a +/-1.2 % per-block ORDER swing that is shared by AB_i and AA_i).
+
+v2.1 DEFAULT rule (--test strat), per shape, when every block records its order (_meta.order) and each order has
+  >= 2 blocks on both sides: d = mean over orders k of [mean log(B/A) in A/B blocks of order k - same in A/A blocks
+  of order k]; Welch-Satterthwaite over the 4 cells. This cancels the order swing like pairing does, and does not
+  need block idx matching (a dropped block just shrinks a cell). abstat_v2_1_pairtest.py (SIMULATED): strat and
+  paired are equal within Monte-Carlo noise; both beat Welch clearly when a swing exists (10+10 blocks, 1.2 % b1
+  win: ~19/30 vs 0/30) and are roughly even with Welch when there is none.
+--test paired, per shape: pairs = blocks with the same _meta.idx in A/B and A/A AND the same _meta.order;
+  d_i = log(median B/A in AB_i) - log(median B/A in AA_i); one-sample t on d (df = n_pairs - 1), Holm as in v2.
+  Used when n_pairs >= 3 and every A/B and A/A block has a recorded idx + order (merge_ab_v2.py writes them),
+  or with --assume-paired (pairs by list position, for old merge_ab.py files whose run scripts are known to run
+  AA_i right before AB_i with the same order; lab/ab_base.sh and ab_np2b.sh do).
+  Otherwise: the v2 Welch rule below, unchanged. A paired A/A-corrected AGGREGATE is printed (info), as in v2.
+  The aggregate VERDICT is still the v1 rule.
+
+--- v2 text follows ---
+abstat v2: a drop-in for dev/tools/abstat.py. Its only change is the PER-SHAPE verdict, which now uses each
 shape's own A/A control.
 
 Why (dev/research/GROKBOT_answer_2026-10-28f.md, MEASURED on jobs 0417 / 0428 / np2b_targeted): the decode A/B
@@ -21,7 +40,7 @@ An A/A-corrected aggregate (Welch on the per-block weighted geomeans) is printed
 Same input JSON, CLI and result keys as v1. "ratio" / "ci" stay the RAW B/A, as in v1, for compatibility; new keys:
 ratio_corr, ci_corr, aa_ratio, n_aa, df, p (now the Welch p), verdict_v1 (what v1 would have said).
 
-usage: python3 dev/tools/abstat.py result.json [--boot 5000] [--json out.json]   (v2, installed 2026-10-28 from dev/research/abstat_v2.py by KernelLab)
+usage: python3 dev/tools/abstat.py result.json [--boot 5000] [--json out.json] [--assume-paired] [--no-pair]   (v2.1, installed 2026-10-28 from KernelLab's dev/research/abstat_v2_1.py)
        python3 dev/tools/abstat.py --selftest      (alias --self-test)
 """
 from __future__ import annotations
@@ -37,6 +56,8 @@ import sys
 def _block_ratios(block: dict) -> dict:
     out = {}
     for shape, ab in block.items():
+        if shape.startswith("_"):
+            continue
         a, b = ab["A"], ab["B"]
         n = min(len(a), len(b))
         if n == 0:
@@ -141,16 +162,76 @@ def _welch(x: list, a: list) -> tuple:
     return d, se, df, _t_sf2(d / se, df)
 
 
+def _paired_t(d: list) -> tuple:
+    """(mean, se, df, p) of a one-sample t on paired log differences."""
+    m, n = st.mean(d), len(d)
+    sd = st.stdev(d) if n >= 2 else 0.0
+    if sd == 0:
+        return m, 0.0, float(n - 1), (0.0 if m != 0 else 1.0)
+    se = sd / math.sqrt(n)
+    return m, se, float(n - 1), _t_sf2(m / se, n - 1)
+
+
+def _pairs(ab_raw: list, aa_raw: list, assume: bool):
+    """List of (i_ab, i_aa) or None (-> Welch). Pair by _meta idx + same order; or by position with assume."""
+    metas_ab = [b.get("_meta") for b in ab_raw]
+    metas_aa = [b.get("_meta") for b in aa_raw]
+    have = all(m and m.get("idx") is not None and m.get("order") for m in metas_ab + metas_aa)
+    if have:
+        by = {m["idx"]: j for j, m in enumerate(metas_aa)}
+        pr = [(i, by[m["idx"]]) for i, m in enumerate(metas_ab)
+              if m["idx"] in by and metas_aa[by[m["idx"]]]["order"] == m["order"]]
+        return pr, "meta idx+order"
+    if assume and len(ab_raw) == len(aa_raw):
+        return [(i, i) for i in range(len(ab_raw))], "assumed by position"
+    return None, "no order/idx recorded" if not assume else "counts differ"
+
+
+def _strat(cells: list) -> tuple:
+    """Order-stratified difference. cells = [(x_ab_order_k, x_aa_order_k), ...] for each order k present in BOTH.
+    d = mean_k(mean(x_ab_k) - mean(x_aa_k)); var = sum_k (var_ab_k/n + var_aa_k/n) / K^2; Welch-Satterthwaite df."""
+    K = len(cells)
+    d = st.mean(st.mean(x) - st.mean(a) for x, a in cells)
+    comps = []
+    for x, a in cells:
+        for v in (x, a):
+            comps.append((st.variance(v) / len(v) / K ** 2, len(v) - 1))
+    se2 = sum(c for c, _ in comps)
+    if se2 <= 0:
+        return d, 0.0, float(sum(n for _, n in comps)), (0.0 if d != 0 else 1.0)
+    df = se2 ** 2 / sum(c ** 2 / n for c, n in comps if c)
+    se = math.sqrt(se2)
+    return d, se, df, _t_sf2(d / se, df)
+
+
 INSUF = "INSUFFICIENT (need >= 3 independent blocks)"
 
 
-def analyse(doc: dict, boot: int = 5000, seed: int = 1) -> dict:
+def _attach_meta(doc: dict) -> dict:
+    """merge_ab.py (2026-10-28) writes block identity as PARALLEL lists `blocks_meta` / `aa.blocks_meta`. Attach them
+    as each block's `_meta` (on copies) so the pairing / stratification below sees them. Blocks keep any _meta."""
+    if "blocks_meta" not in doc and not (doc.get("aa") or {}).get("blocks_meta"):
+        return doc
+    out = dict(doc)
+    def att(blocks, metas):
+        if not metas or len(metas) != len(blocks):
+            return blocks
+        return [dict(b, _meta=b.get("_meta") or m) for b, m in zip(blocks, metas)]
+    out["blocks"] = att(doc["blocks"], doc.get("blocks_meta"))
+    if doc.get("aa"):
+        out["aa"] = dict(doc["aa"], blocks=att(doc["aa"]["blocks"], doc["aa"].get("blocks_meta")))
+    return out
+
+
+def analyse(doc: dict, boot: int = 5000, seed: int = 1, assume_paired: bool = False, no_pair: bool = False,
+            test: str = "strat") -> dict:
+    doc = _attach_meta(doc)
     rng = random.Random(seed)
     w = doc.get("weights", {})
     blocks = [_block_ratios(b) for b in doc["blocks"]]
     shapes = sorted(set().union(*blocks)) if blocks else []
     geos = [_geo(b, w) for b in blocks if b]
-    res = {"n_blocks": len(geos), "geo_blocks": geos, "abstat_version": 2}
+    res = {"n_blocks": len(geos), "geo_blocks": geos, "abstat_version": "2.1"}
     res["geo"] = math.exp(st.mean(math.log(g) for g in geos)) if geos else float("nan")
     lg = [math.log(g) for g in geos]
     lo, hi = _ci(lg, boot, rng, stat=st.mean)
@@ -168,6 +249,19 @@ def analyse(doc: dict, boot: int = 5000, seed: int = 1) -> dict:
             res["geo_corr"] = math.exp(d)
             res["ci_corr"] = (math.exp(d - t * se), math.exp(d + t * se))
             res["p_corr"] = p
+    pairs, why = (None, "disabled (--no-pair)") if (no_pair or not doc.get("aa")) else \
+        _pairs(doc["blocks"], doc["aa"]["blocks"], assume_paired)
+    res["pairing"] = {"pairs": pairs, "how": why}
+    if pairs and len(pairs) >= 2:
+        dg = [math.log(_geo(blocks[i], w)) - math.log(_geo(aa_blocks[j], w)) for i, j in pairs
+              if blocks[i] and aa_blocks[j]]
+        if len(dg) >= 2:
+            m, se, df, p = _paired_t(dg)
+            t = _t_ppf(0.975, df) if se else 0.0
+            res["geo_paired"] = math.exp(m)
+            res["ci_paired"] = (math.exp(m - t * se), math.exp(m + t * se))
+            res["p_paired"] = p
+            res["n_pairs"] = len(dg)
     res["aa_band"] = aa_band
 
     def verdict(g, ci, n):
@@ -183,6 +277,16 @@ def analyse(doc: dict, boot: int = 5000, seed: int = 1) -> dict:
     res["verdict"] = verdict(res["geo"], res["ci"], res["n_blocks"])
 
     per, p_v1, p_v2 = {}, {}, {}
+    ord_ab, ord_aa, order_ok = {}, {}, False
+    if doc.get("aa"):
+        ma = [b.get("_meta") or {} for b in doc["blocks"]]
+        mb = [b.get("_meta") or {} for b in doc["aa"]["blocks"]]
+        order_ok = all(m.get("order") for m in ma + mb) and not no_pair
+        if order_ok:
+            for i, m in enumerate(ma):
+                ord_ab.setdefault(m["order"], []).append(i)
+            for j, m in enumerate(mb):
+                ord_aa.setdefault(m["order"], []).append(j)
     for s in shapes:
         l2 = [math.log(b[s]) for b in blocks if s in b]
         la = [math.log(b[s]) for b in aa_blocks if s in b]
@@ -194,7 +298,33 @@ def analyse(doc: dict, boot: int = 5000, seed: int = 1) -> dict:
         else:
             p_v1[s] = 1.0
         v = {"ratio": g, "ci": (math.exp(a_), math.exp(b_)), "n": n, "n_aa": len(la), "p_v1": p_v1[s]}
-        if n >= 2 and len(la) >= 2:
+        dp = ([math.log(blocks[i][s]) - math.log(aa_blocks[j][s]) for i, j in pairs
+               if s in blocks[i] and s in aa_blocks[j]] if pairs else [])
+        cells = []
+        if order_ok and test == "strat":
+            for o in sorted(set(ord_ab) & set(ord_aa)):
+                x = [math.log(blocks[i][s]) for i in ord_ab[o] if s in blocks[i]]
+                a = [math.log(aa_blocks[j][s]) for j in ord_aa[o] if s in aa_blocks[j]]
+                if len(x) >= 2 and len(a) >= 2:
+                    cells.append((x, a))
+        if len(cells) >= 2:
+            d, se, df, p = _strat(cells)
+            t = _t_ppf(0.975, df) if se else 0.0
+            v.update(aa_ratio=math.exp(st.mean(la)), ratio_corr=math.exp(d), df=df, p=p,
+                     mode="paired: order-stratified per-shape A/A",
+                     ci_corr=(math.exp(d - t * se), math.exp(d + t * se)))
+            lo_c, hi_c = v["ci_corr"]
+            v["verdict_raw"] = "REAL WIN" if hi_c < 1 else "REAL LOSS" if lo_c > 1 else "NOISE"
+        elif len(dp) >= 3 and test != "strat-only":
+            d, se, df, p = _paired_t(dp)
+            t = _t_ppf(0.975, df) if se else 0.0
+            v.update(aa_ratio=math.exp(st.mean(la)), ratio_corr=math.exp(d), df=df, p=p, mode="paired per-shape A/A",
+                     n_pairs=len(dp), ci_corr=(math.exp(d - t * se), math.exp(d + t * se)))
+            if len(l2) >= 2 and len(la) >= 2:
+                v["p_welch"] = _welch(l2, la)[3]
+            lo_c, hi_c = v["ci_corr"]
+            v["verdict_raw"] = "REAL WIN" if hi_c < 1 else "REAL LOSS" if lo_c > 1 else "NOISE"
+        elif n >= 2 and len(la) >= 2:
             d, se, df, p = _welch(l2, la)
             t = _t_ppf(0.975, df) if se else 0.0
             v.update(aa_ratio=math.exp(st.mean(la)), ratio_corr=math.exp(d), df=df, p=p, mode="per-shape A/A",
@@ -219,6 +349,8 @@ def analyse(doc: dict, boot: int = 5000, seed: int = 1) -> dict:
         # v2
         if v["mode"].startswith("v1"):
             v["verdict"] = v["verdict_v1"]
+        elif v["mode"].startswith("paired"):
+            v["verdict"] = ("REAL WIN" if v["ratio_corr"] < 1 else "REAL LOSS") if sig2.get(s) else "NOISE"
         elif min(v["n"], v["n_aa"]) < 3:
             v["verdict"] = INSUF
         elif sig2.get(s):
@@ -226,8 +358,9 @@ def analyse(doc: dict, boot: int = 5000, seed: int = 1) -> dict:
         else:
             v["verdict"] = "NOISE"
     res["shapes"] = per
-    res["per_shape_rule"] = (f"v2: B/A vs that shape's own A/A (Welch on log block medians), Holm over {len(per)} "
-                             f"shapes, family-wise 5 %")
+    npd = sum(v["mode"].startswith("paired") for v in per.values())
+    res["per_shape_rule"] = (f"v2.1: B/A vs that shape's own A/A ({(('order-stratified' if test == 'strat' else 'PAIRED by block') + ', ' + res['pairing']['how']) if npd else 'Welch, ' + res['pairing']['how']}"
+                             f") on log block medians, Holm over {len(per)} shapes, family-wise 5 %")
     res["regressions"] = [s for s, v in per.items() if v["verdict"] == "REAL LOSS"]
     res["regressions_raw"] = [s for s, v in per.items() if v["verdict_raw"] == "REAL LOSS"]
     res["regressions_v1"] = [s for s, v in per.items() if v["verdict_v1"] == "REAL LOSS"]
@@ -250,6 +383,9 @@ def report(res: dict) -> str:
     if "geo_corr" in res:
         L.append(f"(info) A/A-corrected aggregate {res['geo_corr']:.4f} [{res['ci_corr'][0]:.4f}, {res['ci_corr'][1]:.4f}]"
                  f"  p={res['p_corr']:.2g}")
+    if "geo_paired" in res:
+        L.append(f"(info) PAIRED A/A-corrected aggregate {res['geo_paired']:.4f} [{res['ci_paired'][0]:.4f}, "
+                 f"{res['ci_paired'][1]:.4f}]  p={res['p_paired']:.2g}  ({res['n_pairs']} pairs)")
     L.append(f"per shape: {res.get('per_shape_rule', '')}  (raw = uncorrected 95 %, v1 = old aggregate-band rule)")
     for s, v in res["shapes"].items():
         tail = ""
@@ -361,12 +497,16 @@ def main() -> int:
     ap.add_argument("--boot", type=int, default=5000)
     ap.add_argument("--json", dest="out")
     ap.add_argument("--selftest", "--self-test", dest="selftest", action="store_true")
+    ap.add_argument("--assume-paired", action="store_true", help="pair by list position when no _meta (old merges)")
+    ap.add_argument("--no-pair", action="store_true", help="force the v2 Welch rule")
+    ap.add_argument("--test", choices=["strat", "paired"], default="strat",
+                    help="strat (default): order-stratified Welch; paired: per-block paired t")
     a = ap.parse_args()
     if a.selftest:
         return _selftest()
     if not a.json:
         ap.error("result.json required (or --selftest)")
-    res = analyse(json.load(open(a.json)), a.boot)
+    res = analyse(json.load(open(a.json)), a.boot, assume_paired=a.assume_paired, no_pair=a.no_pair, test=a.test)
     print(report(res))
     if a.out:
         json.dump(res, open(a.out, "w"), indent=1)

@@ -78,7 +78,7 @@ def main():
         case = lc.parse_case(text, 4242 + i)
         base = lc.make_data(case, weights)
         gs, ok = {}, True
-        for side in ("A", "B"):
+        for side in order:   # 2026-10-28 harness diag 0469: clone + capture follow the block order (was always A then B; the side captured second is ~1 % slower at b1)
             d = {k: (v.clone() if torch.is_tensor(v) else v) for k, v in base.items()}
             g, out = graph_of(mods[side], states[side], d)
             okc, _ = reference.check_implementation(d, reference.collect(d, out), weights)
