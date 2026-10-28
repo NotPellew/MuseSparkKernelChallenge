@@ -1,6 +1,55 @@
 # MoE rebase notes
 
-Status at 2026-10-28 00:20 UTC: **FROZEN**. The file for review is `rebase/cand_vj_hard2.py` md5 `4fdf3674fbad4ac4ddcbd160d08cc110`. Do not `okc submit`. Do not edit the frozen file. `cand_vj_hard.py` is not the review file.
+## REVIEW GUIDE (frozen `cand_vj_hard3.py`)
+
+The file for the next review is `rebase/cand_vj_hard3.py` md5 `f85f44d2770cd576e65f599e93fe8400`. Do not edit it. Do not `okc submit`. `cand_vj_hard2.py` stays frozen too; Astra's three findings are fixed here, not by editing those bytes.
+
+Check `56a1e76b67d94cb3`, finished 2026-10-28 02:28 UTC, **pass 2.2961× [2.262, 2.331]**, score_us 5857.16, baseline_us 13448.5, prepare_s **168.727**, copies 1. Content hash `7d6dcbc020fe94f5c7451b177613d73bedc39366d2484e90584009274de9a57b`. Node `n-3kdi624vo6hk5b4lbbknktvdw7`, driver 580.159.03. Versus base `8d31dd9e37164978` at 2.3283× this is **−1.38%**, inside the 2% judge band (NEUTRAL). Versus hard2 2.2984× it is −0.10%. Versus published vjeux 2.3245× it is −1.22%. The dev-box A/B is the loss test, and it is a REAL LOSS (below).
+
+| bs | load | hard3 µs | hard2 µs | base µs | baseline µs | hard3 speedup |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | decode 1 | 26.17 | 26.233 | 24.814 | 78.96 | 3.017 |
+| 8 | verify 1 | 69.40 | 65.473 | 67.631 | 150.06 | 2.162 |
+| 16 | decode 16 | 96.22 | 98.783 | 94.257 | 188.38 | 1.958 |
+| 32 | decode 32 | 128.12 | 127.831 | 131.266 | 205.68 | 1.605 |
+| 128 | verify 16 | 184.24 | 183.930 | 180.530 | 469.31 | 2.547 |
+| 256 | verify 32 | 218.07 | 217.199 | 218.515 | 611.66 | 2.805 |
+
+H200 `0185` (rc 0): synccheck ERROR SUMMARY 0. `soak_change` SOAK_ALL_OK, M=385 last row zero after a different call. Known block-0 bitwise class on bs 1/8/16 only, counters clean. Stacked A/B `0185`: **REAL LOSS** geomean 1.0104 [1.0084, 1.0124], A/A ±0.31%. Losses on bs1 1.0220, bs8 1.0238, bs16 1.0084, bs32 1.0060, bs256 1.0034. bs128 NOISE. JSON: `rebase/ab_hard3/hard3.json`.
+
+What this file is, versus the unmodified base:
+
+1. Lines 2–14. Header. Names K1, the four TMA-refill fences, the global proxy fence, and `nj == 0`. License text follows.
+2. Line 506. K1. `WS_JOIN` is non-aligned `barrier.sync 2, NTL`. Credit `problems/decode_layer/rebase/make_h1.py`.
+3. Lines 1247, 1549, 2147, 2352. Four `FENCE_PROXY()` sites, each immediately before a TMA refill. The two empty-arrive fences from hard2 are absent.
+4. Line 2770. `FENCE_PROXY_GLOBAL()` is `fence.proxy.async.global`. Call sites: line 2870 (gather, before `xready`), line 2932 (kind-1 epilogue, before `doneAs`), line 2811 (TMA issuer, after the acquire, before `cp.async.bulk`). This is not the shared-memory fence.
+5. Lines 3157, 3172, 3197. `nj <= 0` returns 0 from `wgs_stage_at` before any `S.jC` read. `nj == 0` writes zero stage ranges and returns before `wgs_prefix`. `wgs_cta_of` returns 0 when `tot == 0`. The joins and the grid barrier are outside these functions.
+6. Line 4187. `load_inline` name `okc_moe_w4a16_v216h3_`.
+
+Not in this file: cooperative launch, the FP32 `fb_w13` / `fb_w2` / `fb_norm` cache, nearby-guard fallback. `DIAG` stays false.
+
+Per-hunk cost, each versus base, 5 blocks, job `0154` then `0179`. Required rows stay.
+
+| hunk | geomean B/A | verdict |
+|---|---:|---|
+| k1 | 1.0057 | REAL LOSS. Required |
+| four TMA fences | 1.0074 | REAL LOSS. Required. All six fences were 1.0077, so the two empty-arrive sites stay out |
+| gfence | 1.0029 | overall NOISE, bs256 1.0066 REAL LOSS. Required |
+| nj0 | 1.0016 | NOISE on every scored shape. Required. Gate `0179` `GATE_OK` |
+| coop | 1.0020 | dropped. bs256 REAL LOSS, not required |
+| guards | 1.0021 | dropped. Per-shape losses, and the FP32 cache violates TASK.md |
+
+`0163` exited 0 without running Python. It is not evidence.
+
+## Earlier status (hard2 review bytes)
+
+Status at 2026-10-28 01:38 UTC: Astra's correctness review #2 of `cand_vj_hard2.py` is a BLOCKER on those bytes. The file reviewers had is still `rebase/cand_vj_hard2.py` md5 `4fdf3674fbad4ac4ddcbd160d08cc110`. Do not `okc submit`. Do not edit that file or `cand_vj_base.py`. `cand_vj_hard.py` is not the review file. Report: `dev/research/REVIEW_moe_hard2_correctness_astra_2026-10-28.md`.
+
+hard3, a new file, must add `fence.proxy.async.global` on the WGS xA/xB publication (writers before the release, TMA issuer after the acquire), must treat `nj == 0` as zero stage ranges before any `S.jC` read while keeping the joins and the grid barrier, and must not store dequantized FP32 weights across calls. Lab hunks, not review files: `cand_vj_h_gfence.py` md5 `bc52fceefe03b7a8182f3bee3487dc09`, `cand_vj_h_nj0.py` md5 `fed75937368367ef10612686b196962d`. The M=385 regression input is `rebase/gate_m385.py`.
+
+Job `0154` (01:44:58 UTC, rc 0): k1 REAL LOSS 1.0057, all-six fences REAL LOSS 1.0077, four TMA fences REAL LOSS 1.0074, coop overall NOISE with a bs256 REAL LOSS, guards overall NOISE with bs1 and bs32 REAL LOSS. hard3 keeps K1 and the four TMA fences, plus the two Astra hunks, and drops coop, the empty-arrive fences, and the FP32 guards. `cand_vj_hard3.py` md5 `f85f44d2770cd576e65f599e93fe8400` is written. Job `0179` (02:13 UTC, rc 0) passed the M=385 gate and the changing-input soak on the nj0 hunk, and measured gfence as overall NOISE 1.0029 with a bs256 REAL LOSS 1.0066, and nj0 as NOISE 1.0016 on every scored shape. The global fence stays. The stacked file was measured after this paragraph was first written: see the hard3 guide at the top. The numbered review guide below is still the guide for the hashed hard2 bytes.
+
+Job `0115-ab-moe-h2` (2026-10-28 01:01:30 UTC): **REAL LOSS**, geomean B/A 1.0112 [1.0096, 1.0128], A/A ±0.29%. Losses on bs1 (1.0326), bs8 (1.0245), bs16 (1.0068), bs256 (1.0057). bs32 and bs128 are NOISE. This reopens the freeze only to remove avoidable cost. Non-aligned `WS_JOIN` and the consumer proxy fences stay even if they cost time. The numbered review guide below is still the guide for the hashed bytes.
 
 ## REVIEW GUIDE (frozen `cand_vj_hard2.py`)
 

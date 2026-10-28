@@ -1,8 +1,43 @@
 # MoE rebase handoff
 
-Updated 2026-10-28 00:52 UTC. **FROZEN.** Do not submit. Do not edit `cand_vj_base.py` or `cand_vj_hard2.py`. The 2% judge band is no longer the loss test: job `0115-ab-moe-h2` is 5 paired blocks of hard2 against the base, plus an A/A control, verdict from `dev/tools/abstat.py`. A REAL LOSS, overall or on one shape, reopens this freeze.
+Updated 2026-10-28 01:38 UTC. **Astra correctness review #2 is a BLOCKER** (`dev/research/REVIEW_moe_hard2_correctness_astra_2026-10-28.md`). Do not submit. Do not edit `cand_vj_base.py`, `cand_vj_hard2.py`, or the seven hunk files `0154` and `0156` are reading. The 01:20 REAL LOSS still stands: required safety stays, and avoidable cost is what the hunk A/B is sorting.
 
-Frozen file: `cand_vj_hard2.py` md5 `4fdf3674fbad4ac4ddcbd160d08cc110`. Check `37b6ba05f30f4ce0` **passed 2.2984× [2.264, 2.333]**, score_us 5851.36, prepare_s **164.155**, content hash `a37b4e7cf133a6f644046c91e3a76467834573a0db955a8e90f236fa12a812b0`. −1.29% vs base reproduction 2.3283× (inside the 2% band: NEUTRAL). Review guide is the top of `NOTES.md`. Ready for one efficiency review and two correctness reviews.
+hard3 must fix all three Astra findings. The first two are their own measured hunks. The third must not ship.
+
+1. Global generic-to-async fence on the WGS `p.xA` / `p.xB` publication. `cand_vj_h_gfence.py` md5 `bc52fceefe03b7a8182f3bee3487dc09` is base plus `fence.proxy.async.global` at three sites: every gather lane before the `xready` release, kind-1 epilogue lanes before the `doneAs` release, and the TMA issuer after its acquire and before `cp.async.bulk`. This is not the shared-memory `FENCE_PROXY()`.
+2. Empty local-routing chunk. `cand_vj_h_nj0.py` md5 `fed75937368367ef10612686b196962d` returns zero stage ranges from `wgs_ranges` when `nj == 0`, before any `S.jC` read, and `wgs_stage_at` / `wgs_cta_of` refuse a zero input. The `WS_JOIN`s and the grid barrier stay at their call sites. `rebase/gate_m385.py` is the report's M=385 input (first 384 tokens experts 0–7, last token experts 32–39, weights 1/8, nonzero BF16 activations) after an M=32 call, then an M=64 check. `rebase/soak_change.py` changes M, seed, and routing across consecutive calls.
+3. The nearby fallback that keeps dequantized FP32 weights in `fb_w13` / `fb_w2` / `fb_norm` violates TASK.md. `build_hard3` rejects the guards hunk. `cand_vj_h_guards.py` stays queued so `0154` can time it, and that result does not authorize shipping the cache.
+
+`0154-ab-moe-hunks` finished 2026-10-28 01:44:58 UTC, rc 0, 17m10s. Five blocks, 24 reps, shared A/A band ±0.32% (A/A geo 1.0017). Every reference check passed. JSON: `rebase/ab_hunks/`.
+
+| hunk | geomean B/A | 95% CI | verdict |
+|---|---:|---|---|
+| k1 | 1.0057 | [1.0037, 1.0077] | REAL LOSS. bs1 1.0187, bs8 1.0143, bs256 1.0041. bs128 0.9956 REAL WIN. bs16 and bs32 NOISE |
+| fences (all 6) | 1.0077 | [1.0065, 1.0090] | REAL LOSS. bs8 1.0147, bs16 1.0133, bs32 1.0066, bs256 1.0048. bs1 and bs128 NOISE |
+| fences_tma (4 refill sites) | 1.0074 | [1.0059, 1.0090] | REAL LOSS. bs1 1.0104, bs8 1.0150, bs16 1.0144, bs256 1.0044. bs32 and bs128 NOISE |
+| coop | 1.0020 | [1.0011, 1.0028] | overall NOISE, bs256 1.0050 REAL LOSS. Dropped |
+| guards | 1.0021 | [1.0003, 1.0038] | overall NOISE, bs1 1.0123 and bs32 1.0057 REAL LOSS, bs128 0.9934 REAL WIN. Dropped. The FP32 cache does not ship either way |
+
+The four TMA-refill fences cost essentially the same as all six, so the two empty-arrive fences are not the loss. They are not required, and they stay out. K1 and the four TMA-refill fences stay even though they are REAL LOSS. Cooperative launch stays out (bs256 loss).
+
+`cand_vj_hard3.py` md5 `f85f44d2770cd576e65f599e93fe8400` is base plus K1, the four TMA-refill fences, the global proxy fence, and the `nj == 0` ranges. No cooperative launch, no empty-arrive fences, no FP32 cache. Header names those fixes. It is not synced and not measured yet. `0163-ab-moe-astra` exited rc 0 in 0s and did not run Python: `bash -lc set -euo pipefail ...` only set options. Do not treat it as a pass.
+
+`0179-ab-moe-astra2` finished 2026-10-28 02:13:04 UTC, rc 0, 7m10s. `gate_m385.py` on `cand_vj_h_nj0.py` printed `GATE_OK` and `GATE_M385_LAST_ROW_ZERO` (prior M=32, M=385, then M=64, all reference-ok). `soak_change.py` printed `SOAK_ALL_OK` and `SOAK_M385_LAST_ROW_ZERO`, including M=385 after a different call. Five blocks, 24 reps, shared A/A band ±0.39% (A/A geo 1.0015). JSON: `rebase/ab_astra/`.
+
+| hunk | geomean B/A | 95% CI | verdict |
+|---|---:|---|---|
+| gfence | 1.0029 | [1.0016, 1.0042] | overall NOISE, bs256 **1.0066** [1.0036, 1.0095] REAL LOSS. Other five shapes NOISE. Required publication fence: it stays |
+| nj0 | 1.0016 | [1.0002, 1.0031] | NOISE on the geomean and on every scored shape |
+
+The global fence's bs256 loss is required safety, same rule as K1. `nj == 0` is noise on scored shapes. `0185-moe-h3-gate` finished 2026-10-28 02:23:49 UTC, rc 0, 3m50s. Synccheck `ERROR SUMMARY: 0`. `soak_change` printed `SOAK_ALL_OK` and `SOAK_M385_LAST_ROW_ZERO`. The known block-0 bitwise class is still on bs 1/8/16 only, counters clean, `ref_ok=True`. Cold `prepare` 185.9s inside the sanitizer. Stacked A/B vs base: **REAL LOSS** geomean 1.0104 [1.0084, 1.0124], A/A ±0.31%. Losses: bs1 1.0220, bs8 1.0238, bs16 1.0084, bs32 1.0060, bs256 1.0034. bs128 0.9990 NOISE. That is the required stack (K1 and the four TMA fences), not a new avoidable hunk. Exact-file check `56a1e76b67d94cb3` **passed 2.2961× [2.262, 2.331]**, score_us 5857.16, prepare_s 168.727, 5/5, content hash `7d6dcbc020fe94f5c7451b177613d73bedc39366d2484e90584009274de9a57b`. Versus base 2.3283× that is **−1.38%** (judge NEUTRAL, inside 2%). Versus hard2 2.2984× it is −0.10%. The dev-box REAL LOSS stands; the judge band is not the loss test. **Frozen.** Do not edit `cand_vj_hard3.py`. Do not submit. Review guide is at the top of `NOTES.md`.
+
+Post-midnight MoE checks: 2 of 6 used (`37b6ba05`, `56a1e76b`).
+
+Job `0115-ab-moe-h2` finished 2026-10-28 01:01:30 UTC, rc 0, 5 blocks, 24 reps. **VERDICT: REAL LOSS.** geomean B/A 1.0112, 95% CI [1.0096, 1.0128], A/A band ±0.29% (A/A geo 0.9989). Per shape: bs1 1.0326 REAL LOSS, bs8 1.0245 REAL LOSS, bs16 1.0068 REAL LOSS, bs32 0.9977 NOISE, bs128 1.0004 NOISE, bs256 1.0057 REAL LOSS. Correctness ok on all six shapes. JSON: `rebase/ab_hard2.json`.
+
+Frozen file still under review: `cand_vj_hard2.py` md5 `4fdf3674fbad4ac4ddcbd160d08cc110`. Check `37b6ba05f30f4ce0` **passed 2.2984× [2.264, 2.333]**, score_us 5851.36, prepare_s **164.155**, content hash `a37b4e7cf133a6f644046c91e3a76467834573a0db955a8e90f236fa12a812b0`. The 2% judge band is not the loss test. Review guide stays at the top of `NOTES.md`.
+
+Hunk files (new, not the review file): `cand_vj_h_k1.py`, `cand_vj_h_fences.py`, `cand_vj_h_fences_tma.py` (refill sites only), `cand_vj_h_coop.py`, `cand_vj_h_guards.py`. One batched dev-box job, 5 blocks each, shared A/A, `dev/tools/vj_ab.py hunks`.
 
 Do not judge-check `cand_vj_hard.py` (md5 `d7233cb3dd6757b52feb7f07cb1b0555`): its aligned `WS_JOIN` is a real defect.
 
@@ -56,5 +91,6 @@ Exact-file check `37b6ba05f30f4ce0` of `cand_vj_hard2.py` finished 2026-10-28 00
 |---|---|---|---|
 | 2026-10-27 23:13 UTC | `8d31dd9e37164978` | `cand_vj_base.py` | 2.3283× pass, prepare 165.658 s |
 | 2026-10-28 00:09 UTC | `37b6ba05f30f4ce0` | `cand_vj_hard2.py` | 2.2984× [2.264, 2.333] pass, prepare 164.155 s. NEUTRAL vs 2.3283× |
+| 2026-10-28 02:28 UTC | `56a1e76b67d94cb3` | `cand_vj_hard3.py` | **2.2961× [2.262, 2.331] pass, FROZEN**, prepare 168.727 s. Judge NEUTRAL (−1.38% vs 2.3283×). Dev-box A/B REAL LOSS 1.0104 |
 
-Pre-midnight MoE checks left: 0. Post-midnight used: 1 of 6, through 2026-10-29 00:00 UTC.
+Pre-midnight MoE checks left: 0. Post-midnight used: 2 of 6, through 2026-10-29 00:00 UTC.
