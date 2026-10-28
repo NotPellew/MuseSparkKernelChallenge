@@ -51,7 +51,7 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
   - np2rr (routing-kernel removal): CLOSED on the agreed stop line. v1 −2.29 %, v2a −1.31 %: the MoE still grows +3.6 µs at d16; v2b not built (see KB D-RF-NP2RR2A, REVISIT 10).
   - `_boundary1` proxy: the removed-ideal arm measures +2.03 %. The first proxy chain was invalid (a sequential 128-flag acquire poll); re-run with one counter.
   - Closed with numbers: MoE A→B gap, MoE dynamic tail, glue on many CTAs, glue at T ≥ 128, attention full-q8 load path.
-  - Nearby-shape baseline: all PASS; a T 32→33 cliff (+33 %), KernelLab assessing.
+  - Nearby shapes: all PASS. The T 33–64 'cliff' is closed with no fix needed: minimum speedup vs SGLang is 1.52× (Kimi, problems/decode_layer/nearby/); part of the jump was routing variance between generated shapes.
 
 ### Morning decisions (written 18:59 UTC 10-28 while you slept; KernelLab answers 28d–28g in dev/research/; nothing below has been acted on)
 1. **np2w resubmit? My recommendation changed to NO.**

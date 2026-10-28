@@ -27,7 +27,7 @@ timeout 900 "$NSYS" profile -t cuda,nvtx --cuda-graph-trace=node \
 timeout 300 "$NSYS" stats --report cuda_gpu_trace --format csv --force-export true \
     -o "$OUT/profile/np2w_t32_33_nsys" "$OUT/profile/np2w_t32_33_nsys.nsys-rep" \
     > "$OUT/profile/np2w_t32_33_stats.log" 2>&1
-timeout 120 python3 "$R/rebase/lab/fusion_analyze.py" "$OUT/profile" np2w_t32_33 \
-    --md "$OUT/profile/spans.md" > "$OUT/profile/analyze.log" 2>&1
+timeout 120 python3 "$N/analyze_spans.py" "$OUT/profile/np2w_t32_33_nsys" \
+    > "$OUT/profile/spans.md" 2> "$OUT/profile/analyze.log"
 
 echo "NEARBY STEP1 DONE"
