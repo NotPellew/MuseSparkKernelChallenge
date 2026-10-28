@@ -7,3 +7,17 @@
 #   SYNC  space-separated repo paths to rsync first, or '-'
 #   COMMAND runs in the repo root inside okc_dev. Keep each job <= 20 min; batch your blocks into one job.
 # Owner tag in LABEL, e.g. opus-..., grok-..., roof-..., newcuda3-...
+#
+# --- 2026-10-28 NEWCUDA_5b (DeepSeek): NEWCUDA_5 candidate 2/3/4 measured on the SUBMITTED files. Copies only
+# (h200/spec/newcuda5b/patched/dec5b.py = cand_vj_np2b, attn5b.py = cand_vj_hard3; see h200/spec/newcuda5b/README.md).
+# 1 = graph edge audit (are the judge's edges already programmatic?), 2/3 = A/B of Spread on every cluster launch,
+# 4/5 = A/B of preferred-smem-carveout 0%. Verdicts come from dev/tools/abstat.py on h200/results/spec/newcuda5b/.
+newcuda5b-1-graph-edges|10m|x|h200/spec/newcuda5b dev/tools problems/decode_layer/rebase|python3 h200/spec/newcuda5b/graph_edge_audit.py --out h200/results/spec/newcuda5b/edges
+newcuda5b-2-spread-dec|15m|x|h200/spec/newcuda5b dev/tools problems/decode_layer/rebase|python3 h200/spec/newcuda5b/ab5b.py run --arm spread --problem dec
+newcuda5b-3-spread-attn|12m|x|h200/spec/newcuda5b dev/tools problems/attention_decode/rebase|python3 h200/spec/newcuda5b/ab5b.py run --arm spread --problem attn
+newcuda5b-4-carveout-dec|15m|x|h200/spec/newcuda5b dev/tools problems/decode_layer/rebase|python3 h200/spec/newcuda5b/ab5b.py run --arm carveout --problem dec
+newcuda5b-5-carveout-attn|10m|x|h200/spec/newcuda5b dev/tools problems/attention_decode/rebase|AB5B_AA_BLOCKS=2 python3 h200/spec/newcuda5b/ab5b.py run --arm carveout --problem attn
+newcuda6-dec-moeonly|20m|x|h200/spec/newcuda6|bash h200/spec/newcuda6/ab_decode_moe.sh
+newcuda6-moe-rul3-soak|6m|s|h200/spec/newcuda6|OUTDIR=h200/results/spec/newcuda6/ab2/moe bash h200/spec/newcuda6/ab_moe.sh
+newcuda3-timing-prefill-spill|20m|x|h200/spec/newcuda3/|bash -lc 'set -e; export MAX_JOBS=8; mkdir -p /tmp/nc3; rm -rf /tmp/nc3/*; run(){ CUDA_HOME=$1 python3 h200/judge_replica.py problems/prefill_layer/rebase/cand_vj_hard1.py --no-tests --no-baseline --reps 8 --json /tmp/nc3/$2.json; }; run /usr/local/cuda r_130_1; run /okc_cache/cuda-13.4 r_134_1; run /usr/local/cuda r_130_2; run /okc_cache/cuda-13.4 r_134_2; python3 h200/spec/newcuda3/compare_runs.py /tmp/nc3 r_130 r_134 | tee /tmp/nc3/ab.txt'
+newcuda3-moe-wgs-sass|18m|cpu|h200/spec/newcuda3/|bash -lc 'set -e; export MAX_JOBS=8; python3 h200/spec/newcuda3/build_dump.py problems/moe_w4a16/rebase/cand_vj_hard3.py h200/spec/newcuda3/out130/moe3 moe > /tmp/moe3_130.log 2>&1; CUDA_HOME=/okc_cache/cuda-13.4 python3 h200/spec/newcuda3/build_dump.py problems/moe_w4a16/rebase/cand_vj_hard3.py h200/spec/newcuda3/out134/moe3 moe > /tmp/moe3_134.log 2>&1; python3 h200/spec/newcuda3/analyze.py h200/spec/newcuda3/out130/moe3 h200/spec/newcuda3/out134/moe3 --logA /tmp/moe3_130.log --logB /tmp/moe3_134.log | tee h200/spec/newcuda3/moe3_cmp.txt'
