@@ -33,13 +33,19 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
 - (b) accept the decode position (~2.08–2.09×) and shift effort, e.g. to the serving track (Nov 5–19);
 - (c) both, with a time box on (a).
 
-KernelLab is gathering data by morning: per-shape leader vs us, MoE leaders' numbers, public licensed code. **My lean: (c) with a 2-day time box**, but let's look at KernelLab's data first.
+**KernelLab's data (answer 28n, 21:30 CET):**
+- **The board:** overall rank = decode rank (CONFIRMED from the API). The **top-50 line is decode ≥ 2.1456 today; we're 2.081 (#109)**, so we need ~+3.1 %. gld_hw's ~+0.4 % alone isn't enough.
+- **MoE:** top 5 at 2.58–2.69 (screened 2.49–2.58); we're 2.32 (#106).
+- **What it would take** (SPECULATION): MoE must reach ~2.5 for decode to cross #50; a leader-class MoE would give decode ~2.16–2.22. Other teams' per-shape data isn't public, and no public permissively-licensed MoE beats vjeux's v216.
+- **KernelLab's recommendation:** a time-boxed MoE lane with stop rules (MoE ≥ 2.40 by Oct 30, ≥ 2.50 by Nov 2), or freeze and shift to serving.
+- **My lean: (c), a time-boxed MoE lane with KernelLab's stop rules, plus serving preparation in parallel.** Your call.
 
 ### Decode candidate status (20:15 UTC 10-28)
 - **gld_h (Opus #2, cand_gld_h.py 9017e5b1, on np2b; np2w version `cand_gld_hw.py` dec6073e READY: preflight identical device code, box gate 0506 + soak 0507 OK): REAL but small, ~+0.4 %.**
   - A/B forward 0.9966 (p 0.003) and swapped 1.0043 (p 0.0002), with the gain at the verify q8 shapes (−0.75 … −1.6 % each).
   - Gate, soaks and sanitizers OK; judge check 2.0960× (noise vs np2b).
   - Change: `discard.global.L2` of dead rows in `_boundary1` / `_route` (T > 32), plus pinned cuBLASLt plans at T 128 / 256.
+  - **Reviews:** KernelLab second review CLEAN (28m; non-blocking: delete the dead GLD_S1EL / GLD_RH paths before the freeze, keep the pinned-plan setup last in prepare); Kimi main review pending.
   - **Plan:** it's below decode's 1 % noise band, so no solo submit. It goes into a combined decode freeze with any later wins (np2rr v2 routing removal; `_boundary1` split if the re-run proxy says GO). Reviews running: Kimi (main), KernelLab (second).
 - **Other lanes:**
   - np2rr (routing-kernel removal): CLOSED on the agreed stop line. v1 −2.29 %, v2a −1.31 %: the MoE still grows +3.6 µs at d16; v2b not built (see KB D-RF-NP2RR2A, REVISIT 10).
