@@ -1,0 +1,979 @@
+{
+ "candidate": "/home/okc/MuseSparkKernelChallenge/problems/decode_layer/rebase/cand_vj_np2b.py",
+ "torch": "2.14.1+cu130",
+ "cuda": "13.0",
+ "device": "NVIDIA H200",
+ "doc": "dev/research/NEWCUDA_5_runtime_features_gemini_2026-10-28.md",
+ "claim": "capture yields only full-dependency edges; programmatic edges need cudaStreamUpdateCaptureDependencies (CLAIMED, +0.5..1.2%)",
+ "shapes": {
+  "decode 1 sliding": {
+   "label": "decode 1 sliding",
+   "dot": "h200/results/spec/newcuda5b/edges/decode_1_sliding.dot",
+   "dot_via": "CUDAGraph.debug_dump",
+   "n_kernels": 9,
+   "n_edges": 8,
+   "n_dot_nodes": 0,
+   "node_order_matches_dot": false,
+   "n_programmatic": 8,
+   "n_full": 0,
+   "n_dot_edges": 8,
+   "dot_matches_rt": true,
+   "cluster_sched_policy": [],
+   "pairs": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    }
+   ],
+   "names": [
+    "node0",
+    "node1",
+    "node2",
+    "node3",
+    "node4",
+    "node5",
+    "node6",
+    "node7",
+    "node8"
+   ],
+   "check_ok": true,
+   "check_msg": "update relative L2 error 6.482e-03 (worst row 6.482e-03) [bound 0.128]; attention input relative L2 error 4.467e-03 (worst row 4.467e-03) [bound 0.079]",
+   "edges_all": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    }
+   ],
+   "text": "batch 1, ctx 80000, layer sliding, page 1, dist soft"
+  },
+  "decode 1 full": {
+   "label": "decode 1 full",
+   "dot": "h200/results/spec/newcuda5b/edges/decode_1_full.dot",
+   "dot_via": "CUDAGraph.debug_dump",
+   "n_kernels": 9,
+   "n_edges": 8,
+   "n_dot_nodes": 0,
+   "node_order_matches_dot": false,
+   "n_programmatic": 8,
+   "n_full": 0,
+   "n_dot_edges": 8,
+   "dot_matches_rt": true,
+   "cluster_sched_policy": [],
+   "pairs": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    }
+   ],
+   "names": [
+    "node0",
+    "node1",
+    "node2",
+    "node3",
+    "node4",
+    "node5",
+    "node6",
+    "node7",
+    "node8"
+   ],
+   "check_ok": true,
+   "check_msg": "update relative L2 error 7.543e-03 (worst row 7.543e-03) [bound 0.149]; attention input relative L2 error 5.922e-03 (worst row 5.922e-03) [bound 0.109]",
+   "edges_all": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    }
+   ],
+   "text": "batch 1, ctx 80000, layer full, page 1, dist soft"
+  },
+  "decode 32 sliding": {
+   "label": "decode 32 sliding",
+   "dot": "h200/results/spec/newcuda5b/edges/decode_32_sliding.dot",
+   "dot_via": "CUDAGraph.debug_dump",
+   "n_kernels": 10,
+   "n_edges": 9,
+   "n_dot_nodes": 0,
+   "node_order_matches_dot": false,
+   "n_programmatic": 9,
+   "n_full": 0,
+   "n_dot_edges": 9,
+   "dot_matches_rt": true,
+   "cluster_sched_policy": [],
+   "pairs": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 8,
+     "to": 9,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    }
+   ],
+   "names": [
+    "node0",
+    "node1",
+    "node2",
+    "node3",
+    "node4",
+    "node5",
+    "node6",
+    "node7",
+    "node8",
+    "node9"
+   ],
+   "check_ok": true,
+   "check_msg": "update relative L2 error 8.727e-03 (worst row 1.999e-02) [bound 0.129]; attention input relative L2 error 6.098e-03 (worst row 1.378e-02) [bound 0.083]",
+   "edges_all": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 8,
+     "to": 9,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    }
+   ],
+   "text": "batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft"
+  },
+  "decode 32 full": {
+   "label": "decode 32 full",
+   "dot": "h200/results/spec/newcuda5b/edges/decode_32_full.dot",
+   "dot_via": "CUDAGraph.debug_dump",
+   "n_kernels": 10,
+   "n_edges": 9,
+   "n_dot_nodes": 0,
+   "node_order_matches_dot": false,
+   "n_programmatic": 9,
+   "n_full": 0,
+   "n_dot_edges": 9,
+   "dot_matches_rt": true,
+   "cluster_sched_policy": [],
+   "pairs": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 8,
+     "to": 9,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    }
+   ],
+   "names": [
+    "node0",
+    "node1",
+    "node2",
+    "node3",
+    "node4",
+    "node5",
+    "node6",
+    "node7",
+    "node8",
+    "node9"
+   ],
+   "check_ok": true,
+   "check_msg": "update relative L2 error 7.560e-03 (worst row 1.575e-02) [bound 0.150]; attention input relative L2 error 5.227e-03 (worst row 1.038e-02) [bound 0.101]",
+   "edges_all": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    },
+    {
+     "from": 8,
+     "to": 9,
+     "kind": "PROGRAMMATIC",
+     "from_port": 1,
+     "to_port": 0
+    }
+   ],
+   "text": "batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft"
+  },
+  "verify 32 sliding": {
+   "label": "verify 32 sliding",
+   "dot": "h200/results/spec/newcuda5b/edges/verify_32_sliding.dot",
+   "dot_via": "CUDAGraph.debug_dump",
+   "n_kernels": 9,
+   "n_edges": 8,
+   "n_dot_nodes": 0,
+   "node_order_matches_dot": false,
+   "n_programmatic": 0,
+   "n_full": 8,
+   "n_dot_edges": 8,
+   "dot_matches_rt": true,
+   "cluster_sched_policy": [],
+   "pairs": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    }
+   ],
+   "names": [
+    "node0",
+    "node1",
+    "node2",
+    "node3",
+    "node4",
+    "node5",
+    "node6",
+    "node7",
+    "node8"
+   ],
+   "check_ok": true,
+   "check_msg": "update relative L2 error 6.147e-02 (worst row 9.170e-02) [bound 0.147]; attention input relative L2 error 4.077e-02 (worst row 6.606e-02) [bound 0.097]",
+   "edges_all": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    }
+   ],
+   "text": "batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft"
+  },
+  "verify 32 full": {
+   "label": "verify 32 full",
+   "dot": "h200/results/spec/newcuda5b/edges/verify_32_full.dot",
+   "dot_via": "CUDAGraph.debug_dump",
+   "n_kernels": 9,
+   "n_edges": 8,
+   "n_dot_nodes": 0,
+   "node_order_matches_dot": false,
+   "n_programmatic": 0,
+   "n_full": 8,
+   "n_dot_edges": 8,
+   "dot_matches_rt": true,
+   "cluster_sched_policy": [],
+   "pairs": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    }
+   ],
+   "names": [
+    "node0",
+    "node1",
+    "node2",
+    "node3",
+    "node4",
+    "node5",
+    "node6",
+    "node7",
+    "node8"
+   ],
+   "check_ok": true,
+   "check_msg": "update relative L2 error 6.499e-02 (worst row 1.080e-01) [bound 0.150]; attention input relative L2 error 4.248e-02 (worst row 6.691e-02) [bound 0.103]",
+   "edges_all": [
+    {
+     "from": 0,
+     "to": 1,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 1,
+     "to": 2,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 2,
+     "to": 3,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "kind": "FULL",
+     "from_port": 0,
+     "to_port": 0
+    }
+   ],
+   "text": "batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft"
+  }
+ },
+ "selftest": {
+  "rows": [
+   {
+    "pdl_at_launch": 0,
+    "capture_update": 0,
+    "edges": [
+     "FULL"
+    ]
+   },
+   {
+    "pdl_at_launch": 0,
+    "capture_update": 1,
+    "edges": [
+     "FULL"
+    ]
+   },
+   {
+    "pdl_at_launch": 1,
+    "capture_update": 0,
+    "edges": [
+     "PROGRAMMATIC"
+    ]
+   },
+   {
+    "pdl_at_launch": 1,
+    "capture_update": 1,
+    "edges": [
+     "PROGRAMMATIC"
+    ]
+   }
+  ],
+  "verdict": {
+   "edges_without_pdl": [
+    [
+     "FULL"
+    ]
+   ],
+   "edges_capture_update_only": [
+    [
+     "FULL"
+    ]
+   ],
+   "edges_pdl_only": [
+    [
+     "PROGRAMMATIC"
+    ]
+   ],
+   "edges_pdl_and_capture_update": [
+    [
+     "PROGRAMMATIC"
+    ]
+   ]
+  }
+ },
+ "csp_selftest": {
+  "no_attribute": {
+   "dot": "h200/results/spec/newcuda5b/edges/csp_no_attribute.dot",
+   "cluster_sched_policy": [],
+   "cluster_dim": "?"
+  },
+  "spread": {
+   "dot": "h200/results/spec/newcuda5b/edges/csp_spread.dot",
+   "cluster_sched_policy": [],
+   "cluster_dim": "?"
+  },
+  "load_balancing": {
+   "dot": "h200/results/spec/newcuda5b/edges/csp_load_balancing.dot",
+   "cluster_sched_policy": [],
+   "cluster_dim": "?"
+  }
+ },
+ "summary": {
+  "programmatic_pairs": 34,
+  "full_pairs": 16
+ }
+}
