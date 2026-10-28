@@ -13,8 +13,8 @@ Ratio in the JSON is B/A. A is the base file. B is the hardened file, or the
 second base build in aa mode. abstat.py: REAL LOSS means B is slower.
 
 usage (repo root):
-  python3 dev/tools/vj_ab.py run moe|attn [--blocks 5] [--reps 24] [--out path]
-  python3 dev/tools/vj_ab.py block moe|attn ab|aa BLOCK_INDEX
+  python3 dev/tools/vj_ab.py run moe|attn|prefill [--blocks 5] [--reps 24] [--out path]
+  python3 dev/tools/vj_ab.py block moe|attn|prefill ab|aa BLOCK_INDEX
 """
 from __future__ import annotations
 
@@ -37,6 +37,12 @@ FILES = {
         os.path.join(ROOT, "problems/attention_decode/rebase/cand_vj_hard.py"),
         "okc_attn_v298{tag}",
         "okc_attn_v298aa{tag}",
+    ),
+    "prefill": (
+        os.path.join(ROOT, "problems/prefill_layer/rebase/cand_vj_base.py"),
+        os.path.join(ROOT, "problems/prefill_layer/rebase/cand_vj_hard1.py"),
+        "okc_prefill_moe_",
+        "okc_prefill_moeaa_",
     ),
 }
 
@@ -184,7 +190,7 @@ def block(problem, mode, index):
             print(f"AB_SHAPE {key} n={len(times_a)} B/A {ratio:.4f}", flush=True)
             del ga, gb, data_a, data_b, out_a, out_b
             torch.cuda.empty_cache()
-    else:
+    elif problem == "attn":
         sys.path.insert(0, os.path.join(ROOT, "problems/attention_decode"))
         import harness_ad as H  # noqa: E402
         import reference  # noqa: E402
@@ -201,7 +207,11 @@ def block(problem, mode, index):
             return graph, data, out
 
         out = {}
-        for shape in H.SCORED:
+        shapes = list(H.SCORED)
+        extra = os.environ.get("AB_ATTN_EXTRA", "")
+        if extra:
+            shapes.extend(s for s in extra.split("||") if s)
+        for shape in shapes:
             key = shape.replace(", ctx 80000, heads tp8", "").replace(", page 1", "").replace(", spread agentic", "")
             ga, data_a, out_a = one(shape, "A")
             gb, data_b, out_b = one(shape, "B")
@@ -211,6 +221,88 @@ def block(problem, mode, index):
             print(f"AB_SHAPE {key} n={len(times_a)} B/A {ratio:.4f}", flush=True)
             del ga, gb, data_a, data_b, out_a, out_b
             torch.cuda.empty_cache()
+    elif problem == "prefill":
+        sys.path.insert(0, os.path.join(ROOT, "problems/prefill_layer"))
+        import reference  # noqa: E402
+
+        # Scored shapes (TASK.md). Block 0 is the only reference pass: a 64k
+        # context check is a chunked FP32 SDPA, and later blocks time the same seed.
+        shapes = [
+            ("b1_slide_753", dict(batch=1, ctx=80000, layer="sliding", q_len=753, page=1, dist="soft")),
+            ("b1_full_753", dict(batch=1, ctx=80000, layer="full", q_len=753, page=1, dist="soft")),
+            ("b4_slide_753", dict(batch=4, ctx=80000, layer="sliding", q_len=753, page=1, dist="soft")),
+            ("b4_full_753", dict(batch=4, ctx=80000, layer="full", q_len=753, page=1, dist="soft")),
+            ("b1_full_16384_c0", dict(batch=1, ctx=0, layer="full", q_len=16384, page=1, dist="soft")),
+            ("b1_slide_16384", dict(batch=1, ctx=32768, layer="sliding", q_len=16384, page=1, dist="soft")),
+            ("b1_full_16384_c32", dict(batch=1, ctx=32768, layer="full", q_len=16384, page=1, dist="soft")),
+            ("b1_full_16384_c64", dict(batch=1, ctx=65536, layer="full", q_len=16384, page=1, dist="soft")),
+        ]
+        weights = reference.generate_weights(reference.WEIGHTS_SEED)
+        state_a = mod_a.prepare({k: v.clone() for k, v in weights.items()})
+        state_b = mod_b.prepare({k: v.clone() for k, v in weights.items()})
+        torch.cuda.synchronize()
+        # A/A is two builds of the base. The numeric gate already checks base.
+        # Later blocks time the same seed, so one graph check on the A/B block is enough.
+        do_check = index == 0 and mode == "ab"
+
+        def ls_of(case):
+            path = "/tmp/prefill_ls_cache.json"
+            key = json.dumps(case, sort_keys=True)
+            cache = {}
+            if os.path.exists(path):
+                try:
+                    cache = json.loads(open(path, encoding="utf-8").read())
+                except json.JSONDecodeError:
+                    cache = {}
+            if key not in cache:
+                cache[key] = int(reference.case_fields(case, weights)["local_start"])
+                tmp = path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(cache, f)
+                os.replace(tmp, path)
+                print(f"AB_LS {key} {cache[key]}", flush=True)
+            return cache[key]
+
+        def one(case, side):
+            seeded = {**case, "seed": 4242, "local_start": ls_of({**case, "seed": 4242})}
+            data = reference.generate_input(**seeded)
+            mod, state = (mod_a, state_a) if side == "A" else (mod_b, state_b)
+
+            def fn():
+                return mod.kernel_fn(data, state)
+
+            # Two warmups: kernel_fn allocates every call. The second settles the pool.
+            stream = torch.cuda.Stream()
+            stream.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(stream):
+                fn()
+                fn()
+            torch.cuda.current_stream().wait_stream(stream)
+            torch.cuda.synchronize()
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                out = fn()
+            graph.replay()
+            torch.cuda.synchronize()
+            if do_check:
+                ok, msg = reference.check_implementation(data, reference.collect(data, out), weights)
+                print(f"AB_CHECK {side} ok={ok} {str(msg).split(chr(10))[0][:180]}", flush=True)
+                if not ok:
+                    raise SystemExit(1)
+            return graph, data, out
+
+        out = {}
+        for key, case in shapes:
+            ga, data_a, out_a = one(case, "A")
+            gb, data_b, out_b = one(case, "B")
+            times_a, times_b = _paired(timed, ga, gb, reps, b_first, overhead)
+            ratio = statistics.median(b / a for a, b in zip(times_a, times_b))
+            out[key] = {"A": times_a, "B": times_b}
+            print(f"AB_SHAPE {key} n={len(times_a)} B/A {ratio:.4f}", flush=True)
+            del ga, gb, data_a, data_b, out_a, out_b
+            torch.cuda.empty_cache()
+        if not do_check:
+            print("AB_CHECK skipped block>0", flush=True)
     print("AB_JSON " + json.dumps(out), flush=True)
 
 
@@ -219,9 +311,8 @@ def _collect(problem, mode, blocks, reps, b_path=None):
     env = {**os.environ, "AB_REPS": str(reps)}
     if b_path:
         env["AB_B_PATH"] = b_path
-    elif "AB_B_PATH" in env and mode == "ab":
-        # A parent hunk runner must not leak one variant into the next collect.
-        del env["AB_B_PATH"]
+    # Do not drop a caller-supplied AB_B_PATH. `run` has no b_path argument and
+    # the block reads that variable. hunks passes b_path, which overwrites it.
     for i in range(blocks):
         print(f"AB_BLOCK_START {problem} {mode} {i}", flush=True)
         proc = subprocess.Popen(
@@ -253,7 +344,7 @@ def run(argv):
     import argparse
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("problem", choices=("moe", "attn"))
+    ap.add_argument("problem", choices=("moe", "attn", "prefill"))
     ap.add_argument("--blocks", type=int, default=5)
     ap.add_argument("--reps", type=int, default=40)
     ap.add_argument("--out", required=True)
@@ -278,7 +369,7 @@ def run_hunks(argv):
     import argparse
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("problem", choices=("moe", "attn"))
+    ap.add_argument("problem", choices=("moe", "attn", "prefill"))
     ap.add_argument("--blocks", type=int, default=5)
     ap.add_argument("--reps", type=int, default=24)
     ap.add_argument("--outdir", required=True)
@@ -319,7 +410,7 @@ def main():
     elif cmd == "block":
         problem, mode, index = sys.argv[2], sys.argv[3], int(sys.argv[4])
         if mode not in ("ab", "aa") or problem not in FILES:
-            raise SystemExit("block expects moe|attn ab|aa INDEX")
+            raise SystemExit("block expects moe|attn|prefill ab|aa INDEX")
         block(problem, mode, index)
     else:
         raise SystemExit(f"unknown command {cmd}")
