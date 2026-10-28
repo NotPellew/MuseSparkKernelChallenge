@@ -275,3 +275,15 @@ copy), `dev/tools/abstat.py`. Details: `problems/decode_layer/rebase/lab/AB_RESU
 |---|---|---|---|---|---|
 | D-VJ-V18AB | v18 kernels (MIT) for qkv / o / unpooler at T 65..256 on top of the frozen rebase | H200 jobs 0090–0107 (+ gate 0110, soak 0111) | geomean **0.9931 [0.9921, 0.9941]**, A/A band ±0.17%; verify 16/32 shapes −1.8…−2.7% vs A/A; T ≤ 32 shapes untouched (residuals inside the per-shape A/A spread) | **REAL WIN (−0.69%)**, not yet ported (sanitizers of qb_kernel / ol_projection / rl_early_projection pending; ~+66 s judge prepare) | port next round behind a prepare deadline, then block A/B + exact-file check |
 | D-VJ-NNAB | transposed BF16 unpooler (cuBLAS NN) at T 33..128 | same jobs | 0.9998 [0.9991, 1.0005]; T128 −0.3/−0.4% | NOISE overall; superseded by v18 at T128 | — |
+
+### np1b: inherited MoE WGS fixes (2026-10-28 01:16–01:52 UTC; from Astra's MoE review, findings 1–2)
+
+| id | idea | evidence | result | verdict |
+|---|---|---|---|---|
+| D-VJ-K6 | `fence.proxy.async.global` on the WGS xA / xB generic-store → release/acquire → TMA-read handoffs (writers before their release barrier, x-producer after its acquire) | `rebase/cand_vj_np1b.py` (5e530be3); judge `d0f244ec08ab45af` **2.0721×**, prepare 93.9 s; H200 gate 47/47, changing-input soak ALL OK, synccheck / memcheck 0; block A/B vs np1 NOISE (1.0008 [0.9997, 1.0019], A/A ±0.15%) | correctness fix, no measurable cost overall (one marginal per-shape +0.2% at verify-32 sliding) | ADOPTED (np1b) |
+| D-VJ-K7 | `wgs_range` returns empty ranges when a 384-token chunk has no local job (unset `S.jC[0]` read) | `rebase/lab/moe_empty_chunk.py` (M = 385, last chunk all-remote, after differently routed calls): np1 and np1b both correct on the H200 (the UB read was benign there); np1b memcheck / synccheck 0 | removes undefined behaviour for T > 384 | ADOPTED (np1b) |
+
+Lesson: `.shared::cta` proxy fences do not cover global memory. A generic global store that a TMA (`cp.async.bulk …
+.global`) later reads, even in another CTA after a release/acquire counter, needs `fence.proxy.async.global`
+(writer side before the release; we also fence the TMA issuer after the acquire). Grep every `cp.async.bulk` whose
+source is written in the same kernel.

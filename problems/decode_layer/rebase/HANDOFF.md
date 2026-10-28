@@ -42,6 +42,17 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
   `bdc0c72164684603` **2.0695× [2.038, 2.101]**, 13/13, prepare 94.9 s. Dev box on the exact file: gate 0058 ALL OK
   (47 cases), soak 0059 ALL OK, A/B vs base 1.0061, per-case attention synccheck 0061 = base 0062, forced-fallback gate
   0068 ALL OK. REVIEW GUIDE at the top of NOTES.md. Round done; no submit (Yannic decides). Checks used 10-28: 1 of 8.
+- 00:59–01:52 UTC 10-28 (orchestrator round "np2", then URGENT np1b):
+  * **np1b FROZEN**: `cand_vj_np1b.py` md5 `5e530be356b7a493b1953cf029dce453` = np1 + K6 (global async-proxy fences on
+    the MoE WGS xA / xB TMA handoffs) + K7 (empty-chunk guard in wgs_range), Astra MoE review findings 1/2. New step
+    `build_np1b` in make_h1.py; np1 still regenerates byte-exactly (eb7250df). Judge `d0f244ec08ab45af` 2.0721×,
+    prepare 93.9 s; gate 47/47; changing-input soak ALL OK; sanitizers 0; A/B vs np1 NOISE (1.0008). Details:
+    NOTES_np1b_np2.md.
+  * np2 (in progress): `make_np2.py` → `cand_vj_np2.py` md5 4631f9f0 = np1b + v18 (MIT) at 65 <= T <= 256. v18's three
+    custom kernels: static review clean, memcheck / synccheck / racecheck 0 (jobs 0120–0122). Queued on the box: A/B
+    np2 vs np1b (6 blocks + A/A, 0164–0175), gate 0176, soak 0177, changing-input soak 0178. Then 1 judge check.
+  * Decode checks used 10-28: 2 (bdc0c721 np1, d0f244ec np1b). This round's cap is 2 → np2's exact-file check needs
+    the orchestrator's OK (or counts as the round's 2nd if np1b is considered the urgent side item).
 
 ## Budget
 
