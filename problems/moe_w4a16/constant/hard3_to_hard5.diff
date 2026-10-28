@@ -1,0 +1,338 @@
+--- problems/moe_w4a16/rebase/cand_vj_hard3.py	2026-10-28 02:53:13.938272402 +0100
++++ problems/moe_w4a16/rebase/cand_vj_hard5.py	2026-10-28 07:59:09.029571094 +0100
+@@ -1,17 +1,53 @@
+ # okc: problem=muse_moe_w4a16
+-# hard3: required safety only. No cooperative launch, no empty-arrive fences, no FP32 weight cache.
++# Rebase hard5. Upstream MoE host plus decode np1b's MoE CUDA, fences kept.
+ # Source: https://github.com/vjeux/okc-2026 commit 3fa2f6b8c529a1107581dda54cfbb0b818223437
+-#   file muse_moe_w4a16.py (v216x). Apache License 2.0.
++#   file muse_moe_w4a16.py. Apache License 2.0.
+ # Copyright the authors of https://github.com/vjeux/okc-2026.
+-# Base copy md5 2143fae2660f8e11e967b66b2cff6fdf (check 8d31dd9e37164978).
+-# Changes vs that base:
+-#   K1: non-aligned WS_JOIN (barrier.sync 2, NTL). Credit make_h1.py K1.
+-#   Four consumer proxy fences on TMA-refill paths only. The two empty-arrive fences are absent.
+-#   fence.proxy.async.global on the WGS xA/xB publication: writers before the release,
+-#   and the TMA issuer after its acquire.
+-#   nj==0 writes zero stage ranges before any S.jC read. Joins and the grid barrier stay.
+-# Parts: k1, fences_tma, gfence, nj0. load_inline name okc_moe_w4a16_v216h3_.
+-# Not the review file cand_vj_hard2.py. Do not edit that file.
++# Yannic 06:48 UTC 2026-10-28 (dev/kb/infra.md Fence lowering, DECISION): read-only
++# consumer sites call NP_READ_PROXY_FENCE. Judge CUDA 13.0 emits nothing. nvcc 13.4
++# lowers that PTX to no instruction on sm_90a (MEASURED). A generic WRITE into the
++# stage keeps fence.proxy.async.shared::cta. Global writer fences (K6) stay.
++# CUDA vs problems/decode_layer/rebase/cand_vj_np1b.py MOE_CUDA_SRC: this macro, and
++# the six former NP_WAR_FENCE call sites below. Nothing else in the CUDA string.
++# Host vs that decode wrapper, and vs cand_vj_base.py: extension suffix h5 (the
++# load_inline name occurs once), okc_set_coop bound and called with 1, four
++# load_inline modules compiled with ThreadPoolExecutor max_workers=4. MID_MAX_M
++# stays 16. No FP32 weight cache. No M=16 routing change.
++#
++# Reader/writer table. Stage = the TMA weight slot between the full wait and the
++# empty arrive / refill. Partials go to S.red, which is not the stage.
++#   skinny ring, first copy: uint4/uint2 LDS of the slot, mma.sync, store S.red.
++#     No store into the slot. READ-ONLY. NP_READ_PROXY_FENCE, then CTA_SYNC, then
++#     thread 0 ring_issue.
++#   skinny ring, second copy (!OKC_NOLOAD): same reads and the same S.red store.
++#     READ-ONLY. NP_READ_PROXY_FENCE, then CTA_SYNC, then ring_issue_all.
++#   fat unit: fat_compute and fat_compute_wg LDS codes and scales from the slot.
++#     The wg path wgmmas X through a descriptor. The mma path LDS-loads X. No
++#     generic store into the weight slot. READ-ONLY. NP_READ_PROXY_FENCE, then
++#     CTA_SYNC, then fat_issue. The cp.async x fence a few lines above is a WRITE
++#     into the x stage (cp.async stores, then wgmma) and stays the full fence.
++#   WSB: uint4 LDS of the slot, mma.sync, store S.red. READ-ONLY of the slot.
++#     NP_READ_PROXY_FENCE, then CTA_SYNC, then thread 0 ws_issue.
++#   non-WSB empty arrive: uint4 LDS of the slot, mma.sync. READ-ONLY.
++#     NP_READ_PROXY_FENCE, syncwarp, lane 0 mbar_arrive1. The S.red store is after
++#     the arrive and is not the slot.
++#   WGS weight ring: uint4/uint2 LDS of codes and scales, one macro on the last
++#     load group, syncwarp, lane 0 empty arrive of BW_E. X is a separate wgmma
++#     pipeline. READ-ONLY. NP_READ_PROXY_FENCE.
++# Kept full shared fence (not this macro):
++#   skinny prologue, tid 0, before the first TMA issue (earlier generic accesses
++#     of this smem, then an async write). Producer handoff, not a consumer release.
++#   fat, tid 0, before the first fat_issue. Same producer handoff.
++#   fat nat path: cp.async x writes, then wgmma reads. WRITE.
++#   fat drain after cp_wait<0>, before the S.fseq store. Not a weight-ring release.
++#   early_issue and FAST1: the issuing thread, full fence before TMA issue.
++# NP_GLOBAL_PROXY_FENCE stays:
++#   TMA issuer after the acquire of xready / doneAs, before cp.async.bulk of x.
++#   xA gather stores before CTA_SYNC.
++#   wgs_flush xB stores before the warpgroup barrier.
++#   split-unit finisher xB stores before bar.sync and red.release of doneAs.
++# Also kept: K1 non-aligned WS_JOIN (barrier.sync 2, NTL), K7 nj==0 empty range
++#   in wgs_range, g_okc_coop default 1 with checked cudaLaunchKernelEx.
+ #
+ # Apache License, Version 2.0
+ #                                  Apache License
+@@ -495,18 +531,35 @@
+ constexpr int NW = OKC_NW, NT = NW * 32;
+ constexpr int NTL = NT + (OKC_WGS ? 64 : OKC_WS ? 32 : 0);  // + helper warp (WS) | weights and x producer warps (WGS)  // launched: NT compute threads (+ helper warp | WGS producer warp + epilogue warpgroup)
+ constexpr int NRB = OKC_WS ? OKC_WSNR : 2;   // cross-warp partial-sum buffers
+-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
+-#define FENCE_PROXY() asm volatile("fence.proxy.async.shared::cta;\n" ::: "memory")
+-#else
+-#define FENCE_PROXY() do { } while (0)
+-#endif
+ #if OKC_WS || OKC_WGS
+ // CTA barrier over the NT compute threads only (the helper warp syncs with them through mbarriers and barrier 2)
+ #define CTA_SYNC() asm volatile("bar.sync 1, %0;\n" ::"n"(NT) : "memory")
++// NotPellew h1 K1: barrier 2 is reached from two PCs (compute warps, helper warp): non-aligned barrier.sync
+ #define WS_JOIN() asm volatile("barrier.sync 2, %0;\n" ::"n"(NTL) : "memory")
+ #else
+ #define CTA_SYNC() __syncthreads()
+ #endif
++// NotPellew h1 K2: generic (LDS) reads of a TMA-filled stage, then its bulk-async refill: every reading thread
++// fences the generic proxy against the async proxy before the release (barrier / empty arrive)
++#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
++#define NP_WAR_FENCE() asm volatile("fence.proxy.async.shared::cta;\n" ::: "memory")
++#else
++#define NP_WAR_FENCE() do {} while (0)
++#endif
++// Read-only WAR proxy fence: the consumer only READ this stage (ld.shared/ldmatrix) and now hands it back for a TMA refill.
++// PTX 9.4 form; nvcc 13.4 lowers it to no instruction on sm_90a/sm_100a. CUDA < 13.4 (the judge's 13.0) cannot assemble it,
++// so emit nothing there: identical machine code (MEASURED, dev/kb/infra.md §Fence lowering).
++#if defined(__CUDACC_VER_MAJOR__) && (__CUDACC_VER_MAJOR__ > 13 || (__CUDACC_VER_MAJOR__ == 13 && __CUDACC_VER_MINOR__ >= 4))
++#define NP_READ_PROXY_FENCE() asm volatile("fence.proxy.async::generic.release.sync_restrict::shared::cluster::read.cluster;" ::: "memory")
++#else
++#define NP_READ_PROXY_FENCE() asm volatile("" ::: "memory")
++#endif
++// NotPellew np1b K6: generic global stores that a TMA (async proxy) read consumes after a release/acquire handoff
++#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
++#define NP_GLOBAL_PROXY_FENCE() asm volatile("fence.proxy.async.global;\n" ::: "memory")
++#else
++#define NP_GLOBAL_PROXY_FENCE() do {} while (0)
++#endif
+ constexpr int NCH = 64 / NW;     // 64-K chunks per warp in a skinny unit (4096 / NW K per warp)
+ #ifndef OKC_SKT
+ #define OKC_SKT 8
+@@ -1244,7 +1297,7 @@
+ #if OKC_SKT > 8
+     if (two) *reinterpret_cast<float4*>(rd + 4) = make_float4(acc2[0], acc2[1], acc2[2], acc2[3]);
+ #endif
+-    FENCE_PROXY();  // every consumer lane, before this slot's TMA refill
++    NP_READ_PROXY_FENCE();  // NotPellew h1 K2
+     CTA_SYNC();  // slot sl fully consumed; partials visible
+     if (tid == 0) {
+       if (i + OKC_NS < nU) { ring_issue<PB>(p, S, v + OKC_NS, ring + sl * UNIT_BYTES, bars + sl); ++snext; }
+@@ -1546,7 +1599,7 @@
+ #if OKC_SKT > 8
+     if (two) *reinterpret_cast<float4*>(rd + 4) = make_float4(acc2[0], acc2[1], acc2[2], acc2[3]);
+ #endif
+-    FENCE_PROXY();  // every consumer lane, before this slot's TMA refill
++    NP_READ_PROXY_FENCE();  // NotPellew h1 K2
+     CTA_SYNC();  // slot sl fully consumed; partials visible
+ #if !OKC_NOLOAD
+     if (i + OKC_NS < nU) ring_issue_all<PB>(p, S, v + OKC_NS, ring + sl * UNIT_BYTES, bars + sl);
+@@ -2144,7 +2197,7 @@
+           default: fat_compute<8>(S, slot, xs, warp, lane, acc0, acc1); break;
+         }
+       }
+-      FENCE_PROXY();  // every consumer lane, before this slot's TMA refill
++      NP_READ_PROXY_FENCE();  // NotPellew h1 K2
+       CTA_SYNC();  // slot sl and the x stage consumed
+       ++xq;
+       // refill: the stage NSF ahead, in this unit or the next one
+@@ -2349,7 +2402,7 @@
+     const int bb = q % NRB;
+     mbar_wait(S.wsre + bb, (uint32_t)(((q / NRB) & 1) ^ 1));  // the helper has consumed this buffer's previous unit
+     *reinterpret_cast<float4*>(&S.red[bb][warp][lane][0]) = make_float4(acc[0], acc[1], acc[2], acc[3]);
+-    FENCE_PROXY();  // every consumer lane, before thread 0 refills this slot
++    NP_READ_PROXY_FENCE();  // NotPellew h1 K2 (WSB: thread 0 refills slot sl after this barrier)
+     CTA_SYNC();
+     if (tid == 0) {
+       const int nA = S.wsr[1] - S.wsr[0], N = nA + (S.wsr[3] - S.wsr[2]);
+@@ -2357,6 +2410,7 @@
+       if (!(OKC_WSBL && PB && i >= nU - OKC_WSBLK)) mbar_arrive1(S.wsrf + bb);   // WSBL: the last units stay with warps 0..K-1
+     }
+ #else
++    NP_READ_PROXY_FENCE();  // NotPellew h1 K2
+     __syncwarp();
+     if (lane == 0) mbar_arrive1(S.wse + sl);  // this warp is done reading the slot
+ #if OKC_WSRF
+@@ -2766,11 +2820,6 @@
+     }
+   }
+ }
+-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
+-#define FENCE_PROXY_GLOBAL() asm volatile("fence.proxy.async.global;\n" ::: "memory")
+-#else
+-#define FENCE_PROXY_GLOBAL() do { } while (0)
+-#endif
+ // x producer: one bulk copy per stage (lane 0): the job's x slice for the stage is contiguous in xA (phase A, written
+ // by every CTA's gather pass at the start) or xB (phase B, written by the phase-A epilogues), N_pad x 512 B
+ constexpr int WGS_XROWS = EMAX + 8 * JMAX;  // padded rows of all jobs, upper bound
+@@ -2808,9 +2857,9 @@
+       }
+       // phase B stage st reads inter columns 256 st .. +255: the 2 phase-A units (x 4 warpgroups) that wrote them
+       if (pb && !(OKC_WGSX & 8)) { while (ld_acquire(p.doneAs + j * 16 + st) < 8) __nanosleep(32); }
+-      FENCE_PROXY_GLOBAL();  // generic stores to xA/xB are visible to this TMA after the acquire
+       uint64_t* bar = S.bars + BX_F + xs;
+       const uint32_t bytes = (uint32_t)npad * 512u;
++      NP_GLOBAL_PROXY_FENCE();  // NotPellew np1b K6: after the acquire of xready / doneAs, before the TMA read
+       asm volatile("mbarrier.arrive.expect_tx.shared::cta.b64 _, [%0], %1;\n" ::"r"(smem_u32(bar)), "r"(bytes) : "memory");
+       asm volatile("cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%0], [%1], %2, [%3];\n"
+                    ::"r"(smem_u32(xring + xs * WGS_XS)), "l"(jb + (size_t)st * npad * 256), "r"(bytes), "r"(smem_u32(bar)) : "memory");
+@@ -2867,7 +2916,7 @@
+     }
+   }
+ #endif
+-  FENCE_PROXY_GLOBAL();  // every gather lane, before the release of xready
++  NP_GLOBAL_PROXY_FENCE();  // NotPellew np1b K6: this thread's xA stores -> the x-producer's TMA reads
+   CTA_SYNC();
+   if (tid == 0) {  // count this CTA's rows per job (release: the CTA's stores are ordered before by the barrier)
+     int jj = 0;
+@@ -2929,7 +2978,7 @@
+   const int tid = threadIdx.x, warp = WARP_IDX(tid), wg = warp >> 2, wp = warp & 3, wt = tid & 127;
+   constexpr int UBL = PB ? 4 : 5;
+   const int j = pd.u >> UBL, ub = pd.u & ((1 << UBL) - 1);
+-  if (pd.kind == 1) FENCE_PROXY_GLOBAL();  // xB writers, before the release of doneAs
++  if (!PB) NP_GLOBAL_PROXY_FENCE();  // NotPellew np1b K6: this thread's xB stores -> phase B's TMA reads
+   asm volatile("bar.sync %0, 128;\n" ::"r"(3 + wg) : "memory");
+   if (pd.kind == 1) {
+     // release (cumulative over the warpgroup's epilogue stores ordered by the barrier); pairs with the producer's
+@@ -2983,6 +3032,7 @@
+   }
+   if (wt == 0) *fc = 0;
+   if (!PB) {
++    NP_GLOBAL_PROXY_FENCE();  // NotPellew np1b K6: this thread's xB stores -> phase B's TMA reads
+     asm volatile("bar.sync %0, 128;\n" ::"r"(3 + wg) : "memory");
+     if (wt == 0) asm volatile("red.release.gpu.global.add.s32 [%0], %1;\n" ::"l"(p.doneAs + j * 16 + (ub >> 1)), "r"(1) : "memory");
+   }
+@@ -3034,8 +3084,10 @@
+       if (lg < 3) {
+         cwn = *reinterpret_cast<const uint4*>(pc + (((lg + 1) * 4 + wp) * 32 + lane) * 16);
+         scn = *reinterpret_cast<const uint2*>(pc + 8192 + (((lg + 1) * 4 + wp) * 8 + g) * 8);
+-      } else if (lane == 0) {
+-        mbar_arrive1(S.bars + BW_E + ws);  // every code and scale of this stage is in registers: weights slot free
++      } else {   // NotPellew h1 K2: every lane fences its code / scale loads, then lane 0 releases the slot
++        NP_READ_PROXY_FENCE();
++        __syncwarp();
++        if (lane == 0) mbar_arrive1(S.bars + BW_E + ws);  // every code and scale of this stage is in registers: weights slot free
+       }
+ #pragma unroll
+       for (int h = 0; h < 4 / GS; ++h) {
+@@ -3154,7 +3206,6 @@
+ }
+ // stage at cost position x (phase pb), the stage whose cost interval holds x
+ __device__ __forceinline__ int wgs_stage_at(const Smem& S, int nj, int pb, uint32_t x) {
+-  if (nj <= 0) return 0;
+   const int* pre = pb ? S.wcpB : S.wcp;
+   int lo = 0, hi = nj;  // job: last j with prefix(j) <= x
+   while (hi - lo > 1) { const int mid = (lo + hi) >> 1; if ((uint32_t)pre[mid] <= x) lo = mid; else hi = mid; }
+@@ -3162,6 +3213,7 @@
+   return (lo << (9 - pb)) + (int)((x - (uint32_t)pre[lo]) / cs);
+ }
+ __device__ __forceinline__ void wgs_range(const Smem& S, int nj, int pb, int c, int G, int& g0, int& g1) {
++  if (nj == 0) { g0 = g1 = 0; return; }   // NotPellew np1b K7: an empty chunk has no stages (S.jC[0] is unset)
+   const uint32_t tot = pb ? S.wtotB : S.wtot;
+   g0 = wgs_stage_at(S, nj, pb, tot * (uint32_t)c / (uint32_t)G);
+   g1 = c == G - 1 ? (nj << (9 - pb)) : wgs_stage_at(S, nj, pb, tot * (uint32_t)(c + 1) / (uint32_t)G);
+@@ -3169,12 +3221,6 @@
+ // this CTA's stage ranges (stream-K over 256-row units x 16 stages), one thread: the producers stream the same
+ __device__ __noinline__ void wgs_ranges(const Params& p, Smem& S) {
+   const int nj = S.njF + S.njS;
+-  if (nj == 0) {
+-    S.wgr[0] = S.wgr[1] = S.wgr[2] = S.wgr[3] = 0;
+-    S.wtot = 0;
+-    S.wtotB = 0;
+-    return;
+-  }
+   wgs_prefix(S, nj);
+   wgs_range(S, nj, 0, blockIdx.x, gridDim.x, S.wgr[0], S.wgr[1]);
+   wgs_range(S, nj, 1, blockIdx.x, gridDim.x, S.wgr[2], S.wgr[3]);
+@@ -3194,7 +3240,6 @@
+ // the CTA whose range holds stage s (the fixup slot of a split unit is the CTA holding its first stage)
+ __device__ __forceinline__ int wgs_cta_of(const Smem& S, int pb, int s, int G) {
+   const uint32_t tot = pb ? S.wtotB : S.wtot;
+-  if (tot == 0) return 0;
+   const int j = s >> (9 - pb);
+   const uint32_t xe = (uint32_t)(pb ? S.wcpB : S.wcp)[j] + (uint32_t)((s & ((1 << (9 - pb)) - 1)) + 1) * (uint32_t)wgs_cost(pb, S.jC[j]);
+   // largest c with floor(tot * c / G) < xe
+@@ -3697,6 +3742,12 @@
+ 
+ void okc_set_pdl(int64_t on) { g_okc_pdl = on ? 1 : 0; }
+ 
++// NotPellew h1 K3: moe_fused waits inside the grid (grid barrier, doneA / doneAs / xready / fixup counters), so every
++// CTA must be resident: cooperative launch. 1 = cooperative (+ PDL when g_okc_pdl), 2 = cooperative without PDL,
++// 0 = the original plain launch. prepare() picks the mode with an eager sweep before any graph capture.
++static int g_okc_coop = 1;
++void okc_set_coop(int64_t m) { g_okc_coop = (int)m; }
++
+ void okc_run(std::vector<torch::Tensor> w, std::vector<torch::Tensor> scratch, torch::Tensor x, torch::Tensor ids,
+              torch::Tensor tw, torch::Tensor out, int64_t lo, int64_t nloc, int64_t grid) {
+   okc::Params p;
+@@ -3757,6 +3808,32 @@
+   cudaStream_t st = at::cuda::getCurrentCUDAStream();
+   // large batches run the variant with the fat path inlined (and wgmma); small ones keep it out of line, which
+   // leaves the skinny loop's code and registers as tuned
++  if (g_okc_coop) {   // NotPellew h1 K3
++    cudaLaunchConfig_t cfg = {};
++    cfg.gridDim = dim3((unsigned)grid);
++    cfg.blockDim = dim3(okc::NTL);
++    cfg.dynamicSmemBytes = sm;
++    cfg.stream = st;
++    cudaLaunchAttribute at[2];
++    int na = 0;
++    if (g_okc_pdl && g_okc_coop == 1) {
++      at[na].id = cudaLaunchAttributeProgrammaticStreamSerialization;
++      at[na].val.programmaticStreamSerializationAllowed = 1;
++      ++na;
++    }
++    at[na].id = cudaLaunchAttributeCooperative;
++    at[na].val.cooperative = 1;
++    ++na;
++    cfg.attrs = at;
++    cfg.numAttrs = na;
++    const cudaError_t e = (p.M >= OKC_BIGM) ? cudaLaunchKernelEx(&cfg, okc::moe_fused<true>, p)
++                                            : cudaLaunchKernelEx(&cfg, okc::moe_fused<false>, p);
++    if (e != cudaSuccess) {
++      (void)cudaGetLastError();
++      TORCH_CHECK(false, "moe_fused cooperative launch (mode ", g_okc_coop, ", grid ", (int)grid, "): ", cudaGetErrorString(e));
++    }
++    return;
++  }
+   if (g_okc_pdl) {
+     cudaLaunchConfig_t cfg = {};
+     cfg.gridDim = dim3((unsigned)grid);
+@@ -4131,6 +4208,7 @@
+ void okc_run(std::vector<torch::Tensor> w, std::vector<torch::Tensor> scratch, torch::Tensor x, torch::Tensor ids,
+              torch::Tensor tw, torch::Tensor out, int64_t lo, int64_t nloc, int64_t grid);
+ void okc_set_pdl(int64_t on);
++void okc_set_coop(int64_t m);
+ '''
+ # Programmatic dependent launch for embedders whose graph runs this kernel right after other kernels (the kernel
+ # waits on griddepcontrol.wait before touching their outputs). Off here: one launch per call gains nothing.
+@@ -4184,10 +4262,10 @@
+         arch = f"{major}{minor}" + ("a" if major == 9 else "")
+         tag = "_".join(d.replace("=", "").replace("-D", "").replace("@", "src").lower() for d in defines) or "main"
+         _EXTS[defines] = load_inline(
+-            name=f"okc_moe_w4a16_v216h3_{tag}_sm{arch}",
++            name=f"okc_moe_w4a16_v216h5_{tag}_sm{arch}",
+             cpp_sources=CPP_SRC,
+             cuda_sources=src,
+-            functions=["okc_run", "okc_set_pdl"],
++            functions=["okc_run", "okc_set_pdl", "okc_set_coop"],
+             extra_cuda_cflags=["-O3", f"-gencode=arch=compute_{arch},code=sm_{arch}", "-lineinfo",
+                                *([] if any(d.startswith("-DOKC_NS=") for d in defs) else [f"-DOKC_NS={MAIN_NS if major >= 9 else 1}"]),
+                                f"-DOKC_FNST={4 if major >= 9 else 3}",
+@@ -4195,6 +4273,7 @@
+             verbose=False,
+         )
+         _EXTS[defines].okc_set_pdl(1 if PDL else 0)
++        _EXTS[defines].okc_set_coop(1)
+     return _EXTS[defines]
+ 
+ 
+@@ -4374,8 +4453,9 @@
+     for d in (TINY_DEFINES, TINY2_DEFINES, MID_DEFINES):
+         if d and (state["sfx"] or "-DOKC_WGS=1" not in tuple(d)):  # the WGS build needs the PRMT scale decode
+             mods.append(tuple(d) + state["sfx"])
+-    for d in mods:
+-        _ext(d)
++    import concurrent.futures
++    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
++        list(ex.map(_ext, mods))
+     torch.cuda.synchronize()
+     import time as _okc_time
+     print(f"prepare_s={_okc_time.perf_counter() - _okc_t0:.3f}", flush=True)

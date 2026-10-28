@@ -1,0 +1,26 @@
+===== 0343-kimi-moec-debugready lane=x gpu=all timeout=5m start 2026-10-28T10:15:12Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: python3 -u problems/moe_w4a16/rebase/soak_change.py problems/moe_w4a16/constant/cand_const_debugready.py 
+prepare_s=0.436
+SOAK_CHECK 0_m1_normal ok=True relative L2 error 2.513e-03 (worst row 2.513e-03)
+doneA timeout block 66 gen 1 job 1 expert 23 got 0 target 512
+doneA timeout block 50 gen 1 job 1 expert 23 got 0 target 512
+doneA timeout block 50 gen 1 job 1 expert 23 got 0 target 512
+Traceback (most recent call last):
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/rebase/soak_change.py", line 87, in <module>
+    main()
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/rebase/soak_change.py", line 71, in main
+    one(data, f"{i}_m{bs}_{dist}")
+  File "/home/okc/MuseSparkKernelChallenge/problems/moe_w4a16/rebase/soak_change.py", line 62, in one
+    torch.cuda.synchronize()
+  File "/opt/sglang/lib/python3.12/site-packages/torch/cuda/__init__.py", line 1281, in synchronize
+    return torch._C._cuda_synchronize()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: unspecified launch failure
+Search for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+The CUDA driver logged these messages, which may provide useful details:
+Returning 719 (CUDA_ERROR_LAUNCH_FAILED) from cuCtxSynchronize_v2
+
+
+===== 0343-kimi-moec-debugready end 2026-10-28T10:15:16Z rc=1
