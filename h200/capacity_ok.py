@@ -21,5 +21,14 @@ for it in items:
     p = st.get("preemptible", {}); lvl = p.get("availability_level", "?").replace("AVAILABILITY_LEVEL_", ""); av = p.get("available", 0)
     seen.append(f"{sp.get('fabric')}:{lvl}/{av}")
     if lvl in ("HIGH", "MEDIUM") and av >= 1: ok = True
+try:  # pricing policy: SCHEDULING_STATE_ALLOWED means the current spot price is within our max price
+    pp = json.loads(subprocess.run([N, "--profile", "okc-vm-control", "billing", "pricing-policy", "list", "--parent-id",
+                                    "project-e00pe1p1pr0086casabjam", "--format", "json"], capture_output=True, text=True, timeout=60).stdout)
+    pol = [x for x in pp.get("items", []) if x["metadata"]["name"] == "okc-h200-dev"]
+    sched = pol[0]["status"].get("scheduling_state", "?") if pol else "?"
+    if pol and sched != "SCHEDULING_STATE_ALLOWED": ok = False
+    seen.append(f"pricing={sched.replace('SCHEDULING_STATE_','')} max={pol[0]['spec']['pricing']['max_price_v1']['max_price'] if pol else '?'}")
+except Exception as e:
+    seen.append(f"pricing=? ({e})")
 print("capacity eu-north1 h200 1gpu preemptible:", " ".join(seen) or "no entry", "->", "OK" if ok else "LOW")
 sys.exit(0 if ok else 1)
