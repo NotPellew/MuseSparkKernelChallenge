@@ -82,3 +82,10 @@ Clobber 0 and clobber 1 both show the effect. The no-fence C++ rows and the no-f
 A zero means that on this H200, this driver, nvcc 13.0, this instruction mix, and this schedule, no checked 32-bit word returned a later iteration's pattern. Each `fence.full` cell is 3×10^11 to 9×10^11 words, and that zero repeated on the second run, eager and under CUDA-graph replay. The conflict-free no-fence cell is the same kind of observation, about 10^13 words across its four launch cells.
 
 A zero does not prove that the hardware orders a generic shared read before a later async-proxy write. It does not cover other stage sizes, other load shapes, other architectures or drivers, other occupancies, or a different instruction schedule. The matrix shows that dependence directly: the same no-fence kernel is zero at stride 16 and nonzero at stride 32 and 128, with the SASS load/arrive window unchanged. `fence.readonly` and `fence.nop` are nonzero here. The numbers stay per variant.
+
+## Round 2 (job 0437, 18:15 UTC write-up; h200_run2.sh, variants 41–57, two passes, eager + graph)
+- **consume** (NO fence; the arrive address depends on one destination register of every load through a runtime-zero mask, so the arrive cannot issue before every load has returned): **12/12 variants clean in both passes**, 1.27–2.12 ×10^12 words each (lds.asm / ldmatrix / lds.cpp, 1/2/4 warpgroups, clobber 0/1, batch 8/16, ring 2/8, 32-way conflicts).
+- **fence.acq_rel.cta** (MEMBAR only, no proxy part): 3/3 clean.
+- Same-run controls: nofence ldmatrix nwg1 **DIRTY 6.94e9 + 6.97e9 of 274 G words (~2.5 %)**; its fence.full twin clean.
+- Reading: the measured failure is the load still in flight at the release. Waiting for the loads (consume, or MEMBAR) removes it. Consume is also sound without the measurement: once a dependent instruction has the loaded value, the read is complete and no later write can change it.
+- (0430 ran only variant 41: --only takes ONE index.)
