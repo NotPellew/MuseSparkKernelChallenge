@@ -82,3 +82,16 @@ Interpretation MEASURED: counter resets and small-M final work are not the const
 - `0392-nw-notpellew-moe-rerun` (fixed vj_ab, md5 6b35cb9b) reached `AB_CHECK A bs1 ok=True` for route1 block 0 at 14:18 and then made no progress for 2h19m, GPU at 100% (0381 timed out at 30 min the same way). With the old tool bug, B was never actually route1, so **route1 had never run before**. Treat route1 as having a real hang (deadlock/spin on a never-satisfied wait) at bs1 or the first B shape. It stays REJECTED, and the old 0292 numbers are void anyway.
 - The remaining rerun arms (fast3, wgspre, tinyfix, readyall, wgsbalance, h5_nofence) did NOT run. Requeue them without route1, with a per-block timeout, so one hang can't hold the box for hours.
 - Infra: `remote_dev.sh cancel --force` killed the job's shell but left the in-container python (pid 3446256, 16 GB) on the GPU; it had to be removed with `sudo docker exec okc_dev pkill -9 -f ...`. Fix cancel to kill the container process group.
+
+## 2026-10-28 17:20 UTC — fixed-tool reruns 0412 (MEASURED; first valid verdicts for these arms)
+vj_ab md5 6b35cb9b (AB_B_PATH honoured, B path printed per arm), 5 blocks × 24 reps, A = cand_const_base (= submitted hard5 b5569bc7), A/A per arm. B outputs match A exactly at every shape.
+| arm | B file | geomean B/A [95% CI] | A/A band | per-shape REAL | verdict |
+|---|---|---|---|---|---|
+| wgsbalance | cand_const_wgsbalance | 1.0017 [0.9991, 1.0043] | ±0.19% | bs128 WIN 0.9941, bs256 LOSS 1.0132 | REJECT (bs128-only dispatch ≈ +0.1% geomean, not worth it) |
+| fast3 | cand_const_fast3 | 1.0031 [1.0022, 1.0039] | ±0.17% | LOSS bs8 1.0076, bs16 1.0036, bs32 1.0020 | REAL LOSS, REJECT |
+| wgspre | cand_const_wgspre | 1.0033 [1.0020, 1.0046] | ±0.33% | LOSS bs256 1.0098, bs32 1.0052 | REJECT |
+| tinyready | cand_const_tinyfix | 1.0078 [1.0065, 1.0090] | ±0.43% | LOSS bs1 1.0184, bs8 1.0245 | REAL LOSS, REJECT |
+| readyall | cand_const_readyall (d1299877) | — | — | **HANG**: block 0, B check at bs32 never returned (>3 min, GPU 100 %; bs1/8/16 B/A 1.0225/1.0255/1.0058 before it) | REJECT; a real hang in the fixed bytes; design exists only in this file |
+| route1 | cand_const_route1 | — | — | **HANG** at bs1 B (0392) | REJECT |
+| h5_nofence | rebase/cand_vj_h5_nofence | queued as `0419` (ONLY_ARMS=h5_nofence) | | | pending |
+Conclusion: every constant-lane design is a loss or a hang with the fixed tool. The constant lane is CLOSED; the old 0292/0330/… verdicts are void (tool bug) but the conclusion is the same.

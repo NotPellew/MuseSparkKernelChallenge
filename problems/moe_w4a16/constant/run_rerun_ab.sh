@@ -67,6 +67,11 @@ fail=0
 run_one() {
   name=$1
   problem=$2
+  # ONLY_ARMS="a b": run just these arms (re-running the leftovers after a hang)
+  if [ -n "${ONLY_ARMS:-}" ] && ! [[ " $ONLY_ARMS " == *" $name "* ]]; then
+    echo "RERUN_SKIP $name (ONLY_ARMS=$ONLY_ARMS)"
+    return 0
+  fi
   unset AB_A_PATH AB_B_PATH AB_AA_OLD AB_AA_NEW
   export AB_A_PATH="$PWD/$3"
   export AB_B_PATH="$PWD/$4"
@@ -105,7 +110,8 @@ run_one wgspre     moe "$A" $C/cand_const_wgspre.py     "$H5OLD" "$CAA" $R/wgspr
 # fix (job 0351 SOAK_ALL_OK), so this arm measures the design on fixed bytes.
 run_one tinyready  moe "$A" $C/cand_const_tinyfix.py    "$H5OLD" "$CAA" $R/tinyready_ab.json
 # readyall is already the fixed generation (md5 d12998770...).
-run_one readyall   moe "$A" $C/cand_const_readyall.py   "$H5OLD" "$CAA" $R/readyall_ab.json
+# readyall HANGS (MEASURED 0412: B check at bs32 never returned, GPU 100 %, see HANDOFF 2026-10-28 17:20): skipped
+# run_one readyall   moe "$A" $C/cand_const_readyall.py   "$H5OLD" "$CAA" $R/readyall_ab.json
 
 # Audit section 3.2: hard5 vs its no-fence twin, never measured (0250b was invalid).
 run_one h5_nofence moe problems/moe_w4a16/rebase/cand_vj_hard5.py \
