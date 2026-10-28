@@ -4,6 +4,7 @@ Answered 06:28 UTC 2026-10-28 (Yannic present): fences KEEP for now (reading lin
 Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submitted 11:28 UTC: prefill hard2b `7ea4a2e9681a419c` **1.8086× (rank 29)** under your pre-approval. Submitted 06:10 UTC: decode np2b `e617b3e2f320499e` 2.0813× (rank 86), attention hard3 `73302b07de254974` 2.5645× (rank 66).
 
 ## Open questions
+- **Later today when you're at your PC: option 5, full local extension builds.** Either install `sudo apt install gcc-14 g++-14` (then I test that a library built here loads in the judge container), or free about 50 GB so the judge Docker image (lmsysorg/sglang:dev-muse-spark-open) fits locally. Then prebuilt extensions can warm the box cache, and full builds can be checked here.
 - **Next dev-box window (07:06 UTC):** the box reaches today's 8 h cap at ~08:00 UTC; queued jobs finish, then it pauses. Estimated remaining need today: **~10–12 box-hours** (ESTIMATE): Opus decode roofline + fusion 3–4 h, Grok MoE hard5 + prefill hard2 ~1.5 h, attention sliding latency (GPT-6.1 Sol) 2–3 h, MoE per-call constant (Kimi) 2–3 h, NewCUDA measurements ~1.5–2 h. Suggest an **8 h window today** (any time; jobs wait in h200/next_window/queue.txt and start automatically), plus tomorrow's regular 8 h.
 
 ## Problems I need help with
