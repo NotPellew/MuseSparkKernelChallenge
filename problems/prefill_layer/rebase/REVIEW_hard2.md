@@ -36,3 +36,27 @@ Stage means the weight-ring slot between the wait and the empty arrive.
 | two attention Q-tile fences | `st.shared` into the Q stage, then wgmma | WRITE. Full fence. |
 
 No new GEMM1-to-GEMM2 global fence. Attention K/V stages stay wgmma operands. No cooperative launch.
+
+## hard2b (not frozen)
+
+`cand_vj_hard2b.py` md5 `ee8a93c75a106333db0f57da9adab355`. Same as hard2 except the CUDA < 13.4 branch of `NP_READ_PROXY_FENCE` is an empty `#define NP_READ_PROXY_FENCE()`, with the comment that the following arrive asm already has a `"memory"` clobber. No asm statement on that branch. The nvcc >= 13.4 fence branch and the `rel_sync` call stay. On CUDA 13.0 the call expands to a null statement.
+
+Not frozen. No exact check. Do not `okc submit`. Job 0283 measured hard2, not this file. hard1 stays the prefill freeze.
+
+The classifier in `rebase/lab/sass13_consumer.py` reproduces the 13.4 conclusion on the local cubins (base: no vector sink, DEPBAR 12× `0x1` + 4× `0x0`, no C7513; the 13.4 fence build: 36× `0x0`, C7513).
+
+## SASS on judge nvcc 13.0 (job 0324-nw-grok-pf-sass13)
+
+MEASURED. `nvcc` release 13.0, V13.0.88, `/usr/local/cuda/bin/nvcc`. `moe_fused_persistent<0>` only, sm_90a, `-O3 --use_fast_math -std=c++20`. rc 0, 6s, 2026-10-28 08:42:09–08:42:15Z. Report: `rebase/sass13/report.txt`.
+
+(a) Base does not sink a released stage's vector LDS past its empty arrive. SASS and PTX agree. Post-arrive vector loads are later k-blocks of a base already loaded before the arrive. Consumer window, same shape as the 13.4 base: PC `57c0` `DEPBAR.LE gsb0, 0x1`, PC `57e0` `@P1 SYNCS.ARRIVE.TRANS64.A1T0 [R20+URZ+0x20]`, then `LDS.64 [R22+UR9+0x2400]` and `LDS.128 [R23+0x2400]`. PTX: the loads after `mbarrier.arrive` are `%r165+9216` and `%r166+9216`. DEPBAR is 12× `gsb0, 0x1` and 4× `0x0`. No C7513. 168 regs, 0 spills, 83248 bytes, 4784 instructions.
+
+(b) The empty asm changes nothing on this compiler. base, hard2, and hard2b cubins are byte-identical, md5 `271e9b32dfafd309422cedf3604e5988`. Same DEPBAR split, same LDS counts (LDS 22, LDS.64 15, LDS.128 83), same NOP 16. This 13.0 md5 is not the local 13.4 md5 `5744e9a4`.
+
+Job 0283 still measured the full hard2 file at REAL LOSS 1.0518 against base. That loss is not a schedule difference in this kernel's 13.0 cubin.
+
+## Full-file gate (job 0326-grok-pf-h2b-gate) — do not freeze
+
+MEASURED. 2026-10-28 10:02:41–10:05:22Z, rc 0, 2m41s. `NUMERIC_RC:0`, `SOAK_RC:0`, `SYNC_RC:0` (`SYNC_CLEAN`, compute-sanitizer 0 errors). Block A/B vs base, 5 blocks, 24 reps: **REAL LOSS** geomean B/A 1.0526 [1.0505, 1.0548], A/A ±0.11% (geo 0.9996). Every scored shape is a REAL LOSS: c0 1.0530, c32 1.0408, c64 1.0330, b1_full_753 1.0603, b1_slide_16384 1.0610, b1_slide_753 1.0748, b4_full_753 1.0354, b4_slide_753 1.0636. JSON: `rebase/ab_hard2/h2b_vs_base.json`.
+
+Same loss as hard2's empty asm (job 0283, 1.0518). On CUDA 13.0 the hard2b call expands to a null statement, and job 0324's truncated `moe_fused_persistent<0>` cubin matched base. The timed graph does not. No exact check. hard1 stays the freeze.

@@ -1,0 +1,125 @@
+MEASURED nvcc: Cuda compilation tools, release 13.0, V13.0.88 (/usr/local/cuda/bin/nvcc)
+kernel: moe_fused_persistent<0> only, sm_90a, flags -O3 --use_fast_math -std=c++20
+truncation: _CUDA_SRC cut before moe_plan_kernel, explicit instantiation, namespace closed
+not a freeze. hard2b stays unfrozen until a person reads ANSWER_A on base.
+
+ANSWER_A: NO (SASS and PTX agree). Every vector LDS/LDSM after a SYNCS.ARRIVE (3) shares its address base with an earlier vector load of that base at a smaller immediate (lookback 400). Those are later k-blocks of a slot already read before the arrive, not a new base for the released stage. Scalar LDS after an arrive: 5.
+ANSWER_A_PTX: NO. Every ld.shared/ldmatrix in the 40 instructions after an mbarrier.arrive.shared (2 load(s), 12 arrives) uses a pointer register already loaded before that arrive, at a smaller byte offset. fence.proxy ops in PTX: 6.
+
+ANSWER_B: hard2 cubin md5 matches base. The empty asm changed no SASS: DEPBAR, loads, and instruction bytes are the base schedule.
+ANSWER_H2B: hard2b cubin md5 matches base. The empty macro body is base's machine code on this nvcc.
+
+## base
+cubin md5 271e9b32dfafd309422cedf3604e5988 bytes 83248 instructions 4784 regs 168 spill_stores 0 spill_loads 0 C7513 False
+DEPBAR gsb0 0x0=4 0x1=12
+LDS LDS=22 LDS.128=83 LDS.64=15
+SYNCS.ARRIVE SYNCS.ARRIVE.TRANS64=2 SYNCS.ARRIVE.TRANS64.A1T0=12 NOP 16
+ANSWER_A_SASS: NO. Every vector LDS/LDSM after a SYNCS.ARRIVE (3) shares its address base with an earlier vector load of that base at a smaller immediate (lookback 400). Those are later k-blocks of a slot already read before the arrive, not a new base for the released stage. Scalar LDS after an arrive: 5.
+ANSWER_A_PTX: NO. Every ld.shared/ldmatrix in the 40 instructions after an mbarrier.arrive.shared (2 load(s), 12 arrives) uses a pointer register already loaded before that arrive, at a smaller byte offset. fence.proxy ops in PTX: 6.
+consumer window (first SYNCS.ARRIVE followed by LDS.128 +0x2400):
+        /*57c0*/                   WARPGROUP.DEPBAR.LE gsb0, 0x1 ;
+        /*57d0*/                   HMUL2.BF16_V2 R94, R19, R18.reuse.H0_H0 ;
+        /*57e0*/               @P1 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R20+URZ+0x20], RZ ;
+        /*57f0*/                   HMUL2.BF16_V2 R95, R95, R18.H1_H1 ;
+        /*5800*/                   UIADD3.64 UR18, UR38, 0x106, URZ ;
+        /*5810*/                   HMUL2.BF16_V2 R97, R97, R14.H1_H1 ;
+        /*5820*/                   LDS.64 R18, [R22+UR9+0x2400] ;
+        /*5830*/                   HMUL2.BF16_V2 R101, R13, R12.reuse.H1_H1 ;
+        /*5840*/                   ISETP.NE.AND P1, PT, R124, 0x10, PT ;
+        /*5850*/                   HMUL2.BF16_V2 R100, R123, R12.reuse.H0_H0 ;
+        /*5860*/                   HMUL2.BF16_V2 R102, R15, R12.H0_H0 ;
+        /*5870*/                   HMUL2.BF16_V2 R103, R121, R12.H1_H1 ;
+        /*5880*/                   LDS.128 R120, [R23+0x2400] ;
+        /*5890*/                   WARPGROUP.ARRIVE ;
+        /*58a0*/                   HGMMA.64x32x16.F32.BF16 R72, R88, gdesc[UR12], R72 ;
+        /*58b0*/                   UIADD3.64 UR14, UR38, 0x104, URZ ;
+        /*58c0*/                   HGMMA.64x32x16.F32.BF16 R40, R92, gdesc[UR20], R40 ;
+        /*58d0*/                   UIADD3.64 UR22, UR38, 0x300, URZ ;
+        /*58e0*/                   IMAD R20, R120, UR36, RZ ;
+        /*58f0*/                   SHF.L.W.U32.HI R125, R123.reuse, 0xa, R123 ;
+        /*5900*/                   LOP3.LUT R128, R123, 0x81c081c0, RZ, 0xc0, !PT ;
+        /*5910*/                   LOP3.LUT R126, R122, 0x81c081c0, RZ, 0xc0, !PT ;
+        /*5920*/                   HGMMA.64x32x16.F32.BF16 R72, R96, gdesc[UR12], R72 ;
+        /*5930*/                   UIADD3.64 UR14, UR38, 0x200, URZ ;
+        /*5940*/                   HGMMA.64x32x16.F32.BF16 R40, R100, gdesc[UR16], R40, gsb0 ;
+        /*5950*/                   UIADD3.64 UR18, UR38, 0x202, URZ ;
+PTX ld.shared/ldmatrix after mbarrier.arrive.shared:
+  arrive_line 779 ld_line 783 LATER ld.shared.v4.u32 	{%r2635, %r2636, %r2637, %r2638}, [%r165+9216];
+  arrive_line 779 ld_line 784 LATER ld.shared.v2.u32 	{%r2639, %r2640}, [%r166+9216];
+
+## hard2
+cubin md5 271e9b32dfafd309422cedf3604e5988 bytes 83248 instructions 4784 regs 168 spill_stores 0 spill_loads 0 C7513 False
+DEPBAR gsb0 0x0=4 0x1=12
+LDS LDS=22 LDS.128=83 LDS.64=15
+SYNCS.ARRIVE SYNCS.ARRIVE.TRANS64=2 SYNCS.ARRIVE.TRANS64.A1T0=12 NOP 16
+ANSWER_A_SASS: NO. Every vector LDS/LDSM after a SYNCS.ARRIVE (3) shares its address base with an earlier vector load of that base at a smaller immediate (lookback 400). Those are later k-blocks of a slot already read before the arrive, not a new base for the released stage. Scalar LDS after an arrive: 5.
+ANSWER_A_PTX: NO. Every ld.shared/ldmatrix in the 40 instructions after an mbarrier.arrive.shared (2 load(s), 12 arrives) uses a pointer register already loaded before that arrive, at a smaller byte offset. fence.proxy ops in PTX: 6.
+consumer window (first SYNCS.ARRIVE followed by LDS.128 +0x2400):
+        /*57c0*/                   WARPGROUP.DEPBAR.LE gsb0, 0x1 ;
+        /*57d0*/                   HMUL2.BF16_V2 R94, R19, R18.reuse.H0_H0 ;
+        /*57e0*/               @P1 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R20+URZ+0x20], RZ ;
+        /*57f0*/                   HMUL2.BF16_V2 R95, R95, R18.H1_H1 ;
+        /*5800*/                   UIADD3.64 UR18, UR38, 0x106, URZ ;
+        /*5810*/                   HMUL2.BF16_V2 R97, R97, R14.H1_H1 ;
+        /*5820*/                   LDS.64 R18, [R22+UR9+0x2400] ;
+        /*5830*/                   HMUL2.BF16_V2 R101, R13, R12.reuse.H1_H1 ;
+        /*5840*/                   ISETP.NE.AND P1, PT, R124, 0x10, PT ;
+        /*5850*/                   HMUL2.BF16_V2 R100, R123, R12.reuse.H0_H0 ;
+        /*5860*/                   HMUL2.BF16_V2 R102, R15, R12.H0_H0 ;
+        /*5870*/                   HMUL2.BF16_V2 R103, R121, R12.H1_H1 ;
+        /*5880*/                   LDS.128 R120, [R23+0x2400] ;
+        /*5890*/                   WARPGROUP.ARRIVE ;
+        /*58a0*/                   HGMMA.64x32x16.F32.BF16 R72, R88, gdesc[UR12], R72 ;
+        /*58b0*/                   UIADD3.64 UR14, UR38, 0x104, URZ ;
+        /*58c0*/                   HGMMA.64x32x16.F32.BF16 R40, R92, gdesc[UR20], R40 ;
+        /*58d0*/                   UIADD3.64 UR22, UR38, 0x300, URZ ;
+        /*58e0*/                   IMAD R20, R120, UR36, RZ ;
+        /*58f0*/                   SHF.L.W.U32.HI R125, R123.reuse, 0xa, R123 ;
+        /*5900*/                   LOP3.LUT R128, R123, 0x81c081c0, RZ, 0xc0, !PT ;
+        /*5910*/                   LOP3.LUT R126, R122, 0x81c081c0, RZ, 0xc0, !PT ;
+        /*5920*/                   HGMMA.64x32x16.F32.BF16 R72, R96, gdesc[UR12], R72 ;
+        /*5930*/                   UIADD3.64 UR14, UR38, 0x200, URZ ;
+        /*5940*/                   HGMMA.64x32x16.F32.BF16 R40, R100, gdesc[UR16], R40, gsb0 ;
+        /*5950*/                   UIADD3.64 UR18, UR38, 0x202, URZ ;
+PTX ld.shared/ldmatrix after mbarrier.arrive.shared:
+  arrive_line 781 ld_line 785 LATER ld.shared.v4.u32 	{%r2635, %r2636, %r2637, %r2638}, [%r165+9216];
+  arrive_line 781 ld_line 786 LATER ld.shared.v2.u32 	{%r2639, %r2640}, [%r166+9216];
+
+## hard2b
+cubin md5 271e9b32dfafd309422cedf3604e5988 bytes 83248 instructions 4784 regs 168 spill_stores 0 spill_loads 0 C7513 False
+DEPBAR gsb0 0x0=4 0x1=12
+LDS LDS=22 LDS.128=83 LDS.64=15
+SYNCS.ARRIVE SYNCS.ARRIVE.TRANS64=2 SYNCS.ARRIVE.TRANS64.A1T0=12 NOP 16
+ANSWER_A_SASS: NO. Every vector LDS/LDSM after a SYNCS.ARRIVE (3) shares its address base with an earlier vector load of that base at a smaller immediate (lookback 400). Those are later k-blocks of a slot already read before the arrive, not a new base for the released stage. Scalar LDS after an arrive: 5.
+ANSWER_A_PTX: NO. Every ld.shared/ldmatrix in the 40 instructions after an mbarrier.arrive.shared (2 load(s), 12 arrives) uses a pointer register already loaded before that arrive, at a smaller byte offset. fence.proxy ops in PTX: 6.
+consumer window (first SYNCS.ARRIVE followed by LDS.128 +0x2400):
+        /*57c0*/                   WARPGROUP.DEPBAR.LE gsb0, 0x1 ;
+        /*57d0*/                   HMUL2.BF16_V2 R94, R19, R18.reuse.H0_H0 ;
+        /*57e0*/               @P1 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R20+URZ+0x20], RZ ;
+        /*57f0*/                   HMUL2.BF16_V2 R95, R95, R18.H1_H1 ;
+        /*5800*/                   UIADD3.64 UR18, UR38, 0x106, URZ ;
+        /*5810*/                   HMUL2.BF16_V2 R97, R97, R14.H1_H1 ;
+        /*5820*/                   LDS.64 R18, [R22+UR9+0x2400] ;
+        /*5830*/                   HMUL2.BF16_V2 R101, R13, R12.reuse.H1_H1 ;
+        /*5840*/                   ISETP.NE.AND P1, PT, R124, 0x10, PT ;
+        /*5850*/                   HMUL2.BF16_V2 R100, R123, R12.reuse.H0_H0 ;
+        /*5860*/                   HMUL2.BF16_V2 R102, R15, R12.H0_H0 ;
+        /*5870*/                   HMUL2.BF16_V2 R103, R121, R12.H1_H1 ;
+        /*5880*/                   LDS.128 R120, [R23+0x2400] ;
+        /*5890*/                   WARPGROUP.ARRIVE ;
+        /*58a0*/                   HGMMA.64x32x16.F32.BF16 R72, R88, gdesc[UR12], R72 ;
+        /*58b0*/                   UIADD3.64 UR14, UR38, 0x104, URZ ;
+        /*58c0*/                   HGMMA.64x32x16.F32.BF16 R40, R92, gdesc[UR20], R40 ;
+        /*58d0*/                   UIADD3.64 UR22, UR38, 0x300, URZ ;
+        /*58e0*/                   IMAD R20, R120, UR36, RZ ;
+        /*58f0*/                   SHF.L.W.U32.HI R125, R123.reuse, 0xa, R123 ;
+        /*5900*/                   LOP3.LUT R128, R123, 0x81c081c0, RZ, 0xc0, !PT ;
+        /*5910*/                   LOP3.LUT R126, R122, 0x81c081c0, RZ, 0xc0, !PT ;
+        /*5920*/                   HGMMA.64x32x16.F32.BF16 R72, R96, gdesc[UR12], R72 ;
+        /*5930*/                   UIADD3.64 UR14, UR38, 0x200, URZ ;
+        /*5940*/                   HGMMA.64x32x16.F32.BF16 R40, R100, gdesc[UR16], R40, gsb0 ;
+        /*5950*/                   UIADD3.64 UR18, UR38, 0x202, URZ ;
+PTX ld.shared/ldmatrix after mbarrier.arrive.shared:
+  arrive_line 779 ld_line 783 LATER ld.shared.v4.u32 	{%r2635, %r2636, %r2637, %r2638}, [%r165+9216];
+  arrive_line 779 ld_line 784 LATER ld.shared.v2.u32 	{%r2639, %r2640}, [%r166+9216];
+
