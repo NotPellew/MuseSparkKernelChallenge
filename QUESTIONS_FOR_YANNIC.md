@@ -17,4 +17,5 @@ Newest at the bottom. Each item: the question, why it matters, the recommended a
 
 ## Problems I need help with
 (Gaps vs hardware we found but can't solve yet: problem · numbers · what we tried · what's blocking.)
-- (none yet; the roofline tables are being built for decode np2b and the standalone MoE/attention)
+- **Fence-or-not trade-off (decision, not urgent):** a "consumer" fence between ordinary shared-memory reads and the TMA refill of that buffer costs us 5.25 % on prefill and 2–3 % on the small MoE builds (MEASURED). Two models say the PTX spec requires it (CLAIMED). But I read NVIDIA's own CUTLASS source: its mixed-input Hopper GEMM does exactly this pattern with NO fence (MEASURED, dev/kb/infra.md §Our own verification). No failure has ever shown up in our soaks without it. Options: (a) keep the fences everywhere (current default, the safe-by-spec choice); (b) drop them where CUTLASS also omits them (+5 % prefill, +1–3 % MoE small, ~+0.26 % decode). What would settle it: the PTX §8.6 text read verbatim, or an NVIDIA engineer's answer — if you know someone or a forum thread, that would help. Meanwhile Grok tries a cheaper fence placement (one fence per two stages).
+- (roofline tables for decode np2b and the standalone MoE/attention are being built)
