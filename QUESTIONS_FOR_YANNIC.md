@@ -14,3 +14,7 @@ Newest at the bottom. Each item: the question, why it matters, the recommended a
 3. **Old on-demand VM `plum-chicken-instance-5`** (stopped, disk still billing): delete it? Recommended: yes, the
    preemptible okc-h200p replaces it. Blocked: nothing.
 4. **Provider limits hit (FYI, nothing blocked):** Codex/GPT-6 (usage limit until 06:02) and Google AI Studio (Gemini 4 Argon via `google/` — monthly spending cap reached). I switched those reviews to Kimi / DeepSeek. Raise the AI Studio cap only if you want Argon back.
+
+## Problems I need help with
+(Gaps vs hardware we found but can't solve yet: problem · numbers · what we tried · what's blocking.)
+- (none yet; the roofline tables are being built for decode np2b and the standalone MoE/attention)
