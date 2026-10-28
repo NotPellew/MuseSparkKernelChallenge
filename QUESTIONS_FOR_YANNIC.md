@@ -20,6 +20,18 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
   - (5) forward 28g to Kimi;
   - (6) NO re-submits of bf16 / attention: the "better" checks have the same content hash as the board runs, so the gap is judge noise.
 
+### Decode candidate status (20:15 UTC 10-28)
+- **gld_h (Opus #2, cand_gld_h.py 9017e5b1, on np2b; np2w version `cand_gld_hw.py` coming): REAL but small, ~+0.4 %.**
+  - A/B forward 0.9966 (p 0.003) and swapped 1.0043 (p 0.0002), with the gain at the verify q8 shapes (−0.75 … −1.6 % each).
+  - Gate, soaks and sanitizers OK; judge check 2.0960× (noise vs np2b).
+  - Change: `discard.global.L2` of dead rows in `_boundary1` / `_route` (T > 32), plus pinned cuBLASLt plans at T 128 / 256.
+  - **Plan:** it's below decode's 1 % noise band, so no solo submit. It goes into a combined decode freeze with any later wins (np2rr v2 routing removal; `_boundary1` split if the re-run proxy says GO). Reviews running: Kimi (main), KernelLab (second).
+- **Other lanes:**
+  - np2rr v1 (routing-kernel removal): −2.1 % spans; v2 staged rewrite in progress.
+  - `_boundary1` proxy: the removed-ideal arm measures +2.03 %. The first proxy chain was invalid (a sequential 128-flag acquire poll); re-run with one counter.
+  - Closed with numbers: MoE A→B gap, MoE dynamic tail, glue on many CTAs, glue at T ≥ 128, attention full-q8 load path.
+  - Nearby-shape baseline: all PASS; a T 32→33 cliff (+33 %), KernelLab assessing.
+
 ### Morning decisions (written 18:59 UTC 10-28 while you slept; KernelLab answers 28d–28g in dev/research/; nothing below has been acted on)
 1. **np2w resubmit? My recommendation changed to NO.**
    - **np2w passed everything:** KernelLab's review (28d) is CLEAN; preflight shows nothing in flight at a release in all 16 fixed kernels; gate and soaks OK; A/B vs np2b is noise, so it costs nothing.

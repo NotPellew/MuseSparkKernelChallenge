@@ -3,7 +3,7 @@
 set -uo pipefail
 L=problems/decode_layer/gemm_largeT/lab; OUT=$L/results; mkdir -p $OUT
 case "$1" in
-  peak|base|sweep|dirty|stream) python3 -u $L/measure.py $1 2>&1 | grep --line-buffered -v Warning ;;
+  peak|base|sweep|dirty|stream|hint|window|wt|bfp) python3 -u $L/measure.py $1 2>&1 | grep --line-buffered -v Warning ;;
   ncu)
     NCU=$(command -v ncu)
     $NCU --profile-from-start off --cache-control all --clock-control none --nvtx \
