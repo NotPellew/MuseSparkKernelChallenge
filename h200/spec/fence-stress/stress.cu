@@ -38,7 +38,7 @@
 //
 // Build:  nvcc -O3 -arch=sm_90a -o stress stress.cu
 // Run:    ./stress --list
-//         ./stress --json out.json [--target-ms 1200] [--reps 2] [--graph-reps 2] [--ctas 132] [--only 0,1,2]
+//         ./stress --json out.json [--target-ms 1200] [--reps 2] [--graph-reps 2] [--ctas 132] [--only IDX]   (ONE index)
 
 #include <cstdint>
 #include <cstdio>

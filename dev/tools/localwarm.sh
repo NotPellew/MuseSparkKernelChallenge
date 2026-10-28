@@ -4,15 +4,19 @@
 # the 50-300 s compile. Verified 2026-10-28: a local build's SASS is identical to the box's (cuobjdump md5), and
 # build.ninja is byte-identical.
 # usage: bash dev/tools/localwarm.sh <warm_script.py> <candidate.py> [parts...]   (e.g. decode: problems/decode_layer/rebase/lab/warm_build.py)
-#        LOCALWARM_NOPUSH=1 to only build locally.   Memory: --memory=20g, MAX_JOBS=3 (29 GB PC; see local-ram-cap).
+#        LOCALWARM_NOPUSH=1 to only build locally.   Memory: --memory=12g (no swap), MAX_JOBS=3, holds all 3 global compile slots (29 GB PC; 2026-10-28 freeze).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 WS=$1; CAND=$2; shift 2
 CACHE=${LOCALWARM_CACHE:-$HOME/okc_torch_ext}; mkdir -p "$CACHE"
 before=$(ls "$CACHE")
-docker run --rm --memory=20g -e MAX_JOBS=3 -e TORCH_EXTENSIONS_DIR=/okc_cache/torch_ext -e TORCH_CUDA_ARCH_LIST=9.0a \
+# take ALL 3 global compile slots (dev/tools/nvcc13): the container runs MAX_JOBS=3 compiles of its own
+okc_fds=()
+for i in 0 1 2; do exec {f}>>"/var/tmp/okc-compile-slot.$i"; flock "$f"; okc_fds+=("$f"); done
+docker run --rm --memory=12g --memory-swap=12g -e MAX_JOBS=3 -e TORCH_EXTENSIONS_DIR=/okc_cache/torch_ext -e TORCH_CUDA_ARCH_LIST=9.0a \
   -v "$PWD":/work -v "$CACHE":/okc_cache/torch_ext -w /work lmsysorg/sglang:dev-muse-spark-open \
   python3 dev/tools/localbuild_shim.py "$WS" "$CAND" "$@" 2>&1 | grep -vE "No CUDA runtime|cloud-native|^\s*$" | tail -3
+for f in "${okc_fds[@]}"; do exec {f}>&-; done   # release the compile slots before the (slow) push
 [[ "${LOCALWARM_NOPUSH:-0}" == 1 ]] && exit 0
 st=$(bash h200/vmctl.sh status 2>/dev/null | awk '{print $2}'); [[ "$st" == RUNNING ]] || { echo "localwarm: box not RUNNING; built locally only"; exit 0; }
 BOX=/home/okc/MuseSparkKernelChallenge/h200/results/.cache/torch_ext

@@ -3,4 +3,17 @@
 C=/home/yannic/.local/cuda13.0/venv/lib/python3.14/site-packages/nvidia/cu13
 export PATH="$C/nvvm/bin:$C/bin:/usr/bin:/bin"
 export CUDA_HOME="$C"
+# Global compile slots (2026-10-28 PC freeze: swap full, then more parallel cicc processes from several agents hung the
+# 29 GB machine). At most 3 nvcc runs on this PC at once, across ALL agents; the slot is a flock on
+# /var/tmp/okc-compile-slot.N held by this process (and inherited by cicc/ptxas) until nvcc exits.
+if [[ -z "${OKC_COMPILE_SLOT_HELD:-}" ]]; then
+  while :; do
+    for i in 0 1 2; do
+      exec {okc_slot_fd}>>"/var/tmp/okc-compile-slot.$i"
+      if flock -n "$okc_slot_fd"; then export OKC_COMPILE_SLOT_HELD=$i; break 2; fi
+      exec {okc_slot_fd}>&-
+    done
+    sleep 1
+  done
+fi
 exec "$C/bin/nvcc" -I"$C/include" "$@"
