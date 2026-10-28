@@ -35,7 +35,7 @@ void run{NT}(torch::Tensor lg, torch::Tensor bias, torch::Tensor ls, torch::Tens
 """
     fns.append(f"run{NT}")
 decl = "".join(f"void {f}(torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, int64_t);\n" for f in fns)
-ext = load_inline("r2m_unit_t2", cpp_sources=decl, cuda_sources=code, functions=fns, verbose=False,
+ext = load_inline("r2m_unit_t3", cpp_sources=decl, cuda_sources=code, functions=fns, verbose=False,
                   extra_cuda_cflags=["-O3"])
 dev = "cuda"
 g = torch.Generator(device=dev).manual_seed(11)

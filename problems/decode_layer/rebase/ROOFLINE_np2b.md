@@ -723,3 +723,63 @@ current stage) buys little here for the same reason as point 1. What a persisten
 glue latency chains and the per-kernel ramps / tails. F1 / F2 (§14) showed that moving a glue chain into a GEMM tail
 does not shorten it. A megakernel would have to run the boundaries' reductions on all SMs with a fast grid barrier
 instead. That is a separate, unmeasured hypothesis.
+
+## 16. PDLKV (GROKBOT 10-28b §4) and np2g (routing → MoE prologue): both REAL LOSS (0383, 0390, 0391; 2026-10-28 14:20 UTC)
+
+**PDLKV** (`lab/make_pdlkv.py`).
+- np2c built ATTN7 with `OKC_PDLKV` = 0. `v_pdlkv` builds it with 1: page indices, constants and the first K/V tiles
+  go before `griddepcontrol.wait`; q and the new k / v are direct loads after it.
+- `v_pdlkvq` adds the qkv sk2 kernel triggering `launch_dependents` at entry instead of after its main loop.
+- Gates ALL OK (0391), output check OK, local nvcc 13.0.88 compile OK.
+
+| arm | 6-block A/B vs np2c (A/A ±0.43 %) | per shape vs A/A | spans (0391) |
+|---|---|---|---|
+| v_pdlkv | **REAL LOSS 1.0083 [1.0078, 1.0089]** | decode 1 full +1.7 %, verify 1 full +2.6 %, sliding T ≤ 32 +0.9…+1.2 % | −0.72 % |
+| v_pdlkvq | **REAL LOSS 1.0061 [1.0050, 1.0071]** | decode 1 full +1.5 %, verify 1 full +2.3 %, decode 1 / 16 / 32 sliding +0.6…+1.1 % | −0.26 % |
+
+Per kernel (incr µs, 0391; qkv / attention):
+
+| shape | np2c | v_pdlkv | v_pdlkvq |
+|---|---|---|---|
+| decode 1 sliding | 10.08 / 5.47 | 10.00 / 6.14 | 10.24 / **4.74** |
+| decode 16 sliding | 10.16 / 8.35 | 10.30 / 9.66 | **11.49** / 7.15 |
+| decode 32 sliding | 11.30 / 10.03 | 11.15 / 11.82 | **12.27** / 10.14 |
+| decode 1 full | 9.97 / 10.77 | 10.02 / 12.16 | 10.02 / 12.08 |
+| verify 1 full | 10.03 / 14.72 | 10.03 / 16.35 | 10.13 / 15.97 |
+
+- The PDLKV prologue itself costs attention 0.7–1.8 µs at every T ≤ 32 shape: the direct q / new-k,v loads after the
+  wait expose their latency, and the cp.async staging of the default order is gone.
+- An early qkv trigger does hide attention's prologue (sliding −0.2…−1.2 µs), but the attention CTAs' pre-wait
+  K/V traffic during qkv's main loop slows qkv by 0.2–1.3 µs.
+- **REJECTED**; np2c keeps OKC_PDLKV = 0.
+
+**np2g** (`make_np2g.py`, md5 882eb6d0).
+- Gate ALL OK (0389). R2M self-check passed at every T ≤ 32 and local_start 0 / 96 (worst rel 2.4e-3, ids exact).
+- Spans vs np2c (0390): **−1.38 % weighted**, every shape slower (decode 32 sliding −2.9 %, verify 1 −2.0 %).
+
+| shape | `_route_split` np2c | pr np2c → np2g | MoE np2c → np2g | net µs |
+|---|---|---|---|---|
+| decode 1 sliding (tiny) | 3.66 | 16.14 → 16.69 | 30.38 → 34.03 | +0.5 |
+| verify 1 sliding (tiny2, T 8) | 3.78 | 15.97 → 16.94 | 48.48 → 53.70 | +2.4 |
+| decode 16 sliding (mid) | 4.35 | 16.05 → 16.74 | 70.40 → 76.38 | +2.3 |
+| verify 16 sliding (WGS, R2M off) | – | – | 148.50 → 152.88 | +4.4 |
+| verify 32 sliding (WGS, R2M off) | – | – | 190.83 → 193.41 | +2.6 |
+
+1. **Routing on the MoE's critical path costs more than the separate kernel.** In the prologue, every CTA's weight
+   stream (FAST1's pre-issue) now waits for the top-8 rounds, two dependent L2 round trips (logits, then the xss
+   sums) and a CTA barrier. Before, FAST1 issued right after the wait while the other warps built the tables. MoE grows
+   3.7–6.0 µs where `_route_split` took 3.7–4.4 µs.
+2. **The pooler epilogue adds 0.55–0.97 µs** (gpre loads, x' scaling, per-token RED).
+3. **The main WGS build is slower even where R2M is off** (T 128 / 256: +2.6…+4.4 µs). The per-element
+   `fr_logits` branch at the SwiGLU sites and the routing step add +2.4k SASS instructions (+10 %), and that build
+   also serves T 32.
+
+**REJECTED as built** (no A/B spent: the spans are uniformly negative and the mechanism is clear). This is the same
+lesson as F1 / F2 (§14): a glue chain moved onto the consumer's critical path costs as much as the separate kernel.
+Only the launch boundary (~1 µs) is removable, and the fused work's own latency exceeds it. Possible fixes, all
+unmeasured:
+- a separate R2M-only main build for T 17–32, so T ≥ 128 is untouched;
+- the xss loads issued together with the logits;
+- FAST1 driven from a per-warp partial routing.
+
+Even with all three, T ≤ 16 stays net-negative on these numbers (+0.5…+2.4 µs per shape before fixes 1–2 of ~1 µs).

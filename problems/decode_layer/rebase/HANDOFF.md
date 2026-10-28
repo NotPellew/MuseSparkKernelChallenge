@@ -155,6 +155,22 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
   np2c + R2M: routing in the MoE prologue, pooler epilogue x' + per-token sums, rstd at the 9 SwiGLU sites, one-shot
   setters, prepare self-check vs the unfused path). Local sm_90a compile OK for all 4 MoE builds + bf16_proj; no
   spills; WGS moe_fused registers unchanged, tiny / tiny2 / mid 149–153 -> 154–155. Not yet run on a GPU.
+- 12:20–12:40 UTC 10-28: **lab/nvcc13_check.py**: compile-only check with the JUDGE's nvcc 13.0.88
+  (~/.local/cuda13.0/nvcc13, device -cubin sm_90a, the candidate's own build flags). Its header shim adds the
+  13.4 host-library headers torch needs and drops glibc 2.41's C23 rsqrt declaration, which clashes with 13.0's
+  math_functions.h. np2c, np2g, v_pdlkv and v_pdlkvq all compile (ALL OK).
+  SASS size: np2g's routing rounds were fully unrolled (+2.9k instructions per tiny moe_fused, +56 %, cold-icache
+  prologue code). `#pragma unroll 1` on the 8 sequential rounds brings it to +960 (+19 %; WGS +2.4k, +10 %).
+  **np2g is now md5 882eb6d0f5f517a90b16ea12dca358de.** lab/r2m_unit.py (local unit test of np2g_froute vs a torch
+  _route_split reference: random + exact ties, M 1–32, local_start 0 / 96 / 224, NT 256 / 512) still ALL OK.
+  Box watcher /tmp/np2g/watch2.sh: ssh first, vmctl status only when ssh fails and at most every 20 min, never starts
+  the VM (devbox_keeper does); it syncs np2g and queues its check + spans, and requeues killed jobs.
+- 14:20 UTC 10-28 (box up since 13:21): **PDLKV REAL LOSS** (0383: v_pdlkv 1.0083, v_pdlkvq 1.0061; gates OK 0391)
+  and **np2g REJECTED as built** (gate OK 0389, R2M self-check OK; spans 0390 −1.38 %: routing on the MoE critical
+  path +3.7…+6.0 µs, pooler epilogue +0.6…+1.0 µs, WGS build +2.6…+4.4 µs at T ≥ 128). ROOFLINE §16, KB D-RF-PDLKV /
+  D-RF-NP2G. **No wins, so nothing to freeze; np2c stays the base.** A duplicate np2g gate (0394, from a restarted
+  watcher) was cancelled before it ran. My "box down" note at ~14:10 was stale; the 13:05 watcher had already seen the
+  box at ~13:25 and queued 0386–0390.
 
 ## Budget
 

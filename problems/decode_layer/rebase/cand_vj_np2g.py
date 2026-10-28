@@ -8470,8 +8470,8 @@ __device__ __forceinline__ void np2g_froute(const Params& p, Smem& S) {
     }
     int id0 = 0, id1 = 0;
     float w0 = 0.f, w1 = 0.f;
-#pragma unroll
-    for (int k = 0; k < 8; ++k) {
+#pragma unroll 1
+    for (int k = 0; k < 8; ++k) {   // (rounds are sequential: unrolling only grows the once-run prologue code)
       unsigned b0 = k0[0], b1 = k1[0];
       int j0 = 0, j1 = 0;
 #pragma unroll
