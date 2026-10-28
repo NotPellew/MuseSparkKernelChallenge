@@ -193,9 +193,12 @@ Reading: NVIDIA's own newest compiler lowers the spec's read-only proxy fence, m
 #if defined(__CUDACC_VER_MAJOR__) && (__CUDACC_VER_MAJOR__ > 13 || (__CUDACC_VER_MAJOR__ == 13 && __CUDACC_VER_MINOR__ >= 4))
 #define NP_READ_PROXY_FENCE() asm volatile("fence.proxy.async::generic.release.sync_restrict::shared::cluster::read.cluster;" ::: "memory")
 #else
-#define NP_READ_PROXY_FENCE() asm volatile("" ::: "memory")
+#define NP_READ_PROXY_FENCE()   /* empty: the following arrive/barrier asm already carries "memory" (verify per site) */
 #endif
 ```
 Rules: only where every generic access to the stage between the full-wait and the empty arrive is a READ. Any generic WRITE into the stage keeps the full `fence.proxy.async.shared::cta`. Global-memory writer fences (decode/MoE K6) are writes and stay. Every file using it documents a per-site reader/writer table, and goes through the block A/B, sanitizers, soak and reviews again.
 
 **UPDATE 08:19 UTC 2026-10-28 (Grok, MEASURED on nvcc 13.4 SASS; 13.0 still to check):** the 13.0 branch of NP_READ_PROXY_FENCE must not be `asm volatile("" ::: "memory")`. On the judge's 13.0 that empty clobber costs **5.2 %** on prefill (job 0283, REAL LOSS). It adds no ordering, because the following mbarrier.arrive asm already has a "memory" clobber in both prefill and MoE (base does not sink stage loads past the arrive on 13.4). On 13.4 the real read-only fence also hurts: ptxas drains every wgmma group (DEPBAR gsb0 0x0, warning C7513). Revised guidance: where the arrive asm itself carries "memory", the 13.0 branch emits NOTHING (empty macro). Before adopting, verify with a 13.0 SASS dump that base does not sink stage loads past the arrive.
+
+
+**CORRECTION (2026-10-28, Grok + DeepSeek):** the "5.2 % cost of the empty memory clobber" (jobs 0283/0326/0369) was a TOOL BUG. vj_ab.py `run` ignored AB_B_PATH from commit 237abcd until its fix, so B was prefill hard1 (full fence). Valid job 0371: hard2b vs base = NOISE (1.0001). The full fence in hard1 does cost 5.25 % (job 0231, valid). The macro block above now uses the empty #else. DeepSeek's re-review: the WAR window at the prefill MoE ring is empty by data dependence (the last LDS of a stage is consumed before its release), which is why the read-only fence can be a no-op.
