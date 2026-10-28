@@ -16,6 +16,8 @@ NEBIUS=${NEBIUS:-$HOME/.nebius/bin/nebius}
 source "$CONF"
 : "${VMCTL_INSTANCE_ID:?}" "${VMCTL_PROFILE:=okc-vm-control}"
 CAP_H=${VMCTL_DAILY_CAP_H:-8}
+# one-day override approved by Yannic: VMCTL_CAP_OVERRIDE="YYYY-MM-DD:H" (UTC date) in vmctl.conf
+[[ "${VMCTL_CAP_OVERRIDE:-}" == "$(date -u +%F):"* ]] && CAP_H=${VMCTL_CAP_OVERRIDE#*:}
 mkdir -p "$(dirname "$LOG")"
 n() { "$NEBIUS" --profile "$VMCTL_PROFILE" "$@"; }
 state() { n compute instance get --id "$VMCTL_INSTANCE_ID" --format json 2>/dev/null \
