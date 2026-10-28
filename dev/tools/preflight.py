@@ -228,6 +228,61 @@ def lds_after_arrive(instrs):
     return moved
 
 
+_REG_RE = re.compile(r"(?<![A-Z])R(\d+)\b")
+
+
+def _load_dests(text):
+    """Destination registers of an LDS/LDSM (first operand, widened by the vector size)."""
+    s = text.strip()
+    if s.startswith("@"):
+        s = s.split(None, 1)[1] if len(s.split(None, 1)) > 1 else ""
+    op, _, rest = s.partition(" ")
+    m = _REG_RE.match(rest.strip())
+    if not m:
+        return set()
+    r0 = int(m.group(1))
+    if op.startswith("LDSM"):
+        n = 4 if op.endswith(".4") else 2 if op.endswith(".2") else 1
+    else:
+        n = 4 if ".128" in op else 2 if ".64" in op else 1
+    return set(range(r0, r0 + n))
+
+
+def inflight_at_arrive(instrs):
+    """Shared loads still IN FLIGHT when a SYNCS.ARRIVE issues (no read of their destination registers and no MEMBAR
+    between the load and the arrive, same basic block). This is the WAR hazard that the 0393 fence-stress test
+    measured on the H200: the arrive releases the stage before the load has read shared memory, and the TMA refill
+    overwrites it. A read of any destination register makes the scoreboard wait, so the load completed; MEMBAR (the
+    full fence.proxy.async) also waits. Lower bound: loads in flight across a block boundary are not counted."""
+    targets = set()
+    for ins in instrs:
+        m = BRA_RE.search(ins["text"])
+        if m:
+            targets.add(int(m.group(1), 16))
+    hits = 0
+    pending = []
+    for i, ins in enumerate(instrs):
+        if ins["addr"] in targets:
+            pending = []
+        op = ins["op"]
+        if op.startswith("MEMBAR"):
+            pending = []
+        elif is_arrive(op):
+            hits += len(pending)
+        else:
+            body = ins["text"].split(None, 1)
+            regs = {int(x) for x in _REG_RE.findall(ins["text"])}
+            if pending and regs:
+                pending = [d for d in pending if not (d & regs)]
+            if is_shared_load(op):
+                d = _load_dests(ins["text"])
+                if d:
+                    pending.append(d)
+        if is_term(op):
+            pending = []
+    return hits
+
+
 def parse_ptxas(log):
     props = {}
     cur = None
@@ -329,6 +384,7 @@ def kernel_record(symbol, instrs, prop, threads):
         "threads": threads,
         "ctas_per_sm": ctas_per_sm(regs, smem, threads),
         "lds_after_arrive": lds_after_arrive(instrs),
+        "inflight_at_arrive": inflight_at_arrive(instrs),
         "sass_hash": hashlib.sha256(body.encode()).hexdigest()[:16],
     }
     return rec
@@ -650,6 +706,10 @@ def compile_one(job):
     if sass.returncode != 0:
         return {"key": job["key"], "ok": False, "seconds": time.perf_counter() - t0,
                 "errors": ["cuobjdump -sass failed: " + (sass.stderr or "")[:300]], "kernels": []}
+    if os.environ.get("PREFLIGHT_DUMP_SASS"):  # keep the SASS for triage (war / lda findings)
+        os.makedirs(os.environ["PREFLIGHT_DUMP_SASS"], exist_ok=True)
+        with open(os.path.join(os.environ["PREFLIGHT_DUMP_SASS"], re.sub(r"[^A-Za-z0-9_.-]", "_", str(job["key"])) + ".sass"), "w") as fh:
+            fh.write(sass.stdout or "")
     props = parse_ptxas(log)
     fallback = parse_res_usage(res.stdout or "")
     threads = parse_max_threads(elf.stdout or "")
@@ -761,7 +821,7 @@ def kernel_line(tag, k, cache):
         f"MBAR {c['MEMBAR']:>3} FENCE {c['FENCE.VIEW.ASYNC']:>3} BAR {c['BAR']:>3} "
         f"ARR {c['SYNCS.ARRIVE']:>3} HG {c['HGMMA']:>3} LDS {c['LDS']:>4} "
         f"LDG {c['LDG']:>4} STG {c['STG']:>3} SMAX {c['SETMAXREG']:>2} "
-        f"cta {cta:>2} lda {k['lds_after_arrive']:>3}"
+        f"cta {cta:>2} lda {k['lds_after_arrive']:>3} war {k.get('inflight_at_arrive', 0):>3}"
     )
 
 

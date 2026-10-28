@@ -93,5 +93,33 @@ vj_ab md5 6b35cb9b (AB_B_PATH honoured, B path printed per arm), 5 blocks × 24 
 | tinyready | cand_const_tinyfix | 1.0078 [1.0065, 1.0090] | ±0.43% | LOSS bs1 1.0184, bs8 1.0245 | REAL LOSS, REJECT |
 | readyall | cand_const_readyall (d1299877) | — | — | **HANG**: block 0, B check at bs32 never returned (>3 min, GPU 100 %; bs1/8/16 B/A 1.0225/1.0255/1.0058 before it) | REJECT; a real hang in the fixed bytes; design exists only in this file |
 | route1 | cand_const_route1 | — | — | **HANG** at bs1 B (0392) | REJECT |
-| h5_nofence | rebase/cand_vj_h5_nofence | queued as `0419` (ONLY_ARMS=h5_nofence) | | | pending |
-Conclusion: every constant-lane design is a loss or a hang with the fixed tool. The constant lane is CLOSED; the old 0292/0330/… verdicts are void (tool bug) but the conclusion is the same.
+| h5_nofence | rebase/cand_vj_h5_nofence | not this job | | | measured on `0419` and `0421`; see the 17:31 section |
+Conclusion: every constant-lane design scored here is a loss or has no completed JSON. The constant lane is CLOSED; the old 0292/0330/… verdicts are void (tool bug) but the conclusion is the same.
+
+## 2026-10-28 17:31 UTC — second exclusive-lane rerun (`0421`) and hard5 no-fence (`0419`, `0421`)
+
+Fixed `vj_ab.py` md5 `6b35cb9b782eaa47ebb95681ee1d6aa9` (`VJ_AB_KEEPS_B` printed). Five blocks, 24 reps, exclusive lane, host `computeinstance-e00vwce8ptjwj23dad`. Ratio is B/A. Adopt only a REAL WIN with no scored-shape REAL LOSS.
+
+`0421-nw-notpellew-moe-rerun3` rc 0, 17:27:59Z–17:31:01Z, timeout 9000. The box copy of `run_rerun_ab.sh` skipped `route1` and `readyall`. Constant-arm A is `cand_const_base.py` (md5 `b5569bc70a0da5ef1d3fef82457d7996`, same bytes as `rebase/cand_vj_hard5.py`). A/A anchor `okc_moe_w4a16_constaa_`. `0412` (17:13:26Z–17:19:20Z) is the first exclusive-lane measurement of the same four arms; its adoption decision matches `0421`. JSON written at 16:40–16:45Z while `0393` held the GPU was overwritten by `0412` and is not a verdict.
+
+| arm | B | geomean B/A [95% CI] | A/A band | per-shape REAL | verdict |
+|---|---|---|---|---|---|
+| wgsbalance | cand_const_wgsbalance | 1.0019 [1.0000, 1.0039] | ±0.09% (A/A geo 1.0004) | WIN bs128 0.9945 [0.9921, 0.9969], WIN bs32 0.9985 [0.9972, 0.9997], LOSS bs256 1.0121 [1.0097, 1.0145]; bs1/bs8/bs16 NOISE | NOISE aggregate, REJECT |
+| fast3 | cand_const_fast3 | 1.0024 [1.0002, 1.0046] | ±0.16% (A/A geo 0.9998) | LOSS bs8 1.0069 [1.0038, 1.0100], LOSS bs16 1.0038 [1.0028, 1.0047], WIN bs128 0.9964 [0.9932, 0.9996]; bs1/bs32/bs256 NOISE | REAL LOSS, REJECT |
+| wgspre | cand_const_wgspre | 1.0035 [1.0022, 1.0048] | ±0.50% (A/A geo 1.0027) | LOSS bs32 1.0054 [1.0031, 1.0077], LOSS bs256 1.0090 [1.0059, 1.0121]; bs1/bs8/bs16/bs128 NOISE | NOISE aggregate, REJECT |
+| tinyready | cand_const_tinyfix | 1.0082 [1.0056, 1.0107] | ±0.42% (A/A geo 0.9993) | LOSS bs1 1.0226 [1.0154, 1.0298], LOSS bs8 1.0232 [1.0195, 1.0270]; bs16/bs32/bs128/bs256 NOISE | REAL LOSS, REJECT |
+
+`0412` agrees on those four REJECT decisions. Shape tags that are not the same on both runs: wgsbalance bs32 is NOISE on `0412` (1.0008 [0.9980, 1.0037]) and REAL WIN on `0421`; fast3 bs32 is REAL LOSS on `0412` (1.0020 [1.0005, 1.0035]) and NOISE on `0421`; fast3 bs128 is NOISE on `0412` and REAL WIN on `0421`. bs256 REAL LOSS on wgsbalance and wgspre, bs8/bs16 REAL LOSS on fast3, and bs1/bs8 REAL LOSS on tinyready are on both runs.
+
+`h5_nofence`: A `rebase/cand_vj_hard5.py`, B `rebase/cand_vj_h5_nofence.py` md5 `263ac69ad01f0aea88fd71be6878c5fa`, A/A anchor `okc_moe_w4a16_v216h5aa_`. Two exclusive runs, both rc 0. Do not collapse them: the bs256 tag differs.
+
+| job | window | geomean B/A [95% CI] | A/A band | per-shape REAL | verdict |
+|---|---|---|---|---|---|
+| `0419-nw-notpellew-h5nofence` (`ONLY_ARMS=h5_nofence`) | 17:26:49Z–17:27:25Z | 1.0003 [0.9991, 1.0015] | ±0.22% (A/A geo 1.0004) | WIN bs128 0.9953 [0.9924, 0.9982], LOSS bs256 1.0044 [1.0014, 1.0076]; bs1/bs8/bs16/bs32 NOISE | NOISE aggregate, REJECT |
+| `0421` (same pair, after the four arms) | 17:30:25Z–17:31:01Z | 1.0011 [0.9994, 1.0028] | ±0.36% (A/A geo 1.0016) | none; bs256 1.0036 [1.0001, 1.0072] is NOISE because 0.36% does not clear the ±0.36% band | NOISE, not adopted |
+
+Not measured, so no verdict:
+
+- `route1`: no JSON. `0381` rc 124 and `0392` rc 143 both stopped after `AB_CHECK A bs1 ok=True` with no B check. `0392` ran 14:18:06Z–16:37:48Z and was force-cancelled (cancel file, rc 143), not preempted (not rc 96). The box script leaves this arm commented.
+- `readyall`: no JSON. On `0412`, block 0 printed medians bs1 1.0225, bs8 1.0255, bs16 1.0058, then `AB_CHECK A bs32`, then the job was force-cancelled at 17:19:20Z (cancel file, rc 143, "no exit record: killed?"). That arm had been running since 17:15:52Z. The 17:20 "HANG" line is that gap plus the missing B check; the process was killed, so it was not observed to never return. Those three medians are one block, not a scored verdict. The box script leaves this arm commented.
+- 17:31 UTC confirmation `0421` (same script, route1/readyall skipped): wgsbalance 1.0019 NOISE (bs256 LOSS), fast3 1.0024 REAL LOSS, wgspre 1.0035 NOISE (bs256/bs32 LOSS), tinyready 1.0082 REAL LOSS: the 0412 verdicts repeat. **h5_nofence vs hard5: 1.0011 [0.9994, 1.0028] NOISE** (A/A ±0.36%), so removing hard5's consumer fences buys nothing measurable, and fence stress 0393 shows no-fence is unsafe. Keep the fences.
