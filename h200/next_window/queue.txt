@@ -1,0 +1,9 @@
+# Work for the NEXT dev-box window (the VM is paused at the daily cap; Yannic authorizes the next window).
+# Agents append here when `bash h200/devbox_ensure.sh` exits 3 (cap reached / VM paused). h200/next_window_flush.sh
+# enqueues every line, in order, as soon as the VM is RUNNING again under the cap (run by the local 15-min timer, before
+# the speculative filler), then marks it '#QUEUED <job id> <time>'.
+# Format: LABEL|TIMEOUT|LANE|SYNC|COMMAND
+#   LANE  x (exclusive GPU, default) · s (shared GPU, correctness only) · cpu (no GPU lock)
+#   SYNC  space-separated repo paths to rsync first, or '-'
+#   COMMAND runs in the repo root inside okc_dev. Keep each job <= 20 min; batch your blocks into one job.
+# Owner tag in LABEL, e.g. opus-..., grok-..., roof-..., newcuda3-...

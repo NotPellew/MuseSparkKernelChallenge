@@ -11,8 +11,17 @@ cd "$(dirname "$0")/.."
 IDLE_MIN=${WATCHDOG_IDLE_MIN:-30}
 LEAK_MIN=${WATCHDOG_LEAK_MIN:-90}
 exec 9>/tmp/okc_devbox_ensure.lock; flock -n 9 || exit 0      # an ensure/start is in progress: leave it alone
-st=$(bash h200/vmctl.sh status 2>/dev/null | awk '{print $2}')
+full=$(bash h200/vmctl.sh status 2>/dev/null); st=$(awk '{print $2}' <<<"$full")
 [[ "$st" == RUNNING ]] || exit 0
+# daily cap reached while running (Yannic 2026-10-28: "Pause the H200 at the 8 hour mark"): stop now. Queued VM jobs stay
+# queued on the VM disk and run in the next window; an in-flight job is lost (the worker marks it rc 96 on restart).
+hc=$(sed -n 's/.*started-today \([0-9.]*\) h (cap \([0-9.]*\) h).*/\1 \2/p' <<<"$full")
+if python3 -c "import sys; a,b=map(float,'$hc'.split()); sys.exit(0 if a >= b else 1)" 2>/dev/null; then
+  echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) STOP by watchdog (daily cap: $hc)" >> h200/results/vmctl.log
+  logger -t okc-devbox-watchdog "daily cap reached ($hc): stopping the dev box"
+  ~/.nebius/bin/nebius --profile okc-vm-control compute instance stop --id "$(sed -n 's/^VMCTL_INSTANCE_ID=//p' h200/vmctl.conf)" >/dev/null 2>&1
+  exit 0
+fi
 info=$(ssh -o BatchMode=yes -o ConnectTimeout=10 okc-h200p '
   D=/home/okc/okc_dev; up=$(cut -d. -f1 /proc/uptime); now=$(date +%s)
   jobs=0; grep -qsxE "queued|running" "$D"/jobs/*/state && jobs=1

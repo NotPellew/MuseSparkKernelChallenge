@@ -21,7 +21,7 @@ case "$s" in
   RUNNING) ;;
   STOPPING) wait_state STOPPED 300 || { echo "devbox: stuck in STOPPING"; exit 4; } ;&
   STOPPED)
-    bash h200/vmctl.sh start || exit $?
+    bash h200/vmctl.sh start || { rc=$?; [[ $rc == 3 ]] && echo "devbox: PAUSED at the daily cap. Do not force a start. Append the job to h200/next_window/queue.txt (format in its header); it is queued automatically when the next window opens."; exit $rc; }
     wait_state RUNNING 600 || { echo "devbox: did not reach RUNNING within 10 min"; exit 4; } ;;
   STARTING|CREATING|UPDATING) wait_state RUNNING 600 || { echo "devbox: did not reach RUNNING ($s)"; exit 4; } ;;
   *) echo "devbox: unexpected VM state '$s'"; exit 4 ;;
