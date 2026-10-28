@@ -273,6 +273,35 @@ AB_B_PATH="$PWD/problems/prefill_layer/rebase/cand_vj_h2_nofence.py" \
 5. `0250b` (hard5 no-fence twin) is the only MoE `run` verdict with no valid replacement; either
    rerun §3.2 or record it as never measured.
 
+### Measured 2026-10-28 (closes items 2 and 5 for the arms that finished)
+
+Fixed tool md5 `6b35cb9b782eaa47ebb95681ee1d6aa9` (`VJ_AB_KEEPS_B`). Five blocks, 24 reps, exclusive lane. The pre-fix constant-lane numbers in `problems/moe_w4a16/constant/HANDOFF.md` ("A/B verdicts") measured the wrong B and stay void. JSON at 16:40–16:45Z was written while `0393` held the GPU; `0412` overwrote it. Not a verdict.
+
+Item 2 replacements, A = `cand_const_base.py` (md5 `b5569bc70a0da5ef1d3fef82457d7996`), A/A anchor `okc_moe_w4a16_constaa_`. `0412` is the first exclusive run (killed rc 143 during `readyall`). `0421-nw-notpellew-moe-rerun3` rc 0, 17:27:59Z–17:31:01Z, is the second. Both REJECT every scored arm. Tags below are `0421`; `0412` matches the REJECT and the rejecting shapes.
+
+| arm | geomean B/A [95% CI] | A/A band | per-shape REAL | verdict |
+|---|---|---|---|---|
+| wgsbalance | 1.0019 [1.0000, 1.0039] | ±0.09% | WIN bs128 0.9945 [0.9921, 0.9969], WIN bs32 0.9985 [0.9972, 0.9997], LOSS bs256 1.0121 [1.0097, 1.0145] | NOISE aggregate, REJECT |
+| fast3 | 1.0024 [1.0002, 1.0046] | ±0.16% | LOSS bs8 1.0069 [1.0038, 1.0100], LOSS bs16 1.0038 [1.0028, 1.0047], WIN bs128 0.9964 [0.9932, 0.9996] | REAL LOSS, REJECT |
+| wgspre | 1.0035 [1.0022, 1.0048] | ±0.50% | LOSS bs32 1.0054 [1.0031, 1.0077], LOSS bs256 1.0090 [1.0059, 1.0121] | NOISE aggregate, REJECT |
+| tinyready (`cand_const_tinyfix.py`) | 1.0082 [1.0056, 1.0107] | ±0.42% | LOSS bs1 1.0226 [1.0154, 1.0298], LOSS bs8 1.0232 [1.0195, 1.0270] | REAL LOSS, REJECT |
+
+`0412` shape tags that differ, without changing the decision: wgsbalance bs32 NOISE there and REAL WIN on `0421`; fast3 bs32 REAL LOSS there and NOISE on `0421`; fast3 bs128 NOISE there and REAL WIN on `0421`. `0412` geomeans: wgsbalance 1.0017 [0.9991, 1.0043] ±0.19%; fast3 1.0031 [1.0022, 1.0039] ±0.17%; wgspre 1.0033 [1.0020, 1.0046] ±0.33%; tinyready 1.0078 [1.0065, 1.0090] ±0.43%.
+
+No completed JSON, so item 2 is not replaced for these two:
+
+- `route1`: `0381` (rc 124) and `0392` (rc 143, cancel file, 14:18:06Z–16:37:48Z) both stopped after `AB_CHECK A bs1 ok=True` with no B check. Not rc 96. Arm commented out on the box script.
+- `readyall`: `0412` block 0 medians bs1 1.0225, bs8 1.0255, bs16 1.0058, then `AB_CHECK A bs32`, then force-cancelled at 17:19:20Z. Not a scored verdict. Arm commented out.
+
+Item 5, §3.2, hard5 vs `cand_vj_h5_nofence.py` (md5 `263ac69ad01f0aea88fd71be6878c5fa`), A/A anchor `okc_moe_w4a16_v216h5aa_`. Two exclusive runs. Not adopted. The bs256 tag is not the same, so both are recorded.
+
+| job | geomean B/A [95% CI] | A/A band | per-shape REAL | verdict |
+|---|---|---|---|---|
+| `0419` 17:26:49Z–17:27:25Z | 1.0003 [0.9991, 1.0015] | ±0.22% | WIN bs128 0.9953 [0.9924, 0.9982], LOSS bs256 1.0044 [1.0014, 1.0076] | NOISE aggregate, REJECT |
+| `0421` 17:30:25Z–17:31:01Z | 1.0011 [0.9994, 1.0028] | ±0.36% | none (bs256 1.0036 [1.0001, 1.0072] stays inside the band) | NOISE, not adopted |
+
+Full write-up: `problems/moe_w4a16/constant/HANDOFF.md`, section "2026-10-28 17:31 UTC".
+
 ## 6. Method / provenance
 
 - Jobs enumerated with `bash h200/remote_dev.sh jobs okc-h200p --all`; logs read with

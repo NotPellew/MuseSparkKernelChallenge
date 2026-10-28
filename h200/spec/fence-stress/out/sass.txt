@@ -1,0 +1,45 @@
+nwg reader       fence          clob batch conf ns pw pos | MEMBAR VIEW LDSbefore LDSafter ARRIVES verdict
+----------------------------------------------------------------------------------------------------------
+  1 lds.asm      nofence           1     8  128  8  0   0 |      0    1         8        0      14 ok
+  1 lds.asm      fence.full        1     8  128  8  0   0 |      1    2         8        0      14 ok
+  1 ldmatrix     nofence           1     8  128  8  0   0 |      0    1         7        0      14 ok
+  1 ldmatrix     fence.full        1     8  128  8  0   0 |      1    2         7        0      14 ok
+  1 lds.cpp      nofence           0     8  128  8  0   0 |      0    1         8        0      14 ok
+  1 lds.cpp      nofence           1     8  128  8  0   0 |      0    1         8        0      14 ok
+  1 lds.cpp      fence.full        0     8  128  8  0   0 |      1    2         8        0      14 ok
+  1 lds.cpp      fence.full        1     8  128  8  0   0 |      1    2         8        0      14 ok
+  2 lds.asm      nofence           1     8  128  8  0   0 |      0    1         8        0      14 ok
+  2 lds.asm      fence.full        1     8  128  8  0   0 |      1    2         8        0      14 ok
+  2 ldmatrix     nofence           1     8  128  8  0   0 |      0    1         7        0      14 ok
+  2 ldmatrix     fence.full        1     8  128  8  0   0 |      1    2         7        0      14 ok
+  2 lds.cpp      nofence           0     8  128  8  0   0 |      0    1         8        0      14 ok
+  2 lds.cpp      nofence           1     8  128  8  0   0 |      0    1         8        0      14 ok
+  2 lds.cpp      fence.full        0     8  128  8  0   0 |      1    2         8        0      14 ok
+  2 lds.cpp      fence.full        1     8  128  8  0   0 |      1    2         8        0      14 ok
+  4 lds.asm      nofence           0     8  128  8  0   0 |      0    1         8        0      14 ok
+  4 lds.asm      nofence           1     2  128  8  0   0 |      0    1         2        0      14 ok
+  4 lds.asm      nofence           1     8   16  8  0   0 |      0    1         8        0      14 ok
+  4 lds.asm      nofence           1     8   32  8  0   0 |      0    1         8        0      14 ok
+  4 lds.asm      nofence           1     8  128  2  0   0 |      0    1         8        0       4 ok
+  4 lds.asm      nofence           1     8  128  4  0   0 |      0    1         8        0       6 ok
+  4 lds.asm      nofence           1     8  128  4  0   1 |      0    1         0        0       6 POSCTRL(deliberate)
+  4 lds.asm      nofence           1     8  128  8  0   0 |      0    1         8        0      14 ok
+  4 lds.asm      nofence           1     8  128  8  1   0 |      0    1         8        0      14 ok
+  4 lds.asm      nofence           1    16  128  8  0   0 |      0    1        16        0      14 ok
+  4 lds.asm      fence.full        0     8  128  8  0   0 |      1    2         8        0      14 ok
+  4 lds.asm      fence.full        1     8  128  2  0   0 |      1    2         8        0       4 ok
+  4 lds.asm      fence.full        1     8  128  4  0   0 |      1    2         8        0       6 ok
+  4 lds.asm      fence.full        1     8  128  8  0   0 |      1    2         8        0      14 ok
+  4 lds.asm      fence.readonly    1     8  128  4  0   0 |      0    1         8        0       6 ok
+  4 lds.asm      fence.readonly    1     8  128  8  0   0 |      0    1         8        0      14 ok
+  4 lds.asm      fence.nop         1     8  128  4  0   0 |      0    1         8        0       6 ok
+  4 ldmatrix     nofence           1     8  128  4  0   1 |      0    1         0        0       6 POSCTRL(deliberate)
+  4 ldmatrix     nofence           1     8  128  8  0   0 |      0    1         7        0      14 ok
+  4 ldmatrix     fence.full        1     8  128  8  0   0 |      1    2         7        0      14 ok
+  4 lds.cpp      nofence           0     8  128  8  0   0 |      0    1         8        0      14 ok
+  4 lds.cpp      nofence           1     8  128  8  0   0 |      0    1         8        0      14 ok
+  4 lds.cpp      fence.full        0     8  128  8  0   0 |      1    2         8        0      14 ok
+  4 lds.cpp      fence.full        1     8  128  4  0   0 |      1    2         8        0       6 ok
+  4 lds.cpp      fence.full        1     8  128  8  0   0 |      1    2         8        0      14 ok
+
+wrote out/sass.json

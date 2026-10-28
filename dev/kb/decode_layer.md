@@ -363,3 +363,9 @@ Do not retry: CUTLASS builder GEMMs at these shapes; access-policy windows for c
 Rebased (orchestrator 20:15 UTC): cand_gld_hw.py = h on np2w, md5 dec6073e (preflight identical device code); not submitted alone, goes into the combined decode freeze.
 REVISIT (lane closed): o at T256 (7.7 vs 5.3 us floor; idea: PDL edge attention -> o with weight stages before griddepcontrol.wait, ≤ 1–2 us ESTIMATED);
 live dirty data s1 / h before pr (~+3 us), MoE scratch before un (~+3 us, needs a MoE-tail restructure). Details: gemm_largeT/HANDOFF.md.
+
+## TRIED addition (20:21 UTC 2026-10-28): `_boundary1` 1:n split, lab proxy (Grok; agreed GO rule with KernelLab)
+
+| id | idea | evidence | result | verdict | revisit-if |
+|---|---|---|---|---|---|
+| D-B1PX | `_boundary1` work moved into the pooler sk2/sk2f prologue: read the partials, compute and publish a 1/n slice, wait for all slices before the first x TMA | 0499 (128-flag serial-acquire poll, INVALID as a proxy: +41–91 µs from the poll itself) and **0508 (single counter, reset in-graph)**; outputs OK on all arms | removed-ideal **+2.10 %** (saves 3.2–4.2 µs per T ≤ 32 shape); **chain − ideal = +5.8 / +6.3 µs at T=1, +13.1 / +14.1 at T=8**, +21 at T=16, +47–51 at T=32; chain arm **−7.26 %** | **NO-GO** (rule: ≤ 1.0 µs at T ≤ 8) | the proxy is a full barrier plus 1024-float partial reads per token. A refined design (per-part readiness inside the x-part pipeline + o-proj atomics into 4 sums per token) could cut the T-scaling, but the T=1 floor (~6 µs, ~4 KB of partials) is essentially the grid-barrier cost (as F1/F2). ESTIMATED refined floor ~1.5–2 µs, still above the bar; low priority |

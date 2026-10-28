@@ -1029,6 +1029,13 @@ DEVI void mbar_arrive(uint32_t bar) {
   asm volatile("mbarrier.arrive.shared.b64 %0, [%1];" : "=l"(state) : "r"(bar) : "memory");
 }
 
+// One lane of this warp. Lane 0 when every lane is active. Call from every lane of that warp only.
+DEVI int np_elected() {
+  unsigned r;
+  asm volatile("{ .reg .b32 l; .reg .pred p; elect.sync l|p, 0xffffffff; selp.b32 %0, 1, 0, p; }" : "=r"(r));
+  return (int)r;
+}
+#define NP_W0_ELECT() (((threadIdx.x) >> 5) == 0 && np_elected())
 #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
 DEVI void mbar_expect_tx(uint32_t bar, uint32_t bytes) {
   asm volatile("mbarrier.arrive.expect_tx.shared.b64 _, [%0], %1;" ::"r"(bar), "r"(bytes) : "memory");
@@ -1061,13 +1068,6 @@ DEVI void slot_proxy_fence() {
   asm volatile("fence.proxy.async.shared::cta;" ::: "memory");
 #endif
 }
-// One lane of this warp. Lane 0 when every lane is active. Call from every lane of that warp only.
-DEVI int np_elected() {
-  unsigned r;
-  asm volatile("{ .reg .b32 l; .reg .pred p; elect.sync l|p, 0xffffffff; selp.b32 %0, 1, 0, p; }" : "=r"(r));
-  return (int)r;
-}
-#define NP_W0_ELECT() (((threadIdx.x) >> 5) == 0 && np_elected())
 DEVI void bulk_g2s(uint32_t dst, const void* src, uint32_t bytes, uint32_t bar) {
   asm volatile("cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%0], [%1], %2, [%3];" ::"r"(dst),
                "l"(src), "r"(bytes), "r"(bar)

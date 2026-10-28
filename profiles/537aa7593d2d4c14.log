@@ -1,0 +1,55 @@
+[c1] built in 34.5s
+[build] 39.2s arch=sm_90 variants=13
+[ms] ready in 39.4s, 13 variants, sf_fast=True
+[tune] 18.1s torch 2.14.1+cu130 triton 3.8.0 fa3=True marlin=True c1=True NVIDIA H200
+[cal] empty graph 4.64 us
+T1s | default=95.0 | pfa_s:0.0=98.9 | pfa_s:0.25=97.7 | pfa_s:0.5=98.1 | pfw2:1.0=94.9 | pfw2:0.5=94.8 | pfu:1.0=94.3 | pfu_at:2=94.6 | pfline:1=94.2 | best=94.3 | re d/b 94.9/94.9/94.7 vs 94.4/94.1/94.3
+T1f | default=90.2 | pfa_f:0.0=92.5 | pfa_f:0.25=92.2 | best=90.2 | re d/b 90.1/89.9/90.3 vs 90.4/90.5/90.6
+T8s | default=113.7 | pfa_s:0.0=118.0 | pfa_s:0.25=119.3 | pfa_s:0.5=119.2 | pfw2:1.0=115.2 | pfw2:0.5=113.8 | pfu:1.0=116.1 | best=113.7
+T8f | default=146.9 | pfa_f:0.0=152.0 | pfa_f:0.25=150.2 | best=146.9
+T16s | default=192.7 | pfa_s:0.0=195.2 | pfa_s:0.25=196.4 | pfa_s:0.5=196.2 | pfw2:1.0=195.5 | pfw2:0.5=189.2 | pfu:0.25=188.6 | pfu_at:2=189.8 | pfline:1=194.4 | best=188.6 | re d/b 193.1/192.6/192.3 vs 188.3/188.4/188.2
+T16f | default=288.8 | c1_f:False=341.0 | pfa_f:0.0=291.1 | pfa_f:0.25=291.0 | best=288.8 | re d/b 288.0/287.7/287.6 vs 288.4/289.4/289.2
+T32s | default=160.2 | c1_s:False=161.3 | pfa_s:0.0=165.8 | pfa_s:0.25=164.8 | pfa_s:0.5=166.0 | pfw2:1.0=162.9 | pfw2:0.5=160.1 | pfu:0.25=164.3 | best=160.2
+T32f | default=376.9 | c1_f:False=481.0 | pfa_f:0.0=379.6 | pfa_f:0.25=380.8 | best=376.9
+T128s | default=306.5 | pfa_s:0.0=312.5 | pfa_s:0.25=309.3 | pfa_s:0.5=309.2 | pfu:0.25=311.5 | best=306.5
+T128f | default=495.9 | pfa_f:0.0=499.3 | pfa_f:0.25=501.0 | best=495.9
+T256s | default=457.9 | pfa_s:0.0=462.0 | pfa_s:0.25=467.3 | pfa_s:0.5=465.5 | pfu:0.25=458.1 | best=457.9
+T256f | default=806.0 | pfa_f:0.0=810.0 | pfa_f:0.25=813.5 | best=806.0
+STG T1s best: qkv16.9 att10.5 o6.3 bnd4.7 pool24.9 moe20.5 unp7.2 ffn3.6 =94.6
+STG T1s nopf: qkv17.2 att10.5 o6.4 bnd4.4 pool23.6 moe22.1 unp5.5 ffn5.6 =95.3
+STG T1f best: qkv17.2 att19.3 o6.3 bnd4.6 pool24.5 moe7.6 unp6.0 ffn4.7 =90.2
+STG T1f nopf: qkv17.2 att19.4 o6.4 bnd4.4 pool24.1 moe7.9 unp6.8 ffn4.1 =90.4
+STG T8s best: qkv28.8 att4.4 o8.6 bnd4.3 pool25.2 moe31.8 unp6.0 ffn5.0 =114.2
+STG T8f best: qkv27.1 att19.8 o8.7 bnd5.0 pool23.8 moe51.1 unp7.5 ffn3.6 =146.5
+STG T16s best: qkv17.2 att15.1 o6.2 bnd4.5 pool25.2 moe96.4 unp18.9 ffn5.4 =188.9
+STG T16s nopf: qkv17.5 att14.5 o6.2 bnd4.6 pool23.5 moe102.3 unp20.2 ffn4.6 =193.4
+STG T16f best: qkv17.1 att97.2 o5.8 bnd4.4 pool23.5 moe117.0 unp19.2 ffn5.0 =289.1
+STG T16f nopf: qkv16.8 att96.9 o6.2 bnd4.6 pool23.8 moe116.2 unp17.0 ffn4.6 =286.2
+STG T32s best: qkv18.7 att17.0 o6.5 bnd4.7 pool24.5 moe64.0 unp20.5 ffn4.4 =160.3
+STG T32f best: qkv18.2 att181.6 o5.7 bnd4.2 pool25.0 moe118.3 unp18.3 ffn5.2 =376.5
+STG T128s best: qkv30.9 att10.9 o10.0 bnd5.7 pool36.9 moe182.8 unp23.5 ffn7.4 =308.0
+STG T128f best: qkv22.3 att192.4 o10.3 bnd5.1 pool37.7 moe198.9 unp23.2 ffn6.7 =496.5
+STG T256s best: qkv30.6 att24.3 o9.8 bnd9.5 pool46.9 moe301.2 unp28.3 ffn8.5 =459.1
+STG T256f best: qkv25.6 att377.9 o12.5 bnd8.9 pool46.9 moe300.2 unp24.6 ffn9.2 =805.8
+[warm] T1 sliding kv1.0: ok k6e-03 v0e+00 h2e-02 ids1.00 out2e-02 st2e-02
+[warm] T1 full kv1.0: ok k2e-02 v0e+00 h4e-02 ids0.00 (inconclusive)
+[warm] T1 sliding kv0.5: ok k6e-03 v0e+00 h1e-02 ids1.00 out1e-02 st1e-02
+[warm] T8 sliding kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.62 out2e-02 st2e-02
+[warm] T8 full kv1.0: ok k1e-02 v0e+00 h2e-02 ids1.00 out2e-02 st2e-02
+[warm] T8 sliding kv0.5: ok k2e-02 v0e+00 h2e-02 ids0.62 out2e-02 st2e-02
+[warm] T16 sliding kv1.0: ok k1e-02 v4e-05 h2e-02 ids0.94 out2e-02 st2e-02
+[warm] T16 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.88 out2e-02 st2e-02
+[warm] T16 sliding kv0.5: ok k1e-02 v4e-05 h2e-02 ids0.88 out2e-02 st2e-02
+[warm] T32 sliding kv1.0: ok k2e-02 v1e-04 h2e-02 ids0.75 out2e-02 st2e-02
+[warm] T32 full kv1.0: ok k1e-02 v0e+00 h2e-02 ids0.72 out2e-02 st2e-02
+[warm] T32 sliding kv0.5: ok k2e-02 v1e-04 h2e-02 ids0.91 out2e-02 st2e-02
+[warm] T64 sliding kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.89 out2e-02 st2e-02
+[warm] T64 full kv1.0: ok k2e-02 v0e+00 h2e-02 ids0.80 out2e-02 st2e-02
+[warm] T64 sliding kv0.5: ok k2e-02 v0e+00 h2e-02 ids0.83 out2e-02 st2e-02
+[warm] T128 sliding kv1.0: ok k5e-04 v2e-05 h7e-04 ids1.00 out3e-03 st3e-03
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st3e-03
+[warm] T128 sliding kv0.5: ok k5e-04 v0e+00 h8e-04 ids1.00 out3e-03 st3e-03
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st2e-03
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st2e-03
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out3e-03 st2e-03
+[plans_repr] {1: {'qkv': ('skinny', (64, 16, 128, 4, 4, 4, 0, 0)), 'o': ('skinny', (64, 16, 256, 1, 4, 4, 1, 0)), 'pooler': ('skinny', (64, 16, 256, 2, 4, 4, 1, 0)), 'unpooler': ('skinny', (64, 16, 256, 4, 4, 4, 0, 0)), 'router': ('skinny', (32, 16, 128, 16, 4, 4, 0, 1)), 'pdl': True, 'align': 'sglang', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 1.0, 'pfu_at': 1, 'pfline': 0}, 8: {'qkv': ('skinny', (64, 16, 256, 2, 4, 4, 0, 0)), 'o': ('skinny_fused', (64, 16, 256, 1, 4, 4, 1, 0)), 'pooler': ('skinny', (64, 16, 256, 2, 4, 4, 0, 0)), 'unpooler': ('skinny', (64, 16, 256, 8, 4, 4, 0, 0)), 'router': ('skinny', (32, 16, 128, 33, 4, 4, 0, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': True, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0}, 16: {'qkv': ('skinny', (64, 16, 128, 4, 4, 4, 0, 0)), 'o': ('skinny_fused', (64, 16, 256, 1, 4, 4, 0, 0)), 'pooler': ('skinny', (64, 16, 128, 4, 4, 3, 0, 0)), 'unpooler': ('skinny', (64, 16, 256, 1, 4, 4, 0, 0)), 'router': ('skinny', (32, 16, 128, 32, 4, 4, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0.5, 'pfu': 0.25, 'pfu_at': 1, 'pfline': 0}, 32: {'qkv': ('skinny', (64, 32, 256, 2, 4, 4, 1, 0)), 'o': ('skinny_fused', (64, 32, 128, 1, 4, 4, 0, 0)), 'pooler': ('skinny', (64, 32, 128, 4, 4, 3, 0, 0)), 'unpooler': ('skinny', (64, 32, 256, 1, 4, 4, 0, 0)), 'router': ('skinny', (32, 32, 128, 16, 4, 4, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0}, 64: {'qkv': ('cublas',), 'o': ('skinny_fused', (64, 64, 128, 1, 4, 4, 0, 0)), 'pooler': ('skinny', (64, 64, 128, 2, 4, 4, 1, 0)), 'unpooler': ('cublas',), 'router': ('skinny', (64, 64, 64, 32, 4, 4, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0}, 128: {'qkv': ('cublas',), 'o': ('cublas',), 'pooler': ('cublas',), 'unpooler': ('cublas',), 'router': ('skinny', (64, 128, 64, 33, 4, 4, 1, 1)), 'pdl': True, 'align': 'fused', 'gate_side_sliding': True, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0}, 256: {'qkv': ('cublas',), 'o': ('cublas',), 'pooler': ('cublas',), 'unpooler': ('cublas',), 'router': ('skinny', (64, 128, 64, 16, 4, 3, 1, 1)), 'pdl': False, 'align': 'fused', 'gate_side_sliding': False, 'gate_side_full': False, 'pf': 0, 'attn_sliding': 'auto', 'attn_full': 'auto', 'fuse_boundary': False, 'moe': 'ms', 'c1_s': True, 'c1_f': True, 'pfa_s': -1, 'pfa_f': -1, 'pfw2': 0, 'pfu': 0, 'pfu_at': 1, 'pfline': 0}}

@@ -21,6 +21,9 @@ HARD1 = ROOT / "problems" / "prefill_layer" / "rebase" / "cand_vj_hard1.py"
 OUT = ROOT / "problems" / "prefill_layer" / "rebase" / "lab" / "h1elect" / "elect.py"
 EXPECT_MD5 = "56236d80a81850936abf15f13f369334"
 
+# The helper must sit outside the __CUDA_ARCH__ >= 900 block. bulk_g2s lives inside
+# that block, and a macro defined there is invisible to the host parse of later
+# call sites (nvcc: identifier "NP_W0_ELECT" is undefined).
 HELPER = """// One lane of this warp. Lane 0 when every lane is active. Call from every lane of that warp only.
 DEVI int np_elected() {
   unsigned r;
@@ -28,10 +31,10 @@ DEVI int np_elected() {
   return (int)r;
 }
 #define NP_W0_ELECT() (((threadIdx.x) >> 5) == 0 && np_elected())
-DEVI void bulk_g2s(uint32_t dst, const void* src, uint32_t bytes, uint32_t bar) {
 """
 
-OLD_BULK = """DEVI void bulk_g2s(uint32_t dst, const void* src, uint32_t bytes, uint32_t bar) {
+ANCHOR = """#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
+DEVI void mbar_expect_tx(uint32_t bar, uint32_t bytes) {
 """
 
 REPLACEMENTS = [
@@ -107,7 +110,11 @@ def main() -> None:
         raise SystemExit(f"hard1 md5 {digest} != {EXPECT_MD5}; refuse to transform a changed file")
     if not src.startswith("# okc: problem=muse_prefill_layer\n"):
         raise SystemExit("hard1 header missing")
-    text = once(src, OLD_BULK, HELPER, "bulk_g2s")
+    text = once(src, ANCHOR, HELPER + ANCHOR, "elect helper")
+    define_at = text.find("#define NP_W0_ELECT()")
+    guard_at = text.find(ANCHOR)
+    if define_at < 0 or guard_at < 0 or define_at > guard_at:
+        raise SystemExit("NP_W0_ELECT define is not before the sm_90 block")
     for old, new, nexpect in REPLACEMENTS:
         n = text.count(old)
         if n != nexpect:

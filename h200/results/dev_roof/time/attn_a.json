@@ -1,0 +1,428 @@
+{
+ "file": "/home/okc/MuseSparkKernelChallenge/problems/attention_decode/rebase/cand_vj_hard3.py",
+ "problem": "muse_attention_decode",
+ "overhead_us": 2.111999783664942,
+ "reps": 21,
+ "shapes": [
+  {
+   "index": 0,
+   "label": "batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 1 page=1",
+   "load": "decode 1",
+   "weight": 46,
+   "floor_us": 0.1,
+   "median_raw_us": 7.007999811321497,
+   "best_raw_us": 6.816000211983919,
+   "worst_raw_us": 7.840000092983246,
+   "p10_raw_us": 6.816000211983919,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 4.896000027656555,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<1, false, 13>((anonymous namespace)::Params)",
+     "us": 4.8,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 1,
+    "q_len": 1,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 2048,
+    "lens": 2048,
+    "tokens": 2048,
+    "flops": 8388608.0,
+    "kv_bytes": 524288.0,
+    "q_bytes": 9216.0,
+    "pt_bytes": 320004.0
+   }
+  },
+  {
+   "index": 1,
+   "label": "batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 1 page=1",
+   "load": "decode 1",
+   "weight": 16,
+   "floor_us": 4.3,
+   "median_raw_us": 13.248000293970108,
+   "best_raw_us": 12.992000207304955,
+   "worst_raw_us": 14.560000039637089,
+   "p10_raw_us": 13.024000450968742,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 11.136000510305166,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<1, false, 11>((anonymous namespace)::Params)",
+     "us": 10.688,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 1,
+    "q_len": 1,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 0,
+    "lens": 80000,
+    "tokens": 80000,
+    "flops": 327680000.0,
+    "kv_bytes": 20480000.0,
+    "q_bytes": 9216.0,
+    "pt_bytes": 320004.0
+   }
+  },
+  {
+   "index": 2,
+   "label": "batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 16 page=1 spread=agentic",
+   "load": "decode 16",
+   "weight": 46,
+   "floor_us": 1.6,
+   "median_raw_us": 10.528000071644783,
+   "best_raw_us": 10.17600018531084,
+   "worst_raw_us": 12.032000347971916,
+   "p10_raw_us": 10.33599954098463,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 8.416000287979841,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<1, false, 1>((anonymous namespace)::Params)",
+     "us": 7.744,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 16,
+    "q_len": 1,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 2048,
+    "lens": 32768,
+    "tokens": 32768,
+    "flops": 134217728.0,
+    "kv_bytes": 8388608.0,
+    "q_bytes": 147456.0,
+    "pt_bytes": 5504064.0
+   }
+  },
+  {
+   "index": 3,
+   "label": "batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 16 page=1 spread=agentic",
+   "load": "decode 16",
+   "weight": 16,
+   "floor_us": 63.2,
+   "median_raw_us": 88.0960002541542,
+   "best_raw_us": 86.91199868917465,
+   "worst_raw_us": 99.90400075912476,
+   "p10_raw_us": 87.10400015115738,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 85.98400047048926,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<1, true, 0>((anonymous namespace)::Params)",
+     "us": 84.768,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 16,
+    "q_len": 1,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 0,
+    "lens": 1269105,
+    "tokens": 1269105,
+    "flops": 5198254080.0,
+    "kv_bytes": 324890880.0,
+    "q_bytes": 147456.0,
+    "pt_bytes": 5504064.0
+   }
+  },
+  {
+   "index": 4,
+   "label": "batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=decode 32 page=1 spread=agentic",
+   "load": "decode 32",
+   "weight": 46,
+   "floor_us": 3.3,
+   "median_raw_us": 12.191999703645706,
+   "best_raw_us": 12.06399966031313,
+   "worst_raw_us": 14.527999795973301,
+   "p10_raw_us": 12.128000147640705,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 10.079999919980764,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<1, false, 1>((anonymous namespace)::Params)",
+     "us": 9.631,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 32,
+    "q_len": 1,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 2048,
+    "lens": 65536,
+    "tokens": 65536,
+    "flops": 268435456.0,
+    "kv_bytes": 16777216.0,
+    "q_bytes": 294912.0,
+    "pt_bytes": 11008128.0
+   }
+  },
+  {
+   "index": 5,
+   "label": "batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=decode 32 page=1 spread=agentic",
+   "load": "decode 32",
+   "weight": 16,
+   "floor_us": 126.4,
+   "median_raw_us": 166.87999665737152,
+   "best_raw_us": 165.3439998626709,
+   "worst_raw_us": 169.0559983253479,
+   "p10_raw_us": 165.8879965543747,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 164.76799687370658,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<1, true, 0>((anonymous namespace)::Params)",
+     "us": 164.96,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 32,
+    "q_len": 1,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 0,
+    "lens": 2542745,
+    "tokens": 2542745,
+    "flops": 10415083520.0,
+    "kv_bytes": 650942720.0,
+    "q_bytes": 294912.0,
+    "pt_bytes": 11008128.0
+   }
+  },
+  {
+   "index": 6,
+   "label": "batch=1 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 1 page=1 q_len=8",
+   "load": "verify 1",
+   "weight": 46,
+   "floor_us": 0.1,
+   "median_raw_us": 9.40799992531538,
+   "best_raw_us": 9.056000038981438,
+   "worst_raw_us": 10.71999967098236,
+   "p10_raw_us": 9.088000282645226,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 7.296000141650438,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<8, false, 15>((anonymous namespace)::Params)",
+     "us": 6.432,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 1,
+    "q_len": 8,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 2048,
+    "lens": 2048,
+    "tokens": 2048,
+    "flops": 67108864.0,
+    "kv_bytes": 524288.0,
+    "q_bytes": 73728.0,
+    "pt_bytes": 320032.0
+   }
+  },
+  {
+   "index": 7,
+   "label": "batch=1 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 1 page=1 q_len=8",
+   "load": "verify 1",
+   "weight": 16,
+   "floor_us": 4.3,
+   "median_raw_us": 16.704000532627106,
+   "best_raw_us": 16.51199907064438,
+   "worst_raw_us": 17.664000391960144,
+   "p10_raw_us": 16.543999314308167,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 14.592000748962164,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<8, false, 11>((anonymous namespace)::Params)",
+     "us": 13.824,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 1,
+    "q_len": 8,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 0,
+    "lens": 80000,
+    "tokens": 80000,
+    "flops": 2621440000.0,
+    "kv_bytes": 20480000.0,
+    "q_bytes": 73728.0,
+    "pt_bytes": 320032.0
+   }
+  },
+  {
+   "index": 8,
+   "label": "batch=16 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 16 page=1 q_len=8 spread=agentic",
+   "load": "verify 16",
+   "weight": 46,
+   "floor_us": 1.9,
+   "median_raw_us": 13.75999953597784,
+   "best_raw_us": 13.504000380635262,
+   "worst_raw_us": 15.135999768972397,
+   "p10_raw_us": 13.567999936640263,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 11.647999752312899,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<8, false, 3>((anonymous namespace)::Params)",
+     "us": 11.008,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 16,
+    "q_len": 8,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 2048,
+    "lens": 32768,
+    "tokens": 32768,
+    "flops": 1073741824.0,
+    "kv_bytes": 8388608.0,
+    "q_bytes": 1179648.0,
+    "pt_bytes": 5504512.0
+   }
+  },
+  {
+   "index": 9,
+   "label": "batch=16 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 16 page=1 q_len=8 spread=agentic",
+   "load": "verify 16",
+   "weight": 16,
+   "floor_us": 63.4,
+   "median_raw_us": 100.99200159311295,
+   "best_raw_us": 99.32799637317657,
+   "worst_raw_us": 109.40799862146378,
+   "p10_raw_us": 99.48799759149551,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 98.880001809448,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<8, true, 0>((anonymous namespace)::Params)",
+     "us": 100.735,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 16,
+    "q_len": 8,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 0,
+    "lens": 1284378,
+    "tokens": 1284378,
+    "flops": 42086498304.0,
+    "kv_bytes": 328800768.0,
+    "q_bytes": 1179648.0,
+    "pt_bytes": 5504512.0
+   }
+  },
+  {
+   "index": 10,
+   "label": "batch=32 ctx=80000 dist=soft heads=tp8 layer=sliding load=verify 32 page=1 q_len=8 spread=agentic",
+   "load": "verify 32",
+   "weight": 46,
+   "floor_us": 3.7,
+   "median_raw_us": 17.08799973130226,
+   "best_raw_us": 16.767999157309532,
+   "worst_raw_us": 18.271999433636665,
+   "p10_raw_us": 16.831999644637108,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 14.97599994763732,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<8, false, 3>((anonymous namespace)::Params)",
+     "us": 14.432,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 32,
+    "q_len": 8,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 2048,
+    "lens": 65536,
+    "tokens": 65536,
+    "flops": 2147483648.0,
+    "kv_bytes": 16777216.0,
+    "q_bytes": 2359296.0,
+    "pt_bytes": 11009024.0
+   }
+  },
+  {
+   "index": 11,
+   "label": "batch=32 ctx=80000 dist=coherent heads=tp8 layer=full load=verify 32 page=1 q_len=8 spread=agentic",
+   "load": "verify 32",
+   "weight": 16,
+   "floor_us": 126.8,
+   "median_raw_us": 183.1360012292862,
+   "best_raw_us": 181.37599527835846,
+   "worst_raw_us": 184.92799997329712,
+   "p10_raw_us": 182.6239973306656,
+   "overhead_us": 2.111999783664942,
+   "median_net_us": 181.02400144562125,
+   "ncu_dur_us": null,
+   "kernels": [
+    {
+     "name": "void (anonymous namespace)::attn_kernel<8, true, 0>((anonymous namespace)::Params)",
+     "us": 188.224,
+     "calls": 1
+    }
+   ],
+   "math": {
+    "batch": 32,
+    "q_len": 8,
+    "hq": 16,
+    "hkv": 2,
+    "head_dim": 64,
+    "window": 0,
+    "lens": 2546126,
+    "tokens": 2546126,
+    "flops": 83431456768.0,
+    "kv_bytes": 651808256.0,
+    "q_bytes": 2359296.0,
+    "pt_bytes": 11009024.0
+   }
+  }
+ ]
+}

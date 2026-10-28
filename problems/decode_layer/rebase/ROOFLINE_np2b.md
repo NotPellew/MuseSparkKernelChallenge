@@ -783,3 +783,87 @@ unmeasured:
 - FAST1 driven from a per-warp partial routing.
 
 Even with all three, T ≤ 16 stays net-negative on these numbers (+0.5…+2.4 µs per shape before fixes 1–2 of ~1 µs).
+
+## 17. OP3 (qkv sk2 on 96 of 132 SMs at T ≤ 32): CLOSED, the SM count is not the bottleneck (0395, 0414; 2026-10-28 17:25 UTC)
+
+1. **Config sweep** (`lab/make_qk.py`, vjeux's sk2 template as is; local nvcc 13.0: 58–106 regs, no spills; 0395 nsys
+   spans, outputs OK): CL 2 / 3 cluster K-split with a DSMEM reduction (192–288 CTAs, 2–3 per SM, 256-k or 512-k
+   stages) and 8 consumer warps per CTA. **Every config is slower at every T ≤ 32 shape** (weighted −0.65…−2.21 %):
+
+   | qkv incr µs | decode 1 | decode 16 | decode 32 | verify 1 |
+   |---|---|---|---|---|
+   | np2c (96 CTAs, 6–8-stage rings) | 9.82 | 10.10 | 11.46 | 10.06 |
+   | 8 consumer warps per CTA | 10.11 | 10.56 | 13.15 | 10.29 |
+   | CL 2, 256-k stages, 72 KB ring | 10.91 | 11.14 | 15.14 | 10.93 |
+   | CL 2, 512-k stages | 10.75 | 11.63 | 18.74 | 10.51 |
+   | CL 3, 288 CTAs | 11.49 | 12.24 | 20.37 | 11.58 |
+
+2. **Stream-K timing proxy** (`lab/make_qksk.py`; wrong outputs by design, lab only). The SAME config and per-unit work
+   on 132 CTAs, one per SM, each over a contiguous range of (row block, stage) units. No fixup, so it is a lower bound
+   on what a real stream-K could reach. It is armed only after prepare(); the first run showed bf16_proj's own route
+   check disabling sk2 for qkv when the wrong outputs were visible during prepare.
+
+   | qkv incr µs (0414) | decode 1 sl | decode 1 full | decode 16 sl | decode 32 sl | verify 1 sl | verify 1 full |
+   |---|---|---|---|---|---|---|
+   | 96 CTAs (np2c) | 10.21 | 10.05 | 10.14 | 11.36 | 10.05 | 10.00 |
+   | 132 CTAs (proxy) | 10.03 | 10.00 | 10.34 | 12.11 | 9.89 | 9.95 |
+
+**Conclusion (MEASURED):** 37 % more SMs, each streaming 27 % fewer bytes, changes qkv by −0.2…+0.75 µs, before any
+fixup cost. The qkv sk2 is not limited by its SM count, nor by consumer warps per SM (sweep, item 1).
+- Its ~10 µs for 28.5 MB is about the measured single-kernel DRAM ceiling at that size (3.79 TB/s → 7.5 µs, 0245)
+  plus ~2.5 µs of fixed cost: ramp, first-bytes latency as the first node after the cold-L2 flush, escape table and
+  epilogue.
+- A stream-K rewrite (fixups, per-segment escape tables) cannot beat the proxy, so OP3 is closed. No candidate, nothing
+  to freeze. The remaining qkv gap is the per-kernel fixed cost, which only overlapping it with the previous layer's
+  tail (outside this kernel's control in the judge's per-layer graph) could hide.
+
+## 18. Glue kernels on many CTAs (orchestrator 18:00 UTC; base np2b, np2c is unsafe after fence stress 0393)
+
+### 18.1 Dependency chains (source reading, np2b)
+
+| kernel | grid (T ≤ 32) | before griddepcontrol.wait | after the wait (serial) | bytes per token row |
+|---|---|---|---|---|
+| `_boundary1` | T CTAs x 16 warps | gate alpha / beta (bf16 8192 → sigmoid, sqrt), input stream row (fp32 32 KB), pre-FFN norm (bf16 16 KB) | load o-proj row (bf16 16 KB) → **block sum Σa² (8192)** → s1 = α·stream + β·a·rsqrt → store s1 (fp32 32 KB) → **block sum Σs1²** → h = s1·rsqrt·(1+g) → store h (bf16 16 KB) | ~112 KB through ONE SM |
+| `_route_split` | T CTAs x 8 warps | bias (256 fp32), pre-expert norm (bf16 8 KB), local_start | load logits (256 fp32) + pooled (bf16 8 KB) → sigmoid → **8 rounds x (block argmax over 256 + block masked sum)** = 16 dependent block reductions → weights / sum (another block sum) → **block sum Σpooled² (4096)** → x store (bf16 8 KB) | ~17 KB |
+| `_boundary2` | T CTAs x 16 warps | gate alpha / beta, post-FFN and next norms (bf16 2 x 16 KB), s1 row (fp32 32 KB, from `_boundary1`, long complete) | load unpooler row (bf16, 1024 or 8192 columns) → f·(1+gpost) → **Σf²** → s2 = α·s1 + β·f·rsqrt → store s2 (fp32) → **Σs2²** → out (bf16) | ~128 KB through ONE SM |
+
+MEASURED (§3 ablation): their work is 1.8–4.0 µs per call at T ≤ 32 (+2.0–2.2 % score each if it vanished). At
+T 128 / 256 they already run T CTAs, move 25–33 MB and are bandwidth-bound, so more CTAs cannot help there.
+
+### 18.2 Build (lab/make_glue.py → lab/v_glue.py, md5 ad4307ff; NP_GLUE = b1,rt,b2 picks the kernels)
+- `np_b1` / `np_b2`: grid (8, T), a cluster of 8 CTAs per token, 128 threads x 8 columns.
+  - Each of the two row sums is a warp / CTA sum plus a DSMEM all-gather of the 8 CTA partials and one cluster
+    barrier; every rank adds the 8 partials in rank order.
+  - The first barrier's arrive is at kernel entry and its wait sits just before the first remote store.
+  - Weights and the stream / s1 rows load before the PDL wait; launch_dependents at entry (as the Triton kernels).
+- `np_route`: one CTA per token, 4 warps. Warp 0 does the top-8 (redux-based, np2g's unit-tested code) while all
+  4 warps form the 4096-wide norm.
+- Local unit test (`lab/glue_unit.py`, sm_120, MEASURED correctness): vs np2b's Triton kernels at T 1–32,
+  local_start 0 / 96, 3 repetitions each.
+  - s1 / s2 rel 4–5e-8; h / out bf16 ≤ 1.5e-5.
+  - Routing ids and local ids exact, weights ≤ 3e-8, x bit-exact.
+  - Deterministic.
+- Judge nvcc 13.0: the glue extension compiles with 56 / 62 / 106 registers and no spills. preflight vs np2b:
+  PASS, all 94 kernels in its build sets SASS-identical (the glue kernels have no async-proxy release: war 0).
+
+### 18.3 Result (job 0431, nsys spans, same session, outputs OK on every arm): all three are SLOWER, REJECTED
+
+| incr µs, np2b → glue | decode 1 sl | decode 1 full | decode 16 sl | decode 16 full | decode 32 sl | decode 32 full | verify 1 sl | verify 1 full |
+|---|---|---|---|---|---|---|---|---|
+| `_boundary1` → 8-CTA cluster | 5.15 → 5.30 | 5.02 → 5.17 | 4.96 → 5.06 | 5.12 → 5.10 | 4.77 → 5.50 | 4.82 → 5.44 | 4.86 → 4.93 | 4.93 → 4.99 |
+| `_route_split` → warp top-8 | 3.65 → 4.13 | 3.65 → 4.19 | 4.38 → 5.23 | 4.45 → 4.96 | 4.02 → 5.49 | 4.03 → 5.44 | 3.81 → 4.46 | 3.81 → 4.80 |
+| `_boundary2` → 8-CTA cluster | 4.78 → 5.26 | 4.77 → 5.20 | 4.99 → 5.55 | 4.83 → 5.44 | 4.61 → 5.46 | 4.61 → 5.49 | 4.94 → 5.07 | 4.91 → 5.01 |
+
+Spans, score-weighted vs np2b: b1 −0.34 %, route −0.28 %, b2 −0.07 %, all three −0.98 %. T 128 / 256 are unchanged
+(Triton fallback).
+
+What it shows (MEASURED; interpretation ESTIMATED):
+- **The glue kernels are not limited by one SM's load bandwidth.** Spreading each 8192-wide row over 8 CTAs (14 KB
+  instead of ~112 KB per SM) gives nothing back, and each cluster all-gather barrier adds latency.
+- **The top-k is not the routing kernel's bottleneck either.** A single-warp redux top-8 is slower than Triton's 8-warp
+  version, which runs the 16 block reductions with all warps busy.
+- **What remains is a fixed latency chain**, the same for 1 or 8 CTAs and for T = 1 or T = 32: the PDL wait on the
+  producer's completion, one L2 round trip for the producer's row, two on-chip reductions, and the store drain before
+  the grid completes.
+- With the §3 ablation (work-skip 1.8–4 µs), this leaves only removing the kernels, and fusion so far moved the chain
+  rather than removing it (F1 / F2 / np2g). The glue-on-many-CTAs family is closed.

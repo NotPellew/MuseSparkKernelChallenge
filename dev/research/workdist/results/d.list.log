@@ -1,0 +1,33 @@
+device NVIDIA H200 sms=132 cc=9.0 mode=list
+[np1b] t=   0.1s builds
+[np1b] t=   1.0s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.0s moe coop sweep
+[np1b] t=   7.2s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.2s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.23e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   8.8s moe vs Marlin check
+[np1b] t=   8.9s warm-up
+[np1b] prepare 8.9s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 8.9s
+USDT:2026-10-28 20:12:00 47500:47500 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-28 20:12:00 47500:47500 SyncActivityProfilerHandler.cpp:46] profiler_stop
+shape 10: T=256 9 kernels
+USDT:2026-10-28 20:12:00 47500:47500 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-28 20:12:00 47500:47500 SyncActivityProfilerHandler.cpp:46] profiler_stop
+shape 11: T=256 9 kernels
+LIST DONE

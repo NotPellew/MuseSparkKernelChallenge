@@ -63,7 +63,11 @@ def _li(name, cpp_sources=None, cuda_sources=None, functions=None, extra_cuda_cf
     cmd = [NVCC, "-cubin", "-arch=sm_90a", "-std=c++20", "--expt-relaxed-constexpr", "-DTORCH_EXTENSION_NAME=" + name,
            "-D__CUDA_NO_HALF_OPERATORS__", "-D__CUDA_NO_HALF_CONVERSIONS__", "-D__CUDA_NO_BFLOAT16_CONVERSIONS__",
            "-D__CUDA_NO_HALF2_OPERATORS__", *flags, *incs, f"-I{SHIM}", str(cu), "-o", str(cub)]
+    if os.environ.get("NVCC13_PTXAS"):   # ptxas -v resource lines into <out>/<name>.ptxas.txt
+        cmd.insert(1, "-Xptxas"); cmd.insert(2, "-v")
     r = subprocess.run(cmd, capture_output=True, text=True)
+    if os.environ.get("NVCC13_PTXAS"):
+        (cub.parent / f"{name}.ptxas.txt").write_text(r.stdout + r.stderr)
     errs = [ln for ln in (r.stdout + r.stderr).splitlines() if "error" in ln.lower()]
     if r.returncode:
         fails += 1
@@ -89,4 +93,8 @@ if "moe" in which:
         mod._moe_build(d)
 if "bfp" in which:
     mod.bfp__get_ext()
+if "glue" in which and hasattr(mod, "_np_glue_ext"):
+    mod._np_glue_ext()
+if "glue" in which and hasattr(mod, "_np_glue2_ext"):
+    mod._np_glue2_ext()
 print("NVCC13 CHECK", cand.name, "ALL OK" if fails == 0 else f"{fails} FAILED", flush=True)

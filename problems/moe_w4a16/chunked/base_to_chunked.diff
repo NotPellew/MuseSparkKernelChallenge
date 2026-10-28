@@ -1,0 +1,410 @@
+--- problems/moe_w4a16/chunked/cand_chunked_base.py	2026-10-28 12:05:19.661174869 +0100
++++ problems/moe_w4a16/chunked/cand_chunked.py	2026-10-28 12:39:59.992493434 +0100
+@@ -1,17 +1,13 @@
+ # okc: problem=muse_moe_w4a16
+-# hard3: required safety only. No cooperative launch, no empty-arrive fences, no FP32 weight cache.
++# Chunked A -> B readiness, based on frozen hard3 (md5 f85f44d2770cd576e65f599e93fe8400).
++# Keeps K1, K6, K7, all TMA-refill fences, the joins and the grid barrier. No cooperative launch,
++# empty-arrive fences, or FP32 weight cache. Non-WGS phase B consumes 256-column activation chunks
++# through release/acquire counters instead of waiting for every phase-A unit of the job.
+ # Source: https://github.com/vjeux/okc-2026 commit 3fa2f6b8c529a1107581dda54cfbb0b818223437
+ #   file muse_moe_w4a16.py (v216x). Apache License 2.0.
+ # Copyright the authors of https://github.com/vjeux/okc-2026.
+-# Base copy md5 2143fae2660f8e11e967b66b2cff6fdf (check 8d31dd9e37164978).
+-# Changes vs that base:
+-#   K1: non-aligned WS_JOIN (barrier.sync 2, NTL). Credit make_h1.py K1.
+-#   Four consumer proxy fences on TMA-refill paths only. The two empty-arrive fences are absent.
+-#   fence.proxy.async.global on the WGS xA/xB publication: writers before the release,
+-#   and the TMA issuer after its acquire.
+-#   nj==0 writes zero stage ranges before any S.jC read. Joins and the grid barrier stay.
+-# Parts: k1, fences_tma, gfence, nj0. load_inline name okc_moe_w4a16_v216h3_.
+-# Not the review file cand_vj_hard2.py. Do not edit that file.
++# Chunk-counter idea: HazyResearch/Megakernels (MIT), read-only reference; no code copied.
++# load_inline name okc_moe_w4a16_chunked_.
+ #
+ # Apache License, Version 2.0
+ #                                  Apache License
+@@ -497,8 +493,10 @@
+ constexpr int NRB = OKC_WS ? OKC_WSNR : 2;   // cross-warp partial-sum buffers
+ #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
+ #define FENCE_PROXY() asm volatile("fence.proxy.async.shared::cta;\n" ::: "memory")
++#define FENCE_PROXY_GLOBAL() asm volatile("fence.proxy.async.global;\n" ::: "memory")
+ #else
+ #define FENCE_PROXY() do { } while (0)
++#define FENCE_PROXY_GLOBAL() do { } while (0)
+ #endif
+ #if OKC_WS || OKC_WGS
+ // CTA barrier over the NT compute threads only (the helper warp syncs with them through mbarriers and barrier 2)
+@@ -549,7 +547,7 @@
+   const __nv_bfloat16* x; const int* topk_ids; const float* topk_w;
+   int M, lo, nloc;
+   int* ctr;        // [8]: 0 ctrA, 1 ctrB, 2 barrier, 3 exit
+-  int* doneA;      // [JMAX]
++  int* doneAc;     // non-WGS: [JMAX][16], phase-A units published per 256-column chunk
+   __nv_bfloat16* inter;  // [EMAX, ID]
+   float* ybuf;     // [EMAX, HD]
+   float* ss;       // [EMAX] copy 0 of the per-token sums of squares (copy 1: ss1); a launch uses copy gen & 1
+@@ -593,7 +591,6 @@
+   int gen;          // the grid barrier's generation at launch start (+1 per launch): picks this launch's ss copy
+   float* ssp;       // this launch's ss copy
+   int uslot[8];    // unit id per skinny ring slot (-1: none; BFLAG | v: phase-B unit prefetched in phase A)
+-  int dync[JMAX];  // phase A: pool units this CTA processed, per job (credited to doneA at the end of phase A)
+   int unit_next, unit_next2;
+   signed char eid[EMAX];
+   short ent[EMAX];   // sorted entries (token*8+slot) by expert
+@@ -658,6 +655,24 @@
+   asm volatile("ld.acquire.gpu.global.b32 %0, [%1];\n" : "=r"(v) : "l"(p));
+   return v;
+ }
++__device__ __forceinline__ void skinny_wait_chunks(const Params& p, int j, int warp) {
++  if ((threadIdx.x & 31) == 0) {
++    if (NW == 16) {
++      while (ld_acquire(p.doneAc + j * 16 + warp) < 32) __nanosleep(64);
++    } else {
++      while (ld_acquire(p.doneAc + j * 16 + 2 * warp) < 32) __nanosleep(64);
++      while (ld_acquire(p.doneAc + j * 16 + 2 * warp + 1) < 32) __nanosleep(64);
++    }
++  }
++  __syncwarp();
++}
++__device__ __forceinline__ void skinny_publish_cta(const Params& p, int j, int c, int n) {
++  __threadfence();
++  FENCE_PROXY_GLOBAL();
++  CTA_SYNC();
++  if (threadIdx.x == 0)
++    asm volatile("red.release.gpu.global.add.s32 [%0], %1;\n" ::"l"(p.doneAc + j * 16 + c), "r"(n) : "memory");
++}
+ 
+ // Dequantize one 32-bit word (8 E2M1 codes) into the 4 bf16x2 A-fragment registers (values e2m1 * 2^-126).
+ // Prepacked bit layout (see _pack_codes): r0 = q & M, r1 = rotr(q,6) & M, r2 = rotr(q,10) & M,
+@@ -1061,7 +1076,7 @@
+   const int v0B = cB0, nB = cBn;
+   const int pre = PB ? S.preissuedB : S.preissued;
+   // thread 0 owns the unit source: static units first, then pool units claimed with one atomic in flight
+-  int snext = v0 + pre, pend = -2, jdmin = 1 << 30, jdmax = -1;
++  int snext = v0 + pre, pend = -2;
+   bool exh = poolBase >= nSall;
+   int* pctr = p.ctr + (PB ? 1 : 0);
+   auto take = [&]() -> int {
+@@ -1071,11 +1086,6 @@
+     const int v = poolBase + cl;
+     if (v >= nSall) { exh = true; pend = -2; return -1; }
+     pend = atomicAdd(pctr, 1);  // the next claim; its value is first needed at the next refill
+-    if (!PB) {
+-      const int jj = njF + (v >> rsh);
+-      S.dync[jj] += 1;
+-      jdmin = min(jdmin, jj); jdmax = max(jdmax, jj);
+-    }
+     return v;
+   };
+   auto refill = [&](int sl) {
+@@ -1112,7 +1122,7 @@
+     const int rbq = (u0 < 0 ? 0 : u0) & (rbs - 1);
+     nwc0 = 1.f + __bfloat162float(__ldg(p.normw + rbq * 16 + egg)); nwc1 = 1.f + __bfloat162float(__ldg(p.normw + rbq * 16 + egg + 8));
+   }
+-  int nproc = 0;
++  int nproc = 0, pubj = -1, pubc = -1, pubn = 0;
+   for (int i = 0;; ++i) {
+     int v;
+     if (i < nU) {
+@@ -1123,6 +1133,10 @@
+       v &= ~BFLAG;
+     }
+     const int j = njF + (v >> rsh), rb = v & (rbs - 1);
++    if (!PB && pubn > 0 && (j != pubj || (rb >> 5) != pubc)) {
++      skinny_publish_cta(p, pubj, pubc, pubn);
++      pubn = 0;
++    }
+     float nwn0 = 0.f, nwn1 = 0.f;
+     int vn = -1;
+     if (PB) vn = i + 1 < nU ? v + 1 : S.uslot[(seq0 + i + 1) % OKC_NS];
+@@ -1148,10 +1162,7 @@
+     if (j != curj) {
+       curj = j;
+       two = (OKC_SKT > 8) && S.jC[j] > 8;
+-      if (PB) {
+-        if (lane == 0) { while (ld_acquire(p.doneA + j) < RB_A) __nanosleep(64); }
+-        __syncwarp();
+-      }
++      if (PB) skinny_wait_chunks(p, j, warp);
+       load_x_regs<PB>(p, S, j, lane, warp, x0);
+       if (two) load_x1_smem<PB>(p, S, j, lane, warp, x1s);
+     }
+@@ -1361,27 +1372,15 @@
+       }
+     }
+ #endif
++    if (!PB) {
++      if (pubn == 0) { pubj = j; pubc = rb >> 5; }
++      ++pubn;
++    }
+     nwc0 = nwn0; nwc1 = nwn1;
+     ++nproc;
+   }
+   seq = seq0 + nproc;
+-  if (!PB) {
+-    __threadfence();
+-    CTA_SYNC();
+-    if (tid == 0) {
+-      if (nU > 0) {
+-        const int jf = njF + (v0 >> rsh), jl = njF + ((v1 - 1) >> rsh);
+-        for (int jj = jf; jj <= jl; ++jj) {
+-          const int a = max(v0, (jj - njF) * rbs), b = min(v1, (jj - njF + 1) * rbs);
+-          atomicAdd(p.doneA + jj, b - a);
+-        }
+-      }
+-      for (int jj = jdmin; jj <= jdmax; ++jj) {  // pool units
+-        const int k = S.dync[jj];
+-        if (k) { atomicAdd(p.doneA + jj, k); S.dync[jj] = 0; }
+-      }
+-    }
+-  }
++  if (!PB && pubn > 0) skinny_publish_cta(p, pubj, pubc, pubn);
+   if (!PB && tid == 0) S.preissuedB = preB;
+   if (PB && tid == 0) S.preissuedB = 0;
+   CTA_SYNC();
+@@ -1424,9 +1423,14 @@
+   const int egg = (tid & 31) >> 2;
+ #endif
+   if (PB && tid < 128) { const int rbq = v0 % rbs; nwc0 = 1.f + __bfloat162float(__ldg(p.normw + rbq * 16 + egg)); nwc1 = 1.f + __bfloat162float(__ldg(p.normw + rbq * 16 + egg + 8)); }
++  int pubj = -1, pubc = -1, pubn = 0;
+   for (int i = 0; i < nU; ++i) {
+     const int v = v0 + i;
+     const int j = njF + v / rbs, rb = v - (v / rbs) * rbs;
++    if (!PB && pubn > 0 && (j != pubj || (rb >> 5) != pubc)) {
++      skinny_publish_cta(p, pubj, pubc, pubn);
++      pubn = 0;
++    }
+     float nwn0 = 0.f, nwn1 = 0.f;
+     if (PB && tid < 128 && i + 1 < nU) {
+       const int rbq = (v + 1) % rbs;
+@@ -1450,10 +1454,7 @@
+     if (j != curj) {
+       curj = j;
+       two = (OKC_SKT > 8) && S.jC[j] > 8;
+-      if (PB) {
+-        if (lane == 0) { while (ld_acquire(p.doneA + j) < RB_A) __nanosleep(64); }
+-        __syncwarp();
+-      }
++      if (PB) skinny_wait_chunks(p, j, warp);
+       load_x_regs<PB>(p, S, j, lane, warp, x0);
+       if (two) load_x1_smem<PB>(p, S, j, lane, warp, x1s);
+     }
+@@ -1666,6 +1667,10 @@
+       }
+     }
+ #endif
++    if (!PB) {
++      if (pubn == 0) { pubj = j; pubc = rb >> 5; }
++      ++pubn;
++    }
+     nwc0 = nwn0; nwc1 = nwn1;
+   }
+ #if OKC_NOLOAD
+@@ -1673,17 +1678,7 @@
+ #else
+   seq = seq0 + nU;
+ #endif
+-  if (!PB) {
+-    __threadfence();
+-    CTA_SYNC();
+-    if (tid == 0) {
+-      const int jf = njF + v0 / rbs, jl = njF + (v1 - 1) / rbs;
+-      for (int jj = jf; jj <= jl; ++jj) {
+-        const int a = max(v0, (jj - njF) * rbs), b = min(v1, (jj - njF + 1) * rbs);
+-        atomicAdd(p.doneA + jj, b - a);
+-      }
+-    }
+-  }
++  if (!PB && pubn > 0) skinny_publish_cta(p, pubj, pubc, pubn);
+   if (!PB && tid == 0) S.preissuedB = preB;
+   if (PB && tid == 0) S.preissuedB = 0;
+   CTA_SYNC();
+@@ -2003,10 +1998,10 @@
+   constexpr int UBS = PB ? UB_B : UB_A;  // == ubs, as a constant (shift instead of a divide)
+   (void)ubs;
+   auto job_of = [&](int uu, int& j, int& ub) { const int jq = uu / UBS; ub = uu - jq * UBS; j = S.forder[jq]; };
+-  auto wait_A = [&](int j) {  // phase B: inter rows of job j complete
++  auto wait_A = [&](int j, int ks) {  // phase B: this 256-column activation chunk is complete
+     if (PB) {
+-      if (tid == 0) { while (ld_acquire(p.doneA + j) < UB_A) __nanosleep(64); }
+-      CTA_SYNC();
++      if (lane == 0) { while (ld_acquire(p.doneAc + j * 16 + ks) < 2) __nanosleep(64); }
++      __syncwarp();
+     }
+   };
+ #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
+@@ -2080,7 +2075,7 @@
+   job_of(u, j, ub);
+ #pragma unroll
+   for (int k = 0; k < NSF; ++k) fat_issue<PB>(p, S.jE[j], ub, k, ring + ((f + k) % NSF) * UNIT_BYTES, fb + (f + k) % NSF, is_nat(j));
+-  wait_A(j);
++  wait_A(j, 0);
+   if (OKC_XPRE) { prep_x(j); stage_xp(0, 0); } else stage_x(j, 0, 0);
+   while (true) {
+ #if OKC_FATSTATIC
+@@ -2104,12 +2099,12 @@
+       for (int k = 0; k < 4; ++k) { acc0[i][k] = 0.f; acc1[i][k] = 0.f; }
+     for (int ks = 0; ks < NKS; ++ks) {
+       if (OKC_XPRE) {
+-        if (ks + 1 < NKS) stage_xp(ks + 1, (xq + 1) & 1);
+-        else if (un < nF) { wait_A(jn); prep_x(jn); stage_xp(0, (xq + 1) & 1); }
++        if (ks + 1 < NKS) { wait_A(j, ks + 1); stage_xp(ks + 1, (xq + 1) & 1); }
++        else if (un < nF) { wait_A(jn, 0); prep_x(jn); stage_xp(0, (xq + 1) & 1); }
+         else cp_commit();
+       } else {
+-        if (ks + 1 < NKS) stage_x(j, ks + 1, (xq + 1) & 1);
+-        else if (un < nF) { wait_A(jn); stage_x(jn, 0, (xq + 1) & 1); }
++        if (ks + 1 < NKS) { wait_A(j, ks + 1); stage_x(j, ks + 1, (xq + 1) & 1); }
++        else if (un < nF) { wait_A(jn, 0); stage_x(jn, 0, (xq + 1) & 1); }
+         else cp_commit();
+       }
+       cp_wait<1>();
+@@ -2164,8 +2159,10 @@
+ #endif
+         }
+       __threadfence();
++      FENCE_PROXY_GLOBAL();
+       CTA_SYNC();
+-      if (tid == 0) atomicAdd(p.doneA + j, 1);
++      if (tid == 0)
++        asm volatile("red.release.gpu.global.add.s32 [%0], 1;\n" ::"l"(p.doneAc + j * 16 + (ub >> 1)) : "memory");
+     } else {
+ #pragma unroll
+       for (int nt = 0; nt < FT_T / 8; ++nt)
+@@ -2278,10 +2275,7 @@
+ #endif
+     if (j != curj) {
+       curj = j;
+-      if (PB) {
+-        if (lane == 0) { while (ld_acquire(p.doneA + j) < RB_A) __nanosleep(64); }
+-        __syncwarp();
+-      }
++      if (PB) skinny_wait_chunks(p, j, warp);
+       load_x_regs<PB>(p, S, j, lane, warp, x0);
+     }
+     const int q = seq0 + i;
+@@ -2419,6 +2413,14 @@
+   else ring_issue<true>(p, S, b0 + (q - nA), ring + sl * UNIT_BYTES, S.bars + sl);
+ }
+ 
++__device__ __forceinline__ void skinny_publish_ws(const Params& p, int j, int c, int n) {
++  __threadfence();
++  FENCE_PROXY_GLOBAL();
++  __syncwarp();
++  if ((threadIdx.x & 31) == 0)
++    asm volatile("red.release.gpu.global.add.s32 [%0], %1;\n" ::"l"(p.doneAc + j * 16 + c), "r"(n) : "memory");
++}
++
+ __device__ void ws_helper(const Params& p, Smem& S, unsigned char* ring) {
+   const int lane = threadIdx.x & 31;
+   WS_JOIN();  // routing tables and this CTA's ranges are ready
+@@ -2429,6 +2431,7 @@
+     for (int q = S.preissued; q < OKC_NS && q < N; ++q) ws_issue(p, S, q, nA, a0, b0, ring);
+   const int gg = lane >> 2, tt = lane & 3;
+   const int Nh = (OKC_WSB && OKC_WSBL) ? N - min(OKC_WSBLK, b1 - b0) : N;
++  int pubj = -1, pubc = -1, pubn = 0;
+   for (int q = 0; q < Nh; ++q) {
+ #if !OKC_NOLOAD
+     if (!OKC_WSRF && !OKC_WSB && lane == 0 && q + OKC_NS < N) {  // unit q + NS goes into unit q's slot once every compute warp released it
+@@ -2440,6 +2443,10 @@
+     const int v = PB ? b0 + (q - nA) : a0 + q;
+     const int rbs = PB ? RB_B : RB_A;
+     const int j = njF + v / rbs, rb = v - (v / rbs) * rbs;
++    if (!PB && pubn > 0 && (j != pubj || (rb >> 5) != pubc)) {
++      skinny_publish_ws(p, pubj, pubc, pubn);
++      pubn = 0;
++    }
+     const int bb = q % NRB;
+     mbar_wait(S.wsrf + bb, (uint32_t)((q / NRB) & 1));
+     float4 sm = make_float4(0.f, 0.f, 0.f, 0.f);
+@@ -2462,16 +2469,11 @@
+           st_keep_bf16(p.inter + ((size_t)(st + tk) * ID + rb * 8 + gg), __float2bfloat16(probe_q(SILU_DIV(gt, 1.f + __expf(-gt)) * up)));
+         }
+       }
+-      if (q == nA - 1) {  // this CTA's phase A is done: credit its units to the jobs' counters
+-        __threadfence();
+-        __syncwarp();
+-        if (lane == 0) {
+-          const int jf = njF + a0 / RB_A, jl = njF + (a1 - 1) / RB_A;
+-          for (int jj = jf; jj <= jl; ++jj) {
+-            const int a = max(a0, (jj - njF) * RB_A), b = min(a1, (jj - njF + 1) * RB_A);
+-            atomicAdd(p.doneA + jj, b - a);
+-          }
+-        }
++      if (pubn == 0) { pubj = j; pubc = rb >> 5; }
++      ++pubn;
++      if (q == nA - 1) {
++        skinny_publish_ws(p, pubj, pubc, pubn);
++        pubn = 0;
+       }
+     } else {
+       const float gsc = p.gsB[ce] * TWO62;
+@@ -2766,11 +2768,6 @@
+     }
+   }
+ }
+-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
+-#define FENCE_PROXY_GLOBAL() asm volatile("fence.proxy.async.global;\n" ::: "memory")
+-#else
+-#define FENCE_PROXY_GLOBAL() do { } while (0)
+-#endif
+ // x producer: one bulk copy per stage (lane 0): the job's x slice for the stage is contiguous in xA (phase A, written
+ // by every CTA's gather pass at the start) or xB (phase B, written by the phase-A epilogues), N_pad x 512 B
+ constexpr int WGS_XROWS = EMAX + 8 * JMAX;  // padded rows of all jobs, upper bound
+@@ -3427,9 +3424,6 @@
+     S.gen = gen;
+     S.ssp = (gen & 1) ? p.ss1 : p.ss;
+   }
+-#if SKDYN
+-  for (int i = tid; i < JMAX; i += NT) S.dync[i] = 0;
+-#endif
+   route(p, S);
+ #if OKC_WGS && OKC_WGSPR
+   __threadfence_block();
+@@ -3530,10 +3524,11 @@
+   {
+     const int G = gridDim.x, i0 = blockIdx.x * NT + tid;
+     if (i0 < 2) p.ctr[i0] = 0;  // dynamic pool counters
+-    for (int i = i0; i < JMAX; i += G * NT) p.doneA[i] = 0;
+ #if OKC_WGS
+     for (int i = i0; i < JMAX; i += G * NT) p.xready[i] = 0;
+     for (int i = i0; i < JMAX * 16; i += G * NT) p.doneAs[i] = 0;
++#else
++    for (int i = i0; i < JMAX * 16; i += G * NT) p.doneAc[i] = 0;
+ #endif
+   }
+   // final: out[t] = sum_s w * rsqrt(ss/HD + eps) * ybuf[pos]
+@@ -3722,10 +3717,12 @@
+   TORCH_CHECK(((uintptr_t)ids.data_ptr() & 15) == 0 && ids.is_contiguous(), "topk_ids must be 16 B aligned and contiguous");
+ #endif
+   int* ib = (int*)scratch[0].data_ptr();
+-  p.ctr = ib; p.doneA = ib + 8;
++  p.ctr = ib;
+   p.ss = (float*)scratch[1].data_ptr();
+-  TORCH_CHECK(scratch[0].numel() >= 8 + 1024 + okc::EMAX, "scratch[0] needs the second ss copy");
++  TORCH_CHECK(scratch[0].numel() >= 8 + 1024 + okc::EMAX + 16 * okc::JMAX,
++              "scratch[0] needs the second ss copy and chunk counters");
+   p.ss1 = reinterpret_cast<float*>(ib + 8 + 1024);
++  p.doneAc = ib + 8 + 1024 + okc::EMAX;
+   p.ybuf = p.ss + okc::EMAX;
+   p.inter = (__nv_bfloat16*)scratch[2].data_ptr();
+ #if OKC_WGS
+@@ -4184,7 +4181,7 @@
+         arch = f"{major}{minor}" + ("a" if major == 9 else "")
+         tag = "_".join(d.replace("=", "").replace("-D", "").replace("@", "src").lower() for d in defines) or "main"
+         _EXTS[defines] = load_inline(
+-            name=f"okc_moe_w4a16_v216h3_{tag}_sm{arch}",
++            name=f"okc_moe_w4a16_chunked_{tag}_sm{arch}",
+             cpp_sources=CPP_SRC,
+             cuda_sources=src,
+             functions=["okc_run", "okc_set_pdl"],
+@@ -4394,7 +4391,7 @@
+ 
+ 
+ def _make_scratch(dev):
+-    return [torch.zeros(8 + 1024 + EMAX, dtype=torch.int32, device=dev),  # counters + doneA (>= any build's JMAX) + ss copy 1
++    return [torch.zeros(8 + 1024 + EMAX + 16 * JMAX, dtype=torch.int32, device=dev),  # launch counters + ss copy 1 + 16 chunk counters per job
+             torch.zeros(EMAX + EMAX * 4096 + WGS_FIXF, dtype=torch.float32, device=dev),
+             torch.zeros((EMAX + 2 * WGS_XROWS) * 4096, dtype=torch.bfloat16, device=dev)]  # inter, then WGS xA / xB
+ 

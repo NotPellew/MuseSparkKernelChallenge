@@ -1,0 +1,212 @@
+[5713] python3.12@127.0.0.1
+  void moe_fused<0>(Params) (132, 1, 1)x(576, 1, 1), Context 1, Stream 7, Device 0, CC 9.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz         3.20
+    SM Frequency                    Ghz         1.71
+    Elapsed Cycles                cycle      262,929
+    Memory Throughput                 %        74.44
+    DRAM Throughput                   %        74.44
+    Duration                         us       152.32
+    L1/TEX Cache Throughput           %        24.13
+    L2 Cache Throughput               %        80.90
+    SM Active Cycles              cycle   249,769.85
+    Compute (SM) Throughput           %        60.46
+    ----------------------- ----------- ------------
+
+    OPT   Memory is more heavily utilized than Compute: Look at the Memory Workload Analysis section to identify the    
+          DRAM bottleneck. Check memory replay (coalescing) metrics to make sure you're efficiently utilizing the       
+          bytes transferred. Also consider whether it is possible to do more work per memory access (kernel fusion) or  
+          whether there are values you can (re)compute.                                                                 
+
+    Section: GPU Speed Of Light Roofline Chart
+    INF   The ratio of peak float (FP32) to double (FP64) performance on this device is 2:1. The workload achieved      
+          close to 0% of this device's FP32 peak performance and 0% of its FP64 peak performance. See the Profiling     
+          Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline) for more details on         
+          roofline analysis.                                                                                            
+
+    Section: PM Sampling
+    ------------------------- ----------- ------------
+    Metric Name               Metric Unit Metric Value
+    ------------------------- ----------- ------------
+    Maximum Buffer Size             Mbyte        31.00
+    Maximum Sampling Interval          us         1.50
+    # Pass Groups                                    1
+    ------------------------- ----------- ------------
+
+    Section: Compute Workload Analysis
+    -------------------- ----------- ------------
+    Metric Name          Metric Unit Metric Value
+    -------------------- ----------- ------------
+    Executed Ipc Active   inst/cycle         2.48
+    Executed Ipc Elapsed  inst/cycle         2.42
+    Issue Slots Busy               %        60.46
+    Issued Ipc Active     inst/cycle         2.48
+    SM Busy                        %        60.46
+    -------------------- ----------- ------------
+
+    INF   ALU is the highest-utilized pipeline (48.4%) based on elapsed cycles in the workload, taking into account the 
+          rates of its different instructions. It executes integer and logic operations. It is well-utilized, but       
+          should not be a bottleneck.                                                                                   
+
+    Section: Memory Workload Analysis
+    -------------------------------------- ----------- ------------
+    Metric Name                            Metric Unit Metric Value
+    -------------------------------------- ----------- ------------
+    Local Memory Spilling Requests                                0
+    Local Memory Spilling Request Overhead           %            0
+    Memory Throughput                          Tbyte/s         3.58
+    Mem Busy                                         %        54.52
+    Max Bandwidth                                    %        74.44
+    L1/TEX Hit Rate                                  %         9.83
+    L2 Persisting Size                           Mbyte        11.80
+    L2 Compression Success Rate                      %            0
+    L2 Compression Ratio                             %            0
+    L2 Compression Input Sectors                sector      157,077
+    L2 Hit Rate                                      %         8.90
+    Mem Pipes Busy                                   %         9.67
+    -------------------------------------- ----------- ------------
+
+    Section: Memory Workload Analysis Chart
+    OPT   Est. Speedup: 73.61%                                                                                          
+          Out of the 5026464.0 bytes sent to the L2 Compression unit only 0.00% were successfully compressed. To        
+          increase this success rate, consider marking only those memory regions as compressible that contain the most  
+          zero values and/or expose the most homogeneous values.                                                        
+
+    Section: Memory Workload Analysis Tables
+    OPT   Est. Speedup: 34.28%                                                                                          
+          The memory access pattern for global loads from L2 might not be optimal. On average, only 17.1 of the 32      
+          bytes transmitted per sector are utilized by each thread. This applies to the 91.0% of sectors missed in      
+          L1TEX. This could possibly be caused by a stride between threads. Check the Source Counters section for       
+          uncoalesced global loads.                                                                                     
+    ----- --------------------------------------------------------------------------------------------------------------
+    OPT   Est. Speedup: 11.26%                                                                                          
+          The memory access pattern for global stores to L2 might not be optimal. On average, only 26.5 of the 32 bytes 
+          transmitted per sector are utilized by each thread. This applies to the 80.3% of sectors missed in L1TEX.     
+          This could possibly be caused by a stride between threads. Check the Source Counters section for uncoalesced  
+          global stores.                                                                                                
+
+    Section: Scheduler Statistics
+    ---------------------------- ----------- ------------
+    Metric Name                  Metric Unit Metric Value
+    ---------------------------- ----------- ------------
+    One or More Eligible                   %        62.96
+    Issued Warp Per Scheduler                        0.63
+    No Eligible                            %        37.04
+    Active Warps Per Scheduler          warp         4.50
+    Eligible Warps Per Scheduler        warp         1.43
+    ---------------------------- ----------- ------------
+
+    Section: Warp State Statistics
+    ---------------------------------------- ----------- ------------
+    Metric Name                              Metric Unit Metric Value
+    ---------------------------------------- ----------- ------------
+    Warp Cycles Per Issued Instruction             cycle         7.15
+    Warp Cycles Per Executed Instruction           cycle         7.16
+    Avg. Active Threads Per Warp                                31.25
+    Avg. Not Predicated Off Threads Per Warp                    30.66
+    ---------------------------------------- ----------- ------------
+
+    Section: Instruction Statistics
+    ---------------------------------------- ----------- ------------
+    Metric Name                              Metric Unit Metric Value
+    ---------------------------------------- ----------- ------------
+    Avg. Executed Instructions Per Scheduler        inst   154,763.53
+    Executed Instructions                           inst   81,715,144
+    Avg. Issued Instructions Per Scheduler          inst   154,802.25
+    Issued Instructions                             inst   81,735,586
+    ---------------------------------------- ----------- ------------
+
+    OPT   Est. Speedup: 13.88%                                                                                          
+          This kernel executes 36016 fused and 206976 non-fused FP32 instructions. By converting pairs of non-fused     
+          instructions to their fused (https://docs.nvidia.com/cuda/floating-point/#cuda-and-floating-point),           
+          higher-throughput equivalent, the achieved FP32 performance could be increased by up to 43% (relative to its  
+          current performance).                                                                                         
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   576
+    Cluster Scheduling Policy                           PolicySpread
+    Cluster Size                                                   0
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                    132
+    Registers Per Thread             register/thread              96
+    Shared Memory Configuration Size           Kbyte          233.47
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block          231.17
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM             132
+    Stack Size                                                 1,024
+    Threads                                   thread          76,032
+    # TPCs                                                        66
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                   1
+    -------------------------------- --------------- ---------------
+
+    OPT   If you execute __syncthreads() to synchronize the threads of a block, it is recommended to have at least two  
+          blocks per multiprocessor (compared to the currently executed 1.0 blocks) This way, blocks that aren't        
+          waiting for __syncthreads() can keep the hardware busy.                                                       
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Max Active Clusters                 cluster            0
+    Max Cluster Size                      block            8
+    Overall GPU Occupancy                     %            0
+    Cluster Occupancy                         %            0
+    Block Limit Barriers                  block            4
+    Block Limit SM                        block           32
+    Block Limit Registers                 block            1
+    Block Limit Shared Mem                block            1
+    Block Limit Warps                     block            3
+    Theoretical Active Warps per SM        warp           18
+    Theoretical Occupancy                     %        28.12
+    Achieved Occupancy                        %        27.89
+    Achieved Active Warps Per SM           warp        17.85
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 71.88%                                                                                    
+          The 4.50 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 16. This kernel's theoretical occupancy (28.1%) is limited by the number of required      
+          registers, and the required amount of shared memory.                                                          
+
+    Section: GPU and Memory Workload Distribution
+    -------------------------- ----------- ------------
+    Metric Name                Metric Unit Metric Value
+    -------------------------- ----------- ------------
+    Average DRAM Active Cycles       cycle   355,166.17
+    Total DRAM Elapsed Cycles        cycle   23,389,440
+    Average L1 Active Cycles         cycle   249,769.85
+    Total L1 Elapsed Cycles          cycle   33,795,672
+    Average L2 Active Cycles         cycle   242,104.87
+    Total L2 Elapsed Cycles          cycle   24,432,950
+    Average SM Active Cycles         cycle   249,769.85
+    Total SM Elapsed Cycles          cycle   33,795,672
+    Average SMSP Active Cycles       cycle   245,859.02
+    Total SMSP Elapsed Cycles        cycle  135,182,688
+    -------------------------- ----------- ------------
+
+    Section: Source Counters
+    ------------------------- ----------- ------------
+    Metric Name               Metric Unit Metric Value
+    ------------------------- ----------- ------------
+    Branch Instructions Ratio           %         0.02
+    Branch Instructions              inst    1,363,973
+    Branch Efficiency                   %        98.71
+    Avg. Divergent Branches      branches        55.10
+    ------------------------- ----------- ------------
+
+    OPT   Est. Speedup: 12.1%                                                                                           
+          This kernel has uncoalesced global accesses resulting in a total of 71424 excessive sectors (13% of the total 
+          549907 sectors). Check the L2 Theoretical Sectors Global Excessive table for the primary source locations.    
+          The CUDA Programming Guide                                                                                    
+          (https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#device-memory-accesses) has additional      
+          information on reducing uncoalesced device memory accesses.                                                   
+

@@ -1,0 +1,36 @@
+[tune] 56.0s torch 2.14.1+cu130 triton 3.8.0 fa3=True marlin=True NVIDIA H200
+[cal] empty graph 4.67 us
+T1 safe=142.9 | default0=123.4 | pdl:False=126.9 | gate_side_sliding:True=123.5 | pf:1024=125.4 | pf:4096=128.9 | align:sglang=132.1 | qkv:cublas=124.6 | qkv:64/16/128/s4/w4/st4=123.1 | qkv:64/16/256/s2/w4/st4/ef=123.4 | qkv:64/16/128/s7/w4/st4=124.3 | o:64/16/256/s1/w4/st4/ef=121.5 | o:cublas=124.3 | o:F64/16/128/s1/w4/st4=125.3 | o:F64/16/128/s2/w4/st4/ef=124.9 | pooler:64/16/128/s4/w4/st3=121.6 | pooler:64/16/256/s2/w4/st4/ef=121.3 | pooler:cublas=124.4 | unpooler:64/16/256/s4/w4/st4=122.1 | unpooler:64/16/256/s8/w4/st4=121.3 | full=131.6 full+gate_side=135.3
+  -> T1 best 121.5 us: qkv=64/16/128/s4/w4/st4 o=64/16/256/s1/w4/st4/ef pool=64/16/256/s2/w4/st4/ef unp=64/16/256/s4/w4/st4 rt=32/16/128/s16/w4/st4/at pdl=1 al=f gs=00 pf=0
+T8 safe=177.1 | default0=157.7 | pdl:False=158.1 | gate_side_sliding:True=158.0 | pf:1024=161.1 | pf:4096=164.3 | align:sglang=167.3 | qkv:cublas=156.7 | qkv:64/16/128/s4/w4/st4=158.1 | qkv:64/16/256/s2/w4/st4/ef=158.1 | qkv:64/16/128/s7/w4/st4=158.7 | o:64/16/256/s1/w4/st4/ef=159.9 | o:cublas=161.9 | o:F64/16/128/s1/w4/st4=161.3 | o:F64/16/128/s2/w4/st4/ef=162.3 | pooler:64/16/128/s4/w4/st3=157.5 | pooler:64/16/256/s2/w4/st4/ef=160.1 | pooler:cublas=160.7 | unpooler:64/16/256/s4/w4/st4=159.2 | unpooler:64/16/256/s8/w4/st4=160.4 | full=180.8 full+gate_side=179.6
+  -> T8 best 156.7 us: qkv=cublas o=F64/16/256/s1/w4/st4/ef pool=64/16/256/s2/w4/st4 unp=64/16/256/s8/w4/st4 rt=32/16/128/s33/w4/st4/at pdl=1 al=f gs=01 pf=0
+T16 safe=283.6 | default0=286.9 | pdl:False=286.9 | gate_side_sliding:True=291.9 | pf:1024=288.7 | pf:4096=300.9 | align:sglang=273.0 | qkv:cublas=274.3 | qkv:64/16/128/s4/w4/st4=272.8 | qkv:64/16/256/s2/w4/st4/ef=273.0 | qkv:64/16/128/s7/w4/st4=273.2 | o:64/16/256/s1/w4/st4/ef=271.9 | o:cublas=274.6 | o:F64/16/128/s1/w4/st4=274.9 | o:F64/16/128/s2/w4/st4/ef=274.1 | pooler:64/16/128/s4/w4/st3=271.7 | pooler:64/16/256/s2/w4/st4/ef=274.9 | pooler:cublas=271.0 | unpooler:cublas=276.1 | full=446.0 full+gate_side=450.5
+  -> T16 best 271.0 us: qkv=64/16/256/s2/w4/st4 o=64/16/256/s1/w4/st4/ef pool=cublas unp=64/16/256/s1/w4/st4 rt=32/16/128/s32/w4/st4/ef/at pdl=1 al=s gs=00 pf=0
+T32 safe=325.7 | default0=360.6 | pdl:False=362.1 | gate_side_sliding:True=366.6 | pf:1024=361.9 | pf:4096=367.8 | align:sglang=330.5 | qkv:cublas=333.8 | qkv:64/32/128/s4/w4/st4=330.3 | qkv:64/32/256/s2/w4/st4/ef=330.4 | qkv:64/32/128/s7/w4/st4=330.9 | o:64/32/256/s1/w4/st4/ef=322.3 | o:cublas=324.2 | o:F64/32/128/s1/w4/st4=329.7 | o:F64/32/128/s2/w4/st4/ef=337.1 | pooler:64/32/128/s4/w4/st3=313.3 | pooler:64/32/256/s2/w4/st4/ef=322.8 | pooler:cublas=318.5 | unpooler:cublas=313.8 | full=658.4 full+gate_side=661.2
+  -> T32 best 313.3 us: qkv=64/32/256/s2/w4/st4/ef o=64/32/256/s1/w4/st4/ef pool=64/32/128/s4/w4/st3 unp=64/32/256/s1/w4/st4 rt=32/32/128/s16/w4/st4/ef/at pdl=1 al=s gs=00 pf=0
+T128 safe=583.8 | default0=580.3 | pdl:False=578.9 | gate_side_sliding:True=587.1 | pf:1024=578.5 | pf:4096=579.0 | o:F64/128/64/s1/w4/st4=624.4
+  -> T128 best 578.5 us: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s33/w4/st4/ef/at pdl=0 al=f gs=00 pf=1024
+T256 safe=841.4 | default0=841.7 | pdl:False=839.1 | gate_side_sliding:True=851.4 | pf:1024=836.5 | pf:4096=836.5 | o:F64/128/64/s1/w4/st4=929.3
+  -> T256 best 836.5 us: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=0 al=f gs=00 pf=1024
+[warm] T1 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out0e+00 st0e+00
+[warm] T1 full kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out1e-03 st1e-03
+[warm] T1 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out0e+00 st0e+00
+[warm] T8 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out2e-03 st1e-03
+[warm] T8 full kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out2e-03 st2e-03
+[warm] T8 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out2e-03 st1e-03
+[warm] T16 sliding kv1.0: ok k0e+00 v0e+00 h7e-04 ids1.00 out1e-03 st1e-03
+[warm] T16 full kv1.0: ok k1e-03 v1e-03 h5e-04 ids1.00 out2e-03 st1e-03
+[warm] T16 sliding kv0.5: ok k0e+00 v0e+00 h8e-04 ids1.00 out2e-03 st2e-03
+[warm] T32 sliding kv1.0: ok k0e+00 v0e+00 h2e-03 ids1.00 out2e-03 st2e-03
+[warm] T32 full kv1.0: ok k2e-04 v0e+00 h6e-04 ids1.00 out2e-03 st2e-03
+[warm] T32 sliding kv0.5: ok k0e+00 v0e+00 h2e-03 ids0.97 out2e-03 st2e-03
+[warm] T64 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out1e-04 st7e-05
+[warm] T64 full kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out6e-05 st5e-05
+[warm] T64 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out9e-05 st7e-05
+[warm] T128 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out1e-04 st8e-05
+[warm] T128 full kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out8e-05 st5e-05
+[warm] T128 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out1e-04 st8e-05
+[warm] T256 sliding kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out9e-05 st7e-05
+[warm] T256 full kv1.0: ok k0e+00 v0e+00 h0e+00 ids1.00 out4e-05 st3e-05
+[warm] T256 sliding kv0.5: ok k0e+00 v0e+00 h0e+00 ids1.00 out0e+00 st2e-08
+[plans] 1: qkv=64/16/128/s4/w4/st4 o=64/16/256/s1/w4/st4/ef pool=64/16/256/s2/w4/st4/ef unp=64/16/256/s4/w4/st4 rt=32/16/128/s16/w4/st4/at pdl=1 al=f gs=00 pf=0; 8: qkv=cublas o=F64/16/256/s1/w4/st4/ef pool=64/16/256/s2/w4/st4 unp=64/16/256/s8/w4/st4 rt=32/16/128/s33/w4/st4/at pdl=1 al=f gs=01 pf=0; 16: qkv=64/16/256/s2/w4/st4 o=64/16/256/s1/w4/st4/ef pool=cublas unp=64/16/256/s1/w4/st4 rt=32/16/128/s32/w4/st4/ef/at pdl=1 al=s gs=00 pf=0; 32: qkv=64/32/256/s2/w4/st4/ef o=64/32/256/s1/w4/st4/ef pool=64/32/128/s4/w4/st3 unp=64/32/256/s1/w4/st4 rt=32/32/128/s16/w4/st4/ef/at pdl=1 al=s gs=00 pf=0; 64: qkv=cublas o=F64/64/128/s1/w4/st4 pool=64/64/128/s2/w4/st4/ef unp=cublas rt=64/64/64/s32/w4/st4/ef/at pdl=1 al=f gs=00 pf=0; 128: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s33/w4/st4/ef/at pdl=0 al=f gs=00 pf=1024; 256: qkv=cublas o=cublas pool=cublas unp=cublas rt=64/128/64/s16/w4/st3/ef/at pdl=0 al=f gs=00 pf=1024

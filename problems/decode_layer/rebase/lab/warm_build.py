@@ -21,4 +21,8 @@ if "moe" in which:
         mod._moe_build(d)
 if "bfp" in which:
     mod.bfp__get_ext()
+if "glue" in which and hasattr(mod, "_np_glue_ext"):
+    mod._np_glue_ext()
+if "glue" in which and hasattr(mod, "_np_glue2_ext"):
+    mod._np_glue2_ext()
 print(f"WARM BUILD OK {cand.name} {sorted(which)} in {time.time() - t0:.0f}s", flush=True)

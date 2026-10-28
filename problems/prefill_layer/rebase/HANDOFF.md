@@ -1,8 +1,10 @@
 # Prefill rebase handoff
 
-Updated 2026-10-28 06:05 UTC. **FROZEN: `cand_vj_hard1.py`.** Do not submit. Do not edit `cand_vj_hard1.py` or `cand_vj_base.py`.
+Updated 2026-10-28 11:06 UTC. **FROZEN: `cand_vj_hard2b.py`.** md5 `ee8a93c75a106333db0f57da9adab355`. Do not submit. Do not edit `cand_vj_hard2b.py`, `cand_vj_hard1.py`, or `cand_vj_base.py`. Exact check `4ebcc12612794788` passed **1.8007× [1.774, 1.828]**, score_us 215142.32, prepare_s 54.035, 5/5. Detail is in `REVIEW_hard2.md`.
 
-`cand_vj_base.py` is no longer the freeze. Gemini and DeepSeek both required the MoE weight-ring consumer fence. hard1 is that fence and nothing else.
+hard2b is base plus the required `NP_READ_PROXY_FENCE`. On judge CUDA 13.0 the macro is empty. Whole-TU cubins match base (jobs 0366, 0367, `FULLTU_CODE_IDENTICAL 1`). Speed versus base is NOISE on every scored shape (job 0371, geomean 1.0001 [0.9996, 1.0007]). Numeric, soak, and synccheck passed on the real file (job 0326). The 5.2% figures from `vj_ab.py run` after 03:17 UTC are base versus hard1, because that tool deleted `AB_B_PATH`. hard1's job 0231 remains a real full-fence loss of 1.0525.
+
+The sections below are the hard1 record. hard1 is no longer the freeze.
 
 ## File
 
@@ -51,6 +53,7 @@ Synccheck `SYNC_PAGE64=small`, `--kernel-name-exclude regex=flash`, tune and Fla
 | when | id | file | result |
 |---|---|---|---|
 | 2026-10-28 00:49 UTC | `76bc6f9c3f55495d` | `cand_vj_base.py` | 1.7917× [1.765, 1.819], not the freeze |
-| 2026-10-28 06:01 UTC | `8ea3e7d8aeb143fb` | `cand_vj_hard1.py` | **1.698× [1.673, 1.724] pass, FROZEN** |
+| 2026-10-28 06:01 UTC | `8ea3e7d8aeb143fb` | `cand_vj_hard1.py` | 1.698× [1.673, 1.724] pass. Historical. Not the freeze after hard2b. |
+| 2026-10-28 11:06 UTC | `4ebcc12612794788` | `cand_vj_hard2b.py` | **1.8007× [1.774, 1.828] pass, FROZEN.** score_us 215142.32. Check, not a submit. |
 
-No submit. Efficiency knobs (nearby T, parallel build, ATTN_PF_MAX_T / POOL_SM_RESERVE / ROUTER_SERIAL_MIN / LT_PIN) stay after this correctness freeze, and only abstat decides them.
+No submit. Efficiency knobs (nearby T, parallel build, ATTN_PF_MAX_T / POOL_SM_RESERVE / ROUTER_SERIAL_MIN / LT_PIN) stay after this freeze, and only abstat decides them.

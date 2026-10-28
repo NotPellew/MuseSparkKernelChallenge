@@ -285,3 +285,23 @@ Resume: fsk is closed (`aa9d638b`, `f0f80812`) — do not add another check with
 | id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
 |---|---|---|---|---|---|---|---|---|
 | M-CONST-RERUN | MoE fixed-cost designs (wgsbalance, fast3, wgspre, tinyready/tinyfix, readyall, route1) vs hard5 | `problems/moe_w4a16/constant/` | H200 `0412` (5 blocks + A/A each, fixed vj_ab 6b35cb9b), `0392` | wgsbalance NOISE 1.0017 (bs128 WIN 0.9941, bs256 LOSS 1.0132); fast3 REAL LOSS 1.0031; wgspre 1.0033 with bs256/bs32 LOSS; tinyready REAL LOSS 1.0078; **readyall HANGS at bs32, route1 HANGS at bs1** | ALL REJECTED; lane CLOSED | earlier verdicts (0292, 0330, …) were void (tool compared defaults); the reruns give the same answer | a new fixed-cost idea only; never run a variant without a per-arm timeout | `problems/moe_w4a16/constant/HANDOFF.md` |
+
+
+## 2026-10-28 18:35 UTC — chunked A->B readiness (Kimi's cand_chunked, run by Opus #1)
+
+| id | idea | evidence | result | verdict |
+|---|---|---|---|---|
+| M-CHUNK | 16 x 256-column readiness counters per job on the non-WGS paths: phase B waits only for its own K slice (cand_chunked md5 1901e886 vs hard3 base copy f85f44d2) | preflight WARN (expected publication fences; war equal to base); 0442 run_ab.sh 5 blocks + A/A (±0.48 %), Holm per shape; 0443 phase_spread debug builds | **REAL LOSS** scored six 1.0135 [1.0115, 1.0155]: bs1 +6.4 %, bs8 +2.4 % REAL, the rest noise. Phase: B now starts up to 2.5 µs earlier at bs8 but finishes 1 µs LATER; bs1 B start unchanged (25.6–26.1 µs vs the last A finish 23.6–24.6) | REJECTED |
+
+Phase reading (MEASURED 0443, base hard3, µs from the first CTA entry):
+- **bs1:** A done median 22.0 / last 24.6; every CTA starts B at 26.1 (min = median = max); B done 34.3.
+- **bs8:** A 52.5 / 55.0, B start 55.0–56.1. **bs16:** A 53.0 / 54.5, B start 54.0–55.6.
+- **Mechanism (source):** each CTA credits doneA for ALL its units at the end of its WHOLE phase A, so job readiness
+  is the slowest CTA's phase A. Phase-B weights are already pre-issued into the ring at A's end (BFLAG /
+  preissuedB, OKC_NS = 3 slots).
+- **The bubble is therefore** the A finish spread (2.5–2.6 µs) plus a ~1.5 µs handoff at bs1, with DRAM idle.
+
+Next (Opus #1): a deeper phase-B ring in the tiny / tiny2 / mid builds. The non-WGS small builds reserve fat-path smem
+they never use, so OKC_NS 4–5 fits. That streams 1–2 more W2 units per CTA during the bubble, with no extra DRAM bytes.
+
+| M-RINGNS | deeper phase-B ring in decode's small MoE builds (tiny / tiny2 / mid, OKC_NS 3 -> 4 / 5; fits because the fat-path reservation dominates their smem) so more W2 streams during the A->B bubble | decode lab/make_ns.py -> v_ns4 / v_ns5 on np2w; preflight PASS (NS 5 war equal to base; NS 4 tiny war 8 -> 9); 0470 nsys spans, outputs OK | MoE incr SLOWER at every T <= 16 shape: decode 1 30.67 -> 31.34 / 32.59, decode 16 sl 71.12 -> 73.44 / 74.80, verify 1 sl 49.47 -> 50.24 / 51.84, verify 1 full 42.78 -> 44.80 / 46.30 µs; weighted −0.56 / −1.16 % | REJECTED: a deeper ring is not the bubble's fix (OKC_NS also deepens phase A's ring; more in flight per CTA lengthens the A tail) |

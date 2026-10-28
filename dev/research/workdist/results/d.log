@@ -1,0 +1,52 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 47599 (/usr/bin/python3.12)
+device NVIDIA H200 sms=132 cc=9.0 mode=ncu
+[np1b] t=   0.3s builds
+[np1b] t=   3.1s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   3.2s moe coop sweep
+[np1b] t=  10.0s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=  10.0s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.18e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=  12.4s moe vs Marlin check
+[np1b] t=  12.5s warm-up
+[np1b] prepare 12.5s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.5s, check + warm 0.1s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 13.1s
+shape 10: T=256 replay kernels
+shape 11: T=256 replay kernels
+==PROF== Profiling "nvjet_sm90_tst_72x64_64x12_1x..." - 0: 0%....50%....100% - 4 passes
+==PROF== Profiling "attn_kernel" - 1: 0%....50%....100% - 4 passes
+==PROF== Profiling "rl_early_projection" - 2: 0%....50%....100% - 4 passes
+==PROF== Profiling "_boundary1" - 3: 0%....50%....100% - 4 passes
+==PROF== Profiling "nvjet_sm90_tss_80x128_64x8_4x..." - 4: 0%....50%....100% - 4 passes
+==PROF== Profiling "_route" - 5: 0%....50%....100% - 4 passes
+==PROF== Profiling "moe_fused" - 6: 0%....50%....100% - 4 passes
+==PROF== Profiling "nvjet_sm90_tst_128x128_64x6_1..." - 7: 0%....50%....100% - 4 passes
+==PROF== Profiling "_boundary2" - 8: 0%....50%....100% - 4 passes
+==PROF== Profiling "nvjet_sm90_tst_72x64_64x12_1x..." - 9: 0%....50%....100% - 4 passes
+==PROF== Profiling "attn_kernel" - 10: 0%....50%....100% - 4 passes
+==PROF== Profiling "rl_early_projection" - 11: 0%....50%....100% - 4 passes
+==PROF== Profiling "_boundary1" - 12: 0%....50%....100% - 4 passes
+==PROF== Profiling "nvjet_sm90_tss_80x128_64x8_4x..." - 13: 0%....50%....100% - 4 passes
+==PROF== Profiling "_route" - 14: 0%....50%....100% - 4 passes
+==PROF== Profiling "moe_fused" - 15: 0%....50%....100% - 4 passes
+==PROF== Profiling "nvjet_sm90_tst_128x128_64x6_1..." - 16: 0%....50%....100% - 4 passes
+==PROF== Profiling "_boundary2" - 17: 0%....50%....100% - 4 passes
+OUTPUT CHECK after timed replays: OK
+DRIVER DONE
+==PROF== Disconnected from process 47599
+==PROF== Report: /home/okc/MuseSparkKernelChallenge/dev/research/workdist/results/d.ncu-rep
