@@ -1,31 +1,28 @@
 #!/usr/bin/env python3
-"""Noise-aware verdict for a paired A/B timing experiment (team rule, Yannic 2026-10-28: "make sure our tests can
-distinguish between noise and actual improvements; any actual improvement is worth it").
+"""abstat v2: a drop-in for dev/tools/abstat.py. Its only change is the PER-SHAPE verdict, which now uses each
+shape's own A/A control.
 
-Why a tool: a single process's replay-to-replay spread underestimates the real noise (a fresh prepare/build, SM
-placement and clocks move between processes), and a fixed "ratio <= 0.97" bar throws away real 1-2 % wins. So the
-verdict here is based on INDEPENDENT BLOCKS (separate processes, each with its own prepare of both variants, A/B order
-alternating between blocks) plus an A/A control (the base against a separately built copy of itself).
+Why (dev/research/GROKBOT_answer_2026-10-28f.md, MEASURED on jobs 0417 / 0428 / np2b_targeted): the decode A/B
+harness has a systematic per-shape A/A offset. b1 full A/A is 1.0080 / 1.0091 / 1.0088, and b32 sliding is
+0.997-0.999. It reproduces across jobs; the likely cause is that clone + graph capture always run A first
+(ab_block.py:81, ESTIMATED). v1 compared every shape against ONE aggregate A/A band, so these harness offsets
+showed up as per-shape "REAL LOSS".
 
-Input JSON (ns or us, any unit, the same for A and B):
-  {"blocks": [ {"<shape>": {"A": [t, ...], "B": [t, ...]}, ...},   # block = one process; reps interleaved ABAB/BABA
-               ... ],
-   "weights": {"<shape>": w, ...},          # optional, default 1 (use the judge's per-shape weights when known)
-   "aa":     {"blocks": [ ... same shape as above, A vs a fresh copy of A ... ]}}   # optional but recommended
-Ratio = B / A (< 1: B is faster). Per block and shape: median of the paired per-rep ratios B_i / A_i. Per block: the
-weighted geomean over shapes. The CI comes from a bootstrap over BLOCKS (shapes stay together inside a block), so it
-includes the between-process noise. With fewer than 3 blocks the verdict is at most "INSUFFICIENT".
+Per-shape rule v2 (the logic of problems/decode_layer/rebase/lab/pershape_aa.py, generalised and Holm-corrected):
+  per block and shape: x = log(median_i(B_i / A_i))       (same block statistic as v1)
+  d = mean(x over A/B blocks) - mean(x over A/A blocks)    -> corrected ratio exp(d)
+  Welch SE = sqrt(var_ab / n_ab + var_aa / n_aa); Welch-Satterthwaite df; two-sided t p-value
+  REAL WIN / LOSS  if p survives Holm-Bonferroni over all shapes (family-wise 5 %); the sign of d gives the direction
+  NOISE            otherwise
+  A shape with no A/A data (or < 2 A/A blocks) falls back to the v1 rule (one-sample t + aggregate A/A band).
+The AGGREGATE verdict is unchanged from v1 (geomean over blocks, CI wider of bootstrap/t, |effect| > A/A band).
+An A/A-corrected aggregate (Welch on the per-block weighted geomeans) is printed for information only.
 
-Verdict:  REAL WIN   CI upper < 1 and the effect is larger than the A/A spread (|1 - A/A| bound)
-          REAL LOSS  CI lower > 1, same A/A condition
-          NOISE      CI contains 1 (or the effect is inside the A/A band): no evidence either way; more blocks can help
-Per shape the same rule flags shapes that are really slower (a "no regression elsewhere" check), but CORRECTED for
-multiple comparisons (2026-10-28: with 12 shapes per A/B, uncorrected 95 % intervals flagged "real" losses on shapes a
-change does not touch): a shape is REAL only if its block t-test survives Holm-Bonferroni over all shapes (family-wise
-5 %) AND the effect is larger than the A/A band. The uncorrected verdict is still printed as "raw" for reference.
+Same input JSON, CLI and result keys as v1. "ratio" / "ci" stay the RAW B/A, as in v1, for compatibility; new keys:
+ratio_corr, ci_corr, aa_ratio, n_aa, df, p (now the Welch p), verdict_v1 (what v1 would have said).
 
-usage: python3 dev/tools/abstat.py result.json [--boot 5000] [--json out.json]
-       python3 dev/tools/abstat.py --selftest
+usage: python3 dev/tools/abstat.py result.json [--boot 5000] [--json out.json]   (v2, installed 2026-10-28 from dev/research/abstat_v2.py by KernelLab)
+       python3 dev/tools/abstat.py --selftest      (alias --self-test)
 """
 from __future__ import annotations
 
@@ -57,7 +54,6 @@ _T975 = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31
 
 
 def _betacf(a: float, b: float, x: float) -> float:
-    """Continued fraction for the regularized incomplete beta (Numerical Recipes betacf)."""
     qab, qap, qam = a + b, a + 1.0, a - 1.0
     c, d = 1.0, 1.0 - qab * x / qap
     d = 1.0 / (d if abs(d) > 1e-300 else 1e-300)
@@ -89,15 +85,14 @@ def _betai(a: float, b: float, x: float) -> float:
     return 1.0 - math.exp(lbt) * _betacf(b, a, 1.0 - x) / b
 
 
-def _t_sf2(t: float, df: int) -> float:
-    """Two-sided p-value P(|T| >= |t|) of Student's t with df degrees of freedom."""
+def _t_sf2(t: float, df: float) -> float:
+    """Two-sided p-value P(|T| >= |t|); df may be fractional (Welch)."""
     if df <= 0:
         return 1.0
     return _betai(df / 2.0, 0.5, df / (df + t * t))
 
 
-def _t_ppf(q: float, df: int) -> float:
-    """Quantile of Student's t (q > 0.5) by bisection on the two-sided tail."""
+def _t_ppf(q: float, df: float) -> float:
     tail = 2.0 * (1.0 - q)
     lo, hi = 0.0, 1e4
     for _ in range(200):
@@ -110,7 +105,6 @@ def _t_ppf(q: float, df: int) -> float:
 
 
 def _holm(pvals: dict, alpha: float = 0.05) -> dict:
-    """Holm-Bonferroni step-down: shape -> significant (family-wise error <= alpha)."""
     order = sorted(pvals, key=lambda k: pvals[k])
     m, sig, stop = len(order), {}, False
     for i, k in enumerate(order):
@@ -123,8 +117,6 @@ def _holm(pvals: dict, alpha: float = 0.05) -> dict:
 
 
 def _ci(vals: list, boot: int, rng: random.Random, stat=st.median) -> tuple:
-    """95 % CI: the WIDER of a percentile bootstrap and (for means) a Student-t interval. With few blocks the bootstrap
-    alone is too narrow, the t interval keeps the verdict honest."""
     if len(vals) < 2:
         return (vals[0], vals[0]) if vals else (float("nan"), float("nan"))
     bs = sorted(stat([rng.choice(vals) for _ in vals]) for _ in range(boot))
@@ -137,28 +129,50 @@ def _ci(vals: list, boot: int, rng: random.Random, stat=st.median) -> tuple:
     return lo, hi
 
 
+def _welch(x: list, a: list) -> tuple:
+    """(d, se, df, p) for mean(x) - mean(a). Zero-variance guarded."""
+    d = st.mean(x) - st.mean(a)
+    vx, va = st.variance(x) / len(x), st.variance(a) / len(a)
+    se2 = vx + va
+    if se2 <= 0:
+        return d, 0.0, float(len(x) + len(a) - 2), (0.0 if d != 0 else 1.0)
+    df = se2 ** 2 / ((vx ** 2 / (len(x) - 1) if vx else 0.0) + (va ** 2 / (len(a) - 1) if va else 0.0))
+    se = math.sqrt(se2)
+    return d, se, df, _t_sf2(d / se, df)
+
+
+INSUF = "INSUFFICIENT (need >= 3 independent blocks)"
+
+
 def analyse(doc: dict, boot: int = 5000, seed: int = 1) -> dict:
     rng = random.Random(seed)
     w = doc.get("weights", {})
     blocks = [_block_ratios(b) for b in doc["blocks"]]
     shapes = sorted(set().union(*blocks)) if blocks else []
     geos = [_geo(b, w) for b in blocks if b]
-    res = {"n_blocks": len(geos), "geo_blocks": geos}
+    res = {"n_blocks": len(geos), "geo_blocks": geos, "abstat_version": 2}
     res["geo"] = math.exp(st.mean(math.log(g) for g in geos)) if geos else float("nan")
-    # bootstrap the geomean of block geomeans over blocks
     lg = [math.log(g) for g in geos]
     lo, hi = _ci(lg, boot, rng, stat=st.mean)
     res["ci"] = (math.exp(lo), math.exp(hi))
-    aa_band = 0.0
+    aa_band, aa_blocks = 0.0, []
     if doc.get("aa"):
-        aa = analyse({"blocks": doc["aa"]["blocks"], "weights": w}, boot, seed + 1)
-        res["aa"] = {"geo": aa["geo"], "ci": aa["ci"], "n_blocks": aa["n_blocks"]}
+        aa_blocks = [_block_ratios(b) for b in doc["aa"]["blocks"]]
+        aa = analyse_v1_aggregate(aa_blocks, w, boot, seed + 1)
+        res["aa"] = aa
         aa_band = max(abs(1 - aa["ci"][0]), abs(aa["ci"][1] - 1), abs(1 - aa["geo"]))
+        aa_geos = [math.log(g) for g in aa["geo_blocks"]]
+        if len(lg) >= 2 and len(aa_geos) >= 2:
+            d, se, df, p = _welch(lg, aa_geos)
+            t = _t_ppf(0.975, df) if se else 0.0
+            res["geo_corr"] = math.exp(d)
+            res["ci_corr"] = (math.exp(d - t * se), math.exp(d + t * se))
+            res["p_corr"] = p
     res["aa_band"] = aa_band
 
     def verdict(g, ci, n):
         if n < 3:
-            return "INSUFFICIENT (need >= 3 independent blocks)"
+            return INSUF
         eff = abs(1 - g)
         if ci[1] < 1 and eff > aa_band:
             return "REAL WIN"
@@ -167,60 +181,109 @@ def analyse(doc: dict, boot: int = 5000, seed: int = 1) -> dict:
         return "NOISE"
 
     res["verdict"] = verdict(res["geo"], res["ci"], res["n_blocks"])
-    per, pvals = {}, {}
+
+    per, p_v1, p_v2 = {}, {}, {}
     for s in shapes:
-        rs = [b[s] for b in blocks if s in b]
-        l2 = [math.log(r) for r in rs]
-        a, b_ = _ci(l2, boot, rng, stat=st.mean)
-        g = math.exp(st.mean(l2))
-        n = len(l2)
+        l2 = [math.log(b[s]) for b in blocks if s in b]
+        la = [math.log(b[s]) for b in aa_blocks if s in b]
+        a_, b_ = _ci(l2, boot, rng, stat=st.mean)
+        g, n = math.exp(st.mean(l2)), len(l2)
         if n >= 2:
-            sd = st.stdev(l2)
-            m = st.mean(l2)
-            pvals[s] = (0.0 if m != 0 else 1.0) if sd == 0 else _t_sf2(m / (sd / math.sqrt(n)), n - 1)
+            sd, m = st.stdev(l2), st.mean(l2)
+            p_v1[s] = (0.0 if m != 0 else 1.0) if sd == 0 else _t_sf2(m / (sd / math.sqrt(n)), n - 1)
         else:
-            pvals[s] = 1.0
-        per[s] = {"ratio": g, "ci": (math.exp(a), math.exp(b_)), "n": n, "p": pvals[s],
-                  "verdict_raw": verdict(g, (math.exp(a), math.exp(b_)), n)}
-    sig = _holm(pvals) if pvals else {}
+            p_v1[s] = 1.0
+        v = {"ratio": g, "ci": (math.exp(a_), math.exp(b_)), "n": n, "n_aa": len(la), "p_v1": p_v1[s]}
+        if n >= 2 and len(la) >= 2:
+            d, se, df, p = _welch(l2, la)
+            t = _t_ppf(0.975, df) if se else 0.0
+            v.update(aa_ratio=math.exp(st.mean(la)), ratio_corr=math.exp(d), df=df, p=p, mode="per-shape A/A",
+                     ci_corr=(math.exp(d - t * se), math.exp(d + t * se)))
+            lo_c, hi_c = v["ci_corr"]
+            v["verdict_raw"] = (INSUF if min(n, len(la)) < 3 else
+                                "REAL WIN" if hi_c < 1 else "REAL LOSS" if lo_c > 1 else "NOISE")
+        else:
+            v.update(p=p_v1[s], mode="v1 fallback (no per-shape A/A)", verdict_raw=verdict(g, v["ci"], n))
+        p_v2[s] = v["p"]
+        per[s] = v
+    sig1 = _holm(p_v1) if p_v1 else {}
+    sig2 = _holm(p_v2) if p_v2 else {}
     for s, v in per.items():
+        # v1 verdict, verbatim rule of dev/tools/abstat.py
         if v["n"] < 3:
-            v["verdict"] = "INSUFFICIENT (need >= 3 independent blocks)"
-        elif sig.get(s) and abs(1 - v["ratio"]) > aa_band:
-            v["verdict"] = "REAL WIN" if v["ratio"] < 1 else "REAL LOSS"
+            v["verdict_v1"] = INSUF
+        elif sig1.get(s) and abs(1 - v["ratio"]) > aa_band:
+            v["verdict_v1"] = "REAL WIN" if v["ratio"] < 1 else "REAL LOSS"
+        else:
+            v["verdict_v1"] = "NOISE"
+        # v2
+        if v["mode"].startswith("v1"):
+            v["verdict"] = v["verdict_v1"]
+        elif min(v["n"], v["n_aa"]) < 3:
+            v["verdict"] = INSUF
+        elif sig2.get(s):
+            v["verdict"] = "REAL WIN" if v["ratio_corr"] < 1 else "REAL LOSS"
         else:
             v["verdict"] = "NOISE"
     res["shapes"] = per
-    res["per_shape_rule"] = f"Holm-Bonferroni over {len(per)} shapes, family-wise 5 %, plus |effect| > A/A band"
+    res["per_shape_rule"] = (f"v2: B/A vs that shape's own A/A (Welch on log block medians), Holm over {len(per)} "
+                             f"shapes, family-wise 5 %")
     res["regressions"] = [s for s, v in per.items() if v["verdict"] == "REAL LOSS"]
     res["regressions_raw"] = [s for s, v in per.items() if v["verdict_raw"] == "REAL LOSS"]
+    res["regressions_v1"] = [s for s, v in per.items() if v["verdict_v1"] == "REAL LOSS"]
     return res
+
+
+def analyse_v1_aggregate(blocks: list, w: dict, boot: int, seed: int) -> dict:
+    rng = random.Random(seed)
+    geos = [_geo(b, w) for b in blocks if b]
+    lg = [math.log(g) for g in geos]
+    lo, hi = _ci(lg, boot, rng, stat=st.mean)
+    return {"geo": math.exp(st.mean(lg)) if lg else float("nan"), "ci": (math.exp(lo), math.exp(hi)),
+            "n_blocks": len(geos), "geo_blocks": geos}
 
 
 def report(res: dict) -> str:
     L = [f"blocks {res['n_blocks']}  geomean B/A {res['geo']:.4f}  95% CI [{res['ci'][0]:.4f}, {res['ci'][1]:.4f}]"
          f"  A/A band ±{100 * res['aa_band']:.2f}%" + (f" (A/A geo {res['aa']['geo']:.4f}, {res['aa']['n_blocks']} blocks)" if "aa" in res else "  (no A/A control!)"),
          f"VERDICT: {res['verdict']}" + (f"  — but REAL regressions on: {', '.join(res['regressions'])}" if res["regressions"] else "")]
-    L.append(f"per shape: {res.get('per_shape_rule', '')}  (raw = uncorrected 95 %, for reference only)")
+    if "geo_corr" in res:
+        L.append(f"(info) A/A-corrected aggregate {res['geo_corr']:.4f} [{res['ci_corr'][0]:.4f}, {res['ci_corr'][1]:.4f}]"
+                 f"  p={res['p_corr']:.2g}")
+    L.append(f"per shape: {res.get('per_shape_rule', '')}  (raw = uncorrected 95 %, v1 = old aggregate-band rule)")
     for s, v in res["shapes"].items():
-        raw = "" if v.get("verdict_raw") == v["verdict"] else f"   (raw: {v.get('verdict_raw')})"
-        L.append(f"  {s:<40} {v['ratio']:.4f} [{v['ci'][0]:.4f}, {v['ci'][1]:.4f}]  p={v.get('p', float('nan')):.2g}  "
-                 f"{v['verdict']}{raw}")
+        tail = ""
+        if v.get("verdict_raw") != v["verdict"]:
+            tail += f"   (raw: {v.get('verdict_raw')})"
+        if v.get("verdict_v1") != v["verdict"]:
+            tail += f"   (v1: {v.get('verdict_v1')})"
+        if "ratio_corr" in v:
+            L.append(f"  {s:<40} B/A {v['ratio']:.4f}  A/A {v['aa_ratio']:.4f}  corr {v['ratio_corr']:.4f} "
+                     f"[{v['ci_corr'][0]:.4f}, {v['ci_corr'][1]:.4f}]  p={v['p']:.2g}  {v['verdict']}{tail}")
+        else:
+            L.append(f"  {s:<40} {v['ratio']:.4f} [{v['ci'][0]:.4f}, {v['ci'][1]:.4f}]  p={v['p']:.2g}  "
+                     f"{v['verdict']} [{v['mode']}]{tail}")
     return "\n".join(L)
 
 
 def _selftest() -> int:
     rng = random.Random(7)
+    shapes12 = tuple(f"s{i}" for i in range(12))
 
-    def mk(eff, nblk, reps=40, shapes=("s1", "s2", "s3")):
+    def mk(eff, nblk, reps=40, shapes=("s1", "s2", "s3"), offset=None, one=None):
+        """offset: shape -> harness bias on B (present in BOTH A/A and A/B, like the measured b1-full offset).
+        one: (shape, eff) real effect on one shape only."""
+        offset = offset or {}
         blocks = []
         for _ in range(nblk):
-            proc = rng.gauss(0, 0.01)  # between-process noise 1 %
+            proc = rng.gauss(0, 0.01)
             blk = {}
             for s in shapes:
                 base = 100 * (1 + rng.gauss(0, 0.005))
+                e = eff if one is None else (one[1] if s == one[0] else 1.0)
+                o = offset.get(s, 1.0) * (1 + rng.gauss(0, 0.001))
                 A = [base * (1 + proc + rng.gauss(0, 0.02)) for _ in range(reps)]
-                B = [base * (1 + proc + rng.gauss(0, 0.004)) * eff * (1 + rng.gauss(0, 0.02)) for _ in range(reps)]
+                B = [base * (1 + proc + rng.gauss(0, 0.004)) * e * o * (1 + rng.gauss(0, 0.02)) for _ in range(reps)]
                 blk[s] = {"A": A, "B": B}
             blocks.append(blk)
         return blocks
@@ -228,47 +291,66 @@ def _selftest() -> int:
     ok = True
     for eff, want in ((0.985, "REAL WIN"), (1.0, "NOISE"), (1.02, "REAL LOSS")):
         r = analyse({"blocks": mk(eff, 6), "aa": {"blocks": mk(1.0, 6)}})
-        print(f"effect {eff}: {r['verdict']}  geo {r['geo']:.4f} ci [{r['ci'][0]:.4f}, {r['ci'][1]:.4f}] aa ±{100*r['aa_band']:.2f}%")
+        print(f"aggregate effect {eff}: {r['verdict']}  geo {r['geo']:.4f}  (want {want})")
         ok &= r["verdict"] == want
-
-    # t distribution against textbook values (two-sided 95 %: df 5 -> 2.5706, df 10 -> 2.2281)
     for df, want in ((5, 2.5706), (10, 2.2281), (3, 3.1824)):
         got = _t_ppf(0.975, df)
         print(f"t_975(df={df}) = {got:.4f} (want {want})")
         ok &= abs(got - want) < 2e-3
+    # Welch p against a hand value: x=[1,2,3,4], a=[2,3,4,5,6] -> t=-1.5667, df=6.981 (hand: se2=0.41667+0.5, df=0.8403/0.12037)
+    d, se, df, p = _welch([1, 2, 3, 4], [2, 3, 4, 5, 6])
+    print(f"welch t={d/se:.4f} df={df:.3f} p={p:.4f} (want -1.5667, 6.981, ~0.16)")
+    ok &= abs(d / se + 1.5667) < 1e-3 and abs(df - 6.981) < 2e-3 and 0.155 < p < 0.167
 
-    # per-shape false alarms with 12 shapes and NO real effect: raw (uncorrected) vs Holm-corrected
-    shapes12 = tuple(f"s{i}" for i in range(12))
-    sims, fp_raw, fp_cor = 60, 0, 0
+    # 1) the measured failure mode: per-shape harness offsets (+0.9 % s0, +0.7 % s1, -0.3 % s11) in A/A AND A/B,
+    #    no real effect. v1 must flag (that is the bug), v2 must not.
+    off = {"s0": 1.009, "s1": 1.007, "s11": 0.997}
+    sims, fp1, fp2 = 30, 0, 0
     for _ in range(sims):
+        r = analyse({"blocks": mk(1.0, 6, reps=40, shapes=shapes12, offset=off),
+                     "aa": {"blocks": mk(1.0, 6, reps=40, shapes=shapes12, offset=off)}}, boot=300)
+        fp1 += any(v["verdict_v1"].startswith("REAL") for v in r["shapes"].values())
+        fp2 += any(v["verdict"].startswith("REAL") for v in r["shapes"].values())
+    print(f"harness offsets, no effect, {sims} A/Bs: >=1 per-shape REAL  v1 {fp1}/{sims}  v2 {fp2}/{sims}")
+    ok &= fp1 >= sims // 2 and fp2 <= 0.12 * sims
+
+    # 2) pure null, 12 shapes, no offsets: family-wise false alarms
+    fp, nsim = 0, 2 * sims
+    for _ in range(nsim):
         r = analyse({"blocks": mk(1.0, 6, reps=24, shapes=shapes12), "aa": {"blocks": mk(1.0, 6, reps=24, shapes=shapes12)}},
                     boot=300)
-        fp_raw += any(v["verdict_raw"].startswith("REAL") for v in r["shapes"].values())
-        fp_cor += any(v["verdict"].startswith("REAL") for v in r["shapes"].values())
-    print(f"null, 12 shapes x {sims} A/Bs: >=1 per-shape REAL verdict raw {fp_raw}/{sims}, corrected {fp_cor}/{sims}")
-    ok &= fp_cor <= 0.12 * sims
+        fp += any(v["verdict"].startswith("REAL") for v in r["shapes"].values())
+    print(f"pure null, 12 shapes x {nsim}: >=1 per-shape REAL (v2) {fp}/{nsim}  (target 5 %)")
+    ok &= fp <= 0.12 * nsim
 
-    # power: one shape really 3 % slower, the rest unchanged -> the corrected test must still catch it
-    def mk_one(eff, nblk, reps=24):
-        blocks = []
-        for _ in range(nblk):
-            proc = rng.gauss(0, 0.01)
-            blk = {}
-            for s in shapes12:
-                base = 100 * (1 + rng.gauss(0, 0.005))
-                e = eff if s == "s0" else 1.0
-                A = [base * (1 + proc + rng.gauss(0, 0.02)) for _ in range(reps)]
-                B = [base * (1 + proc + rng.gauss(0, 0.004)) * e * (1 + rng.gauss(0, 0.02)) for _ in range(reps)]
-                blk[s] = {"A": A, "B": B}
-            blocks.append(blk)
-        return blocks
-
-    hit = 0
+    # 3) power: real 3 % loss on s0 on top of a +0.9 % harness offset -> must be caught; reported corr ~1.03
+    hit, corr = 0, []
     for _ in range(20):
-        r = analyse({"blocks": mk_one(1.03, 6), "aa": {"blocks": mk(1.0, 6, reps=24, shapes=shapes12)}}, boot=300)
+        r = analyse({"blocks": mk(1.0, 6, reps=24, shapes=shapes12, offset=off, one=("s0", 1.03)),
+                     "aa": {"blocks": mk(1.0, 6, reps=24, shapes=shapes12, offset=off)}}, boot=300)
         hit += r["shapes"]["s0"]["verdict"] == "REAL LOSS"
-    print(f"power: a 3 % loss on one of 12 shapes flagged {hit}/20 (corrected)")
-    ok &= hit >= 16
+        corr.append(r["shapes"]["s0"]["ratio_corr"])
+    print(f"power: 3 % loss on one of 12 shapes (+harness offset) flagged {hit}/20, median corrected ratio {st.median(corr):.4f}")
+    ok &= hit >= 16 and abs(st.median(corr) - 1.03) < 0.006
+
+    # 4) power for wins (no offset), 6+6 blocks x 40 reps. Welch adds the A/A variance, so v2 has LESS power than v1
+    #    per shape (the price of not trusting one aggregate band); 1.2 % is reported, 1.5 % is the pass bar.
+    for eff, need in ((0.988, None), (0.985, 14)):
+        hit = 0
+        for _ in range(20):
+            r = analyse({"blocks": mk(1.0, 6, reps=40, shapes=shapes12, one=("s5", eff)),
+                         "aa": {"blocks": mk(1.0, 6, reps=40, shapes=shapes12)}}, boot=300)
+            hit += r["shapes"]["s5"]["verdict"] == "REAL WIN"
+        print(f"power: {100*(1-eff):.1f} % win on one of 12 shapes flagged {hit}/20" + (f" (need >= {need})" if need else " (info)"))
+        if need:
+            ok &= hit >= need
+
+    # 5) no A/A -> v1 fallback, no crash; INSUFFICIENT with 2 blocks
+    r = analyse({"blocks": mk(1.0, 4)})
+    ok &= all(v["mode"].startswith("v1") for v in r["shapes"].values())
+    r = analyse({"blocks": mk(1.0, 2), "aa": {"blocks": mk(1.0, 2)}}, boot=200)
+    ok &= all(v["verdict"].startswith("INSUFFICIENT") for v in r["shapes"].values())
+    print("fallback / insufficient checks done")
     print("selftest", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
@@ -278,10 +360,12 @@ def main() -> int:
     ap.add_argument("json", nargs="?")
     ap.add_argument("--boot", type=int, default=5000)
     ap.add_argument("--json", dest="out")
-    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--selftest", "--self-test", dest="selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         return _selftest()
+    if not a.json:
+        ap.error("result.json required (or --selftest)")
     res = analyse(json.load(open(a.json)), a.boot)
     print(report(res))
     if a.out:
