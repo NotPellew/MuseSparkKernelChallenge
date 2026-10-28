@@ -1,0 +1,42 @@
+[np1b] t=   0.1s builds
+[np1b] t=   1.0s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.0s moe coop sweep
+[np1b] t=   7.4s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.4s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.22e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   9.1s moe vs Marlin check
+[np1b] t=   9.1s warm-up
+[np1b] prepare 9.1s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 9.2s
+prepare 9.3s reps 150 K 4
+shape 1/14 (0.1s) fails 0 bit-different 28/150 id-flips 0 ref-checked 0 worst rel 1.73e-04 OK | batch 1, ctx 9000, layer sliding, page 1, dist soft
+shape 2/14 (0.1s) fails 0 bit-different 35/150 id-flips 0 ref-checked 1 worst rel 2.31e-03 OK | batch 1, ctx 9000, layer full, page 1, dist soft
+shape 3/14 (0.1s) fails 0 bit-different 99/150 id-flips 0 ref-checked 0 worst rel 7.44e-04 OK | batch 16, ctx 6000, layer sliding, page 1, spread agentic, dist soft
+shape 4/14 (0.1s) fails 0 bit-different 142/150 id-flips 0 ref-checked 1 worst rel 1.20e-03 OK | batch 16, ctx 6000, layer full, page 1, spread agentic, dist soft
+shape 5/14 (0.1s) fails 0 bit-different 82/150 id-flips 0 ref-checked 0 worst rel 7.64e-04 OK | batch 32, ctx 4000, layer sliding, page 1, spread agentic, dist soft
+shape 6/14 (0.1s) fails 0 bit-different 73/150 id-flips 0 ref-checked 0 worst rel 7.67e-04 OK | batch 32, ctx 4000, layer full, page 1, spread agentic, dist soft
+shape 7/14 (0.1s) fails 0 bit-different 102/150 id-flips 0 ref-checked 0 worst rel 9.59e-04 OK | batch 1, ctx 9000, layer sliding, page 1, q_len 8, dist soft
+shape 8/14 (0.6s) fails 0 bit-different 84/150 id-flips 0 ref-checked 22 worst rel 1.15e-03 OK | batch 1, ctx 9000, layer full, page 1, q_len 8, dist soft
+shape 9/14 (0.1s) fails 0 bit-different 116/150 id-flips 0 ref-checked 0 worst rel 4.40e-04 OK | batch 16, ctx 6000, layer sliding, page 1, q_len 8, spread agentic, dist soft
+shape 10/14 (0.1s) fails 0 bit-different 150/150 id-flips 0 ref-checked 0 worst rel 5.93e-04 OK | batch 16, ctx 6000, layer full, page 1, q_len 8, spread agentic, dist soft
+shape 11/14 (0.1s) fails 0 bit-different 142/150 id-flips 0 ref-checked 0 worst rel 3.27e-04 OK | batch 32, ctx 4000, layer sliding, page 1, q_len 8, spread agentic, dist soft
+shape 12/14 (0.1s) fails 0 bit-different 146/150 id-flips 0 ref-checked 0 worst rel 4.50e-04 OK | batch 32, ctx 4000, layer full, page 1, q_len 8, spread agentic, dist soft
+shape 13/14 (0.1s) fails 0 bit-different 148/150 id-flips 0 ref-checked 0 worst rel 3.00e-04 OK | batch 49, ctx 3000, layer full, page 1, q_len 8, spread agentic, dist soft
+shape 14/14 (0.1s) fails 0 bit-different 150/150 id-flips 0 ref-checked 0 worst rel 2.79e-04 OK | batch 64, ctx 2500, layer sliding, page 1, q_len 8, spread agentic, dist soft
+guards OK
+CHANGE SOAK ALL OK

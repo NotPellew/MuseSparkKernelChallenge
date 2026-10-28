@@ -1,0 +1,65 @@
+[np1b] t=   0.1s builds
+[np1b] t=   1.0s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.0s moe coop sweep
+[np1b] t=   7.5s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.5s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.25e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   9.3s moe vs Marlin check
+[np1b] t=   9.3s warm-up
+[np1b] prepare 9.3s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 9.4s
+prepare A cand_vj_np2c.py 9.5s
+[np1b] t=   0.1s builds
+[np1b] t=   0.7s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   0.7s moe coop sweep
+[np1b] t=   0.7s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   0.7s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.25e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   0.7s moe vs Marlin check
+[np1b] t=   0.8s warm-up
+[np1b] prepare 0.8s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 0.8s
+prepare B v_aa_np2c.py 0.8s
+ok  batch 1, ctx 80000, layer sliding, page 1, dist soft                                  A    78.88 B    79.49 B/A 1.0077
+ok  batch 1, ctx 80000, layer full, page 1, dist soft                                     A    86.88 B    87.79 B/A 1.0114
+ok  batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   135.60 B   136.02 B/A 0.9988
+ok  batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft                    A   227.62 B   228.53 B/A 1.0047
+ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   174.99 B   174.53 B/A 1.0006
+ok  batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft                    A   320.19 B   319.78 B/A 0.9995
+ok  batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft                         A   102.50 B   102.24 B/A 0.9988
+ok  batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft                            A   103.12 B   104.40 B/A 1.0127
+ok  batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft        A   248.27 B   248.05 B/A 0.9992
+ok  batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft           A   336.24 B   335.70 B/A 0.9986
+ok  batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft        A   317.79 B   318.69 B/A 1.0015
+ok  batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft           A   482.59 B   482.43 B/A 1.0001
+BLOCK DONE problems/decode_layer/moegap/results/cand_moegap_wgsbalance/aa/block_5.json

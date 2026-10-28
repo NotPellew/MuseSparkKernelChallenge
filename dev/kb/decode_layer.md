@@ -335,3 +335,12 @@ a freed temporary can alias a later output (0236 route rows invalid: MoE fell to
 still costs ~0.7–1.1 % of score per glue kernel beyond its work (removal minus work-skip). (3) A single streaming kernel
 reaches only 3.4 / 3.8 / 4.1 TB/s at 12.6 / 28.5 / 61 MB (0245): judge per-kernel efficiency against that curve, not
 against 4.45 TB/s. (5) A glue kernel's latency chain does not vanish when it is fused into a GEMM epilogue: it pays only where it overlaps long work such as MoE weight streaming. (4) Never run a side-branch kernel beside the cooperative MoE launch: it waits for every SM.
+
+## TRIED addition (19:59 UTC 2026-10-28): MoE-in-decode lane (Kimi K3.1, problems/decode_layer/moegap/, CLOSED)
+
+| id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
+|---|---|---|---|---|---|---|---|---|
+| D-MOEGAP | "MoE is 9–25 µs slower inside decode than standalone at T ≥ 32" | matched-routing harness (exact captured xm / ids / weights) | H200 0401 / 0406 | in-layer MoE = isolated at T16/32, 2–5 µs FASTER at T128/256; the claim came from a byte fit with different routing | REFUTED | — | — | moegap/HANDOFF.md |
+| D-WGSB | static WGS rebalancing table (wgsbalance) in decode | cand_moegap_wgsbalance / targeted (17 ≤ T ≤ 128) | 0417 / 0428 / np2b_targeted (abstat v2/v2.1) | aggregate NOISE; v2: a real LOSS at verify-32 sl q8 1.0079 (p 1.2e-7); the decode-32 sliding "win" is NOISE after the per-shape A/A correction | REJECTED | static cost tweak moves the tail, does not shrink it | — | same |
+| D-DYNTAIL | dynamic tail scheduling: atomic tickets over whole 16-stage WGS units | moegap dyntail prototype | 0471 smoke + phase stamps | T=32 **118.9 vs 104.1 µs (+14.3 %)**; phase-A / B spreads worse at EVERY T ≥ 32 (T32 sl A 6.98 → 19.20 µs) | REJECTED | units far too coarse; loses the static cost model's balance; ticket serialisation | finer tail-only units (FA3 DynamicPersistentTileScheduler: claim one unit ahead, LPT, static head) — expected value ≤ ~1 %, low priority | dyntail_phase.json |
+| D-LOADCTL | harness control: B = base + only the extra extension load | 0464 | abstat v2 corrected aggregate 1.0003, p 0.6, no per-shape REAL | extension loading is NOT the A/A-offset cause (the clone/capture order is: harness diag 0469) | CONTROL | — | — | moegap/HANDOFF.md |
