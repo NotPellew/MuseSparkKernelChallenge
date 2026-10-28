@@ -1,0 +1,64 @@
+--- cand_base.py
++++ cand_ring4.py
+@@ -1,5 +1,5 @@
+ # okc: problem=muse_attention_decode
+-# NotPellew sliding lab base, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
++# NotPellew sliding lab ring4, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
+ # hard3: base plus the K2 page-index fence only. K3 is not in this file.
+ # Source: https://github.com/vjeux/okc-2026 commit 3fa2f6b8c529a1107581dda54cfbb0b818223437
+ #   file muse_attention_decode.py. Apache License 2.0.
+@@ -4873,7 +4873,11 @@
+   Params p = p0;
+   p.pdlf = pdl ? 1 : 0;
+   static bool init = false;
+-  const int sm_f = (int)sizeof(Smem<L, true>) + 1024, sm_n = (int)sizeof(Smem<L, false>) + 1024;
++#ifndef NP_ONE_SM
++#define NP_ONE_SM 0
++#endif
++  const int sm_f = (int)sizeof(Smem<L, true>) + 1024;
++  const int sm_n = NP_ONE_SM ? std::max((int)sizeof(Smem<L, false>) + 1024, 116*1024) : (int)sizeof(Smem<L, false>) + 1024;
+   const int sm = p.flat ? sm_f : sm_n;
+   static int occ_c = 0, occ_f = 0, nsm = 0;
+   static int occ_c1 = 0, occ_sp = 0, occ_sp1 = 0;   // (OKC_COOPGUARD) the coop ONE / SPEC / SPEC-ONE instances
+@@ -5134,7 +5138,7 @@
+     major, minor = torch.cuda.get_device_capability()
+     arch = f"{major}{minor}" + ("a" if major >= 9 else "")
+     return load_inline(
+-        name=f"okc_attn_sl_base{tag}_{arch}",
++        name=f"okc_attn_sl_ring4{tag}_{arch}",
+         cpp_sources=CPP_SRC,
+         cuda_sources=CUDA_SRC,
+         functions=["run"],
+@@ -5407,7 +5411,32 @@
+     return (data["qkv"].numel() < (1 << 31) and data["page_table"].numel() < (1 << 31) and out_elems < (1 << 31))
+ 
+ 
++
++_SLIDING_MOD = None
++_LAB_FLAGS = ("-DOKC_STN=4", "-DNP_ONE_SM=1")
++
++def _sliding_module():
++    global _SLIDING_MOD
++    if _SLIDING_MOD is None:
++        _SLIDING_MOD = _build(tag="_ring", flags=_LAB_FLAGS)
++    return _SLIDING_MOD
++
++
++def _sliding_route(data):
++    cfg = data["config"]
++    reqs = cfg["batch"] * (cfg["num_kv_heads"] // 2)
++    sms = _num_sms(data["qkv"].device)
++    # At least four splits/request avoids a mostly-empty SM wave at large batches.
++    # Very small grids have no steady tile stream to hide, so retain the baseline.
++    return bool(cfg["window"]) and 8 <= reqs <= sms // 4
++
++
+ def kernel_fn(data: Inputs) -> torch.Tensor:
+     if not _supported(data["config"]) or not _fits(data):
+         return _fallback(data)
++    if _sliding_route(data):
++        cfg=data["config"]
++        reqs=cfg["batch"]*(cfg["num_kv_heads"]//2)
++        n=max(1,_num_sms(data["qkv"].device)//reqs)
++        return _launch(data,_mod=_sliding_module(),n_splits=n,flat=0,cs=0,ncl=1,nc=1,coop=0)
+     return _launch(data)

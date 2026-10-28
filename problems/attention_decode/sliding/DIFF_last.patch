@@ -1,0 +1,39 @@
+--- cand_base.py
++++ cand_last.py
+@@ -1,5 +1,5 @@
+ # okc: problem=muse_attention_decode
+-# NotPellew sliding lab base, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
++# NotPellew sliding lab last, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
+ # hard3: base plus the K2 page-index fence only. K3 is not in this file.
+ # Source: https://github.com/vjeux/okc-2026 commit 3fa2f6b8c529a1107581dda54cfbb0b818223437
+ #   file muse_attention_decode.py. Apache License 2.0.
+@@ -5134,7 +5134,7 @@
+     major, minor = torch.cuda.get_device_capability()
+     arch = f"{major}{minor}" + ("a" if major >= 9 else "")
+     return load_inline(
+-        name=f"okc_attn_sl_base{tag}_{arch}",
++        name=f"okc_attn_sl_last{tag}_{arch}",
+         cpp_sources=CPP_SRC,
+         cuda_sources=CUDA_SRC,
+         functions=["run"],
+@@ -5407,7 +5407,20 @@
+     return (data["qkv"].numel() < (1 << 31) and data["page_table"].numel() < (1 << 31) and out_elems < (1 << 31))
+ 
+ 
++
++def _last_plan(data):
++    cfg=data["config"]
++    pairs=cfg["num_kv_heads"]//2
++    plan=_plan(cfg["batch"],pairs,cfg["q_len"],cfg["window"],data["page_table"].shape[1],cfg["page_size"],data["qkv"].device)
++    plan.update(_TUNED.get((cfg["batch"],cfg["q_len"],True,pairs),{}))
++    return dict(plan,nc=1,coop=0) if plan["cs"] <= 1 else None
++
++
+ def kernel_fn(data: Inputs) -> torch.Tensor:
+     if not _supported(data["config"]) or not _fits(data):
+         return _fallback(data)
++    if data["config"]["window"]:
++        plan=_last_plan(data)
++        if plan is not None:
++            return _launch(data,**plan)
+     return _launch(data)

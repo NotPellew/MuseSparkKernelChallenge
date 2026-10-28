@@ -1,0 +1,322 @@
+[1/2] /usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_attn_sl_phase_90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_90a,code=sm_90a -DOKC_SM90=1 --expt-relaxed-constexpr -Xptxas -v -Xcompiler=-Wno-template-body -std=c++17 -c /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu -o cuda.cuda.o 
+FAILED: [code=1] cuda.cuda.o 
+/usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_attn_sl_phase_90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_90a,code=sm_90a -DOKC_SM90=1 --expt-relaxed-constexpr -Xptxas -v -Xcompiler=-Wno-template-body -std=c++17 -c /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu -o cuda.cuda.o 
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(4044): warning #177-D: variable "IDX_SLOTS" was declared but never referenced
+    constexpr int IDX_SLOTS = 2 * STAGES;
+                  ^
+          detected during instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4856
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(1466): warning #177-D: variable "IDX_SLOTS" was declared but never referenced
+    constexpr int IDX_SLOTS = 2 * STAGES;
+                  ^
+          detected during:
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=false, MODE=2]" at line 4630
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4856
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(1272): warning #177-D: variable "IDX_SLOTS" was declared but never referenced
+    constexpr int IDX_SLOTS = 2 * STAGES;
+                  ^
+          detected during:
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=false, MODE=2]" at line 4630
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4856
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(2778): warning #177-D: variable "kdesc0" was declared but never referenced
+    const uint64_t kdesc0 = ((uint64_t)((1024 >> 4) | (1u << 30)) << 32) | klo0;
+                   ^
+          detected during:
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=false, MODE=2]" at line 4630
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4856
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(1768): warning #549-D: variable "pg" is used before its value is set
+          asm volatile("" :: "r"(pg[0]), "r"(pg[PK - 1]));
+                                 ^
+          detected during:
+            instantiation of "__nv_bool <unnamed>::segment<L,FLAT,ROLE,MODE>(const <unnamed>::Params &, <unnamed>::Smem<L, FLAT> &, int, int, __nv_bool, int, int, int, int, int, int, int, int, __nv_bool) [with L=1, FLAT=true, ROLE=1, MODE=0]" at line 4592
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=true, MODE=0]" at line 4651
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4856
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(3913): warning #128-D: loop is not reachable
+    do { if (1 && p.dbg && threadIdx.x == 0) { const long long _ns = gtime(); const long long _cy = clock64(); const int _base = (blockIdx.x + gridDim.x * (blockIdx.y + gridDim.y * blockIdx.z)) * 128; p.dbg[_base + (22)] = _ns; p.dbg[_base + 64 + (22)] = _cy; } } while (0);;
+    ^
+          detected during:
+            instantiation of "__nv_bool <unnamed>::segment<L,FLAT,ROLE,MODE>(const <unnamed>::Params &, <unnamed>::Smem<L, FLAT> &, int, int, __nv_bool, int, int, int, int, int, int, int, int, __nv_bool) [with L=1, FLAT=true, ROLE=1, MODE=0]" at line 4592
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=true, MODE=0]" at line 4651
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4856
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(3913): warning #128-D: loop is not reachable
+    do { if (1 && p.dbg && threadIdx.x == 0) { const long long _ns = gtime(); const long long _cy = clock64(); const int _base = (blockIdx.x + gridDim.x * (blockIdx.y + gridDim.y * blockIdx.z)) * 128; p.dbg[_base + (22)] = _ns; p.dbg[_base + 64 + (22)] = _cy; } } while (0);;
+    ^
+          detected during:
+            instantiation of "__nv_bool <unnamed>::segment<L,FLAT,ROLE,MODE>(const <unnamed>::Params &, <unnamed>::Smem<L, FLAT> &, int, int, __nv_bool, int, int, int, int, int, int, int, int, __nv_bool) [with L=8, FLAT=true, ROLE=1, MODE=0]" at line 4592
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=8, FLAT=true, MODE=0]" at line 4651
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=8]" at line 4857
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(4756): warning #177-D: function "pt_map" was declared but never referenced
+  static CUtensorMap pt_map(void* base, long long n) {
+                     ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(481): warning #177-D: member "<unnamed>::Cfg<L, F>::BASEREGS [with L=8, F=false]" was declared but never referenced
+    static constexpr int BASEREGS = (65536 / (MINB * NTX)) / 8 * 8 > 255 ? 248 : (65536 / (MINB * NTX)) / 8 * 8;
+                         ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(482): warning #177-D: member "<unnamed>::Cfg<L, F>::PREGS [with L=8, F=false]" was declared but never referenced
+    static constexpr int PREGS = 0 > 0 ? 0 : ((L == 1 && NP <= 128) ? 56 : 32);
+                         ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(483): warning #177-D: member "<unnamed>::Cfg<L, F>::CREGS [with L=8, F=false]" was declared but never referenced
+    static constexpr int CREGS = ((BASEREGS * NTX - PREGS * NP) / (NT > 0 ? NT : 1)) / 8 * 8 > 248
+                         ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(481): warning #177-D: member "<unnamed>::Cfg<L, F>::BASEREGS [with L=1, F=false]" was declared but never referenced
+    static constexpr int BASEREGS = (65536 / (MINB * NTX)) / 8 * 8 > 255 ? 248 : (65536 / (MINB * NTX)) / 8 * 8;
+                         ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(482): warning #177-D: member "<unnamed>::Cfg<L, F>::PREGS [with L=1, F=false]" was declared but never referenced
+    static constexpr int PREGS = 0 > 0 ? 0 : ((L == 1 && NP <= 128) ? 56 : 32);
+                         ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(483): warning #177-D: member "<unnamed>::Cfg<L, F>::CREGS [with L=1, F=false]" was declared but never referenced
+    static constexpr int CREGS = ((BASEREGS * NTX - PREGS * NP) / (NT > 0 ? NT : 1)) / 8 * 8 > 248
+                         ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(497): warning #177-D: variable "<unnamed>::IDX_SLOTS" was declared but never referenced
+  constexpr int IDX_SLOTS = 2 * STAGES;
+                ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(550): warning #177-D: function "<unnamed>::cp_async4z" was declared but never referenced
+                            void cp_async4z(uint32_t dst, const void* src, int src_bytes) {
+                                 ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(561): warning #177-D: function "<unnamed>::mbar_init" was declared but never referenced
+                            void mbar_init(uint64_t* bar) {
+                                 ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(576): warning #177-D: function "<unnamed>::mbar_wait" was declared but never referenced
+                            void mbar_wait(uint64_t* bar, int parity) {
+                                 ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(617): warning #177-D: function "<unnamed>::tma_load_1d" was declared but never referenced
+                            void tma_load_1d(void* dst, const CUtensorMap* map, int c0, uint64_t* bar) {
+                                 ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(639): warning #177-D: function "<unnamed>::tma_row" was declared but never referenced
+                            void tma_row(void* dst, const CUtensorMap* map, int x, int y, uint64_t* bar) {
+                                 ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(724): warning #177-D: function "<unnamed>::mma_fp8" was declared but never referenced
+                            void mma_fp8(float* c, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3,
+                                 ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(791): warning #177-D: function "<unnamed>::ldsm_x4" was declared but never referenced
+                            void ldsm_x4(uint32_t addr, uint32_t& r0, uint32_t& r1, uint32_t& r2, uint32_t& r3) {
+                                 ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(938): warning #177-D: function "<unnamed>::ex2_e4m3x4_h" was declared but never referenced
+                            uint32_t ex2_e4m3x4_h(float x0, float x1, float x2, float x3) {
+                                     ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(963): warning #177-D: function "<unnamed>::ex2_poly" was declared but never referenced
+                            float ex2_poly(float x) {
+                                  ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(1029): warning #177-D: function "<unnamed>::wgmma_m64n64k16_f16_tb" was declared but never referenced
+                            void wgmma_m64n64k16_f16_tb(float* d, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3,
+                                 ^
+
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu(1090): warning #177-D: function "<unnamed>::cl_gid" was declared but never referenced
+                            int cl_gid(const Params& p) {
+                                ^
+
+ptxas info    : 40 bytes gmem
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 80 registers, used 16 barriers
+ptxas info    : Compile time = 233.592 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511ws_patch_niILi8ELi256ELb0ENS0_4SmemILi8ELb1EEEEEbPT2_iiiiii
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi15EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi15EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 115 registers, used 16 barriers
+ptxas info    : Compile time = 66.751 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi13EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi13EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 115 registers, used 16 barriers
+ptxas info    : Compile time = 68.958 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi11EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi11EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 112 registers, used 16 barriers
+ptxas info    : Compile time = 87.140 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi9EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi9EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 108 registers, used 16 barriers
+ptxas info    : Compile time = 86.367 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi7EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi7EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 108 registers, used 16 barriers
+ptxas info    : Compile time = 67.716 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi5EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi5EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 108 registers, used 16 barriers
+ptxas info    : Compile time = 70.102 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi3EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi3EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 117 registers, used 16 barriers
+ptxas info    : Compile time = 83.162 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi1EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 125 registers, used 16 barriers
+ptxas info    : Compile time = 86.333 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi2EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi8ELb0ELi2EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 111 registers, used 16 barriers
+ptxas info    : Compile time = 108.910 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b513cluster_multiILi8ENS0_4SmemILi8ELb0EEEEEbRKNS0_6ParamsERT0_iiiiiPfS9_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb1ELi0EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb1ELi0EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 128 registers, used 3 barriers
+ptxas info    : Compile time = 114.104 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi15EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi15EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 108 registers, used 1 barriers
+ptxas info    : Compile time = 57.335 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi13EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi13EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 1 barriers
+ptxas info    : Compile time = 54.259 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi11EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi11EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 126 registers, used 1 barriers
+ptxas info    : Compile time = 78.731 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi9EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi9EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 114 registers, used 1 barriers
+ptxas info    : Compile time = 73.253 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi7EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi7EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 1 barriers
+ptxas info    : Compile time = 56.603 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi5EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi5EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 1 barriers
+ptxas info    : Compile time = 56.204 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi3EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi3EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 116 registers, used 1 barriers
+ptxas info    : Compile time = 79.821 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b59spin_failEv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi1EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 115 registers, used 1 barriers
+ptxas info    : Compile time = 75.185 ms
+ptxas info    : Compiling entry function '_ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi2EEEvNS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN39_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b511attn_kernelILi1ELb0ELi2EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 118 registers, used 1 barriers
+ptxas info    : Compile time = 114.778 ms
+ptxas info    : Function properties for _ZN37_INTERNAL_0c6f3d71_7_cuda_cu_8cf030b539_GLOBAL__N__0c6f3d71_7_cuda_cu_8cf030b513cluster_multiILi1ENS0_4SmemILi1ELb0EEEEEbRKNS0_6ParamsERT0_iiiiiPfS9_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/ATen/core/function_schema.h: In instantiation of ‘c10::List<T>::internal_reference_type c10::List<T>::operator[](size_type) [with T = long int; internal_reference_type = c10::impl::ListElementReference<long int, __gnu_cxx::__normal_iterator<c10::IValue*, std::vector<c10::IValue> > >; size_type = long unsigned int]’:
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/ATen/core/function_schema.h:609:19:   required from here
+  609 |           if (default_val[0] != default_val[i]) all_defaults_the_same = false;
+      |                   ^
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/ATen/core/List.h:314:25: error: instantiating erroneous template
+  314 |   internal_reference_type operator[](size_type pos);
+      |                         ^~~~~~~~
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/ATen/core/List_inl.h:202:49: note: first error appeared here
+  202 |   return {impl_->list.begin() + static_cast<typename decltype(impl_->list)::difference_type>(pos)};
+      |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu: In function ‘CUresult (* get_encode())(CUtensorMap*, CUtensorMapDataType, cuuint32_t, void*, const cuuint64_t*, const cuuint64_t*, const cuuint32_t*, const cuuint32_t*, CUtensorMapInterleave, CUtensorMapSwizzle, CUtensorMapL2promotion, CUtensorMapFloatOOBfill)’:
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu:4749:24: warning: ‘cudaError_t cudaGetDriverEntryPoint(const char*, void**, long long unsigned int, cudaDriverEntryPointQueryResult*)’ is deprecated [-Wdeprecated-declarations]
+ 4749 |     cudaGetDriverEntryPoint("cuTensorMapEncodeTiled", &fn, cudaEnableDefault, &q);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/local/cuda-13.4/include/cuda_runtime_api.h:13545:46: note: declared here
+13545 | extern __CUDA_DEPRECATED __host__ cudaError_t CUDARTAPI cudaGetDriverEntryPoint(const char *symbol, void **funcPtr, unsigned long long flags, enum cudaDriverEntryPointQueryResult *driverStatus = NULL);
+      |                                              ^~~~~~~~~~~~~~~~~~~~~~~
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu: In function ‘CUtensorMap row_map(void*, long long int, long long int)’:
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/results/local_compile_phase/ext/okc_attn_sl_phase_90a/cuda.cu:4774:24: warning: ‘cudaError_t cudaGetDriverEntryPoint(const char*, void**, long long unsigned int, cudaDriverEntryPointQueryResult*)’ is deprecated [-Wdeprecated-declarations]
+ 4774 |     cudaGetDriverEntryPoint("cuTensorMapEncodeTiled", &fn, cudaEnableDefault, &q);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/local/cuda-13.4/include/cuda_runtime_api.h:13545:46: note: declared here
+13545 | extern __CUDA_DEPRECATED __host__ cudaError_t CUDARTAPI cudaGetDriverEntryPoint(const char *symbol, void **funcPtr, unsigned long long flags, enum cudaDriverEntryPointQueryResult *driverStatus = NULL);
+      |                                              ^~~~~~~~~~~~~~~~~~~~~~~
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/ATen/core/List_inl.h: In instantiation of ‘c10::List<T>::internal_reference_type c10::List<T>::operator[](size_type) [with T = long int; internal_reference_type = c10::impl::ListElementReference<long int, __gnu_cxx::__normal_iterator<c10::IValue*, std::vector<c10::IValue> > >; size_type = long unsigned int]’:
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/ATen/core/function_schema.h:609:19:   required from here
+  609 |           if (default_val[0] != default_val[i]) all_defaults_the_same = false;
+      |                   ^
+/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/include/ATen/core/List_inl.h:202:98: error: could not convert ‘{<expression error>}’ from ‘<brace-enclosed initializer list>’ to ‘c10::List<long int>::internal_reference_type’ {aka ‘c10::impl::ListElementReference<long int, __gnu_cxx::__normal_iterator<c10::IValue*, std::vector<c10::IValue> > >’}
+  202 |   return {impl_->list.begin() + static_cast<typename decltype(impl_->list)::difference_type>(pos)};
+      |                                                                                                  ^
+      |                                                                                                  |
+      |                                                                                                  <brace-enclosed initializer list>
+ninja: build stopped: subcommand failed.
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2774, in _run_ninja_build
+    subprocess.run(
+  File "/home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ninja', '-v', '-j', '2']' returned non-zero exit status 1.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/compile.py", line 27, in <module>
+    else:m._module()
+         ^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/cand_phase.py", line 5159, in _module
+    _MOD = _build()
+           ^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/cand_phase.py", line 5145, in _build
+    return load_inline(
+           ^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/sliding/compile.py", line 22, in load
+    return orig(*args,**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2174, in load_inline
+    return _jit_compile(
+           ^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2268, in _jit_compile
+    _write_ninja_file_and_build_library(
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2429, in _write_ninja_file_and_build_library
+    _run_ninja_build(
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2791, in _run_ninja_build
+    raise RuntimeError(message) from e
+RuntimeError: Error building extension 'okc_attn_sl_phase_90a'

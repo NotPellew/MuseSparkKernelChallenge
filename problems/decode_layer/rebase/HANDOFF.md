@@ -96,6 +96,12 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
   8 / 32: −2.76 / −4.84 %): latency-bound glue kernels and the first kernel slow down under the extra traffic.
   ROOFLINE §13. Box cap reached; next window: glue fusion prototype (routing -> MoE prologue, needs coordination with
   Kimi's MoE-constant lane; or boundary2 -> unpooler sk2 epilogue at T <= 32).
+- 08:05–08:20 UTC 10-28 (orchestrator decisions: F2 first, routing second with Kimi, PDL test, np2c in the first freeze):
+  * **np2d built offline**: make_np2d.py -> cand_vj_np2d.py md5 0126ba00e1ab45ea6bcc352bcca43e7a = np2c + F2
+    (boundary2 in the unpooler sk2 epilogue, 128-CTA cooperative launch, one grid barrier, sums zeroed by
+    _boundary1 of the same call, prepare self-check -> off on mismatch). Local nvcc 13.4 sm_90a compile OK.
+  * Next-window queue (h200/next_window/queue.txt): opus-dec-pdlx, opus-dec-np2d-{check,spans,soak,ab,san}.
+  * Routing -> MoE design and open-problem owners: ROOFLINE_np2b.md §14.
 
 ## Budget
 

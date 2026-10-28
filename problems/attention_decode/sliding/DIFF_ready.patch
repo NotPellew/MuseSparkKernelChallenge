@@ -1,0 +1,108 @@
+--- cand_base.py
++++ cand_ready.py
+@@ -1,5 +1,5 @@
+ # okc: problem=muse_attention_decode
+-# NotPellew sliding lab base, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
++# NotPellew sliding lab ready, modified 2026-10-28 from hard3. UNTESTED until HANDOFF records hardware gates.
+ # hard3: base plus the K2 page-index fence only. K3 is not in this file.
+ # Source: https://github.com/vjeux/okc-2026 commit 3fa2f6b8c529a1107581dda54cfbb0b818223437
+ #   file muse_attention_decode.py. Apache License 2.0.
+@@ -3981,6 +3981,40 @@
+   if (!((MRG2 && mode1) || (OKC_MERGE3 && !mode1))) gpu_fence();
+   csync<WS, NT>();
+   if (OKC_MRGDBG) DBG(6);   // (debug: every thread's reds performed)
++#if defined(NP_READY) && NP_READY
++  // NP_READY: writer threads publish FP32 atomics through the CTA barrier above;
++  // warp 0 publishes a per-split release flag. The finalizer acquires EVERY flag,
++  // then a CTA barrier makes those acquires visible to all output writers.
++  // There are no TMA/async-proxy accesses to these flags or to the merge workspace.
++  // p.resident == -1 is set only after host residency checks + cooperative launch.
++  if constexpr (!FLAT) {
++    if (p.resident == -1) {
++      const int active = fdiv_i(n_keys + chunk - 1, chunk);
++      int* flags = p.ws_cnt + 4096 + bp * p.n_splits;
++      if (tid == 0) asm volatile("st.release.gpu.global.s32 [%0], 1;" :: "l"(flags + blockIdx.x) : "memory");
++      if (blockIdx.x == 0) {
++        if (tid < 32) {
++          for (int peer = tid; peer < active; peer += 32) {
++            int value;
++            SPIN_T0;
++            do {
++              asm volatile("ld.acquire.gpu.global.s32 %0, [%1];" : "=r"(value) : "l"(flags + peer) : "memory");
++              SPIN_CHECK;
++            } while (value != 1);
++          }
++          __syncwarp();
++        }
++        __syncthreads();
++        DBG(4);
++        fin_nc1<L, NT>(p, b, pair, bp, vscale, 0);
++        __syncthreads();
++        for (int peer = tid; peer < p.n_splits; peer += NT) flags[peer] = 0;
++        DBG(5);
++      }
++      return true;
++    }
++  }
++#endif
+   if ((FLAT && (L == 8 || OKC_FLATCOOP1C)) && M_COOP) {
+     // flat cooperative mode: every request is finalized after all CTAs have merged all their segments
+     DBG(4);
+@@ -4962,6 +4996,22 @@
+     }
+   }
+   if (!p.flat && cs > 1 && !clusters) kern = kn[0];   // (sm_80 emulation of clusters: run-time mode)
++#ifndef NP_READY
++#define NP_READY 0
++#endif
++  if (NP_READY && p.window && !p.flat && !cl && !q.coop && p.nc == 1 &&
++      (long long)grid.x * grid.y * grid.z <= 4096) {
++    int occ_ready=0;
++    TORCH_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&occ_ready,kern,Cfg<L,false>::NTX,sm)==cudaSuccess,
++                "NP_READY occupancy query failed");
++    if ((long long)grid.x * grid.y * grid.z <= (long long)occ_ready * nsm) {
++      q.resident=-1;
++      void* args[]={&q};
++      const auto err=cudaLaunchCooperativeKernel((const void*)kern,grid,dim3(Cfg<L,false>::NTX),args,sm,stream);
++      TORCH_CHECK(err==cudaSuccess,"NP_READY cooperative launch failed: ",cudaGetErrorString(err));
++      return;
++    }
++  }
+   if (cl || pdl) {
+     // cluster dims and / or programmatic stream serialization (PDL: this grid may start while the preceding
+     // kernel finishes; the kernel waits with griddepcontrol.wait before reading qkv)
+@@ -5134,7 +5184,7 @@
+     major, minor = torch.cuda.get_device_capability()
+     arch = f"{major}{minor}" + ("a" if major >= 9 else "")
+     return load_inline(
+-        name=f"okc_attn_sl_base{tag}_{arch}",
++        name=f"okc_attn_sl_ready{tag}_{arch}",
+         cpp_sources=CPP_SRC,
+         cuda_sources=CUDA_SRC,
+         functions=["run"],
+@@ -5407,7 +5457,25 @@
+     return (data["qkv"].numel() < (1 << 31) and data["page_table"].numel() < (1 << 31) and out_elems < (1 << 31))
+ 
+ 
++
++_SLIDING_MOD = None
++_LAB_FLAGS = ("-DNP_READY=1",)
++
++def _sliding_module():
++    global _SLIDING_MOD
++    if _SLIDING_MOD is None:
++        _SLIDING_MOD = _build(tag="_ready", flags=_LAB_FLAGS)
++    return _SLIDING_MOD
++
++
+ def kernel_fn(data: Inputs) -> torch.Tensor:
+     if not _supported(data["config"]) or not _fits(data):
+         return _fallback(data)
++    if data["config"]["window"]:
++        cfg=data["config"]
++        pairs=cfg["num_kv_heads"]//2
++        plan=_plan(cfg["batch"],pairs,cfg["q_len"],cfg["window"],data["page_table"].shape[1],cfg["page_size"],data["qkv"].device)
++        plan.update(_TUNED.get((cfg["batch"],cfg["q_len"],True,pairs),{}))
++        if plan["cs"] <= 1:
++            return _launch(data,_mod=_sliding_module(),**dict(plan,nc=1,coop=0))
+     return _launch(data)

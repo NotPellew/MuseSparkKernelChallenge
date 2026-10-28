@@ -517,3 +517,72 @@ Recommended order for the next window:
    per-token pre-expert norm. This touches the MoE kernel Kimi works on, so it needs coordination.
 2. **boundary2 into the unpooler sk2 epilogue at T ≤ 32.** One grid reduction via the four-sum identity that vjeux's
    gluev2 already uses.
+
+## 14. Fusion round status (2026-10-28 ~08:15 UTC, after the box cap)
+
+### F2: boundary2 folded into the unpooler `sk2` epilogue (decision 1)
+
+**Built offline:** `make_np2d.py` → `cand_vj_np2d.py` (md5 0126ba00, regenerates byte-exactly), np2c + F2.
+
+What it does:
+- The unpooler kernel runs with 128 CTAs at T ≤ 32: slice8 at T ≤ 8, the 64-row config at T 9–32. It launches
+  cooperatively, together with PDL.
+- After storing its BF16 rows, every CTA adds three per-token sums over its rows (Σfg², Σαβ·s1·fg, Σβ²fg²) and one
+  over its 64-column share (Σ(α·s1)²). These go into a [T, 4] buffer. One grid barrier follows, then the CTA applies
+  `_boundary2` to its 64 columns.
+- The identity Σs2² = SA + 2·r1·SB + r1²·SC gives both norms after a single barrier (vjeux's gluev2 uses the same four
+  sums).
+- `_boundary1` of the same call zeroes the sums and the barrier counter, so nothing carries across calls.
+- A prepare self-check compares fused against separate at T 1, 3, 8, 12, 16, 24, 32. Any mismatch or launch failure
+  switches F2 off.
+
+**Compile and expectations:**
+- Local compile (nvcc 13.4, sm_90a): OK. The 6 FUSE2 instantiations use 64–124 registers with no spills.
+- Expected (ESTIMATED): removal measured 3.6–5.2 µs at T ≤ 32 (0253). The fused epilogue adds ~1.5–2.5 µs (barrier +
+  64 columns × T), so the net is ~2–3 µs per T ≤ 32 call, ≈ 1.2–1.8 % of score.
+- T ≥ 128 is unchanged: the unpooler is cuBLASLt there.
+
+**Next-window jobs** (`h200/next_window/queue.txt`, in order):
+1. `opus-dec-np2d-check` (`lab/san_f2.py` correctness, then the gate);
+2. `-spans` (nsys np2c vs np2d);
+3. `-soak`;
+4. `-ab` (6 + 6 blocks vs np2c);
+5. `-san` (synccheck / memcheck / racecheck on sk2 incl. sk2b).
+
+Also queued: `opus-dec-pdlx` (per-boundary PDL at T ≥ 128).
+
+### Routing → MoE prologue (decision 2): design, to sit on Kimi's prologue work
+
+Kimi's lane (`problems/moe_w4a16/constant/`) is rewriting the same MoE prologue: `cand_const_route1` builds the
+small-M routing tables in one warp, and job 0285 splits the routing-table time. Our 0252 measured 1.8–2.8 µs for that
+build at every decode shape. Design, so the fusion composes with their changes rather than replacing them:
+1. **Inputs change, the table build stays Kimi's.** The MoE reads `logits` [T, 256] (fp32), `bias`, `local_start`
+   and `pooled` [T, 4096] (bf16) instead of `lids` / `wts` / `xm`. A new first prologue step computes top-8 per token
+   (sigmoid × 0.1767766952966369 + bias, normalized weights, local ids) into the same shared-memory arrays Kimi's
+   route1 fills from `lids`. Their table build then runs unchanged.
+2. **The pre-expert norm's per-token Σpooled²** comes from the producer, not from 132 CTAs re-reading 8 KB per token:
+   - T ≤ 32: the fused pooler/router `sk2` epilogue adds per-token partials, as F2 does (one global atomic per token
+     per CTA). No grid barrier is needed, since the MoE reads the sums after its PDL wait.
+   - T ≥ 128 (pooler on cuBLAS / Triton split-K): the WGS gather computes it while copying each row, reading the 8 KB
+     row twice (≈ 5 MB in total at T = 256).
+3. **x scaling.**
+   - WGS gather: scale the row while writing xA. The existing K6 global proxy fence still covers it.
+   - tiny / tiny2 / mid: scale in `load_x_regs` with a per-token rstd held in shared memory. Only the CTA's own job
+     tokens are needed, ~2–3 at T = 16.
+4. **`ids` output** (kernel_fn returns it): written by CTA 0 from the same top-k.
+5. **What it removes:** `_route_split` / `_route`, measured +2.80 % on removal (0253). The fused work adds ~1 µs
+   (ESTIMATED).
+
+Owner question for the orchestrator: pair with Kimi once 0285 shows the table-build time. Kimi's route1 would be the
+base for step 1.
+
+### Open problems: owners
+
+| id | problem | measured size | owner / status |
+|---|---|---|---|
+| OP1 | MoE structural holes (routing-table prologue, WGS gather / ranges, A→B bubble, final combine, A-phase spread) | 7–30 µs per call; decode 9–25 µs above the standalone fit at T ≥ 32 | Kimi (MoE constant lane); the T ≥ 32 WGS extras flagged to Kimi |
+| OP2 | attention at verify 16 / 32 full (KV 3.2–3.4 TB/s with 42–83 GFLOP) | lost 26–39 µs | attention lane (Sol) |
+| OP3 | qkv `sk2` on 96 of 132 SMs at T ≤ 32 | ~2.5 µs × 8 shapes ≈ 1.5–2 % | this lane, after F2 / routing / boundary1. Needs a stream-K split (cross-CTA reduction) in vjeux's sk2 |
+| OP4 | T = 256 GEMMs at the compute / memory ridge (pr 34 µs, un 26 µs vs ~20 / 17) | ~1.5 % | open: needs a GEMM at ~80 % of both ceilings |
+| OP5 | small-T sliding attention latency (5.4–8.2 µs for 0.5 MB) | ~2 % | attention lane (Sol: t = 4.7 + MB / 3.2 µs) |
+| OP6 | filling HBM-idle windows with prefetch | MEASURED negative (0284, 0293) | closed: latency-bound glue kernels slow under extra traffic; recover glue time by fusion |
