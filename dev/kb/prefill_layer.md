@@ -6,6 +6,10 @@ Prefill layer problem knowledge base. Tracks all experiments, measured results, 
 
 ## 1. Current State
 
+### Rebase candidate (not submitted, 2026-10-28)
+
+`problems/prefill_layer/rebase/cand_vj_hard1.py` md5 `56236d80a81850936abf15f13f369334` is the frozen rebase file. Check `8ea3e7d8aeb143fb` passed **1.698× [1.673, 1.724]**, score_us 228142.57, prepare_s 52.811, 5/5. It is base plus one sm_90 `fence.proxy.async.shared::cta` in `rel_sync()` before the empty arrive. Dev-box abstat geomean B/A 1.0525, REAL LOSS on every scored shape, A/A band ±0.20%. The fence stays. `cand_vj_base.py` check `76bc6f9c` (1.7917×) is not the freeze. Not submitted. The board row below is unchanged.
+
 ### Active Board Row
 - **File**: `problems/prefill_layer/r10/cand_r10_f5.py`
 - **MD5**: `a69669d4383494feddc27fce6fa79bed`

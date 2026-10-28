@@ -1,12 +1,41 @@
 # Prefill rebase notes
 
-Status at 2026-10-28 00:54 UTC: **FROZEN**. The file for review is `rebase/cand_vj_base.py` md5 `9a3884c8f5ac016e35815c6e7c337851`. Do not `okc submit`. Do not edit the frozen file. There is no hard file: the check passed and the barrier audit found no two-PC defect.
+Status at 2026-10-28 06:05 UTC: **FROZEN**. The file for review is `rebase/cand_vj_hard1.py` md5 `56236d80a81850936abf15f13f369334`. Do not `okc submit`. Do not edit `cand_vj_hard1.py` or `cand_vj_base.py`. Base check `76bc6f9c` (1.7917×) is no longer the freeze: the MoE weight-ring consumer fence was missing.
 
-## REVIEW GUIDE (frozen `cand_vj_base.py`)
+## REVIEW GUIDE (frozen `cand_vj_hard1.py`)
 
-Provenance: https://github.com/vjeux/okc-2026 commit `3fa2f6b8c529a1107581dda54cfbb0b818223437`, file `muse_prefill_layer.py`. Apache-2.0. Copyright line and LICENSE text are at the top of the file. Unmodified tree: `h200/vjeux_cmp/vjeux/`. Stay on that pin. `dev/research/VJEUX_5f9f7c7_DIFF_2026-10-28.md` says the later refactor commits change no live kernel in this file. `SELFTEST` and `SKINNY_TEST` stay false.
+Provenance: https://github.com/vjeux/okc-2026 commit `3fa2f6b8c529a1107581dda54cfbb0b818223437`, file `muse_prefill_layer.py`. Apache-2.0. Copyright line and LICENSE text are at the top of the file. Unmodified tree: `h200/vjeux_cmp/vjeux/`. Stay on that pin. `SELFTEST` and `SKINNY_TEST` stay false.
 
-Check `76bc6f9c3f55495d`, started 2026-10-28 00:49:30 UTC, finished 00:53:11 UTC, **pass 1.7917× [1.765, 1.819]**, score_us 216219.57, baseline_us 387403.9, 5/5, prepare_s **54.248**. Content hash `332df5dc7ee7d066476fac8602cfb328a51d29dd5afc842037609f5d96bce3e4`. Node `n-jilerexm7jzqtha3u5ugsjopko`, driver 580.159.03, clocks.sm 1980. Versus published vjeux 1.798× this is **−0.35%**, inside the 3% prefill noise band, so NEUTRAL. Versus our board row 1.4986× it is about +19.6%.
+hard1 is `cand_vj_base.py` plus one device function. `rel_sync()` emits `fence.proxy.async.shared::cta` on sm_90 before the existing `MOE_SYNCWARP_RELEASE` block. Every consumer calls `rel_sync()` and then, because `MOE_ALLLANE_RELEASE` is 1, every lane arrives on the empty barrier. That is the decode K2 weight-ring WAR fence. DeepSeek and Gemini agreed on it. `MOE_PROXY_FENCE` stays 0. No cooperative launch. No attention `release_stage` fence. No extra global proxy fence. The diff against base is the header plus that fence.
+
+Check `8ea3e7d8aeb143fb`, 2026-10-28 06:01:37Z to 06:05:25Z, **pass 1.698× [1.673, 1.724]**, score_us 228142.57, baseline_us 387403.9, 5/5, prepare_s **52.811**. Content hash `ce8cf6d3a67ba878282f4a33aa28daff646a4560f55d7aac4a86c079199ea611`. Versus base check `76bc6f9c` (1.7917×, score_us 216219.57) the score is **+5.5%** slower. Dev-box abstat on job `0231` (5 blocks, 24 reps, A/A geo 0.9996, band ±0.20%) is geomean B/A **1.0525 [1.0515, 1.0535]**, REAL LOSS on every scored shape. The fence is the whole diff, so the cost stays.
+
+Judge medians for hard1 (`profiles/cand_vj_hard1.8ea3e7d8aeb143fb.txt`):
+
+| shape | µs | baseline µs | speedup |
+|---|---:|---:|---:|
+| turn 1, batch 1, sliding, q_len 753 | 613.65 | 1070.72 | 1.745 |
+| turn 1, batch 1, full, q_len 753 | 940.18 | 1444.43 | 1.536 |
+| turn 4, batch 4, sliding, q_len 753 | 1922.41 | 3392.32 | 1.765 |
+| turn 4, batch 4, full, q_len 753 | 3209.60 | 4849.20 | 1.511 |
+| first turn, batch 1, ctx 0, full, q_len 16384 | 10086.13 | 18037.97 | 1.788 |
+| first turn, batch 1, ctx 32768, sliding, q_len 16384 | 9270.44 | 16750.85 | 1.807 |
+| first turn, batch 1, ctx 32768, full, q_len 16384 | 12501.19 | 20313.54 | 1.625 |
+| first turn, batch 1, ctx 65536, full, q_len 16384 | 15669.44 | 24251.84 | 1.548 |
+
+What to check:
+
+- The only CUDA change versus `cand_vj_base.py` is `rel_sync()`.
+- sm_90 kind==0 GEMM1 publish (about lines 2581–2586) and the GEMM2 acquire (about 2507–2511) already fence the async-proxy global handoff. kind==1 stores are the GEMM2 epilogue, not a later TMA source in this kernel.
+- sm_90 K/V stages are wgmma operands (`issue_qk`, `issue_pv`). Generic shared readers sit in the sm80 `#else`. `release_stage` is `__syncwarp` plus a lane-0 arrive.
+- `boundary_rc` MODE 1+2 is active at T≥8192. Job 0231 checked T=3012 (mode off) and T=16384 (mode on), full and sliding, against `reference.py`, on base and hard1. Both matched, including ctx 0 / 32768 / 65536 at T=16384. Errors were identical between the two files.
+- Synccheck covered a small page-64 outliers case and a q_len 128 sliding launch (`SYNC_CLEAN`). It did not rerun the full batch-3 ctx-5000 q_len-200 page-64 test.
+
+The sections below are the base-file audit from before this fence. They still describe every other line.
+
+## Base check, no longer the freeze
+
+Check `76bc6f9c3f55495d`, 2026-10-28 00:49:30 UTC to 00:53:11 UTC, pass 1.7917× [1.765, 1.819], score_us 216219.57, baseline_us 387403.9, 5/5, prepare_s 54.248. Content hash `332df5dc7ee7d066476fac8602cfb328a51d29dd5afc842037609f5d96bce3e4`. Versus published vjeux 1.798× that was −0.35%. The missing consumer fence unfroze it.
 
 Judge medians (`median_ns` / `baseline_ns` / official speedup). The `weight` column is the judge's per-shape weight, for a later `abstat.py` run:
 
@@ -39,7 +68,7 @@ The sections below are the working audit. Review `cand_vj_base.py`.
 
 ## Base file
 
-`rebase/cand_vj_base.py` md5 `9a3884c8f5ac016e35815c6e7c337851`. Source: https://github.com/vjeux/okc-2026 commit `3fa2f6b8c529a1107581dda54cfbb0b818223437`, file `muse_prefill_layer.py`. Apache-2.0 text is in the header. The kernel is unmodified. The only additions are the attribution header, the license comment, and one `prepare_s` print immediately before `prepare` returns. `SELFTEST` and `SKINNY_TEST` stay false. The check above is the freeze. Do not edit this file.
+`rebase/cand_vj_base.py` md5 `9a3884c8f5ac016e35815c6e7c337851`. Source: https://github.com/vjeux/okc-2026 commit `3fa2f6b8c529a1107581dda54cfbb0b818223437`, file `muse_prefill_layer.py`. Apache-2.0 text is in the header. Versus that commit the kernel is unmodified: attribution header, license comment, and one `prepare_s` print. `SELFTEST` and `SKINNY_TEST` stay false. This file is not the freeze. hard1 is. Do not edit this file.
 
 ## Barrier audit (34 call sites)
 

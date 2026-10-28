@@ -21,9 +21,17 @@ sys.path.insert(0, PROB)
 import dev_harness as H  # noqa: E402
 import reference  # noqa: E402
 
-# Sliding, full q_len 753, and the page-64 outliers case. Enough to reach the
-# attention consumers and the MoE named barriers without a 16k token launch.
-CASES = [H.TESTS[0], H.TESTS[1], H.TESTS[3]]
+# Default: sliding q_len 300, full q_len 753, and the full page-64 outliers test.
+# SYNC_PAGE64=small replaces that last case. The full outliers launch did not
+# finish under synccheck in 45 minutes (job 0211). The small case still executes
+# pos/page and pos%page, and the q_len 128 sliding case runs fused MoE rel_sync.
+def cases():
+    if os.environ.get("SYNC_PAGE64") == "small":
+        return [
+            dict(batch=1, ctx=256, layer="full", q_len=64, dist="outliers", page=64),
+            dict(batch=1, ctx=0, layer="sliding", q_len=128, page=1),
+        ]
+    return [H.TESTS[0], H.TESTS[1], H.TESTS[3]]
 
 
 def classify_sync(path):
@@ -74,7 +82,7 @@ def main():
     print(f"SYNC_ATTN_CHOICE {state.get('attn_choice')}", flush=True)
     torch.cuda.synchronize()
     print("SYNC_PREPARE_DONE", flush=True)
-    for i, case in enumerate(CASES):
+    for i, case in enumerate(cases()):
         print(f"SYNC_SHAPE {i} {case}", flush=True)
         data = H.make_case(case, weights, seed=3100 + i)
         out = mod.kernel_fn(data, state)

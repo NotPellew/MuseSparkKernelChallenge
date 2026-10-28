@@ -1,0 +1,161 @@
+okc run 8ea3e7d8aeb143fb on muse_prefill_layer
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/prefill_layer/rebase/cand_vj_hard1.py
+status      ok
+passed      true
+speedup     1.6980781210394367
+speedup_ci  [1.6726069492238451 1.723549292855028]
+score_us    228142.56611636942
+tests       5/5 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753    1070.72     613.65   1.745x     256.95  
+batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753    1444.43     940.18   1.536x     496.69  
+batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753    3392.32    1922.41   1.765x    1036.28  
+batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753    4849.20    3209.60   1.511x    1992.42  
+batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384   18037.97   10086.13   1.788x    5518.43  
+batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384   16750.85    9270.44   1.807x    5663.35  
+batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384   20313.54   12501.19   1.625x    7710.00  
+batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384   24251.84   15669.44   1.548x    9847.68  
+
+profile 0: batch=1 ctx=80000 dist=soft layer=sliding load=turn 1 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void okc_moe::moe_fused_persistent<0>(okc_moe::FusedArgs)        333.5 µs  51.5%      1
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN                   151.8 µs  23.4%      3
+nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN                          38.4 µs   5.9%      1
+void okc_attn::attn_fwd_kernel<3, 0, false, false, false,...      20.7 µs   3.2%      1
+void okc_moe::boundary_kernel<512, true, false, 0>(__nv_b...      20.6 µs   3.2%      1
+void okc_moe::boundary_kernel<512, false, false, 0>(__nv_...      18.2 µs   2.8%      1
+void okc_attn::attn_combine2_kernel<2>(float const*, int,...      17.3 µs   2.7%      1
+nvjet_sm90_tss_128x96_64x7_1x2_h_bz_splitK_TNT                    12.6 µs   1.9%      1
+void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const...      10.4 µs   1.6%      1
+_combine_kernel                                                    9.0 µs   1.4%      1
+okc_moe::moe_route_kernel(float const*, float const*, int...       5.5 µs   0.9%      1
+void cublasLt::splitKreduce_kernel<32, 16, int, float, fl...       3.4 µs   0.5%      1
+... 2 more
+total                                                            647.3 µs
+GPU busy (kernels overlap: PDL or streams)                       633.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 1: batch=1 ctx=80000 dist=soft layer=full load=turn 1 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void okc_attn::attn_fwd_kernel<3, 0, false, true, false, ...     348.4 µs  25.1%      1
+void okc_attn::attn_combine2_kernel<2>(float const*, int,...     346.9 µs  25.0%      1
+void okc_moe::moe_fused_persistent<0>(okc_moe::FusedArgs)        339.7 µs  24.5%      1
+nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN                   152.0 µs  11.0%      3
+nvjet_sm90_tss_128x96_64x7_1x2_h_bz_splitK_TNT                    77.3 µs   5.6%      1
+nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN                          38.8 µs   2.8%      1
+void okc_moe::boundary_kernel<512, true, false, 0>(__nv_b...      20.6 µs   1.5%      1
+void okc_moe::boundary_kernel<512, false, false, 0>(__nv_...      18.8 µs   1.4%      1
+okc_attn::attn_prep2_kernel(unsigned char const*, unsigne...      11.8 µs   0.8%      1
+_combine_kernel                                                   10.1 µs   0.7%      1
+void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const...       9.9 µs   0.7%      1
+okc_moe::moe_route_kernel(float const*, float const*, int...       6.5 µs   0.5%      1
+... 2 more
+total                                                           1387.6 µs
+GPU busy (kernels overlap: PDL or streams)                       972.9 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 2: batch=4 ctx=80000 dist=soft layer=sliding load=turn 4 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)        852.3 µs  44.7%      1
+nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT                   321.5 µs  16.9%      2
+nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN                   254.6 µs  13.4%      1
+nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT                   149.6 µs   7.9%      1
+void okc_moe::boundary_kernel<512, false, false, 0>(__nv_...      76.6 µs   4.0%      1
+void okc_moe::boundary_kernel<512, true, false, 0>(__nv_b...      76.2 µs   4.0%      1
+void okc_attn::attn_fwd_kernel<3, 0, false, false, false,...      62.7 µs   3.3%      1
+nvjet_sm90_tss_128x104_64x7_4x2_h_bz_TNT                          36.9 µs   1.9%      1
+void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const...      26.7 µs   1.4%      1
+_combine_kernel                                                   26.0 µs   1.4%      1
+okc_moe::moe_route_kernel(float const*, float const*, int...       8.3 µs   0.4%      1
+void okc_moe::qk_prep_kernel<true, false, long long, long...       6.4 µs   0.3%      1
+... 2 more
+total                                                           1904.7 µs
+
+profile 3: batch=4 ctx=80000 dist=soft layer=full load=turn 4 page=1 q_len=753
+kernel                                                           GPU time  share  calls
+void okc_attn::attn_fwd_kernel<3, 0, false, true, false, ...    1366.9 µs  40.6%      1
+void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)        887.5 µs  26.3%      1
+nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT                   321.2 µs   9.5%      2
+nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN                   290.2 µs   8.6%      1
+nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT                   149.2 µs   4.4%      1
+void okc_moe::boundary_kernel<512, false, false, 0>(__nv_...      76.6 µs   2.3%      1
+void okc_moe::boundary_kernel<512, true, false, 0>(__nv_b...      75.6 µs   2.2%      1
+okc_moe::moe_route_kernel(float const*, float const*, int...      58.1 µs   1.7%      1
+okc_attn::attn_prep2_kernel(unsigned char const*, unsigne...      45.0 µs   1.3%      1
+nvjet_sm90_tss_128x104_64x7_4x2_h_bz_TNT                          38.8 µs   1.2%      1
+void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const...      27.3 µs   0.8%      1
+_combine_kernel                                                   25.9 µs   0.8%      1
+... 2 more
+total                                                           3370.7 µs
+GPU busy (kernels overlap: PDL or streams)                      3261.9 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 4: batch=1 ctx=0 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)       4243.4 µs  41.8%      1
+nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN                        1653.0 µs  16.3%      2
+nvjet_sm90_tst_128x160_64x5_2x1_v_bz_TNT                        1346.2 µs  13.3%      1
+void okc_attn::attn_fwd_kernel<3, 0, false, true, false, ...     825.5 µs   8.1%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                   766.5 µs   7.6%      1
+void okc_moe::boundary_kernel<512, true, false, 2>(__nv_b...     461.7 µs   4.5%      1
+void okc_moe::boundary_kernel<512, false, false, 1>(__nv_...     279.6 µs   2.8%      1
+nvjet_sm90_tss_128x128_64x6_2x1_v_bz_TNT                         244.0 µs   2.4%      1
+void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const...     136.3 µs   1.3%      1
+_combine_kernel                                                  134.2 µs   1.3%      1
+okc_moe::moe_route_kernel(float const*, float const*, int...      27.5 µs   0.3%      1
+void okc_moe::qk_prep_kernel<false, false, long long, lon...      22.6 µs   0.2%      1
+... 2 more
+total                                                          10151.1 µs
+
+profile 5: batch=1 ctx=32768 dist=soft layer=sliding load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)       3970.5 µs  42.5%      1
+nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN                        1650.4 µs  17.7%      2
+nvjet_sm90_tst_128x160_64x5_2x1_v_bz_TNT                        1343.7 µs  14.4%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                   769.0 µs   8.2%      1
+void okc_moe::boundary_kernel<512, true, false, 2>(__nv_b...     460.0 µs   4.9%      1
+void okc_attn::attn_fwd_kernel<3, 0, false, false, false,...     296.8 µs   3.2%      1
+void okc_moe::boundary_kernel<512, false, false, 1>(__nv_...     281.4 µs   3.0%      1
+nvjet_sm90_tss_128x128_64x6_2x1_v_bz_TNT                         243.3 µs   2.6%      1
+void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const...     130.5 µs   1.4%      1
+_combine_kernel                                                  128.5 µs   1.4%      1
+okc_moe::moe_route_kernel(float const*, float const*, int...      27.4 µs   0.3%      1
+void okc_moe::qk_prep_kernel<true, false, long long, long...      24.0 µs   0.3%      1
+... 2 more
+total                                                           9337.9 µs
+
+profile 6: batch=1 ctx=32768 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)       4466.1 µs  33.2%      1
+void okc_attn::attn_fwd_kernel<3, 0, false, true, false, ...    3844.8 µs  28.6%      1
+nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN                        1655.1 µs  12.3%      2
+nvjet_sm90_tst_128x160_64x5_2x1_v_bz_TNT                        1417.9 µs  10.5%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                   770.4 µs   5.7%      1
+void okc_moe::boundary_kernel<512, true, false, 2>(__nv_b...     461.6 µs   3.4%      1
+void okc_moe::boundary_kernel<512, false, false, 1>(__nv_...     277.2 µs   2.1%      1
+nvjet_sm90_tss_128x128_64x6_2x1_v_bz_TNT                         181.5 µs   1.3%      1
+void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const...     138.0 µs   1.0%      1
+_combine_kernel                                                  136.0 µs   1.0%      1
+okc_moe::moe_route_kernel(float const*, float const*, int...      64.6 µs   0.5%      1
+void okc_moe::qk_prep_kernel<false, false, long long, lon...      22.4 µs   0.2%      1
+... 2 more
+total                                                          13453.7 µs
+
+profile 7: batch=1 ctx=65536 dist=soft layer=full load=first turn page=1 q_len=16384
+kernel                                                           GPU time  share  calls
+void okc_attn::attn_fwd_kernel<3, 0, false, true, false, ...    6716.6 µs  42.6%      1
+void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)       3903.0 µs  24.8%      1
+nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN                        1655.1 µs  10.5%      2
+nvjet_sm90_tst_128x160_64x5_2x1_v_bz_TNT                        1422.2 µs   9.0%      1
+nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                   770.1 µs   4.9%      1
+void okc_moe::boundary_kernel<512, true, false, 2>(__nv_b...     459.2 µs   2.9%      1
+void okc_moe::boundary_kernel<512, false, false, 1>(__nv_...     281.3 µs   1.8%      1
+nvjet_sm90_tss_128x128_64x6_2x1_v_bz_TNT                         179.2 µs   1.1%      1
+void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const...     130.8 µs   0.8%      1
+_combine_kernel                                                  125.7 µs   0.8%      1
+okc_moe::moe_route_kernel(float const*, float const*, int...      63.1 µs   0.4%      1
+void okc_moe::qk_prep_kernel<false, false, long long, lon...      22.4 µs   0.1%      1
+... 2 more
+total                                                          15749.0 µs

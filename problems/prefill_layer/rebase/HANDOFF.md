@@ -1,26 +1,56 @@
 # Prefill rebase handoff
 
-Updated 2026-10-28 05:28 UTC. **FROZEN.** Do not submit. Do not edit `cand_vj_base.py`. No hard file. The review guide is the top of `NOTES.md`.
+Updated 2026-10-28 06:05 UTC. **FROZEN: `cand_vj_hard1.py`.** Do not submit. Do not edit `cand_vj_hard1.py` or `cand_vj_base.py`.
 
-Job `0211-prefill-sync5` ran synccheck on the frozen file with the cuBLASLt sweep and the FlashAttention validator skipped, and with `--kernel-name-exclude regex=flash`. Sliding `q_len` 300 and full `q_len` 753 both returned `SYNC_DONE ok=True` and printed no divergent barrier. The page-64 outliers shape was still inside the sanitizer when the 45 minute timeout fired (`rc=124`). That shape is unchecked. An earlier run (`0208`) died in prepare's FlashAttention reference at `FlashAttnFwdSm90+0xc670`. That barrier is the upstream library, not one of the 34 `named_bar_sync` sites. No K1 edit. No second judge check.
+`cand_vj_base.py` is no longer the freeze. Gemini and DeepSeek both required the MoE weight-ring consumer fence. hard1 is that fence and nothing else.
 
-Earlier status, 2026-10-28 00:54 UTC. Ready for one efficiency review and two correctness reviews.
+## File
 
-## Done
+- `problems/prefill_layer/rebase/cand_vj_hard1.py`
+- md5 `56236d80a81850936abf15f13f369334`
+- sha256 `b8fab1af881165370f54c4b489a16ad473f4d7eb64b749db67b0f6733c0656fe`
+- content hash `ce8cf6d3a67ba878282f4a33aa28daff646a4560f55d7aac4a86c079199ea611`
+- Check `8ea3e7d8aeb143fb`, 2026-10-28 06:01:37Z–06:05:25Z, **pass 1.698× [1.673, 1.724]**, score_us 228142.57, baseline_us 387403.9, 5/5, prepare_s **52.811**.
+- Versus frozen-base check `76bc6f9c` (1.7917×, score_us 216219.57): score_us is **+5.5%**. The dev-box A/B says that cost is the fence.
 
-- `cand_vj_base.py` md5 `9a3884c8f5ac016e35815c6e7c337851`. Unmodified vjeux kernel, Apache-2.0 header, `prepare_s` print. Check `76bc6f9c3f55495d` **pass 1.7917× [1.765, 1.819]**, score_us 216219.57, prepare_s **54.248**, 5/5. **−0.35%** vs published 1.798× (inside 3%: NEUTRAL). About +19.6% vs our board 1.4986×.
-- Barrier audit is in `NOTES.md`. The 34 `named_bar_sync` calls are not the two-PC aligned-barrier defect. No K1 edit. No cooperative launch added. Stay on commit `3fa2f6b`.
+## The one kernel change
 
-## Next
+`rel_sync()` emits `fence.proxy.async.shared::cta` on sm_90, on every lane, before the empty mbarrier arrive. `MOE_ALLLANE_RELEASE` stays 1. `MOE_PROXY_FENCE` stays 0. No cooperative launch.
 
-1. Orchestrator: one efficiency review and two correctness reviews. This lane does not submit.
-2. No hard file. The check passed, and the barrier audit found no K1-style defect.
-3. MoE `0115` and attention `0116` both finished REAL LOSS (see those HANDOFF files). This prefill base stays frozen. A hard prefill file waits until the MoE and attention hunk A/Bs land.
+Not added, after reading the sm_90 path:
 
-## Checks used
+- No GEMM1→GEMM2 global proxy fence. kind==0 writer (`cand_vj_base.py` 2581–2586) already does `cp.async.bulk.wait_group` + `fence.proxy.async.global` + `fence.acq_rel.gpu` + `atomicAdd`. The GEMM2 reader (2507–2511) does `ld.acquire.gpu` + `fence.proxy.async.global` before `bulk_g2s`. kind==1 is the GEMM2 epilogue (generic uint4 stores, `fence.acq_rel.gpu` only) and is not a later TMA source in this kernel.
+- Separate observation, not a hunk: GEMM1 `!second` TMA-reads `p.xt`, which `moe_gather_kernel` wrote in a previous kernel. That reader does not emit `fence.proxy.async.global`. The two kernels use PDL. DeepSeek's cited in-kernel pair is the kind==0 path, and it is present.
+- No attention `release_stage` fence. sm_90 `issue_qk` (4086–4106) and `issue_pv` (4728–4745) use wgmma descriptors. Generic `kst[]` / `vst[]` reads are in the sm80 `#else` / `emul_qk` block. `release_stage` (4787–4790) stays `__syncwarp` plus lane-0 `mbar_arrive`.
+
+## Gates before the check
+
+Job `0231-prefill-hard1-gate` (okc-h200p, rc 0, 05:56:54Z–06:00:07Z).
+
+Numeric vs `reference.py`, seed 4242, base and hard1, both `ok=True`, same relative L2 on every case. `boundary_rc=0` at T=3012, `boundary_rc=1` at T=16384 (MODE 1+2, `BND_RC_MIN_T=8192`). The five correctness tests never reach T≥8192.
+
+| case | boundary_rc | residual rel L2 | bound |
+|---|---|---:|---:|
+| T=3012 ctx 80000 full | 0 | 5.678e-02 | 0.140 |
+| T=3012 ctx 80000 sliding | 0 | 3.986e-02 | 0.093 |
+| T=16384 ctx 0 full | 1 | 2.126e-02 | 0.044 |
+| T=16384 ctx 32768 sliding | 1 | 3.144e-02 | 0.069 |
+| T=16384 ctx 32768 full | 1 | 5.276e-02 | 0.125 |
+| T=16384 ctx 65536 full | 1 | 5.455e-02 | 0.129 |
+
+Soak: hard1, 4 seeds, T=753 sliding ctx 4096, T=753 full ctx 3000, T=128 page-64 outliers. `SOAK_FAILS 0`.
+
+A/B: `dev/tools/vj_ab.py run prefill --blocks 5 --reps 24`. JSON `rebase/ab_hard1/hard1.json`. abstat geomean B/A **1.0525 [1.0515, 1.0535]**, A/A geo 0.9996, band ±0.20%. **VERDICT: REAL LOSS on every scored shape** (1.0322 to 1.0739). The fence stays. It is the whole diff.
+
+Graph reference on A/B block 0, all 8 scored shapes, base and hard1: `ok=True`.
+
+Synccheck `SYNC_PAGE64=small`, `--kernel-name-exclude regex=flash`, tune and Flash validator skipped: page-64 outliers (batch 1, ctx 256, q_len 64) and sliding q_len 128. `SYNC_CLEAN`, `ERROR SUMMARY: 0 errors`, both `ok=True`. The full TASK.md page-64 outliers case (batch 3, ctx 5000, q_len 200) was not rerun. Job 0211 died inside that case at 45 minutes.
+
+## Checks
 
 | when | id | file | result |
 |---|---|---|---|
-| 2026-10-28 00:49 UTC | `76bc6f9c3f55495d` | `cand_vj_base.py` | **1.7917× [1.765, 1.819] pass, FROZEN**, prepare_s 54.248 |
+| 2026-10-28 00:49 UTC | `76bc6f9c3f55495d` | `cand_vj_base.py` | 1.7917× [1.765, 1.819], not the freeze |
+| 2026-10-28 06:01 UTC | `8ea3e7d8aeb143fb` | `cand_vj_hard1.py` | **1.698× [1.673, 1.724] pass, FROZEN** |
 
-Post-midnight cap is 6, used 1, through 2026-10-29 00:00 UTC. One team judge job at a time.
+No submit. Efficiency knobs (nearby T, parallel build, ATTN_PF_MAX_T / POOL_SM_RESERVE / ROUTER_SERIAL_MIN / LT_PIN) stay after this correctness freeze, and only abstat decides them.
