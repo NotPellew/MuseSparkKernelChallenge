@@ -56,6 +56,12 @@ case "${1:-status}" in
     if [[ "${2:-}" != "--force" ]] && python3 -c "import sys; sys.exit(0 if float('$h') >= float('$CAP_H') else 1)"; then
       echo "vmctl: today's ${h} h already reach the ${CAP_H} h cap; ask Yannic (or --force with his OK)"; exit 3; fi
     [[ "$s" == RUNNING ]] && { echo "vmctl: already RUNNING"; exit 0; }
+    [[ "$s" == STARTING ]] && { echo "vmctl: a start is already in progress (STARTING); not issuing another"; exit 6; }
+    # Yannic 2026-10-28: "try once every hour or so to restart the VM. If you get an error wait." -> one attempt per 60 min, for every caller
+    LA="$HERE/results/.last_start_attempt"
+    if [[ "${2:-}" != "--force" && -f "$LA" ]] && (( $(date +%s) - $(stat -c %Y "$LA") < 3600 )); then
+      echo "vmctl: last start attempt $(( ($(date +%s) - $(stat -c %Y "$LA")) / 60 )) min ago; waiting (one attempt per hour)"; exit 6; fi
+    touch "$LA"
     n compute instance start --id "$VMCTL_INSTANCE_ID" >/dev/null && echo "$(now) START by orchestrator (was $s)" >>"$LOG" \
       && echo "vmctl: start requested (was $s); log $LOG";;
   stop)

@@ -5,7 +5,7 @@
 # (h200/h100_cloud_init.yaml), and this script starts it again only when someone has work, within vmctl.sh's daily
 # cap. Idempotent and serialised (flock), so two agents calling it at once start the VM only once.
 # Exit codes: 0 up and ready · 3 daily cap reached (ask the orchestrator / Yannic) · 4 odd VM state · 5 ssh or
-# container failed.
+# container failed · 6 a start was attempted < 60 min ago or one is in progress (Yannic: once an hour): WAIT, do not retry.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 exec 9>/tmp/okc_devbox_ensure.lock
@@ -26,7 +26,7 @@ case "$s" in
   STOPPED)
     bash h200/vmctl.sh start || { rc=$?; [[ $rc == 3 ]] && echo "devbox: PAUSED at the daily cap. Do not force a start. Append the job to h200/next_window/queue.txt (format in its header); it is queued automatically when the next window opens."; exit $rc; }
     wait_state RUNNING 600 || { echo "devbox: did not reach RUNNING within 10 min"; exit 4; } ;;
-  STARTING|CREATING|UPDATING) wait_state RUNNING 600 || { echo "devbox: did not reach RUNNING ($s)"; exit 4; } ;;
+  STARTING|CREATING|UPDATING) wait_state RUNNING 600 || { echo "devbox: did not reach RUNNING ($s); a start is pending at Nebius (no capacity?). Wait, do not retry: the hourly keeper handles it."; exit 6; } ;;
   *) echo "devbox: unexpected VM state '$s'"; exit 4 ;;
 esac
 timeout 420 bash -c 'until ssh -o ConnectTimeout=8 -o BatchMode=yes okc-h200p true 2>/dev/null; do sleep 10; done' \
