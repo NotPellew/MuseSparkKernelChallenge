@@ -45,7 +45,7 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
   - A/B forward 0.9966 (p 0.003) and swapped 1.0043 (p 0.0002), with the gain at the verify q8 shapes (−0.75 … −1.6 % each).
   - Gate, soaks and sanitizers OK; judge check 2.0960× (noise vs np2b).
   - Change: `discard.global.L2` of dead rows in `_boundary1` / `_route` (T > 32), plus pinned cuBLASLt plans at T 128 / 256.
-  - **Reviews:** KernelLab second review CLEAN (28m; non-blocking: delete the dead GLD_S1EL / GLD_RH paths before the freeze, keep the pinned-plan setup last in prepare); Kimi main review pending.
+  - **Reviews:** KernelLab second review CLEAN (28m; non-blocking: delete the dead GLD_S1EL / GLD_RH paths before the freeze, keep the pinned-plan setup last in prepare); Kimi main review FINDINGS non-blocking (one stale comment; REVIEW_kimi_gld_h.md). Opus #2 is doing the cleanup pass (dead paths, comment) → `cand_gld_hw2.py` (gate + soak).
   - **Plan:** it's below decode's 1 % noise band, so no solo submit. It goes into a combined decode freeze with any later wins (np2rr v2 routing removal; `_boundary1` split if the re-run proxy says GO). Reviews running: Kimi (main), KernelLab (second).
 - **Other lanes:**
   - np2rr (routing-kernel removal): CLOSED on the agreed stop line. v1 −2.29 %, v2a −1.31 %: the MoE still grows +3.6 µs at d16; v2b not built (see KB D-RF-NP2RR2A, REVISIT 10).
