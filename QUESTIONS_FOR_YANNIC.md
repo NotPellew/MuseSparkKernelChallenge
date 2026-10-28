@@ -4,6 +4,24 @@ Answered 06:28 UTC 2026-10-28 (Yannic present): fences KEEP for now (reading lin
 Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submitted 11:28 UTC: prefill hard2b `7ea4a2e9681a419c` **1.8086× (rank 29)** under your pre-approval. Submitted 06:10 UTC: decode np2b `e617b3e2f320499e` 2.0813× (rank 86), attention hard3 `73302b07de254974` 2.5645× (rank 66).
 
 ## Open questions
+### Morning decisions (written 18:59 UTC 10-28 while you slept; KernelLab answers 28d–28g in dev/research/; nothing below has been acted on)
+1. **np2w resubmit? My recommendation changed to NO.**
+   - **np2w passed everything:** KernelLab's review (28d) is CLEAN; preflight shows nothing in flight at a release in all 16 fixed kernels; gate and soaks OK; A/B vs np2b is noise, so it costs nothing.
+   - **New, verified on the source and the profiles:** the fixed kernel `skinny_tma_kernel` NEVER runs on the H200 judge. On sm_90, `old_paths` is False (cand_vj_np2w.py:12111), so those streams aren't built; the static and nearby choices route to `sk2`; the profiles (0235) show only `sk2_kernel`. So the submitted np2b has no live hazard on the judge, and np2w fixes code that only runs on other GPUs.
+   - **So:** keep np2w as the base for new candidates (free robustness), but don't spend a submit on it alone.
+   - **KernelLab's two notes:** (F1) the fix relies on a data dependency rather than the PTX wording; (F2) keep the preflight `war` = 0 gate on every rebuild, in case a future ptxas folds the mask.
+2. **A/B tool fix, comparing each shape against its own A/A (KernelLab 28f; I spot-checked the data and code). Recommend YES.**
+   - **The problem:** the decode harness has fixed per-shape offsets in its A/A run: b1 full +0.8–0.9 %, b1 full q8 +0.7 %, b1 sliding q8 +0.45 %, b16 full +0.2 %, the same in 3 jobs. The cause is `rebase/lab/ab_block.py:81`, which always clones inputs and captures graphs A before B.
+   - **Why it matters:** abstat checks each shape against ONE overall A/A band, so those shapes get flagged as "real" on offset alone. Corrected per shape, Kimi's 0428 has no real loss left.
+   - **The fix:** abstat compares each shape's AB result with the same shape's A/A result (Welch test, Holm over 12 shapes).
+3. **Harness fix plus one diagnostic run on the box. Recommend YES (~10 box-minutes).** Alternate the clone and capture order in ab_block.py with the block order, then run one A/A to confirm the offsets disappear.
+4. **`_boundary1` 1:n split. KernelLab's estimate (28e): −0.18 % / +0.64 % / +1.60 % (low / central / high), low confidence.**
+   - It also corrected my premise: the hook is vjeux's `sk2` kernel. Its weight stages load before the wait for the previous kernel and its input after, so a readiness gate fits.
+   - **Recommend:** NO third Opus. At most a ≤ 1 h lab proxy later, going ahead only if it adds ≤ 1.0 µs at T ≤ 8.
+5. **Forward the prior art (28g) to Kimi's MoE tail-scheduling lane? Recommend YES.**
+   - **FlashAttention-3's `DynamicPersistentTileScheduler` (BSD-3):** one thread claims work with `atomicAdd` one unit ahead and broadcasts it through shared memory; longest jobs first; the counter is reset by a later kernel inside the graph.
+   - **MonoMoE (FlashInfer, Apache-2.0):** per-unit readiness flags instead of a phase barrier.
+   - No published Hopper decode numbers exist for either.
 - ANSWERED 17:30 UTC: MoE gap noted; large-T GEMMs 'good' (continue); attention load path 'keep digging' (Kimi told). Opus #1 not answered → stays parked (option a, no cost). Routing can't be copied (it is input-determined).
 - **(17:25 UTC 10-28) What should Opus #1 (the decode thread) do next?** OP3 (qkv SM count) is CLOSED by measurement (0395, 0414): qkv sits at the DRAM ceiling plus ~2.5 µs of fixed per-kernel cost, so more SMs / stream-K don't help. Opus #1 is idle (costs nothing while idle). Options: (a, recommended) stay parked until Opus #2's discard.global.L2 probe or Kimi's MoE-in-decode A/B (0417) produces a real win, then build the decode freeze (np2c + wins); (b) a new hard lane (needs your go: e.g. a split-KV redistribution for the attention verify-full shapes, ~2 % load-path headroom measured); (c) help Opus #2 on the dirty-L2 write-back effect.
 - **Later today when you're at your PC: option 5, full local extension builds.** Either install `sudo apt install gcc-14 g++-14` (then I test that a library built here loads in the judge container), or free about 50 GB so the judge Docker image (lmsysorg/sglang:dev-muse-spark-open) fits locally. Then prebuilt extensions can warm the box cache, and full builds can be checked here.
