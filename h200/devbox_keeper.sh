@@ -22,6 +22,7 @@ want=0; [[ -e h200/WANT_BOX ]] && (( $(date +%s) - $(stat -c %Y h200/WANT_BOX) <
 # Yannic 2026-10-28: "try once every hour or so to restart the VM. If you get an error wait." -> at most 1 attempt / 60 min
 recent=$(awk -v t="$(date -u -d '-60 min' +%Y-%m-%dT%H:%M:%S)" '$1 >= t && /START (by keeper|attempt by keeper)/' "$LOG" 2>/dev/null | wc -l)
 (( recent < 1 )) || exit 0
+cap=$(python3 h200/capacity_ok.py 2>&1) || { logger -t okc-devbox-keeper "skip start: $cap"; exit 0; }   # do not spend the hourly attempt when Nebius has no capacity
 echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) START attempt by keeper (stopped with ${pending} jobs pending, want=${want})" >> "$LOG"
 bash h200/devbox_ensure.sh >/dev/null 2>&1 || echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) keeper: start failed (rc $?), next attempt in ~60 min" >> "$LOG"
 exit 0
