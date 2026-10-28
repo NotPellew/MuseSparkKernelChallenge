@@ -17,6 +17,9 @@ wait_state() {  # wait_state WANT SECONDS
   return 1
 }
 s=$(state)
+cap_full=$(bash h200/vmctl.sh status 2>/dev/null | sed -n 's/.*started-today \([0-9.]*\) h (cap \([0-9.]*\) h).*/\1 \2/p')
+if [[ "$s" == RUNNING ]] && python3 -c "import sys; a,b=map(float,'$cap_full'.split()); sys.exit(0 if a >= b else 1)" 2>/dev/null; then
+  echo "devbox: DAILY CAP reached ($cap_full): no new jobs; the queued ones drain, then the VM pauses. Append new work to h200/next_window/queue.txt."; exit 3; fi
 case "$s" in
   RUNNING) ;;
   STOPPING) wait_state STOPPED 300 || { echo "devbox: stuck in STOPPING"; exit 4; } ;&
