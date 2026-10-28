@@ -146,3 +146,18 @@ To prevent premature abandonment of viable ideas or wasted effort on flawed prem
 - Layer boards grade `stream − carried` (the update), with an adaptive tolerance `min(0.15, max(0.03, 2.5·e4m3_err + 0.015))`; bf16 `PROBE_TOL=1e-3` on single-nonzero rows is a precision/indexing canary (guild t/93).
 - Replay-only correctness bugs (guild t/42): mbarrier reuse, missing `fence.proxy.async.shared::cta`, split-K float atomics into self-zeroing workspace — pass synced benches, fail under graph replay.
 - Source: dev/research/PUBLIC_RECIPE_beam_discussion_2026-10-27.md.
+
+## A/B protocol: noise vs real (Yannic 2026-10-28 00:28 UTC: "make sure our tests can distinguish between noise and actual improvements. Any actual improvements are worth it.")
+
+Replaces the fixed "adopt at paired ratio ≤ 0.97" bar, which threw away real 1–3 % wins.
+1. **Measure on the H200 dev box (judge hardware), paired:** both variants built and prepared in ONE process, CUDA-graph replay, cold-L2 flush + gate, reps interleaved ABAB/BABA (alternate which goes first).
+2. **Independent blocks:** ≥ 3 (better 5–6) separate processes. Each is a fresh prepare of both variants, and the block order alternates. A single process's replay spread underestimates the noise.
+3. **A/A control:** the base vs a separately built copy of itself, with the same blocks. Its band is the noise floor.
+4. **Verdict with `python3 dev/tools/abstat.py result.json`** (JSON: blocks → shape → {A: [...], B: [...]}; optional weights and aa). The CI is the wider of a block bootstrap and a Student-t interval.
+   - REAL WIN = the 95 % CI is entirely below 1 and the effect exceeds the A/A band.
+   - REAL LOSS = the mirror case.
+   - NOISE = no evidence; add blocks or drop it.
+   Per-shape REAL LOSS flags regressions.
+5. **Adopt any REAL WIN, however small,** if no shape is a REAL LOSS and correctness, soak and sanitizers pass.
+   - Judge checks can't resolve < 1–3 % (see judge-noise thresholds), so a check confirms correctness and the absence of a large regression, not a small win.
+   - For a judge-side confirmation of a small win, use an in-prepare paired lab (both variants in one judge run), not two separate checks.
