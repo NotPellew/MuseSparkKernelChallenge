@@ -64,10 +64,19 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
   * v18 bitwise deterministic (0181); per-call audit m 65..256 ALL OK (0183).
   * **np2 FROZEN** (4631f9f0). np1b stays the submit candidate until the orchestrator / Yannic decide.
   * Docs: NOTES_np1b_np2.md "np2 evidence" + "np2 REVIEW GUIDE"; KB D-VJ-NP2.
+- 05:00–05:50 UTC 10-28 (orchestrator: embed v18 as PLAIN text, trimmed; reviews run on np2b):
+  * **np2b FROZEN**: `cand_vj_np2b.py` md5 `37a338910e963c3c0c5640f288f0051c`, 762,004 B, no compressed / exec'd code;
+    generator `make_np2b.py` (from np2, byte-exact). 41 v18 definitions copied unchanged (56 KB of 1.09 MB) + ~60 lines
+    of new glue; equivalence: strings / generated extension sources equal (generator), bitwise-equal outputs + same
+    kernels at all 576 (layer, m) in 65..256 (0213), v18 cubins byte-identical + every kernel SASS-identical on fresh
+    builds (0214 / 0230; vjeux cubins differ only in path metadata after the np2b_ rename).
+  * Gate 0215 ALL OK, soak 0216 ALL OK, changing-input soak 0217 ALL OK, A/B np2b vs np2 (0218–0229) **NOISE 1.0007**.
+  * **Judge `11b90b2da50a42df`: 2.0987× [2.067, 2.130], 13/13, prepare 97.3 s** (np2 163.5 s).
+  * Decode checks used 10-28: 4 (bdc0c721, d0f244ec, 92b0adf8, 11b90b2d).
 
 ## Budget
 
-Decode checks: ≤ 3 before 00:00 UTC 10-28 (used 3: 76f9e776, 51158996, 248bd7dc), ≤ 8 until 00:00 UTC 10-29 (used 3 on 10-28: bdc0c721 np1, d0f244ec np1b, 92b0adf8 np2). Every id goes in NOTES.md.
+Decode checks: ≤ 3 before 00:00 UTC 10-28 (used 3: 76f9e776, 51158996, 248bd7dc), ≤ 8 until 00:00 UTC 10-29 (used 4 on 10-28: bdc0c721 np1, d0f244ec np1b, 92b0adf8 np2, 11b90b2d np2b). Every id goes in NOTES.md.
 
 ## Next
 

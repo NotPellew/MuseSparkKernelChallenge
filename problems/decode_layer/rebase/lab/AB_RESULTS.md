@@ -66,3 +66,9 @@ Per shape, against the per-shape A/A ratio (difference of log ratios, t-interval
 **REAL WIN 0.9924 [0.9913, 0.9934]**, A/A ±0.22%; verify 16/32 −1.7…−3.1% vs the per-shape A/A (`pershape_aa.py`),
 T ≤ 32 shapes noise vs A/A. Results `results/out_np2`, `results/out_aa4`, `results/ab_np2.json`, `results/verdict_np2.json`.
 Judge `92b0adf806cb471f` 2.0845×. Details: ../NOTES_np1b_np2.md "np2 evidence".
+
+## np2b (plain trimmed v18) vs np2 (2026-10-28 ~05:45 UTC, jobs 0218–0229)
+
+Same protocol, A = np2, B = np2b, A/A = np2 vs `v_aa_np2.py`: **NOISE 1.0007 [0.9997, 1.0016]**, A/A ±0.19%; per shape
+vs A/A noise on 11 / 12 (verify 16 full −0.32%, chance: identical kernels). `results/out_np2b`, `results/out_aa5`,
+`results/ab_np2b.json`, `results/verdict_np2b.json`. Judge `11b90b2da50a42df` 2.0987×.

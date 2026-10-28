@@ -293,7 +293,13 @@ source is written in the same kernel.
 | id | idea | evidence | result | verdict |
 |---|---|---|---|---|
 | D-VJ-NP2 | v18 ported into np1b: `rebase/cand_vj_np2.py` (4631f9f0, make_np2.py; MIT notice; lzma+b85 embedded source, sha-pinned; 150 s admission deadline; per-layer FP64 self-check; qkv / o / unpooler at 65 <= T <= 256) | H200 block A/B np2 vs np1b 0164–0175 (6 blocks + A/A), gate 0176 47/47, soak 0177 ALL OK, changing-input soak 0178 ALL OK, v18 kernel sanitizers 0120–0122 = 0; judge `92b0adf806cb471f` **2.0845× [2.053, 2.116]**, prepare 163.5 s; v18 bitwise deterministic (0181), per-call audit ALL OK (0183) | **REAL WIN geomean 0.9924 [0.9913, 0.9934]** (A/A ±0.22%); verify 16/32 −1.7…−3.1% vs per-shape A/A; T ≤ 32 shapes noise vs A/A | FROZEN candidate (np1b stays the submit candidate until the orchestrator decides) |
+| D-VJ-NP2B | np2 with v18 embedded as PLAIN, TRIMMED source (no lzma / base85 / exec): `rebase/cand_vj_np2b.py` (37a33891, 762,004 B, `make_np2b.py`): 41 v18 definitions copied unchanged (dependency closure from the 8 prepare / run entry points of olayer, v10 tune, v14 qkv, cuBLASLt) + ~60 lines of glue replacing v18's version-wrapper chain | generator equivalence checks (strings, generated extension sources, bytecode); H200 0213 bitwise-equal outputs + same kernels at 576 / 576 (layer, m); 0214 / 0230 fresh builds: v18 cubins byte-identical, all other kernels SASS-identical; gate 0215, soaks 0216 / 0217 OK; A/B vs np2 NOISE 1.0007; judge `11b90b2da50a42df` **2.0987×**, prepare **97.3 s** (np2 163.5 s) | same kernels / numbers as np2, readable, prepare −66 s | FROZEN; reviews run on np2b |
 
 Lesson: a change that alters rounding upstream of the router (v18's BF16 outputs) moves *which* tokens of a fixed input
 sit at a near-tie, so the queued-replay soak's id-flip counts move between shapes (0 → 252 / 320 on verify 16 / 32
 sliding). Judge the flips by reference.check on the flipped replays and by a changing-input soak, not by the count.
+
+Lesson: when embedding public code that is too big for the file limit, trim it to the code paths actually used (Python
+trace of every shape in range + an AST closure over module globals) instead of compressing it: readable for the
+organizers' manual review, and prepare builds only what runs. Compare fresh builds by per-function SASS: cubin bytes
+change with the build directory name (line info, anonymous-namespace tag).

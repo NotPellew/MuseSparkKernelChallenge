@@ -3,6 +3,32 @@
 Separate from NOTES.md (np1's review guide stays as reviewed). Orchestrator requests 10-28 ~00:59 UTC (np2) and ~01:16 UTC
 (URGENT np1b, from GPT-6 Astra's MoE review dev/research/REVIEW_moe_hard2_correctness_astra_2026-10-28.md).
 
+## np2b REVIEW GUIDE (current candidate: reviews run on this file; read this first)
+
+`cand_vj_np2b.py` md5 `37a338910e963c3c0c5640f288f0051c`, 762,004 bytes, plain text (no compressed or exec'd code).
+**np2b = np2 with v18 embedded as plain, trimmed source** (orchestrator 10-28 ~05:00 UTC: an lzma + base85 blob of
+embedded source reads like obfuscation to a human reviewer). Same kernels, same choices, same numbers as np2.
+Generator `make_np2b.py` (reads np2, md5-checked; np1 / np1b / np2 / make_h1.py / make_np2.py untouched).
+
+What to review, in order:
+1. **The v18 section** (file lines ~14397–15583, "NotPellew np2b N4"): its header comment lists what was kept, what
+   was removed and why. 41 top-level definitions copied unchanged from v18 (56 KB of its 1.09 MB): four kernel modules
+   (olayer `ol_projection` o 65..224; v10 tune `rl_early_projection` o 256; v14 qkv `qb_kernel` qkv 128; the cuBLASLt
+   pinned-descriptor C++ extension for qkv 256 / unpooler 128 / 256) + their host glue + v18's `Weights` TypedDict.
+2. **The glue** at the end of that section (new code, ~60 lines): `tt_lt__LT_H200_FIXED` filtered to the 3 entries
+   used; `_np2b_v18_prepare` builds the four modules in a 4-thread pool (as v18's prepare does) and imports SGLang's
+   `_bf16_gemm_dispatch_impl` (v18's final fallback); `_np2b_v18_kernel_fn` = v18's route choice for these layers at
+   every m in 65..256; `_np2_v18_load` returns both (so np2's N2 / N3 code is unchanged).
+3. The rest = np2 (its review guide below for N1–N3) = np1b + v18 dispatch (65 <= T <= 256) and prepare (deadline,
+   FP64 self-check, any failure → np1b behaviour). Hunks np2b vs np2: header line, N1 note above the MIT notice, three
+   extension names np2_ → np2b_, the N4 section.
+
+Equivalence evidence (details in "np2b evidence" at the end): every kept CUDA / C++ string and every generated
+extension (name, sources, flags) equals np2's (make_np2b.py, at generation); np2b's v18 vs np2's v18 bitwise equal with
+the same kernels at all 576 (layer, m) in 65..256 (H200 0213); fresh builds: v18's four extensions byte-identical
+cubins, every other kernel identical SASS (0214 / 0230); block A/B np2b vs np2 NOISE; judge `11b90b2da50a42df`
+**2.0987×**, prepare **97.3 s** (np2 163.5 s: v18's prepare builds 4 extensions instead of ~20).
+
 ## np1b: what and why
 
 `cand_vj_np1b.py` (md5 `5e530be356b7a493b1953cf029dce453`) = `cand_vj_np1_frozen.py` (eb7250df, unchanged and still
@@ -194,7 +220,7 @@ from the upstream float atomics, as in base / np1.
 Regenerate: `python3 problems/decode_layer/rebase/make_np2.py` → cand_vj_np2.py 4631f9f0764c4a0087ae573daa47cac1
 (verified byte-exact 10-28 02:09 UTC); it md5-checks its np1b input (5e530be3) and pins the v18 blob's sha256.
 
-## np2 REVIEW GUIDE (read this first)
+## np2 REVIEW GUIDE (N1–N3 still apply to np2b; N4 / item 3 and risk (c) are superseded by np2b, see the top)
 
 What to review, in order (np2 = np1b + hunks 1–10 above; np1b's own review covers everything else):
 
@@ -219,3 +245,53 @@ reference); no lower-precision path. Risks: (a) judge cold prepare ≈ np1b 94 s
 checks), inside 300 s; if np1b ever reaches 150 s, v18 is skipped (score falls back to np1b). (b) Route-tie flips
 moved shapes (above); benign by reference.check. (c) The compressed blob is less readable to a human reviewer than
 plain source; the inflated copy and the one-line decode are documented here.
+
+## np2b evidence (2026-10-28 05:00–05:50 UTC, H200 dev box okc-h200p + judge)
+
+| job | what | result |
+|---|---|---|
+| 0187 | Python trace of np2's full v18 at every m 65..256 × qkv_gate / o / unpooler (`lab/v18_pytrace.py`): functions run, state entries read, kernels | o 65–224 `run_olayer` (ol_projection); o 225–255 SGLang GEMM (nvjet); o 256 `run_v10_tune` (rl_early_projection); qkv 128 `tt_v14_qkv_run_qkvbig` (qb_kernel); qkv 256, unpooler 128 / 256 `tt_lt_run_cublaslt`; every other m SGLang GEMM. State read: `new_lt`, `olayer`, `v10_tune`, `v14_qkv`, the three weights, plus route-table lookups that decline (`bundle`, `bundle2`, `v18/plans`, `wide2/configs`) |
+| make_np2b.py | static equivalence at generation (no GPU): kept text verbatim; 6 CUDA / C++ strings sha256-equal; the 4 extension builds (load_inline recorded, not compiled) same name / sources / flags; root functions same bytecode; cuBLASLt entries equal | all equal (`lab/results/np2b_srccheck.json`); file regenerates byte-exactly |
+| 0213 | `lab/np2b_v18_equiv.py`: np2b's v18 vs np2's v18 in one process, same input, 3 layers × every m 65..256 | **bitwise equal outputs, same CUDA kernels, 576 / 576** |
+| 0214 / 0230 | fresh builds of np2 and np2b into separate TORCH_EXTENSIONS_DIR / TRITON_CACHE_DIR (`lab/np2b_build_sass.py`), `lab/sass_compare.py` (cuobjdump -sass per function, cubin sha256) | v18's 4 extensions (`olayer_ebbd263d25e1`, `rl_7db3e8547f9b`, `qbig_72b9087875d0513a`, `muse_cublaslt_v1`): **cubins byte-identical**. vjeux's attention / MoE (4 builds) / bf16_proj: **SASS identical for every function**; cubin bytes differ (the np2b_ build directory path is in the line info and in the anonymous-namespace tag `_GLOBAL__N__<hash>_`, normalized for the SASS comparison). Triton: 21 / 21 kernels SASS-identical. np2-only: ~20 v18 extensions np2b no longer builds |
+| 0215 | gate (`gate_vj.py`) | **GATE ALL OK** (47), guards OK, v18 enabled o / qkv / un, worst rel 1.7e-3 |
+| 0216 | soak (`soak_vj.py`, SOAK_REPS=300) | **SOAK ALL OK** (same id-flip shapes as np2: verify 16 / 32, B48; every re-checked replay passes) |
+| 0217 | changing-input soak (`lab/soak_change.py`, 150 replays) | **CHANGE SOAK ALL OK** |
+| 0218–0229 | block A/B np2b (B) vs np2 (A), 6 blocks + A/A (np2 vs `lab/v_aa_np2.py`, np2 with np2aa_ extension names), `abstat.py` → `lab/results/verdict_np2b.json` | **NOISE: 1.0007 [0.9997, 1.0016]**, A/A band ±0.19%. Per shape vs A/A (`pershape_aa.py out_np2b out_aa5`): noise on 11 / 12, verify 16 full −0.32% [−0.52, −0.12] (chance: the kernels are identical). abstat's per-shape REAL LOSS flags (decode 1 full 1.0064, verify 32 full 1.0023) are inside the per-shape A/A spread (A/A 1.0076 / 1.0005; vs A/A −0.12% / +0.18% [−0.01, +0.36]) |
+| judge `11b90b2da50a42df` | exact file (launched 05:41 UTC, done 05:47) | **2.0987× [2.067, 2.130]**, 13/13, flags none, prepare **97.3 s** (`[np1b] prepare 79.6s`, `[np2] v18 prepare 17.3s ... total 97.2s`) |
+
+Judge per-shape speedups (one run each, ±2–3% per-shape noise):
+
+| shape | weight | np1b `d0f244ec` | np2 `92b0adf8` | np2b `11b90b2d` |
+|---|---|---|---|---|
+| decode 1 sliding | 46 | 2.229 | 2.199 | 2.253 |
+| decode 1 full | 16 | 2.188 | 2.151 | 2.207 |
+| decode 16 sliding | 46 | 1.921 | 1.900 | 1.953 |
+| decode 16 full | 16 | 2.088 | 2.038 | 2.040 |
+| decode 32 sliding | 46 | 1.645 | 1.696 | 1.684 |
+| decode 32 full | 16 | 2.026 | 1.976 | 2.076 |
+| verify 1 sliding | 46 | 2.307 | 2.331 | 2.334 |
+| verify 1 full | 16 | 2.256 | 2.286 | 2.283 |
+| verify 16 sliding | 46 | 2.016 | 2.076 | 2.075 |
+| verify 16 full | 16 | 2.029 | 2.077 | 2.047 |
+| verify 32 sliding | 46 | 2.150 | 2.220 | 2.182 |
+| verify 32 full | 16 | 2.201 | 2.194 | 2.171 |
+| **overall** | | 2.0721 | 2.0845 | **2.0987** |
+
+np2b vs np2 on the judge (+0.7%) is run-to-run noise (identical kernels; lab A/B NOISE). Why the extra check was run
+rather than reusing np2's: the rule was "reuse only if the compiled kernels are byte-identical". v18's cubins are,
+and every kernel's SASS is, but vjeux's cubins differ in path metadata after the np2b_ rename. The check also ran np2b's
+new host glue (trimmed prepare, lazy SGLang import) on the judge once.
+
+### np2b hunks vs np2 (`python3 review_hunks.py cand_vj_np2b.py cand_vj_np2.py`)
+
+| # | new lines | old lines | what |
+|---|---|---|---|
+| 1 | 5–6 | 5–6 | header: cand_vj_np2b provenance (make_np2b.py) |
+| 2–3 | 212–215 | 212–215 | N1 note above the MIT notice: plain trimmed source, see the N4 section |
+| 4–6 | 5226, 9028, 11692 | same | extension names np2_ → np2b_ (K4) |
+| 7–8 | 14397–15583 | 14397–15158 | N4: the plain v18 section (header comment, imports, 41 verbatim definitions, glue, `_np2_v18_load`) replaces the lzma + base85 blob and its exec loader |
+
+Regenerate: `python3 problems/decode_layer/rebase/make_np2b.py` → cand_vj_np2b.py 37a338910e963c3c0c5640f288f0051c
+(verified byte-exact 10-28 05:42 UTC).
+
