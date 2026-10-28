@@ -20,6 +20,21 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
   - (5) forward 28g to Kimi;
   - (6) NO re-submits of bf16 / attention: the "better" checks have the same content hash as the board runs, so the gap is judge noise.
 
+### STRATEGY question for the morning (20:23 UTC 10-28)
+**Where's the remaining decode headroom?**
+- After today's measurements (all in the KB), almost every decode lever sits near the hardware's achievable ceiling or loses when moved:
+  - qkv, glue, attention load path, large-T GEMMs;
+  - `_boundary1` split NO-GO; routing removal closed.
+- The only win is gld_hw, ~+0.4 %.
+- The one big pot left is the **MoE kernel itself**: 35–60 % of decode time, ~12 % of score per the roofline. Its losses are structural: phase-A / B spreads of 7–19 µs at T ≥ 32, all-or-nothing per-CTA readiness, the final combine.
+
+**Options:**
+- (a) a deep MoE lane (Opus): per-unit readiness publication plus a finer tail-only stream-K, ported into decode;
+- (b) accept the decode position (~2.08–2.09×) and shift effort, e.g. to the serving track (Nov 5–19);
+- (c) both, with a time box on (a).
+
+KernelLab is gathering data by morning: per-shape leader vs us, MoE leaders' numbers, public licensed code. **My lean: (c) with a 2-day time box**, but let's look at KernelLab's data first.
+
 ### Decode candidate status (20:15 UTC 10-28)
 - **gld_h (Opus #2, cand_gld_h.py 9017e5b1, on np2b; np2w version `cand_gld_hw.py` dec6073e READY: preflight identical device code, box gate 0506 + soak 0507 OK): REAL but small, ~+0.4 %.**
   - A/B forward 0.9966 (p 0.003) and swapped 1.0043 (p 0.0002), with the gain at the verify q8 shapes (−0.75 … −1.6 % each).
