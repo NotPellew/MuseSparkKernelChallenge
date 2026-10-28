@@ -1,0 +1,232 @@
+
+====================================================================================================
+1. SCORING FORMULA  speedup = geomean_loads( sum_w SGLang / sum_w yours ); score_us = baseline_us / speedup
+====================================================================================================
+  per-case 'yours' = SGLang median / median paired ratio (median_ns in the JSON); fixed graph cost (~4 us) is subtracted from both sides by the judge (replay_overhead.overhead_ns = 2*one - two)
+  bf16      summary speedup 1.50109  recomputed 1.50109  score_us 3218.2  (baseline_us = score*speedup = 4830.8)
+  bf16_chk  summary speedup 1.52859  recomputed 1.52859  score_us 3160.3  (baseline_us = score*speedup = 4830.8)
+  attn      summary speedup 2.56453  recomputed 2.56453  score_us 1468.6  (baseline_us = score*speedup = 3766.3)
+  attn_h4   summary speedup 2.56599  recomputed 2.56599  score_us 1467.8  (baseline_us = score*speedup = 3766.3)
+  moe_base  summary speedup 2.32830  recomputed 2.32830  score_us 5776.1  (baseline_us = score*speedup = 13448.5)
+  moe_h3    summary speedup 2.29608  recomputed 2.29608  score_us 5857.2  (baseline_us = score*speedup = 13448.5)
+  moe_h4    summary speedup 2.28561  recomputed 2.28561  score_us 5884.0  (baseline_us = score*speedup = 13448.5)
+  dec       summary speedup 2.08130  recomputed 2.08130  score_us 10868.4  (baseline_us = score*speedup = 22620.3)
+  dec_chk   summary speedup 2.09874  recomputed 2.09874  score_us 10778.0  (baseline_us = score*speedup = 22620.3)
+  pre_base  summary speedup 1.79172  recomputed 1.79172  score_us 216219.6  (baseline_us = score*speedup = 387403.9)
+  pre_h1    summary speedup 1.69808  recomputed 1.69808  score_us 228142.6  (baseline_us = score*speedup = 387403.9)
+  fixed-cost check (decode d1 sliding): one 5024 ns, two 6208 ns, 2*one-two = 3840 = overhead_ns 3840
+  overhead_ns over decode cases: 3.84, 3.97, 4.03, 3.84, 3.65, 4.13, 3.97, 4.16, 3.84, 3.84, 3.81, 3.87
+  sensitivity: d ln(score) = -(1/n_loads) * sum_L (sum_c in L w_c dt_c) / (sum_c in L w_c t_c)
+
+====================================================================================================
+2. MoE W4A16  (reference.speed_of_light_ns; ROUTING_SHARE 0.75; BLOCK 16)
+====================================================================================================
+  [VERIFIED ] bytes per expert (w13+w2 int4 codes + E4M3 scales per 16): report 28.31 MB -> recomputed 28.31 MB
+  [VERIFIED ] skinny ring OKC_NS 4 x UNIT_BYTES 36864 (=32768 codes + 4096 scales): report 147456 -> recomputed 1.475e+05
+  per expert units: w13 512, w2 256 (36,864 B each)
+
+  SOL-implied judge router_distinct (exact inversion of the memory branch):
+    bs  implied   MC mean+-se (CPU RNG, normal, busiest)  MC local routes
+     1    2.580                            2.645 +- 0.053              2.6
+  [VERIFIED ] distinct bs1: report 2.6 -> recomputed 2.58
+     8    8.430                            8.455 +- 0.138             13.7
+  [VERIFIED ] distinct bs8: report 8.4 -> recomputed 8.43
+    16   11.860                           11.940 +- 0.197             26.4
+  [VERIFIED ] distinct bs16: report 11.9 -> recomputed 11.86
+    32   15.970                           15.930 +- 0.189             50.1
+  [VERIFIED ] distinct bs32: report 16 -> recomputed 15.97
+   128   22.810                           22.675 +- 0.189            195.0
+  [VERIFIED ] distinct bs128: report 22.8 -> recomputed 22.81
+   256   24.430                           24.390 +- 0.190            386.9
+  [VERIFIED ] distinct bs256: report 24.4 -> recomputed 24.43
+  ASSUMPTION: the judge's router_distinct is a mean over CUDA-RNG seeds; CPU-RNG MC estimates the same expectation.
+
+  per case (real bytes = implied distinct x 28.31 MB + bs*4096*4):
+  case        bytes MB  base us    hard3    hard4 BW h3 TB/s  @4.0 us    @4.8 gap h3-@4.0
+  decode 1        73.1    24.81    26.17    25.88       2.79     18.3    15.2         7.9
+  decode 16      336.0    94.26    96.22   105.81       3.49     84.0    70.0        12.2
+  decode 32      452.7   131.27   128.12   128.39       3.53    113.2    94.3        15.0
+  verify 1       238.8    67.63    69.40    64.52       3.44     59.7    49.7         9.7
+  verify 16      647.9   180.53   184.24   186.54       3.52    162.0   135.0        22.3
+  verify 32      695.8   218.52   218.07   219.08       3.19    174.0   145.0        44.1
+
+  AI per expert with M rows = 2*M*50.3M / 28.31 MB = 3.556*M FLOP/B (ridge 206); M=8..20 -> 28..71
+  Little's law @4.0 TB/s x 0.7 us (ASSUMPTION) = 2.80 MB in flight = 21.2 KB/SM; ring 147.5 KB = 7.0x  (3 of 4 slots in flight: 5.2x)
+  Little's law @4.8 TB/s x 0.7 us (ASSUMPTION) = 3.36 MB in flight = 25.5 KB/SM; ring 147.5 KB = 5.8x  (3 of 4 slots in flight: 4.3x)
+
+  d1 unit quantization (integer experts k touched; 512 w13 + 256 w2 units per expert, 132 SMs):
+    k=1: phase A 3.88/SM -> waste 3.0%, phase B 1.94/SM -> waste 3.0%
+    k=2: phase A 7.76/SM -> waste 3.0%, phase B 3.88/SM -> waste 3.0%
+    k=3: phase A 11.64/SM -> waste 3.0%, phase B 5.82/SM -> waste 3.0%
+    k=4: phase A 15.52/SM -> waste 3.0%, phase B 7.76/SM -> waste 3.0%
+    report used the non-integer mean 2.58 -> 10.05/5.02 per SM -> 9%/20%; with integer k the waste is <=3.3%/<=3.0% (k=2,3) unless units are assigned per expert rather than pooled
+
+  hard4 vs hard3 bs16: 96.22 -> 105.81 us (+10.0%); report said 94.3 -> 105.8 (that 94.3 is base 94.26)
+  fence cost hard3 vs base (base has no fence): bs1 +5.5%, bs16 +2.1%, bs32 -2.4%, bs8 +2.6%, bs128 +2.1%, bs256 -0.2%
+
+====================================================================================================
+3. ATTENTION DECODE  (KV = 2 kv-heads x 64 x (K+V) x 1 B FP8 = 256 B/token)
+====================================================================================================
+  [VERIFIED ] KV bytes/token: report 256 -> recomputed 256
+  case                                     w   yours    SOL  real MB  BW TB/s  @4.0us
+  decode 1 sliding                        46    5.18   0.11     0.53     0.10    0.13
+  decode 1 full                           16   10.81   4.27    20.49     1.89    5.12
+  decode 16 sliding                       46    8.41   1.65     8.54     1.02    2.13
+  decode 16 full                          16   87.92  63.18   327.83     3.73   81.96
+  decode 32 sliding                       46   10.13   3.29    17.07     1.68    4.27
+  decode 32 full                          16  168.49 126.35   655.65     3.89  163.91
+  verify 1 sliding                        46    6.77   0.12     0.60     0.09    0.15
+  verify 1 full                           16   14.37   4.28    20.55     1.43    5.14
+  verify 16 sliding                       46   11.41   1.86     9.57     0.84    2.39
+  verify 16 full                          16  100.21  63.39   328.86     3.28   82.21
+  verify 32 sliding                       46   15.12   3.72    19.14     1.27    4.78
+  verify 32 full                          16  184.36 126.78   657.72     3.57  164.43
+  report: full bs16 303 MB/3.45, bs32 606 MB/3.60 used the SOL's lower-bound share 0.925; real mean length is ctx
+  (uniform ctx*(1+-0.075)), so 327.7/655.4 MB -> see BW column. sliding v1 reads 2048 tokens x 256 B = 0.52 MB, not ~4 MB.
+  load decode 1: sum_w yours = 411.3 us, sliding part 238.3 (58%)
+  load verify 1: sum_w yours = 541.6 us, sliding part 311.6 (58%)
+
+====================================================================================================
+4. DECODE LAYER  (reference.speed_of_light_ns lines 681-697)
+====================================================================================================
+  [VERIFIED ] dense params T<=8: report 65 M -> recomputed 65.01 M
+  [VERIFIED ] dense BF16 bytes T<=8: report 130 MB -> recomputed 130 MB
+  [VERIFIED ] router hi+lo bytes 4*256*8192: report 8.4 MB -> recomputed 8.389 MB
+
+  case                             yours    SOL distinct*  real MB    BW   @4.0 glue b1+b2+route    moe   attn
+  decode 1 sliding                 77.04  40.02      2.50    209.8  2.72   52.5             13.2   30.9    5.0
+  decode 1 full                    83.52  44.18      2.50    229.8  2.75   57.4             13.2   22.8   11.1
+  decode 16 sliding               134.50  76.72      7.62    422.8  3.14  105.7             12.5   61.7    7.8
+  decode 16 full                  217.92 137.46      7.44    737.0  3.38  184.3             13.6   82.5   90.2
+  decode 32 sliding               159.47  84.51      8.94    470.2  2.95  117.5             13.2   91.9    9.1
+  decode 32 full                  313.16 208.10      9.06   1112.1  3.55  278.0             14.0   94.2  171.6
+  verify 1 sliding                117.82  62.29      7.50    352.1  2.99   88.0             12.6   58.6    7.0
+  verify 1 full                   122.43  66.44      7.50    372.0  3.04   93.0             12.7   58.7   14.5
+  verify 16 sliding               256.20 126.61     18.38    738.5  2.88  184.6             11.1  162.1   11.7
+  verify 16 full                  342.69 188.68     18.50   1061.2  3.10  265.3             10.9  168.8  104.5
+  verify 32 sliding               317.68 143.81     21.31    842.4  2.65  210.6             17.0  205.1   15.1
+  verify 32 full                  490.45 267.18     21.38   1483.0  3.02  370.7             17.1  208.0  186.2
+  * distinct = judge router_distinct implied by SOL (nan = SOL at the floor touched value)
+  NOTE: profile rows are raw GPU kernel times incl. PDL waits; 'yours' is the judge's net median (fixed cost removed).
+  [VERIFIED ] bs1 sliding real bytes: report 210 MB -> recomputed 209.8 MB
+  [VERIFIED ] bs1 sliding BW: report 2.72 TB/s -> recomputed 2.723 TB/s
+  [VERIFIED ] bs1 sliding gap to 4.0 TB/s: report 24 us -> recomputed 24.59 us
+  bs1 sliding kernels: void okc::moe_fused<false>(okc::Params) 30.9; void sk2_kernel<1, 8, 4, 1, 8, 1, 6, tru 18.6; void sk2_kernel<1, 8, 3, 1, 4, 2, 6, tru 10.7; void sk2_kernel<1, 8, 4, 1, 4, 1, 4, tru 5.9; void (anonymous namespace)::attn_kernel< 5.0; void sk2_kernel<1, 8, 1, 1, 8, 2, 4, tru 4.8; _boundary1 4.5; _boundary2 4.4; _route_split 4.3
+  profile 8 (verify 16 sliding): void okc::moe_fused<true>(okc::Params) 162.1; nvjet_sm90_tss_96x64_64x10_4x2_h_bz_TNN 27.3; nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT 21.2; void qb_4d509bcf5bddaa48::qb_kernel<64, 36,  13.7; void (anonymous namespace)::attn_kernel<8, f 11.7; void ol_projection<128, 128, 4, 3, 1, 1, 1>( 7.1; _boundary2 5.7; _boundary1 5.4; _route 4.6
+  profile 10 (verify 32 sliding): void okc::moe_fused<true>(okc::Params) 205.1; nvjet_sm90_tss_80x128_64x8_4x2_h_bz_TNN 33.9; nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coopA_N 25.3; nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN 20.4; void (anonymous namespace)::attn_kernel<8, f 15.1; _boundary1 9.3; void rl_early_projection<256, 64, 5, 7, 1, 1 9.1; _boundary2 7.7; _route 5.6
+
+====================================================================================================
+5. RMSNorm 4-SUM IDENTITY vs _boundary1 (cand_vj_np2b.py:13174) and _gemm_o/_bnd1_apply (13010/13056)
+====================================================================================================
+  algebra: s1 = al*s + be*a*r, r = rsqrt(mean a^2 + 1e-8)  =>  sum s1^2 = sum (al s)^2 + 2 r sum (al s)(be a) + r^2 sum (be a)^2
+  so r1 = rsqrt((q1 + 2 r q2 + r^2 q3)/N + 1e-5) with q0=sum a^2 (gives r).  _bnd1_apply line: r1 = tl.rsqrt((s1q + 2.0 * r * s2q + r * r * s3q) / N + 1e-5)  -> SAME identity, ALREADY IMPLEMENTED (gluev2)
+  scale s     1 a     1 T  1: fp64 identity err 2.3e-16; fp32 direct 1.6e-07; fp32 4-sum 1.3e-07
+  scale s     1 a     1 T  8: fp64 identity err 3.9e-16; fp32 direct 1.6e-07; fp32 4-sum 1.5e-07
+  scale s     1 a     1 T 32: fp64 identity err 3.3e-16; fp32 direct 1.6e-07; fp32 4-sum 1.9e-07
+  scale s    30 a  0.05 T  1: fp64 identity err 1.2e-16; fp32 direct 1.6e-07; fp32 4-sum 1.6e-07
+  scale s    30 a  0.05 T  8: fp64 identity err 2.8e-16; fp32 direct 1.5e-07; fp32 4-sum 1.5e-07
+  scale s    30 a  0.05 T 32: fp64 identity err 2.7e-16; fp32 direct 1.5e-07; fp32 4-sum 1.5e-07
+  scale s  0.01 a    50 T  1: fp64 identity err 2.5e-16; fp32 direct 1.1e-07; fp32 4-sum 1.4e-07
+  scale s  0.01 a    50 T  8: fp64 identity err 2.7e-16; fp32 direct 1.5e-07; fp32 4-sum 1.5e-07
+  scale s  0.01 a    50 T 32: fp64 identity err 3.4e-16; fp32 direct 1.8e-07; fp32 4-sum 1.9e-07
+  scale s   100 a     1 T  1: fp64 identity err 4.6e-17; fp32 direct 1.7e-07; fp32 4-sum 1.3e-07
+  scale s   100 a     1 T  8: fp64 identity err 2.5e-16; fp32 direct 1.4e-07; fp32 4-sum 1.1e-07
+  scale s   100 a     1 T 32: fp64 identity err 3.0e-16; fp32 direct 1.7e-07; fp32 4-sum 1.7e-07
+  worst fp32 4-sum rel err 1.9e-07 (BF16 output ulp ~3.9e-3) -> numerically safe; the q2 cross term can cancel only when al*s ~ -be*a*r channel-wise, which still sums to a non-negative total
+  CAVEAT: the sums need the FULL a per element; with split-K partials (the _boundary1 path sums S partials) the epilogue cannot form sum a^2. _gemm_o is the no-split-K o GEMM (K=1024) for exactly that reason.
+
+====================================================================================================
+6. BF16_PROJ  (bytes = n*k*2 + m*k*2 + m*n*2; flops = 2mnk; router = hi+lo 2x256x8192)
+====================================================================================================
+  pooler    m1    bytes  67.13 MB  flops   0.07 G  AI    1.0  SOL  13.99 (okc 13.99)  net  13.25  raw  17.58  net BW  5.07 TB/s  raw BW  3.82
+  router    m1    bytes   8.41 MB  flops   0.01 G  AI    1.0  SOL   1.75 (okc 1.75)  net   3.66  raw   7.90  net BW  2.30 TB/s  raw BW  1.06
+  pooler    m16   bytes  67.50 MB  flops   1.07 G  AI   15.9  SOL  14.06 (okc 14.06)  net  14.18  raw  17.98  net BW  4.76 TB/s  raw BW  3.75
+  router    m16   bytes   8.67 MB  flops   0.13 G  AI   15.5  SOL   1.81 (okc 1.81)  net   4.29  raw   8.26  net BW  2.02 TB/s  raw BW  1.05
+  pooler    m32   bytes  67.90 MB  flops   2.15 G  AI   31.6  SOL  14.14 (okc 14.14)  net  16.14  raw  20.30  net BW  4.21 TB/s  raw BW  3.34
+  router    m32   bytes   8.95 MB  flops   0.27 G  AI   30.0  SOL   1.86 (okc 1.86)  net   5.17  raw   9.15  net BW  1.73 TB/s  raw BW  0.98
+  pooler    m8    bytes  67.31 MB  flops   0.54 G  AI    8.0  SOL  14.02 (okc 14.02)  net  13.82  raw  17.70  net BW  4.87 TB/s  raw BW  3.80
+  router    m8    bytes   8.53 MB  flops   0.07 G  AI    7.9  SOL   1.78 (okc 1.78)  net   3.79  raw   8.16  net BW  2.25 TB/s  raw BW  1.05
+  pooler    m128  bytes  70.25 MB  flops   8.59 G  AI  122.3  SOL  14.64 (okc 14.64)  net  20.53  raw  24.58  net BW  3.42 TB/s  raw BW  2.86
+  router    m128  bytes  10.62 MB  flops   1.07 G  AI  101.1  SOL   2.21 (okc 2.21)  net   6.10  raw  10.35  net BW  1.74 TB/s  raw BW  1.03
+  qkv_gate  m256  bytes  43.12 MB  flops   9.66 G  AI  224.1  SOL   9.77 (okc 9.77)  net  17.59  raw  21.82  net BW  2.45 TB/s  raw BW  1.98
+  o         m256  bytes  21.50 MB  flops   4.29 G  AI  199.8  SOL   4.48 (okc 4.48)  net   8.51  raw  13.07  net BW  2.52 TB/s  raw BW  1.64
+  pooler    m256  bytes  73.40 MB  flops  17.18 G  AI  234.1  SOL  17.37 (okc 17.37)  net  24.79  raw  28.77  net BW  2.96 TB/s  raw BW  2.55
+  unpooler  m256  bytes  73.40 MB  flops  17.18 G  AI  234.1  SOL  17.37 (okc 17.37)  net  23.33  raw  27.54  net BW  3.15 TB/s  raw BW  2.67
+  router    m256  bytes  12.85 MB  flops   2.15 G  AI  167.2  SOL   2.68 (okc 2.68)  net   8.23  raw  12.19  net BW  1.56 TB/s  raw BW  1.05
+  m1 LSQ fit over 5 layers: t = 2.51 us + bytes/6.07 TB/s  (report: 1.6 us + bytes/4.8)
+  load decode 1  : sum yours   35.4 / sum SOL   28.9
+  load decode 16 : sum yours   47.2 / sum SOL   41.4
+  load decode 32 : sum yours   54.8 / sum SOL   41.8
+  load verify 1  : sum yours   37.0 / sum SOL   29.0
+  load verify 16 : sum yours   66.2 / sum SOL   43.9
+  load verify 32 : sum yours   82.5 / sum SOL   51.7
+  L2 is cold per replay (TASK.md); pooler m1 net < SOL is an artefact of subtracting the ~4 us fixed cost, part of which overlaps the kernel (raw BW column is < 4.8 TB/s).
+
+====================================================================================================
+7. PREFILL LAYER
+====================================================================================================
+  [VERIFIED ] 32K-sliding share of first-turn load (hard1 times): report 67.6% -> recomputed 67.64%
+  case                               w      base     hard1  MoE base   MoE h1   dMoE  d case
+  turn 1 sliding 80000              46     583.6     613.6     263.3    333.5   +27%   +5.2%
+  turn 1 full 80000                 16     917.8     940.2     292.4    339.7   +16%   +2.4%
+  turn 4 sliding 80000              46    1810.6    1922.4     766.4    852.3   +11%   +6.2%
+  turn 4 full 80000                 16    3196.1    3209.6     799.6    887.5   +11%   +0.4%
+  first turn full 0                 16    9241.4   10086.1    3371.3   4243.4   +26%   +9.1%
+  first turn sliding 32768         138    9048.3    9270.4    3741.7   3970.5    +6%   +2.5%
+  first turn full 32768             16   12583.7   12501.2    3772.2   4466.1   +18%   -0.7%
+  first turn full 65536             16   15430.4   15669.4    3694.6   3903.0    +6%   +1.5%
+  hard1 228142.6 us; hard1 with MoE kernel times swapped to base (serial-path assumption) -> 215722.0; base actual 216219.6
+
+  SOL inversion (compute branch gives router_load where compute-bound):
+  turn 1 sliding 80000             SOL    257.0 us [compute]  0.75*load=    1018 -> router_load     1358; MoE  0.14 TFLOP in 334 us =  410 TFLOP/s; dense 0.15 TFLOP in nvjet 203 us =  716 TFLOP/s
+  turn 1 full 80000                SOL    496.7 us [compute]  0.75*load=     986 -> router_load     1314; MoE  0.13 TFLOP in 340 us =  389 TFLOP/s; dense 0.15 TFLOP in nvjet 268 us =  542 TFLOP/s
+  turn 4 sliding 80000             SOL   1036.3 us [compute]  0.75*load=    4157 -> router_load     5543; MoE  0.56 TFLOP in 852 us =  655 TFLOP/s; dense 0.58 TFLOP in nvjet 763 us =  762 TFLOP/s
+  turn 4 full 80000                SOL   1992.4 us [compute]  0.75*load=    3998 -> router_load     5330; MoE  0.54 TFLOP in 888 us =  605 TFLOP/s; dense 0.58 TFLOP in nvjet 799 us =  727 TFLOP/s
+  first turn full 0                SOL   5518.4 us [compute]  0.75*load=   22815 -> router_load    30420; MoE  3.06 TFLOP in 4243 us =  722 TFLOP/s; dense 3.16 TFLOP in nvjet 4010 us =  788 TFLOP/s
+  first turn sliding 32768         SOL   5663.4 us [compute]  0.75*load=   22874 -> router_load    30498; MoE  3.07 TFLOP in 3970 us =  773 TFLOP/s; dense 3.16 TFLOP in nvjet 4006 us =  789 TFLOP/s
+  first turn full 32768            SOL   7710.0 us [compute]  0.75*load=   22502 -> router_load    30002; MoE  3.02 TFLOP in 4466 us =  676 TFLOP/s; dense 3.16 TFLOP in nvjet 4025 us =  785 TFLOP/s
+  first turn full 65536            SOL   9847.7 us [compute]  0.75*load=   21658 -> router_load    28878; MoE  2.91 TFLOP in 3903 us =  745 TFLOP/s; dense 3.16 TFLOP in nvjet 4027 us =  785 TFLOP/s
+  NOTE: turn1 distinct>32 is impossible (32 local experts): the SOL there is capped by touched<=0.75*32=24 -> see value.
+
+  boundary bytes at 16K tokens if s fp32 r+w + a,h bf16: 1.61 GB -> 336 us @4.8, 447 @3.6
+    void okc_moe::boundary_kernel<512, true, false, 2>(__nv_b... 460.0 us -> 3.50 TB/s if it moved 1.61 GB
+    void okc_moe::boundary_kernel<512, false, false, 1>(__nv_... 281.4 us -> 5.72 TB/s if it moved 1.61 GB
+
+  MUFU ex2 rate = 16 x 132 x 1.98 GHz = 4.18 T/s (ASSUMPTION fp32 MUFU.EX2 16/clk/SM)
+  FP8 tensor feed per exp = 1979 T / (2*64 QK + 2*64 PV = 256 FLOP) = 7.73 T exp/s -> ratio 1.85x
+  ctx0 full    exps   2.15 G  MUFU floor     514 us  FP8 floor    278 us  attn_fwd   825.5 us  MUFU util   62%
+  32K full     exps  10.74 G  MUFU floor    2568 us  FP8 floor   1389 us  attn_fwd  3844.8 us  MUFU util   67%
+  64K full     exps  19.33 G  MUFU floor    4622 us  FP8 floor   2500 us  attn_fwd  6716.6 us  MUFU util   69%
+  32K sliding  exps   0.54 G  MUFU floor     128 us  FP8 floor     69 us  attn_fwd   296.8 us  MUFU util   43%
+  profile template attn_fwd_kernel<3, 0, ...> = <NWG=3, EXPMODE=0>: all exps on MUFU fp32 at the scored shapes; EXPMODE 16 (poly) and -1 (ex2.f16x2) variants exist in cand_vj_hard1.py but are not the launched ones.
+
+====================================================================================================
+8. GAINS THROUGH THE REAL SCORING FORMULA (each row: modify per-case times, recompute score_us)
+====================================================================================================
+  attn: d1/v1 sliding 5.18/6.77->3.0/3.5, full 10.81/14.37->7.0/9.0 (latency targets, ASSUMED)     1468.6 ->     1228.3  (-16.4%)
+  attn: half of that (5.18->4.1, 6.77->5.1, 10.81->8.9, 14.37->11.7)                 1468.6 ->     1358.6  ( -7.5%)
+  attn: full bs16/32 (and v16/v32) at 4.0 TB/s of real bytes                         1468.6 ->     1393.5  ( -5.1%)
+  MoE hard3: every case at 4.0 TB/s of real bytes                                    5857.2 ->     4856.0  (-17.1%)
+  MoE hard3: every case at 3.8 TB/s                                                  5857.2 ->     5111.6  (-12.7%)
+  MoE hard3: -2 us fixed cost at d1 only                                             5857.2 ->     5780.1  ( -1.3%)
+  decode: -4 us per layer at T<=32 (glue fusion, low)                               10868.4 ->    10630.8  ( -2.2%)
+  decode: -8 us per layer at T<=32 (glue fusion, high)                              10868.4 ->    10389.4  ( -4.4%)
+  decode: -4 us at bs1/bs8 sliding only (in-call L2 prefetch of pooler weights)     10868.4 ->    10753.6  ( -1.1%)
+  decode: MoE kernel 3.5->4.0 TB/s at T>=128 (scale profile MoE row)                10868.4 ->    10599.9  ( -2.5%)
+  prefill hard1: recover 100% of the MoE fence delta (profile rows)                228142.6 ->   215722.0  ( -5.4%)
+  prefill hard1: recover 50%                                                       228142.6 ->   221955.4  ( -2.7%)
+  prefill: attn_fwd -15% on every 16K/full case (poly exp2 offload, ASSUMED)       228142.6 ->   223541.8  ( -2.0%)
+  prefill: attn_fwd -25%                                                           228142.6 ->   220473.8  ( -3.4%)
+  prefill: -400 us on each 16K case (boundary fusion into custom GEMM epilogues)   228142.6 ->   225111.1  ( -1.3%)
+  bf16: router at 1.6 us + SOL                                                       3218.2 ->     3136.2  ( -2.5%)
+  bf16: m128/256 pooler+unpooler at 1.6 us + SOL                                     3218.2 ->     3090.5  ( -4.0%)
+  bf16: every case at 1.6 us + SOL (upper bound of this model)                       3218.2 ->     2828.9  (-12.1%)
+
+====================================================================================================
+9. LEADERBOARD POSITION OF EACH CANDIDATE SCORE (live `okc leaderboard <board> --json`, read-only)
+====================================================================================================
+  muse_bf16_proj           ranked 1218  you #169 ? | 3160.3 -> ~#85  (#1 2951.5383379980526; rows listed 1219)
+  muse_attention_decode    ranked 919  you #67 ? | 1467.8 -> ~#66  (#1 1242.333958648135; rows listed 920)
+  muse_moe_w4a16           ranked 964  you #282 ? | 5857.2 -> ~#99 | 5884.0 -> ~#101  (#1 5008.13711478756; rows listed 965)
+  muse_decode_layer        ranked 839  you #89 ? | 10778.0 -> ~#76  (#1 9430.787080147202; rows listed 840)
+  muse_prefill_layer       ranked 553  you #209 ? | 228142.6 -> ~#82 | 216219.6 -> ~#44  (#1 191287.23714813797; rows listed 554)
