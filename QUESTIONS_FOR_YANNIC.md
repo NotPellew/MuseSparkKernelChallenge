@@ -40,6 +40,17 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
 - **KernelLab's recommendation:** a time-boxed MoE lane with stop rules (MoE ≥ 2.40 by Oct 30, ≥ 2.50 by Nov 2), or freeze and shift to serving.
 - **My lean: (c), a time-boxed MoE lane with KernelLab's stop rules, plus serving preparation in parallel.** Your call.
 
+### DECODE FREEZE FILE READY (20:37 UTC): `problems/decode_layer/gemm_largeT/cand_gld_hw2.py`, md5 408fee1e. Your decision: submit or not?
+- **What it is:** np2w + gld_h (dead L2 rows discarded in `_boundary1` / `_route` at T > 32; pinned cuBLASLt plans at T 128 / 256), cleaned after the reviews.
+- **Checks passed:**
+  - A/B 0489 + 0494: real ~+0.4 %;
+  - gate, soaks, sanitizers OK;
+  - judge check 2.0960× (noise vs np2b);
+  - reviews: Kimi FINDINGS non-blocking (fixed), KernelLab CLEAN (notes fixed); KernelLab is confirming the hw → hw2 dead-code-only diff.
+- **Why I did NOT auto-submit:** +0.4 % is below decode's 1 % judge-noise band, so it misses my bar for submitting without asking.
+- **For submitting anyway:** the final ranking is the median of the organizers' reruns, where a real +0.4 % does count, and the file carries no correctness caveat.
+- **My recommendation:** submit it IF the MoE lane is not approved (nothing bigger is coming soon); otherwise fold it into the MoE freeze.
+
 ### Decode candidate status (20:15 UTC 10-28)
 - **gld_h (Opus #2, cand_gld_h.py 9017e5b1, on np2b; np2w version `cand_gld_hw.py` dec6073e READY: preflight identical device code, box gate 0506 + soak 0507 OK): REAL but small, ~+0.4 %.**
   - A/B forward 0.9966 (p 0.003) and swapped 1.0043 (p 0.0002), with the gain at the verify q8 shapes (−0.75 … −1.6 % each).

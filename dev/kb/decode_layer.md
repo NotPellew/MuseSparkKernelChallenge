@@ -361,7 +361,7 @@ Full evidence: problems/decode_layer/gemm_largeT/HANDOFF.md (job ids). All MEASU
 | G-6 | Pinned cuBLASLt FP32-out plans for pr at T 128 / 256 | 21.65 / 26.61 us vs torch.mm 22.8 / 28.3 standalone; in chain pr 26.9 -> 24.5, 33.5 -> 29.9 | ADOPTED in cand_gld_h |
 | G-7 | cand_gld_h (np2b + G-5 + G-6) | A/B both orientations ~0.35–0.43 % (0.9966 [0.9950, 0.9982] / 1.0043 [1.0032, 1.0054]); judge check 95fec000 2.0960x (13/13) | CANDIDATE (orchestrator decides) |
 Do not retry: CUTLASS builder GEMMs at these shapes; access-policy windows for cuBLAS; evict_last on long-lived activations (survives the flush).
-Rebased (orchestrator 20:15 UTC): cand_gld_hw.py = h on np2w, md5 dec6073e (preflight identical device code); not submitted alone, goes into the combined decode freeze.
+Rebased (orchestrator 20:15 UTC): cand_gld_hw.py = h on np2w, md5 dec6073e; freeze form after reviews (Kimi, KernelLab: no blockers) cand_gld_hw2.py md5 408fee1e (dead D3 / h-discard paths and stale v18 comment removed; glue SASS identical; gate + soak OK). Not submitted alone: combined decode freeze.
 REVISIT (lane closed): o at T256 (7.7 vs 5.3 us floor; idea: PDL edge attention -> o with weight stages before griddepcontrol.wait, ≤ 1–2 us ESTIMATED);
 live dirty data s1 / h before pr (~+3 us), MoE scratch before un (~+3 us, needs a MoE-tail restructure). Details: gemm_largeT/HANDOFF.md.
 

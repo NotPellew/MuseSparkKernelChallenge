@@ -22,7 +22,7 @@ e = D1 + D2 (P_pr only); f = e + M1 / M2 (MoE WGS build: xA / xB discarded by al
 each token's ybuf route rows by its CTA after the final combine); g = d + pinned cuBLASLt plans (FP32 out) for the
 pooler+router GEMM at exactly T = 128 / 256; h = e + the same pinned plans (no D3: evict_last s1 survives the judge's
 flush and the next call's qkv pays its write-back, 0479) (gld_lt_block.txt; job 0460 sweep: 21.65 / 26.61 us vs torch.mm 22.8 / 28.3).
-usage: python3 problems/decode_layer/gemm_largeT/make_gld.py a|b|c|d|e|f|g|h [np2b|np2w]   (np2w output: cand_gld_<v>w.py)
+usage: python3 problems/decode_layer/gemm_largeT/make_gld.py a|b|c|d|e|f|g|h [np2b|np2w] [clean]   (np2w output: cand_gld_<v>w.py; h np2w clean: cand_gld_hw2.py)
 """
 import hashlib
 import pathlib
@@ -35,13 +35,15 @@ BASES = {  # base name -> (file, md5, output suffix); np2c is not a safe base (j
 }
 var = sys.argv[1]
 base = sys.argv[2] if len(sys.argv) > 2 else "np2b"
+CLEAN = len(sys.argv) > 3 and sys.argv[3] == "clean"   # freeze form: dead D3 / h-discard paths removed (h only)
 SRC = HERE.parent / "rebase" / BASES[base][0]
 NP2B_MD5 = BASES[base][1]
 assert var in ("a", "b", "c", "d", "e", "f", "g", "h")
 RP = var in ("a", "b", "d", "e", "f", "g", "h")    # route discards P_pr
 RH = var in ("a", "b")          # route discards h
 EL = var in ("b", "c", "d", "g")     # s1 evict_last
-OUT = HERE / f"cand_gld_{var}{BASES[base][2]}.py"
+OUT = HERE / f"cand_gld_{var}{BASES[base][2]}{'2' if CLEAN else ''}.py"
+assert not CLEAN or var == "h"
 s = SRC.read_text()
 if hashlib.md5(s.encode()).hexdigest() != NP2B_MD5:
     sys.exit(f"{SRC.name} is not the {base} this generator was written for")
@@ -175,5 +177,30 @@ if var in ("g", "h"):
         """    _np2_v18_prepare(weights, st, _np_t0)   # NotPellew np2 N3 (deadline-admitted; np1 behaviour if skipped / failed)
     _gld_lt_prepare(st, _np_t0)             # NotPellew gld G1 (deadline-admitted; torch.mm if skipped / failed)""")
     sub("def _np2b_v18_prepare(weights):", (HERE / "gld_lt_block.txt").read_text() + "def _np2b_v18_prepare(weights):")
+if CLEAN:   # review cleanup (Kimi / KernelLab 10-28): drop the paths h never takes (D3 s1 evict_last, h discard)
+    sub("GLD_S1EL = False              # NotPellew gld D3: s1 stored evict_last above 32 tokens\n", "")
+    sub("GLD_RH = False                # NotPellew gld D2: _route discards its h row\n", "")
+    sub("DISC: tl.constexpr = False, PLINE: tl.constexpr = 64, S1EL: tl.constexpr = False):",
+        "DISC: tl.constexpr = False, PLINE: tl.constexpr = 64):")
+    sub("""    if S1EL:   # NotPellew gld D3: the residual is read again by _boundary2: keep it in L2
+        tl.store(S1OUT + t * 8192 + offs, s1, eviction_policy="evict_last")
+    else:
+        tl.store(S1OUT + t * 8192 + offs, s1)
+""", """    tl.store(S1OUT + t * 8192 + offs, s1)
+""")
+    sub("           H=None, DISC: tl.constexpr = False, DISCH: tl.constexpr = False):", "           DISC: tl.constexpr = False):")
+    sub("""    if DISCH:  # NotPellew gld D2: h row t (bf16 [8192]: 128 lines) is dead (its only reader, pr, has finished)
+        _gld_discard(H + t * 8192, 128, 64, ssp)
+""", "")
+    sub("DISC=gld, PLINE=128 // P.element_size(), S1EL=GLD_S1EL and T > 32)", "DISC=gld, PLINE=128 // P.element_size())")
+    sub("""                     H=h, DISC=GLD_RP and T > 32 and S == 1 and P.dtype == torch.float32,
+                     DISCH=GLD_RH and T > 32 and S == 1)   # NotPellew gld D2""",
+        """                     DISC=GLD_RP and T > 32 and S == 1 and P.dtype == torch.float32)   # NotPellew gld D2""")
+    sub("""# dev/r13_hybrid lane), used here only for qkv / o / unpooler at 65 <= T <= 256. Only the parts used are included,
+# as plain source copied unchanged; that section lists what was removed and why.""",
+        """# dev/r13_hybrid lane), used here only for qkv / o / unpooler at 65 <= T <= 256, and (NotPellew gld G1, section
+# 'NotPellew gld G1') its LtPlan with an FP32 output descriptor for the pooler + router GEMM at T = 128 / 256. Only the
+# parts used are included, as plain source copied unchanged; that section lists what was removed and why.""")
+    assert "S1EL" not in s and "DISCH" not in s and "GLD_RH" not in s
 OUT.write_text(s)
 print(f"wrote {OUT} md5 {hashlib.md5(s.encode()).hexdigest()}")

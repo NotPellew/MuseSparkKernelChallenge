@@ -305,6 +305,8 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
   v2b not built. Files kept: make_np2rr.py (v1 / v2a), lab/np2rr_jobs.sh. REVISIT only with a fix for the MoE growth
   (route() waiting on the frs prologue, or sk2f CTAs draining before the cooperative MoE starts).
 
+- 20:20 UTC 10-28: **_boundary1 1:n split proxy NO-GO** (lab/B1PX_NOTES.md, KB D-RF-B1PX). Job 0508, single arrival counter reset by o-proj each replay. MEASURED proxy − removed: +5.8 / +6.3 µs at decode 1 and +13.1 / +14.1 µs at verify 1, all above the 1.0 µs gate; T = 16 +21 µs, T = 32 +51 µs. Removing boundary1 itself saves 3.2–4.2 µs (+2.10% weighted). Analyzer: 390 arrives, 0 new L2 pairs; the four fences untouched. 0499's +41–91 µs was the 128-flag poll. No real build.
+
 ## Budget
 
 Decode checks: ≤ 3 before 00:00 UTC 10-28 (used 3: 76f9e776, 51158996, 248bd7dc), ≤ 8 until 00:00 UTC 10-29 (used 4 on 10-28: bdc0c721 np1, d0f244ec np1b, 92b0adf8 np2, 11b90b2d np2b). Every id goes in NOTES.md.
@@ -319,6 +321,6 @@ See NOTES.md §Plan.
   `problems/decode_layer/gemm_largeT/` (its own HANDOFF.md there); copies np2c, never edits np2c or rebase/ files other
   than this section. Touches only the T > 32 paths of `dense()` / `_after_attention`, so it does not overlap the
   qkv sk2 (T <= 32) work. Box jobs labelled `opus-glt-*`.
-- 20:19 UTC CLOSED. Deliverable: gemm_largeT/cand_gld_hw.py (md5 dec6073e, on np2w) = np2w + glue discards of dead rows
+- 20:19 UTC CLOSED; 20:37 UTC freeze form gemm_largeT/cand_gld_hw2.py (md5 408fee1e; review cleanup of cand_gld_hw.py md5 dec6073e, on np2w) = np2w + glue discards of dead rows
   above 32 tokens + pinned FP32 cuBLASLt plans for pr at T 128 / 256; ~0.4 % (box A/B both orientations), for the
   combined decode freeze. Details and REVISIT items: gemm_largeT/HANDOFF.md.

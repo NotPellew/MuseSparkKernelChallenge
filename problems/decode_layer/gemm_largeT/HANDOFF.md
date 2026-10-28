@@ -255,3 +255,16 @@ scratch, evict_last by design).
 3. **MoE scratch before the unpooler**: xA / xB / ybuf (st_keep = evict_last by design, re-read inside the MoE) keep
    un ~+3 us over standalone at T256; discards in the MoE tail are sanitizer-clean (0455) but cost more than they save
    (0454 f). Revisit only together with a MoE-tail restructure (MoE lane).
+
+## Freeze candidate (orchestrator 20:25 UTC: reviews in, no blockers; Kimi REVIEW_kimi_gld_h.md, KernelLab 28m)
+- 20:37 UTC **`cand_gld_hw2.py` = review cleanup of hw, md5 408fee1e6601cb22bc88bd3b5d62887c** (`make_gld.py h np2w clean`;
+  cand_gld_hw.py dec6073e kept unchanged; every earlier variant still regenerates byte-exactly).
+  hw -> hw2 diff (all dead code or comment): header v18 scope comment now names the pooler+router LtPlan at T 128 / 256
+  (Kimi finding, line 218); removed GLD_S1EL / GLD_RH constants, _boundary1's S1EL parameter and evict_last store
+  branch, _route's H / DISCH parameters and h-discard branch, and the matching call-site arguments (KernelLab note A).
+  G1 (_gld_lt_prepare) is the last call in prepare, right before `return st` (KernelLab note B; unchanged).
+  Evidence (MEASURED): judge-Triton sm_90 SASS of _boundary1 / _route identical hw vs hw2 for all four launch configs h
+  uses (normalised-instruction md5 equal; route with discards: 1168 instr, 2 CCTL in both); local sm_120 functional run:
+  discard-on output bitwise equal to discard-off at T 33 / 128 / 256; preflight vs np2w PASS, device code IDENTICAL (94
+  kernels); box 0511 GATE ALL OK + SOAK ALL OK + CHANGE SOAK ALL OK (0 fails in 30 shape runs). Not submitted (orchestrator /
+  Yannic: below the 1 % judge band, strategy call pending). Performance evidence = h's A/Bs (0489 / 0494), no functional change.
