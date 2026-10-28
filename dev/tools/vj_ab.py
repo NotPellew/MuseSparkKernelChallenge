@@ -128,7 +128,22 @@ def block(problem, mode, index):
     import torch
 
     base, hard, old, new = FILES[problem]
-    b_path = hard if mode == "ab" else _aa_copy(base, old, new, problem)
+    # Opt-in. Default A stays the unmodified base. Set AB_A_PATH to measure a
+    # one-line lab against a frozen candidate (hard3) instead of against base.
+    a_path = os.environ.get("AB_A_PATH", "")
+    if a_path:
+        base = a_path
+    if os.environ.get("AB_AA_OLD"):
+        old = os.environ["AB_AA_OLD"]
+    if os.environ.get("AB_AA_NEW"):
+        new = os.environ["AB_AA_NEW"]
+    override = os.environ.get("AB_B_PATH", "")
+    if mode == "aa":
+        b_path = _aa_copy(base, old, new, problem)
+    elif override:
+        b_path = override
+    else:
+        b_path = hard
     reps = int(os.environ.get("AB_REPS", "40"))
     b_first = index % 2 == 1
     mod_a = _load(base, f"abA_{problem}")
@@ -199,14 +214,20 @@ def block(problem, mode, index):
     print("AB_JSON " + json.dumps(out), flush=True)
 
 
-def _collect(problem, mode, blocks, reps):
+def _collect(problem, mode, blocks, reps, b_path=None):
     got = []
+    env = {**os.environ, "AB_REPS": str(reps)}
+    if b_path:
+        env["AB_B_PATH"] = b_path
+    elif "AB_B_PATH" in env and mode == "ab":
+        # A parent hunk runner must not leak one variant into the next collect.
+        del env["AB_B_PATH"]
     for i in range(blocks):
         print(f"AB_BLOCK_START {problem} {mode} {i}", flush=True)
         proc = subprocess.Popen(
             [sys.executable, "-u", __file__, "block", problem, mode, str(i)],
             cwd=ROOT,
-            env={**os.environ, "AB_REPS": str(reps)},
+            env=env,
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -252,12 +273,49 @@ def run(argv):
     raise SystemExit(proc.returncode)
 
 
+def run_hunks(argv):
+    """One process, several B files, one shared A/A. Writes one abstat JSON per hunk."""
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("problem", choices=("moe", "attn"))
+    ap.add_argument("--blocks", type=int, default=5)
+    ap.add_argument("--reps", type=int, default=24)
+    ap.add_argument("--outdir", required=True)
+    ap.add_argument("--hunk", action="append", required=True, help="name=path")
+    args = ap.parse_args(argv)
+    if args.blocks < 3:
+        raise SystemExit("need >= 3 blocks")
+    hunks = []
+    for item in args.hunk:
+        name, path = item.split("=", 1)
+        if not os.path.isfile(path):
+            raise SystemExit(f"missing hunk {path}")
+        hunks.append((name, os.path.abspath(path)))
+    os.makedirs(args.outdir, exist_ok=True)
+    print(f"AB_HUNKS {args.problem} n={len(hunks)} blocks={args.blocks} reps={args.reps}", flush=True)
+    aa = _collect(args.problem, "aa", args.blocks, args.reps)
+    tool = os.path.join(os.path.dirname(__file__), "abstat.py")
+    for name, path in hunks:
+        print(f"AB_HUNK_START {name} {path}", flush=True)
+        doc = {"blocks": _collect(args.problem, "ab", args.blocks, args.reps, b_path=path), "aa": {"blocks": aa}}
+        out = os.path.join(args.outdir, f"{name}.json")
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(doc, f)
+        print(f"AB_WROTE {out}", flush=True)
+        subprocess.run([sys.executable, tool, out], cwd=ROOT, check=False)
+        print(f"AB_HUNK_DONE {name}", flush=True)
+    print("AB_HUNKS_DONE", flush=True)
+
+
 def main():
     if len(sys.argv) < 2:
-        raise SystemExit("usage: vj_ab.py run|block ...")
+        raise SystemExit("usage: vj_ab.py run|hunks|block ...")
     cmd = sys.argv[1]
     if cmd == "run":
         run(sys.argv[2:])
+    elif cmd == "hunks":
+        run_hunks(sys.argv[2:])
     elif cmd == "block":
         problem, mode, index = sys.argv[2], sys.argv[3], int(sys.argv[4])
         if mode not in ("ab", "aa") or problem not in FILES:
