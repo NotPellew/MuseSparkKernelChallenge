@@ -21,7 +21,7 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
   - (6) NO re-submits of bf16 / attention: the "better" checks have the same content hash as the board runs, so the gap is judge noise.
 
 ### Decode candidate status (20:15 UTC 10-28)
-- **gld_h (Opus #2, cand_gld_h.py 9017e5b1, on np2b; np2w version `cand_gld_hw.py` coming): REAL but small, ~+0.4 %.**
+- **gld_h (Opus #2, cand_gld_h.py 9017e5b1, on np2b; np2w version `cand_gld_hw.py` dec6073e READY: preflight identical device code, box gate 0506 + soak 0507 OK): REAL but small, ~+0.4 %.**
   - A/B forward 0.9966 (p 0.003) and swapped 1.0043 (p 0.0002), with the gain at the verify q8 shapes (−0.75 … −1.6 % each).
   - Gate, soaks and sanitizers OK; judge check 2.0960× (noise vs np2b).
   - Change: `discard.global.L2` of dead rows in `_boundary1` / `_route` (T > 32), plus pinned cuBLASLt plans at T 128 / 256.

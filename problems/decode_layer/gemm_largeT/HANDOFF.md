@@ -233,3 +233,25 @@ everywhere), bf16_proj m > 32 routes, s1 evict_last (survives the flush, qkv of 
 what it saves), MoE scratch discards (cost in the MoE tail; sanitizer-clean though).
 Open: o projection T 256 (7.7 us vs ~5.3 floor), remaining dirty sources before pr (s1 8 MB, h 4 MB) and un (MoE
 scratch, evict_last by design).
+
+## Rebase onto np2w + lane closure (orchestrator decision 20:15 UTC: not submitted alone; combined decode freeze;
+## Kimi main review REVIEW_kimi_gld_h.md, KernelLab second)
+- 20:20 UTC `make_gld.py <variant> [np2b|np2w]` (base table with md5 checks; np2b default regenerates every earlier
+  variant byte-exactly: h 9017e5b1, d a8f36d9b, e e1f7d8bc, g 42479821). **`cand_gld_hw.py` = h on np2w
+  (f94e8b59): md5 dec6073edf954cf0b8eda8018d4e966b**; its diff vs np2w is line-for-line identical to h's diff vs np2b
+  (109 lines). Local preflight vs np2w: PASS, device code IDENTICAL (94 kernels; war / analyzer unchanged). Box:
+  0506 gate, 0507 soak (no new A/B: the np2w delta is dead code on H200).
+- 20:19 UTC **hw box validation, MEASURED**: 0506 GATE ALL OK; 0507 SOAK ALL OK (300 reps, 15 shapes) + CHANGE SOAK
+  ALL OK (14 shapes), 0 fails in 30 shape runs. **Lane closed.**
+
+## REVISIT (small for the Opus time; lane closed)
+1. **o projection at T 256**: 7.7 us standalone (v18 rl_early_projection, cuBLASLt best 7.68) vs ~5.3 us floor; 9.6 us in
+   chain. Cheap idea (CLAIMED, unbuilt): launch the v18 o kernel with PDL at T > 32 only for this edge and issue its
+   first ST weight stages (evict_first, independent of attention) before griddepcontrol.wait, so the 16.8 MB weight
+   stream overlaps the latency-bound attention tail (verify 32 sliding attention: 15 us for 19 MB); ESTIMATED ≤ 1–2 us.
+2. **Live dirty data before pr**: s1 (8 MB fp32, read by _boundary2) and h (4 MB, read by pr itself) still cost pr
+   ~+3 us at T256 vs standalone; evict_last on s1 survives the flush (rejected), discarding h costs what it saves.
+   Only a structural change (e.g. not materialising s1 until _boundary2) could remove it.
+3. **MoE scratch before the unpooler**: xA / xB / ybuf (st_keep = evict_last by design, re-read inside the MoE) keep
+   un ~+3 us over standalone at T256; discards in the MoE tail are sanitizer-clean (0455) but cost more than they save
+   (0454 f). Revisit only together with a MoE-tail restructure (MoE lane).

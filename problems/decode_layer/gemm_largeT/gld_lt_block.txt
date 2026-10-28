@@ -1,0 +1,51 @@
+# ---- NotPellew gld G1: pinned cuBLASLt plans with FP32 output for the pooler + router GEMM (pr) at T = 128 / 256 ----
+# v18's LtPlan (MIT, above) with the D descriptor and algo init switched to CUDA_R_32F and its C++ types renamed (two
+# pybind modules may not register the same C++ type). Plans from a cuBLASLt sweep on the H200 (gemm_largeT job 0460,
+# heuristics + tiles x stages x split-K x swizzle x cluster, FP32 D, cold-L2 graph replay); restore() re-validates each
+# with cublasLtMatmulAlgoCheck; any failure, version change or self-check miss keeps torch.mm.
+GLD_LT_S = 170.0
+GLD_LT_PR = {128: (0, [66, 134, 1, 0, 0, 2, 35, 0, 5]), 256: (1, [66, 183, 1, 0, 0, 0, 35, 0, 2])}
+GLD_LT_VERSION = 130101
+
+
+def _gld_lt_prepare(st, t0):
+    import time as _t
+    st["gld_lt"] = {}
+    if _t.time() - t0 > GLD_LT_S or torch.cuda.get_device_capability(st["pr"].device) != (9, 0):
+        return
+    try:
+        src = tt_lt__LT_CPP
+        src = src.replace("LT_OK(cublasLtMatrixLayoutCreate(&d_layout, CUDA_R_16BF,", "LT_OK(cublasLtMatrixLayoutCreate(&d_layout, CUDA_R_32F,")
+        src = src.replace("CUDA_R_16BF, CUDA_R_16BF, CUDA_R_16BF, CUDA_R_16BF,", "CUDA_R_16BF, CUDA_R_16BF, CUDA_R_32F, CUDA_R_32F,")
+        src = src.replace("LtContext", "GldLtContext32").replace("LtPlan", "GldLtPlan32")
+        ext = load_inline(name="gld_cublaslt_f32_v1", cpp_sources=src, with_cuda=True, extra_cflags=["-O3", "-std=c++20"],
+                          extra_ldflags=["-l:libcublasLt.so.13"], verbose=False)
+        if ext.version() != GLD_LT_VERSION:
+            print(f"[gld] cuBLASLt {ext.version()} != {GLD_LT_VERSION}: torch.mm for pr", flush=True)
+            return
+        w = st["pr"]
+        st["gld_lt_ws"] = torch.empty(1 << 20, device=w.device, dtype=torch.uint8)
+        ctx = ext.Context(st["gld_lt_ws"])
+        g = torch.Generator(device=w.device).manual_seed(4733)
+        for T, (layout, cfg) in GLD_LT_PR.items():
+            plan = ext.Plan(ctx, w, T, w.shape[0], w.shape[1], layout, 0)
+            idx = plan.restore(list(cfg))
+            if idx < 0 or plan.metadata()[idx][:9] != list(cfg) or plan.metadata()[idx][9] > st["gld_lt_ws"].numel():
+                print(f"[gld] pr T={T}: plan {cfg} not restorable: torch.mm", flush=True)
+                continue
+            x = (torch.randn(T, w.shape[1], generator=g, device=w.device) * 0.5).to(torch.bfloat16)
+            out = torch.empty((T, w.shape[0]), device=w.device, dtype=torch.float32)
+            rc = plan.run(x, out, idx)
+            torch.cuda.synchronize()
+            ref = x.double() @ w.double().T
+            rel = float((out.double() - ref).norm() / ref.norm()) if rc == 0 else float("inf")
+            if rel < 1e-4:
+                st["gld_lt"][T] = (plan, idx)
+            print(f"[gld] pr T={T} pinned cuBLASLt plan rc {rc} rel {rel:.1e} -> {'on' if T in st['gld_lt'] else 'off'}",
+                  flush=True)
+        st["gld_lt_ctx"] = ctx
+    except Exception as ex:  # noqa: BLE001
+        st["gld_lt"] = {}
+        print("[gld] pinned pr plans failed:", repr(ex)[:200], flush=True)
+
+

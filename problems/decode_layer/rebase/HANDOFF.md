@@ -319,3 +319,6 @@ See NOTES.md §Plan.
   `problems/decode_layer/gemm_largeT/` (its own HANDOFF.md there); copies np2c, never edits np2c or rebase/ files other
   than this section. Touches only the T > 32 paths of `dense()` / `_after_attention`, so it does not overlap the
   qkv sk2 (T <= 32) work. Box jobs labelled `opus-glt-*`.
+- 20:19 UTC CLOSED. Deliverable: gemm_largeT/cand_gld_hw.py (md5 dec6073e, on np2w) = np2w + glue discards of dead rows
+  above 32 tokens + pinned FP32 cuBLASLt plans for pr at T 128 / 256; ~0.4 % (box A/B both orientations), for the
+  combined decode freeze. Details and REVISIT items: gemm_largeT/HANDOFF.md.

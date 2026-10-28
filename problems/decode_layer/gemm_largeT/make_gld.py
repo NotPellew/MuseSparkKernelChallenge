@@ -37,6 +37,11 @@ var = sys.argv[1]
 base = sys.argv[2] if len(sys.argv) > 2 else "np2b"
 SRC = HERE.parent / "rebase" / BASES[base][0]
 NP2B_MD5 = BASES[base][1]
+assert var in ("a", "b", "c", "d", "e", "f", "g", "h")
+RP = var in ("a", "b", "d", "e", "f", "g", "h")    # route discards P_pr
+RH = var in ("a", "b")          # route discards h
+EL = var in ("b", "c", "d", "g")     # s1 evict_last
+OUT = HERE / f"cand_gld_{var}{BASES[base][2]}.py"
 s = SRC.read_text()
 if hashlib.md5(s.encode()).hexdigest() != NP2B_MD5:
     sys.exit(f"{SRC.name} is not the {base} this generator was written for")
