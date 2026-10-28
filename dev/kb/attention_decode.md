@@ -165,3 +165,10 @@ Grouped by architectural theme.
 - **Final Delivered State**: `cand_r12_frozen_d.py` (MD5 `94581c47df3299fac5728c75ef339f17`) passed exact check `9f588870` = 2.1771×, both reviews, and scored run `fe834b0689e44541` = **2.2469×**. It is the active robust board row. [audit 10-27: was "check only, Kimi review pending"; source job fe834b0689e44541 / `NOTES.md:670`]
 - **Resume-From-Here**:
   No swap or withdraw decision remains. Preserve F-d's nearby-shape fixes and port the full-d1 span and sliding-verify b41–64 fixes into decode-layer attention (`NOTES.md:670`). [audit 10-27: was "wait for Kimi and decide whether to withdraw c12"; source `NOTES.md:670` / live leaderboard]
+
+## TRIED addition (2026-10-27 23:41 UTC, vjeux rebase)
+
+| id | what | file | evidence | score | verdict | note | next | where |
+|---|---|---|---|---|---|---|---|---|
+| A-VJ-BASE | Rebase onto vjeux `muse_attention_decode.py`, unmodified kernel | `problems/attention_decode/rebase/cand_vj_base.py` md5 `5c05547772c26067c09f69a5276f0a09` | judge check `8b38dff903be45ae` | **2.5530× [2.515, 2.603]**, pass, 16/16, no prepare_s | NEUTRAL vs published vjeux 2.5810× (−1.09%, inside 2% noise). Above our row 2.2469×. Not the board row | reproduction. Header + Apache-2.0 text only. No `prepare()` | harden after the H200 soak; F-d only via paired ratio ≤ 0.97 | `problems/attention_decode/rebase/NOTES.md` |
+| A-VJ-HARD | Base plus K2 page-index fence and K3 cooperative launch. K5 not applied | `problems/attention_decode/rebase/cand_vj_hard.py` md5 `87b4ea6fd6bf4c6d5d80642be7d4565b` | H200 `0063` upstream barrier only; `0069` ratios inside 2%, 2000-replay reference pass; judge `300271652ea243a0` | **2.5678× [2.529, 2.606]**, pass, 16/16, no prepare_s | **FROZEN**. NEUTRAL vs base 2.5530× (+0.58%). −0.51% vs published 2.5810×. Not submitted | decode-1 full median +9.6% vs the base check; H200 paired ratio on that shape was 0.9949 | efficiency review plus two correctness reviews. Do not edit. F-d only via paired ratio ≤ 0.97 | `problems/attention_decode/rebase/NOTES.md` |

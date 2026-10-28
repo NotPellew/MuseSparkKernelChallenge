@@ -69,6 +69,11 @@ Grouped by architectural theme.
 | P-15 | TMA on ckw MoE kernels (`ckw2`) | Bulk TMA loads | R10-4 H200 lab | All four variants slower; e.g. 221/345 µs vs 201/312 µs | REJECTED | The cp.async ring was not the limiter; TMA did not improve consumer latency | Never | `problems/prefill_layer/NOTES.md:841-846,899-901` [audit 10-27: was "unspecified slower / misalignment rationale / NOTES:1"; source `problems/prefill_layer/NOTES.md:841-846,899-901`] |
 | P-16 | Swapping on sub-3% check gains | Candidate promotion | Group route analysis | Max delta 4.37% | REJECTED | Prefill identical-file pairs move by up to 4.37% from judge noise | Minimum N=3 checks | `dev/research/NOISE_LEDGER_2026-10-27.md:221-225,239-241` [audit 10-27: was "source NOISE:205"; source `dev/research/NOISE_LEDGER_2026-10-27.md:221-225,239-241`] |
 
+### Theme F: vjeux rebase (2026-10-28)
+| id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
+|---|---|---|---|---|---|---|---|---|
+| P-VJ-BASE | Rebase onto vjeux `muse_prefill_layer.py`, unmodified kernel | `problems/prefill_layer/rebase/cand_vj_base.py` md5 `9a3884c8f5ac016e35815c6e7c337851` | judge check `76bc6f9c3f55495d`; barrier audit of 34 `named_bar_sync` sites | **1.7917× [1.765, 1.819]**, pass, 5/5, prepare_s 54.248 | **FROZEN**. NEUTRAL vs published vjeux 1.798× (−0.35%, inside 3%). About +19.6% vs board 1.4986×. Not submitted | Header, license, and one `prepare_s` print only. Audit found no two-PC barrier. No K1 edit | A synccheck that prints a divergent barrier on one of those ids. Extras only via `abstat.py` with no per-shape REAL LOSS | `problems/prefill_layer/rebase/NOTES.md` |
+
 ---
 
 ## 3. Do Not Retry (Structural Measured Losses)
