@@ -295,3 +295,66 @@ new host glue (trimmed prepare, lazy SGLang import) on the judge once.
 Regenerate: `python3 problems/decode_layer/rebase/make_np2b.py` → cand_vj_np2b.py 37a338910e963c3c0c5640f288f0051c
 (verified byte-exact 10-28 05:42 UTC).
 
+## np2c: np2b + read-only WAR proxy fences (orchestrator FENCE DECISION, 2026-10-28 ~06:55 UTC)
+
+`cand_vj_np2c.py` md5 `ef265935566ed8d2a51754311754e448` (764,451 B) = np2b with the 11 NotPellew h1 K2 consumer-side
+fences switched from `fence.proxy.async.shared::cta` to Yannic's version-guarded `NP_READ_PROXY_FENCE()` (macro text
+verbatim, dev/kb/infra.md "DECISION"): the PTX 9.4 read-only fence with CUDA >= 13.4, nothing (compiler barrier only)
+on the judge's CUDA 13.0, i.e. what nvcc 13.4 itself emits for that fence on sm_90a. Generator `make_np2c.py` (from np2b,
+md5-checked; regenerates byte-exactly). Upstream's own fences (st.shared writes read by wgmma, cp.async x, mbarrier
+inits) and the np1b K6 global writer fences are unchanged.
+
+Per-site reader / writer table (every generic access to the TMA-refilled stage between its full-wait and its release
+is a READ; writes in the same window go to other smem regions):
+
+| site | kernel / loop | stage | generic accesses to the stage | other smem writes in the window |
+|---|---|---|---|---|
+| R1 | MoE skinny ring (run_phase) | weight unit slot | `sc` / `w` uint4 loads | S.red partials |
+| R2 | MoE skinny ring, ring_issue_all | weight unit slot | same | S.red |
+| R3 | MoE fat path | weight slot | `const unsigned char* slot` reads in fat_compute(_wg) | none (x stage: cp.async + its own fence) |
+| R4 | MoE skinny_ring_ws, WSB | weight slot | `sc` / `w` loads | S.red[bb] partial buffer |
+| R5 | MoE skinny_ring_ws, non-WSB | weight slot | `sc` / `w` loads | none |
+| R6 | MoE WGS stage | weight slot | `cwn` / `scn` loads | none |
+| R7 | sk2 escape warps | ring slot x tile | bf16 x loads | `corr` (separate region) |
+| R8 | sk2 main loop, UPW == 1 | ring slot | ld.shared weights, ldmatrix x | none |
+| R9 | sk2 main loop, UPW > 1 | ring slot | same | none |
+| R10 | sk2 fused router stage | ring slot | ld.shared hi / lo, ldmatrix x | none |
+| R11 | attention producer, TMA page-index ring | page-index slot | load_pages_t loads into registers | none |
+
+### np2c evidence (H200 dev box okc-h200p)
+
+| job | what | result |
+|---|---|---|
+| 0263 | fresh builds of np2b and np2c, `lab/fence_count.py` (cuobjdump -sass, FENCE.VIEW.ASYNC.S / MEMBAR.ALL.CTA per function) | sk2 335 / 157 -> 251 / 73; MoE main 66 / 176 -> 2 / 112; MoE tiny 24 / 36 -> 12 / 24; attention 42 / 44 -> 41 / 43; v18 unchanged: **the 11 sites emit no instruction on the box's CUDA 13.0** |
+| 0260 | gate | **GATE ALL OK** (47), guards OK |
+| 0261 | soak (300 replays) + changing-input soak (150) | **SOAK ALL OK**, **CHANGE SOAK ALL OK** |
+| 0262 | block A/B np2c (B) vs np2b (A), 6 blocks + A/A (np2b vs `lab/v_aa_np2b.py`), abstat -> `lab/results/verdict_np2c.json` | **REAL WIN 0.9971 [0.9955, 0.9986]**, A/A ±0.23 %; per shape vs A/A: wins at decode 1 s/f, decode 16 s/f, verify 1 s/f (−0.31…−0.92 %), verify 32 full −0.24 %, the rest noise, no loss (the hardening cost of h1 was ~0.26 %, mostly T1 / T8) |
+| 0264 | synccheck + memcheck, MoE builds at M 1, 4, 8, 16, 32, 64, 256 | 0 / 0 errors |
+| 0265 | synccheck + memcheck sk2 at m 1, 8, 16, 32; synccheck attention, 16 cases one process each | sk2 0 / 0; attention: 0 on every sliding and B1 case, the documented upstream role-split barrier report on the flat full-layer multi-request kernels (NOTES.md "synccheck attention", frozen = base); **np2b reference 0277: the same 7 cases flagged, same kind and site, counts differ run to run** (timing-dependent) |
+| local | nvcc 13.4 compile of np2c's MoE / sk2 / attention for sm_90a (`compile_sm90.py`): there the macro emits the PTX 9.4 read-only fence | **COMPILE OK** |
+
+No judge check yet (optional per the orchestrator until combined with a fusion win).
+
+### np2c hunks vs np2b (`python3 review_hunks.py cand_vj_np2c.py cand_vj_np2b.py`)
+
+| # | new lines | old lines | tag | first new line |
+|---|---|---|---|---|
+| 1 | 5–6 | 5–6 |  | `# Changes by team NotPellew (cand_vj_np2c = cand_vj_np2b + read-only WAR proxy fences, reb` |
+| 2 | 1170–1178 | 1170–1169 |  | `// NotPellew np2c: for the read-only page-index ring site (R11)` |
+| 3 | 2226–2226 | 2217–2217 |  | `NP_READ_PROXY_FENCE();   // NotPellew np2c R11 (was h1 K2): page-index reads of slot x % P` |
+| 4 | 5235–5235 | 5226–5226 |  | `_ATT7 = load_inline(name=f"np2c_muse_att_v298w1_{arch}", cpp_sources=ATT7_CPP_SRC, cuda_so` |
+| 5 | 5670–5678 | 5661–5660 |  | `#endif` |
+| 6 | 6417–6417 | 6399–6399 |  | `NP_READ_PROXY_FENCE();  // NotPellew np2c R1/R2 (was h1 K2): the slot was only read` |
+| 7 | 6719–6719 | 6701–6701 |  | `NP_READ_PROXY_FENCE();  // NotPellew np2c R1/R2 (was h1 K2): the slot was only read` |
+| 8 | 7317–7317 | 7299–7299 |  | `NP_READ_PROXY_FENCE();  // NotPellew np2c R3 (was h1 K2): the weight slot was only read` |
+| 9 | 7522–7522 | 7504–7504 |  | `NP_READ_PROXY_FENCE();  // NotPellew np2c R4 (was h1 K2; WSB: thread 0 refills slot sl aft` |
+| 10 | 7530–7530 | 7512–7512 |  | `NP_READ_PROXY_FENCE();  // NotPellew np2c R5 (was h1 K2): the slot was only read` |
+| 11 | 8205–8205 | 8187–8187 |  | `NP_READ_PROXY_FENCE();   // NotPellew np2c R6: read-only` |
+| 12 | 9046–9046 | 9028–9028 | h1 K4 | `name=f"np2c_dl_okc_moe_w4a16_v216x_{tag}_sm{arch}",   # NotPellew h1 K4` |
+| 13 | 10215–10223 | 10197–10196 |  | `// NotPellew np2c: for the read-only sk2 sites (R7..R10)` |
+| 14 | 10461–10461 | 10434–10434 |  | `NP_READ_PROXY_FENCE();   // NotPellew np2c R7 (was h1 K2: x reads of the slot)` |
+| 15 | 10542–10542 | 10515–10515 |  | `NP_READ_PROXY_FENCE();   // NotPellew np2c R8 (was h1 K2)` |
+| 16 | 10579–10579 | 10552–10552 |  | `NP_READ_PROXY_FENCE();   // NotPellew np2c R9 (was h1 K2)` |
+| 17 | 10613–10613 | 10586–10586 |  | `NP_READ_PROXY_FENCE();   // NotPellew np2c R10 (was h1 K2: fused router stage)` |
+| 18 | 11719–11719 | 11692–11692 |  | `name=f"np2c_dl_okc_bf16proj_v86y4_{arch}" + (f"_dly{bfp__SK2_DELAY}" if bfp__SK2_DELAY els` |
+

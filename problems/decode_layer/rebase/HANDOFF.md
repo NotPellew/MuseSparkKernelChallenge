@@ -73,6 +73,29 @@ Owner: Opus implementation sub-agent. Round approved by Yannic ~23:05 UTC 2026-1
   * Gate 0215 ALL OK, soak 0216 ALL OK, changing-input soak 0217 ALL OK, A/B np2b vs np2 (0218–0229) **NOISE 1.0007**.
   * **Judge `11b90b2da50a42df`: 2.0987× [2.067, 2.130], 13/13, prepare 97.3 s** (np2 163.5 s).
   * Decode checks used 10-28: 4 (bdc0c721, d0f244ec, 92b0adf8, 11b90b2d).
+- 06:05–07:10 UTC 10-28 (orchestrator: fusion round, then ROOFLINE table; np2b submitted e617b3e2 2.0813x rank 86):
+  * **ROOFLINE_np2b.md** written (rebase/): per-kernel roofline at all 12 shapes, MEASURED vs ESTIMATED labels,
+    claims checked, ablation upper bounds, MoE phase stamps, NewCUDA ranking, open problems OP1-OP5, ~8 box-hours.
+    Lost us vs the 4.45 TB/s ceiling: MoE 12.9 % of score, attention 5.6, bnd1 3.1, bnd2 3.0, pr 2.9, qkv 2.8,
+    route 2.4, un 1.8, o 1.1. Kernel REMOVAL ablation (0253): bnd1 +2.74 %, route +2.80 %, bnd2 +3.35 %, all three
+    +9.42 % (upper bounds for fusing them away).
+  * Tools (lab/): fusion_driver.py, fusion_profile.sh, fusion_analyze.py, roofline.py, bw_probe.py, route_stats.py,
+    make_ablate.py (v_abl.py: NP_ABL work skip / NP_ABL_RM removal), ablate_compare.py, make_moedbg.py + moe_phases.py,
+    make_pf.py (v_pf.py L2-prefetch experiment), sass_compare.py, fence_count.py. Data: lab/results/fusion/.
+  * **np2c** (orchestrator FENCE DECISION): make_np2c.py -> cand_vj_np2c.py md5 ef265935566ed8d2a51754311754e448 =
+    np2b with the 11 K2 read-only consumer sites (R1-R11, table in make_np2c.py) on NP_READ_PROXY_FENCE (verbatim
+    macro; empty on the judge's CUDA 13.0). Gate 0260 ALL OK, soak + change soak 0261 ALL OK; A/B 0262, fence count
+    0263, sanitizers 0264 / 0265 running. Check optional (orchestrator).
+  * Queued before the 08:00 cap: L2-prefetch experiment 0273 (NP_PF 0/1/2/3).
+- 07:10–07:55 UTC 10-28: np2c DONE (A/B REAL WIN 0.9971 [0.9955, 0.9986] 0262; fence count 0263 shows the 11 sites
+  emit nothing on CUDA 13.0; sanitizers MoE / sk2 0, attention = documented upstream pattern, np2b reference 0277;
+  local nvcc 13.4 compile OK). L2-prefetch side-branch experiment 0284 NEGATIVE (1-CTA prefetch ~0.2 TB/s; the coop
+  MoE launch waits for any concurrent kernel). Queued before the 08:00 cap: 0293 (BFP_PDL_N 4 / 16, sk2 L2
+  self-prefetch 8 / 32 stages). ROOFLINE_np2b.md §10–12 added (standalone constants appear in decode; PDL table).
+- 08:04 UTC 10-28: 0293 PDL-window variants all NEGATIVE (BFP_PDL_N 4 / 16: −0.84 / −1.66 %; sk2 L2 self-prefetch
+  8 / 32: −2.76 / −4.84 %): latency-bound glue kernels and the first kernel slow down under the extra traffic.
+  ROOFLINE §13. Box cap reached; next window: glue fusion prototype (routing -> MoE prologue, needs coordination with
+  Kimi's MoE-constant lane; or boundary2 -> unpooler sk2 epilogue at T <= 32).
 
 ## Budget
 

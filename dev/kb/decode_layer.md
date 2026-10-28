@@ -303,3 +303,22 @@ Lesson: when embedding public code that is too big for the file limit, trim it t
 trace of every shape in range + an AST closure over module globals) instead of compressing it: readable for the
 organizers' manual review, and prepare builds only what runs. Compare fresh builds by per-function SASS: cubin bytes
 change with the build directory name (line info, anonymous-namespace tag).
+
+### Fusion round Phase 0: roofline of np2b (2026-10-28 06:05–07:10 UTC; rebase/ROOFLINE_np2b.md)
+
+| id | what | evidence | result | verdict |
+|---|---|---|---|---|
+| D-RF-ROOF | per-kernel roofline, 12 shapes (nsys + ncu PM sampling, bw curve, routing stats) | 0235, 0245 | lost vs 4.45 TB/s: MoE 12.9 %, attn 5.6, bnd1 3.1, bnd2 3.0, pr 2.9, qkv 2.8, route 2.4, un 1.8, o 1.1 (score if recovered) | the table that decides fusions |
+| D-RF-ABL | glue kernels: work skipped (NP_ABL) / kernel removed (NP_ABL_RM), persistent buffers, output check OK | 0236, 0251, 0253 | removal: bnd1 +2.74 %, route +2.80 %, bnd2 +3.35 %, all three +9.42 %; work-only ~2.0–2.2 % each | upper bounds; a fusion keeps a grid reduction (~1–1.5 us) |
+| D-RF-MOE | MoE phase stamps (vjeux DBG, -DOKC_DEBUG=1 lab build) | 0252 | routing tables 1.8–2.8 us every shape; WGS gather 2–4.6 us; final combine 4–6.5 us at T >= 128; phase-A spread 11–16 us at T >= 128; phases stream 3.6–3.8 TB/s | OP1 (structural, shared with the MoE lane) |
+| D-RF-QKV | sk2 qkv 96 CTAs (0.73 waves) at T <= 32 | 0235 | 10 us vs 7.5 us curve; sk2 ~30 GB/s per SM | OP3 (needs stream-K) |
+| D-RF-WAVES | NewCUDA-5 "just above a wave" | 0235 ncu waves | none in np2b | rejected as stated |
+| D-RF-NP2C | np2c = np2b with the 11 K2 read-only consumer fences on NP_READ_PROXY_FENCE (empty on CUDA 13.0) | make_np2c.py, ef265935; fence count 0263 (sites gone from SASS), gate 0260, soaks 0261, sanitizers 0264 / 0265 | block A/B vs np2b **REAL WIN 0.9971 [0.9955, 0.9986]** (0262), T1 / T8 / T16 −0.3…−0.9 % | ADOPTED as the next base |
+| D-RF-PF1 | L2 prefetch from a 1-CTA kernel on a forked graph branch (o during attention, pooler during bnd1) | lab/v_pf.py, 0284 | −11.9 % / −28.8 %: 1-CTA bulk prefetch ~0.2 TB/s; the cooperative MoE launch waits for the concurrent kernel | REJECTED as built; follow-up = prefetch from the sk2 CTAs' own PDL window (0293) |
+| D-RF-PF2 | PDL window of the sk2 kernels: BFP_PDL_N 4 / 16, L2 self-prefetch 8 / 32 stages | lab/make_skpf.py, 0293 | −0.84 / −1.66 / −2.76 / −4.84 %: qkv (first kernel) and the latency-bound _boundary1 slow under the extra DRAM traffic; pr gains 1–1.7 us only with more smem stages | REJECTED: HBM-idle windows under latency-bound kernels cannot be filled; glue time needs fusion |
+
+Lessons: (1) an ablation that skips a kernel's work must keep its outputs in persistent buffers: graph-pool memory of
+a freed temporary can alias a later output (0236 route rows invalid: MoE fell to 5 us). (2) A kernel boundary with PDL
+still costs ~0.7–1.1 % of score per glue kernel beyond its work (removal minus work-skip). (3) A single streaming kernel
+reaches only 3.4 / 3.8 / 4.1 TB/s at 12.6 / 28.5 / 61 MB (0245): judge per-kernel efficiency against that curve, not
+against 4.45 TB/s. (4) Never run a side-branch kernel beside the cooperative MoE launch: it waits for every SM.
