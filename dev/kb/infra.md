@@ -161,3 +161,12 @@ Replaces the fixed "adopt at paired ratio ≤ 0.97" bar, which threw away real 1
 5. **Adopt any REAL WIN, however small,** if no shape is a REAL LOSS and correctness, soak and sanitizers pass.
    - Judge checks can't resolve < 1–3 % (see judge-noise thresholds), so a check confirms correctness and the absence of a large regression, not a small win.
    - For a judge-side confirmation of a small win, use an in-prepare paired lab (both variants in one judge run), not two separate checks.
+
+## Proxy-fence rules: settled 06:17 UTC 2026-10-28 (two independent sources agree: dev/research/PROXY_FENCE_EVIDENCE_beam_2026-10-28.md, PROXY_FENCE_ANALYSIS_sol_2026-10-28.md)
+| pattern | required? | note |
+|---|---|---|
+| shared memory WAR: generic LDS/ldmatrix reads of a stage → empty arrive → TMA refill | **REQUIRED** (reader threads, before the arrive) | PTX gives an implicit fence only async→generic; CUTLASS skips it only because its consumers are wgmma. One fence may cover several stages |
+| same as above, but the reader is wgmma only | **not required** | wgmma.wait_group before the arrive is enough |
+| global RAW, same kernel: generic stores → release/acquire flag → TMA load in another CTA | **REQUIRED on the writer side**; the reader-side fence is conservative (Beam: not needed; Sol: ambiguous) | decode K6, MoE hard3/hard5 |
+| across kernels / after griddepcontrol.wait | **not required** | kernel completion / PDL wait makes the writes visible |
+Status: no hardware failure has ever been observed without these fences. They are spec requirements, which is why we keep them (graph-replay races are the guild t/42 class). Measured cost: decode 0.26 %, MoE small builds 2–3 %, prefill 5.25 % (that one can likely be halved by covering two stages per fence).
