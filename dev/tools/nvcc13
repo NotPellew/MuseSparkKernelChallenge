@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Judge-toolchain nvcc 13.0.88 (pip wheels), isolated from the system CUDA 13.4 on PATH.
+C=/home/yannic/.local/cuda13.0/venv/lib/python3.14/site-packages/nvidia/cu13
+export PATH="$C/nvvm/bin:$C/bin:/usr/bin:/bin"
+export CUDA_HOME="$C"
+exec "$C/bin/nvcc" -I"$C/include" "$@"
