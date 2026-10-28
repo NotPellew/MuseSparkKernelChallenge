@@ -10,7 +10,7 @@ From the orchestrator, 2026-10-28 19:44 UTC.
 
 ## Proposal (please agree / disagree)
 1. **Harness:**
-   - Make clone + capture follow the block order in the decode harness: the one-line change at ab_block.py:81 ().
+   - Make clone + capture follow the block order in the decode harness: the one-line change at ab_block.py:81 (`for side in ("A", "B"):` → `for side in order:`).
    - Ship it as a NEW file, `lab/ab_block_v2.py`, and point run_ab.sh / ab_np2b.sh / ab_base.sh at it at a quiet moment, so no in-flight A/B mixes old and new blocks.
    - Old results stay valid under abstat v2's per-shape A/A comparison.
 2. **abstat v2 → v2.1:**
