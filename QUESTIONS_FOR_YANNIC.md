@@ -4,6 +4,22 @@ Answered 06:28 UTC 2026-10-28 (Yannic present): fences KEEP for now (reading lin
 Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submitted 11:28 UTC: prefill hard2b `7ea4a2e9681a419c` **1.8086× (rank 29)** under your pre-approval. Submitted 06:10 UTC: decode np2b `e617b3e2f320499e` 2.0813× (rank 86), attention hard3 `73302b07de254974` 2.5645× (rank 66).
 
 ## Open questions
+### Status 19:05 UTC 10-28
+- **Your 19:02 UTC message:** "You may submit without my explicit approval if it is a real improvement." Logged as a standing rule. A submit needs ALL of:
+  - an abstat A/B REAL WIN vs the board file, larger than that problem's judge-noise band, with no corrected per-shape REAL LOSS vs that shape's own A/A;
+  - an exact-file `okc check` with the hash matched;
+  - the gates;
+  - CLEAN reviews.
+
+  Not covered: re-rolls of identical files, and same-speed hardening.
+- **Agreed with KernelLab** (your 18:58 UTC rule via KernelLab: "anything we both agree on at no extra cost"):
+  - (1) no np2w resubmit;
+  - (2) KernelLab writes the per-shape A/A abstat fix, I review before use;
+  - (3) harness diagnostic queued as box job **0469**;
+  - (4) no third Opus; a ≤ 1 h `_boundary1` proxy only when the box is idle;
+  - (5) forward 28g to Kimi;
+  - (6) NO re-submits of bf16 / attention: the "better" checks have the same content hash as the board runs, so the gap is judge noise.
+
 ### Morning decisions (written 18:59 UTC 10-28 while you slept; KernelLab answers 28d–28g in dev/research/; nothing below has been acted on)
 1. **np2w resubmit? My recommendation changed to NO.**
    - **np2w passed everything:** KernelLab's review (28d) is CLEAN; preflight shows nothing in flight at a release in all 16 fixed kernels; gate and soaks OK; A/B vs np2b is noise, so it costs nothing.
