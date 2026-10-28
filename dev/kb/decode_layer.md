@@ -238,3 +238,30 @@ Resume: freeze line is `make_o12_att.py <moe output> <out> --freeze --adopt t32s
 `cand_o12_frozen.py` and `cand_o12b_frozen.py` exist, both checked, neither submitted. o12b's local gate is the one later agents should trust for correctness (tests 13/13, nearby 7/7, stress rdy_bad 0, T256 sweep 843 sizes, worst rel 4.5e-4). The performance decision is the unrun paired A/B. `NOTES.md:224-226`, `:666`.
 
 Resume: do not submit o12b on `b1f590ec`. Run `o15/h200_ab_scored.py` first. If the geomean is above 0.99, the row stays o11a.
+
+## Rebase onto vjeux v157e (Opus implementation lane, 2026-10-27 23:05 → 10-28 00:27 UTC)
+
+Folder `problems/decode_layer/rebase/`. REVIEW GUIDE + full evidence: `rebase/NOTES.md`; state: `rebase/HANDOFF.md`.
+Upstream: vjeux/okc-2026 @ 3fa2f6b, `muse_decode_layer.py`, Apache-2.0 (license text carried in the file header).
+
+| id | idea | variant / where | evidence | result | verdict | why | revisit-if | source |
+|---|---|---|---|---|---|---|---|---|
+| D-VJ-BASE | vjeux v157e unmodified + Apache header | `rebase/cand_vj_base.py` (4ecfc001) | judge `76f9e7766dcf469c` | **2.0784× [2.047, 2.110]**, prepare 99.7 s | reproduced (vjeux's own 2.0860) | — | — | rebase/NOTES.md |
+| D-VJ-H1 | sync hardening: non-aligned WS_JOIN (K1), consumer WAR proxy fences in MoE / sk2 / attention TMA rings (K2), cooperative launches with checked results + prepare sweep (K3/P1) | `cand_vj_h1a.py` (55157377) | judge `248bd7dc937543de` | **2.0866×**, prepare 85.7 s; coop + PDL accepted (mode 1) | ADOPTED | synccheck MoE tiny 11,136 errors → 0 (H200 0003/0004) | — | NOTES "Resolved on the H200 dev box" |
+| D-VJ-NP1 | + frozen tuner picks, prepare deadlines with per-component fallbacks, bucketed picks for untuned T, MoE-vs-Marlin and fused pooler/router self-checks, env knob pinned | **`cand_vj_np1_frozen.py` (eb7250df)** | judge `bdc0c72164684603` | **2.0695× [2.038, 2.101]**, 13/13, prepare 94.9 s; H200 gate 47/47, soak ALL OK, forced-fallback gate 47/47 | FROZEN candidate (not submitted) | +13.4% vs the 1.8253 row; 4 judge samples of these paths average 2.077 | — | REVIEW GUIDE |
+| D-VJ-COST | hardening cost, paired on the H200 (`ab_vj.py`) | base vs frozen / h1b vs no-fence / no-coop / live tuner | H200 0060 / 0036 / 0037 / 0038 | 1.0061 / fences 0.26% / coop 0 / frozen = tuner | accepted | below the 1% judge band | — | NOTES "Paired A/B" |
+| D-VJ-K5 | attention role-paired `__syncthreads` → non-aligned `barrier.sync 0` (plain, and `__syncwarp`-bracketed) | lab variants | H200 0034/0041/0042/0050 | barrier report gone, **wgmma-sequence errors appear** (none in base / no-K5) | REJECTED | trades a benign report for a worse one | a restructured role split (named barrier per role pair) with its own review | NOTES "Racecheck"/synccheck table |
+| D-VJ-V18 | bf16 hybrid v18 kernels at T128/256 | `rebase/v18_probe.py`, `gemm_probe.py` | H200 0029/0035 | qkv@128 0.82, o 0.88–0.92, un 0.94 (component); ≈ +0.4% geomean | NOT ADOPTED this round | 7,193-line MIT module, +66 s prepare, needs the same sync audit | a lane that audits v18's TMA kernels | NOTES "Extras" |
+| D-VJ-NN | cuBLAS NN layout (transposed BF16 copy) at T > 32 | `rebase/nn_probe.py` | H200 0045 | only unpooler@128 0.94; pr / qkv / o no gain at scored sizes | REJECTED | ≈ +0.1% geomean | — | NOTES "Extras" |
+| D-VJ-OURS | our F-d attention, r19/r20 MoE, lskc 12-bit as rebase extras | H200 #3 RESULTS.md | — | vjeux faster on every shape / already 12-bit | REJECTED | — | — | NOTES "Extras" |
+
+Lessons:
+- **synccheck "Divergent thread(s) in block" on warp-specialized kernels** = a whole-CTA barrier (`__syncthreads` or a
+  named barrier counting all threads) reached from different PCs by different warp roles. In vjeux's MoE (WS_JOIN) the
+  non-aligned `barrier.sync` fixes it cleanly; in vjeux's attention (role-templated `segment<>`) it made synccheck flag
+  wgmma PC mismatches instead, so there it stays upstream. The tool's "launch failure" after such errors is its own abort.
+- **compute-sanitizer on vjeux's file:** run one route per process (`rebase/san_vj.py`, `san_att_cases.sh`); racecheck
+  reports every mbarrier / TMA / counted-named-barrier handoff (false positives, same in base) and crashed on sk2.
+- **vjeux's layer is not replay-deterministic** (float-atomic split-KV merge, small MoE builds): soak with a
+  reference-check criterion (`rebase/soak_vj.py`), not bitwise equality.
+- **Judge prepare is compile-bound** (≈ 75 of 95 s); the dev box's cold cache took 304 s (nvcc + cold Marlin JIT).

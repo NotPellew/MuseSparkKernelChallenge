@@ -1,0 +1,18 @@
+    # ---------------------------------------------------------------- K5: attention role-paired CTA barriers
+    sub('''__device__ __forceinline__ void bar_arrive_n(int id, int n) { asm volatile("bar.arrive %0, %1;\\n" ::"r"(id), "r"(n) : "memory"); }''',
+        '''__device__ __forceinline__ void bar_arrive_n(int id, int n) { asm volatile("bar.arrive %0, %1;\\n" ::"r"(id), "r"(n) : "memory"); }
+// NotPellew h1 K5: whole-CTA barrier 0 where the producer (ROLE 1) and consumer (ROLE 2) instantiations of segment<> meet
+// from different PCs (H200 synccheck job 0021: "Divergent thread(s) in block" at the segment-start __syncthreads of the
+// flat q_len 8 kernel): the non-aligned barrier.sync, which PTX allows from any PC, with each warp reconverged on
+// both sides (__syncwarp): without that, synccheck saw warps of one warpgroup reach wgmma.fence / wait_group at
+// different PCs (H200 job 0041)
+__device__ __forceinline__ void np_cta_barrier() { __syncwarp(); asm volatile("barrier.sync 0;\\n" ::: "memory"); __syncwarp(); }''')
+    sub('''      __syncthreads();
+    }
+    if constexpr (ROLE == 1) {''', '''      np_cta_barrier();   // NotPellew h1 K5
+    }
+    if constexpr (ROLE == 1) {''')
+    sub('''        __syncthreads();   // matches the consumers' end-of-segment barrier''',
+        '''        np_cta_barrier();   // NotPellew h1 K5: matches the consumers' end-of-segment barrier''')
+    sub('''  else __syncthreads();                   // shared memory is reused by the next segment''',
+        '''  else np_cta_barrier();                  // NotPellew h1 K5: shared memory is reused by the next segment''')

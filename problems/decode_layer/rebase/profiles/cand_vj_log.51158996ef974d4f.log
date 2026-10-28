@@ -1,0 +1,64 @@
+[phase] builds 55.2s
+[phase] ma_prepare 55.5s
+[okc] tune qkv_gate m=1: sk2=13.44 torch=17.98 -> sk2
+[okc] tune o m=1: sk2=9.22 torch=9.89 -> sk2
+[okc] tune pooler m=1: sk2=17.6 torch=25.31 -> sk2
+[okc] tune unpooler m=1: sk2=7.94 torch=10.21 -> sk2
+[okc] tune router m=1: sk2=8.19 torch=17.5 -> sk2
+[okc] tune qkv_gate m=16: sk2=13.6 torch=17.12 -> sk2
+[okc] tune o m=16: sk2=9.12 torch=9.86 -> sk2
+[okc] tune pooler m=16: sk2=18.3 torch=24.96 -> sk2
+[okc] tune unpooler m=16: sk2=17.98 torch=22.08 -> sk2
+[okc] tune router m=16: sk2=8.38 torch=18.24 -> sk2
+[okc] tune qkv_gate m=32: sk2=14.53 torch=17.5 -> sk2
+[okc] tune o m=32: sk2=9.44 torch=9.95 -> sk2
+[okc] tune pooler m=32: sk2=18.53 torch=25.38 -> sk2
+[okc] tune unpooler m=32: sk2=18.11 torch=22.24 -> sk2
+[okc] tune router m=32: sk2=8.9 torch=18.4 -> sk2
+[okc] tune qkv_gate m=8: sk2=13.38 torch=17.57 -> sk2
+[okc] tune o m=8: sk2=9.18 torch=9.89 -> sk2
+[okc] tune pooler m=8: sk2=17.57 torch=25.09 -> sk2
+[okc] tune unpooler m=8: sk2=8.1 torch=10.27 -> sk2
+[okc] tune router m=8: sk2=8.32 torch=17.98 -> sk2
+[okc] tune pooler m=128: gq=25.41 torch=29.18 -> gq
+[okc] tune router m=128: wide=12.74 gemm=13.44 torch=19.78 -> wide
+[okc] tune router m=256: wide=15.1 gemm=17.12 torch=20.58 -> wide
+[okc] disabled: []
+[phase] bfp_prepare 80.4s
+[phase] marlin_bank 88.1s
+calib delta 0.270 routes/token 1.60 experts@32 15.8
+T1/4r4e qkvB:14 oB:10 prF:21 unT:8 mcfg8a:35 mar2:113 mar1:103 age2:86 age1:78
+T2/5r4e qkvB:14 oB:9 prF:21 unT:8 mcfg8a:35 mar2:112 mar1:103 age2:86 age1:78
+T4/9r6e qkvB:14 oB:10 prF:21 unT:8 mcfg8a:77 mar2:131 mar1:122 age2:101 age1:91
+T8/13r9e qkvB:14 oB:10 prF:21 unT:8 mcfg8a:69 mar2:164 mar1:155 age2:118 age1:111
+T16/24r7e qkvB:14 oB:10 prF:21 unB:19 mcfg8a:181 mar2:170 mar1:158 age2:125 age1:116
+T32/50r12e qkvB:15 oB:11 prB:24 unB:19 mcfg8a:274 mar2:236 mar1:224 age2:167 age1:158
+T64/103r22e qkvB:19 oB:11 prM:29 unT:23 mcfg8a:290 mar2:391 mar1:375 age2:254 age1:239
+T128/214r22e qkvT:21 oB:11 prT:27 unB:23 mcfg8:371 mar2:543 mar1:516 age2:277 age1:248
+T256/387r31e qkvT:23 oB:13 prM:33 unB:28 mcfg16a:395 mar2:666 mar1:623 age2:397 age1:352
+tune: pbmax 0 moe {1: 'agent', 2: 'agent', 4: 'agent', 8: 'agent', 16: 'agent', 32: 'agent', 64: 'agent', 128: 'agent', 256: 'agent'} gluev2 {1: False, 2: False, 4: False, 8: False, 16: False, 32: False, 64: False, 128: False, 256: False}
+[phase] tune 100.0s
+[pass1] mm_pick {(1, 'qkv'): 'bfp', (1, 'o'): 'bfp', (1, 'pr'): 'bfpf', (1, 'un'): False, (2, 'qkv'): 'bfp', (2, 'o'): 'bfp', (2, 'pr'): 'bfpf', (2, 'un'): False, (4, 'qkv'): 'bfp', (4, 'o'): 'bfp', (4, 'pr'): 'bfpf', (4, 'un'): False, (8, 'qkv'): 'bfp', (8, 'o'): 'bfp', (8, 'pr'): 'bfpf', (8, 'un'): False, (16, 'qkv'): 'bfp', (16, 'o'): 'bfp', (16, 'pr'): 'bfpf', (16, 'un'): 'bfp', (32, 'qkv'): 'bfp', (32, 'o'): 'bfp', (32, 'pr'): 'bfp', (32, 'un'): 'bfp', (64, 'qkv'): 'bfp', (64, 'o'): 'bfp', (64, 'pr'): True, (64, 'un'): False, (128, 'qkv'): False, (128, 'o'): 'bfp', (128, 'pr'): False, (128, 'un'): 'bfp', (256, 'qkv'): False, (256, 'o'): 'bfp', (256, 'pr'): True, (256, 'un'): 'bfp'}
+[pass1] moe_pick {1: 'agent', 2: 'agent', 4: 'agent', 8: 'agent', 16: 'agent', 32: 'agent', 64: 'agent', 128: 'agent', 256: 'agent'} gluev2 {1: False, 2: False, 4: False, 8: False, 16: False, 32: False, 64: False, 128: False, 256: False} marlin_cfg {1: (8, True), 2: (8, True), 4: (8, True), 8: (8, True), 16: (8, True), 32: (8, True), 64: (8, True), 128: (8, False), 256: (16, True)}
+[pass2] decode _tune again (stability)
+calib delta 0.270 routes/token 1.60 experts@32 15.8
+T1/4r4e qkvB:14 oB:10 prF:21 unT:8 mcfg8a:35 mar2:113 mar1:104 age2:86 age1:78
+T2/5r4e qkvB:14 oB:10 prF:23 unT:8 mcfg8a:35 mar2:112 mar1:103 age2:86 age1:78
+T4/9r6e qkvB:14 oB:10 prF:22 unT:8 mcfg8a:76 mar2:132 mar1:122 age2:101 age1:91
+T8/13r9e qkvB:14 oB:10 prF:22 unT:8 mcfg8a:69 mar2:164 mar1:156 age2:118 age1:111
+T16/24r7e qkvB:14 oB:10 prF:21 unB:18 mcfg8a:180 mar2:168 mar1:158 age2:126 age1:116
+T32/50r12e qkvB:15 oB:10 prB:24 unB:19 mcfg8a:274 mar2:235 mar1:225 age2:168 age1:158
+T64/103r22e qkvB:19 oB:11 prM:29 unB:24 mcfg8a:291 mar2:391 mar1:378 age2:255 age1:240
+T128/214r22e qkvT:21 oB:11 prT:27 unT:24 mcfg8a:372 mar2:542 mar1:516 age2:277 age1:249
+T256/387r31e qkvM:23 oB:13 prT:33 unB:28 mcfg16a:396 mar2:670 mar1:625 age2:397 age1:352
+tune: pbmax 0 moe {1: 'agent', 2: 'agent', 4: 'agent', 8: 'agent', 16: 'agent', 32: 'agent', 64: 'agent', 128: 'agent', 256: 'agent'} gluev2 {1: False, 2: False, 4: False, 8: False, 16: False, 32: False, 64: False, 128: False, 256: False}
+[pass2] mm_pick {(1, 'qkv'): 'bfp', (1, 'o'): 'bfp', (1, 'pr'): 'bfpf', (1, 'un'): False, (2, 'qkv'): 'bfp', (2, 'o'): 'bfp', (2, 'pr'): 'bfpf', (2, 'un'): False, (4, 'qkv'): 'bfp', (4, 'o'): 'bfp', (4, 'pr'): 'bfpf', (4, 'un'): False, (8, 'qkv'): 'bfp', (8, 'o'): 'bfp', (8, 'pr'): 'bfpf', (8, 'un'): False, (16, 'qkv'): 'bfp', (16, 'o'): 'bfp', (16, 'pr'): 'bfpf', (16, 'un'): 'bfp', (32, 'qkv'): 'bfp', (32, 'o'): 'bfp', (32, 'pr'): 'bfp', (32, 'un'): 'bfp', (64, 'qkv'): 'bfp', (64, 'o'): 'bfp', (64, 'pr'): True, (64, 'un'): 'bfp', (128, 'qkv'): False, (128, 'o'): 'bfp', (128, 'pr'): False, (128, 'un'): False, (256, 'qkv'): True, (256, 'o'): 'bfp', (256, 'pr'): False, (256, 'un'): 'bfp'}
+[pass2] moe_pick {1: 'agent', 2: 'agent', 4: 'agent', 8: 'agent', 16: 'agent', 32: 'agent', 64: 'agent', 128: 'agent', 256: 'agent'} gluev2 {1: False, 2: False, 4: False, 8: False, 16: False, 32: False, 64: False, 128: False, 256: False}
+[phase] tune2 100.8s
+[pass2] bfp autotune again (stability)
+[okc] disabled: []
+[pass2] bfp choice {('qkv_gate', 1): ('sk2',), ('o', 1): ('sk2',), ('pooler', 1): ('sk2',), ('unpooler', 1): ('sk2',), ('router', 1): ('sk2',), ('qkv_gate', 16): ('sk2',), ('o', 16): ('sk2',), ('pooler', 16): ('sk2',), ('unpooler', 16): ('sk2',), ('router', 16): ('sk2',), ('qkv_gate', 32): ('sk2',), ('o', 32): ('sk2',), ('pooler', 32): ('sk2',), ('unpooler', 32): ('sk2',), ('router', 32): ('sk2',), ('qkv_gate', 8): ('sk2',), ('o', 8): ('sk2',), ('pooler', 8): ('sk2',), ('unpooler', 8): ('sk2',), ('router', 8): ('sk2',), ('pooler', 128): ('gq',), ('router', 128): ('wide',), ('router', 256): ('wide',)}
+[phase] bfp_tune2 100.9s
+[phase] attn_selftest+guards 100.9s
+[final] moe_pick {1: 'agent', 2: 'agent', 4: 'agent', 8: 'agent', 16: 'agent', 32: 'agent', 64: 'agent', 128: 'agent', 256: 'agent'} gluev2 {1: False, 2: False, 4: False, 8: False, 16: False, 32: False, 64: False, 128: False, 256: False} pbmax 0 ma_ok True att_ok True fa3 True bank True MA_SFX ('-DOKC_PRMTSC=1',)
+[final] bfp disabled []
