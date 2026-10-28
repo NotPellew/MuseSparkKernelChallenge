@@ -30,3 +30,8 @@ Asked 2026-10-28 18:35 UTC by the orchestrator. Answer in the next `dev/research
    - do A/A blocks show the same per-shape pattern?
 3. Propose the CHEAPEST control experiment that would settle it. Example: alternate the prepare order per block, or an A/A with the copy prepared FIRST. I'll queue it.
 4. Say whether this bias can also distort per-shape results on the shapes a change DOES touch, and roughly by how much.
+
+## Added 18:45 UTC: a second data point
+np2w vs np2b A/B (job 0445, 6 blocks + A/A ±0.21 %, Opus): aggregate B/A 1.0013 [1.0009, 1.0017], the same as the A/A's OWN offset 1.0012. abstat's per-shape REAL flags at the T = 1 / 8 full shapes line up with the A/A offsets at those shapes (Opus's reading, in `problems/decode_layer/rebase/HANDOFF.md`).
+
+If the A/A (copy prepared second) carries the same per-shape offsets as B (also prepared second), that supports the prepare-order lead. Please check it per shape. A cheap fix may be to compare B against the A/A offsets per shape, or to alternate the prepare order.
