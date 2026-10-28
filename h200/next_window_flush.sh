@@ -12,7 +12,8 @@ st=$(bash h200/vmctl.sh status 2>/dev/null)
 [[ "$(awk '{print $2}' <<<"$st")" == RUNNING ]] || exit 0
 h=$(sed -n 's/.*started-today \([0-9.]*\) h (cap \([0-9.]*\) h).*/\1 \2/p' <<<"$st")
 python3 -c "import sys; a,b=map(float,'$h'.split()); sys.exit(0 if a < b else 1)" 2>/dev/null || exit 0
-bash h200/remote_dev.sh status okc-h200p 2>/dev/null | grep -q "^job worker: *running" || exit 0   # needs `up` first (devbox_ensure does it)
+rs=$(bash h200/remote_dev.sh status okc-h200p 2>/dev/null)   # (not `| grep -q`: with pipefail the early grep exit fails the pipeline)
+grep -q "^job worker: *running" <<<"$rs" || exit 0   # needs `up` first (devbox_ensure does it)
 while IFS= read -r line; do
   ln=${line%%:*}; spec=${line#*:}
   IFS='|' read -r label tmo lane sync cmd <<<"$spec"
