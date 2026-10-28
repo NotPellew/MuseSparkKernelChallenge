@@ -12,9 +12,11 @@
 # (k-softmax); K-09 (cost of determinism) is not a small patch in vjeux's fused MoE (needs a scratch epilogue plus a
 # fixup pass), so it is not built here.
 #
-# Needs (normally already on okc-h200p from the vjeux-cmp work): h200/replica_core.py, plus the bf16 TASK.md +
-# reference.py at the repo root and problems/attention_decode. If they are missing:
-#   bash h200/remote_dev.sh sync okc-h200p h200/replica_core.py TASK.md reference.py problems/attention_decode
+# Needs (normally already on the box from the vjeux-cmp work): h200/spec itself, h200/replica_core.py, plus the
+# bf16 TASK.md + reference.py at the repo root and problems/attention_decode. `okc-h200p` is not one of
+# remote_dev.sh's recognised host spellings, so it must be passed as --host (a bare name is read as a path):
+#   bash h200/remote_dev.sh sync --host okc-h200p h200/spec h200/replica_core.py TASK.md reference.py
+#        problems/attention_decode
 #
 k-graphfloor|8m|python3 h200/spec/k-graphfloor/micro_graph_floor.py --out h200/results/spec/k-graphfloor
 k-softmax|10m|python3 h200/spec/k-softmax/micro_softmax.py --out h200/results/spec/k-softmax

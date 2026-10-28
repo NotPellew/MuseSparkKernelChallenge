@@ -3133,7 +3133,7 @@ def _get_ext():
         cuda_src = (common + defs + _tma_srcs(sm90) + MAP_SRC + _gemm_src(sm90) + _wide_src(sm90) + _sk2_src(sm90)
                     + _gq_src(sm90) + _gqx_src(sm90) + RGEMV_SRC + _rk_src(sm90))
         _ext = load_inline(
-            name=f"okc_bf16proj_v141_{arch}" + (f"_dly{_SK2_DELAY}" if _SK2_DELAY else ""),
+            name=f"okc_bf16proj_v141_hintlab_{arch}" + (f"_dly{_SK2_DELAY}" if _SK2_DELAY else ""),  # k-cachehint lab: own name, never the published .so
             cpp_sources="#include <torch/extension.h>\n" + CPP_SRC,
             cuda_sources=cuda_src,
             functions=["skinny_tma_a", "gemm90", "wide", "sk2", "gq", "gqx", "rgemv", "sgemv", "cgemv", "rk"],
@@ -3150,7 +3150,9 @@ def _get_ext():
 # FP32 accumulate, tile 128 (W rows) x 64 (tokens) x 64, cluster 1x1. Headers: CUTLASS bundled with flashinfer (in the
 # SGLang image). Sweep (pod/cutsweep.py, 54 configs x 8 shapes): it beats cuBLAS only for pooler m=256 (31.3 vs 34.5 us
 # raw); a missing header or a failed build just leaves the route out.
-CUTLASS_LAYERS = {"pooler"}   # layers that get the CUTLASS candidate (scored m=256 only)
+# k-cachehint lab: empty -- this sweep only runs m <= 16 shapes, which never dispatch the m = 256 CUTLASS route, so
+# the background build (CUTLASS 3.x, ~80-90 s of nvcc inside prepare) is pure cost here.
+CUTLASS_LAYERS = set()   # layers that get the CUTLASS candidate (scored m=256 only)
 CUTLASS_BUILD_TIMEOUT = 170   # seconds prepare waits for the CUTLASS build (main build ~25 s; prepare's limit is 300 s)
 CUTLASS_SRC = r"""
 /***************************************************************************************************

@@ -8,9 +8,10 @@ long per-request shapes; shallower ones raise CTAs/SM on the latency-bound slidi
 **What is measured.** `vj_attn_stage_lab.py` is a copy of `h200/vjeux_cmp/vjeux/muse_attention_decode.py`
 (Apache-2.0, commit 3fa2f6b, header kept, edits marked `k-ring lab`) with `OKC_ST_FORCE` overriding the single-stream
 ring depth at build time. `ring_sweep.py` builds the published control (`OKC_ST_FORCE=0` = the per-config constants),
-rebuilds it once as the A/A noise floor, then 2/3/4/5; it captures one graph per scored shape, checks numerics through
-`reference.py`, and times each variant **interleaved** against the published control with judge-style cold-L2 graph
-replay. The published depth is 3 on the q_len-1 kernels and 4 on the q_len-8 flat kernel, so ratios are only
+**separately builds and captures a second stage-0 instance as the A/A noise floor**, then 2/3/4/5; it captures one
+graph per scored shape, checks numerics through `reference.py`, and times each variant interleaved against the
+control (ctrl/var order alternating per rep, ratio = median of the per-rep paired ratios) with judge-style cold-L2
+graph replay. The published depth is 3 on the q_len-1 kernels and 4 on the q_len-8 flat kernel, so ratios are only
 comparable inside a shape family. Output:
 `h200/results/spec/k-ring/ring_sweep.{json,md}` (per-shape µs + ratio + check, per-stage geomean).
 
@@ -23,4 +24,4 @@ attention effort at the merge tail / softmax instead.
 L2 persistence, FP8/FP16 operands and FP32 accumulators as published.
 
 **Run.** `python3 h200/spec/k-ring/ring_sweep.py --out h200/results/spec/k-ring` (repo root, `okc_dev`, ≈5 min:
-5 × 25 s sm_90a builds + 12 shapes). Local box: sm_90a-only → `compile_sm90_lab.py` compile-check only.
+6 × 25 s sm_90a builds (control + A/A + 4 depths) + 12 shapes). Local box: sm_90a-only → `compile_sm90_lab.py` compile-check only.

@@ -8,9 +8,13 @@ small wins on the 5 decode-1 shapes (o 5.2 µs, router 4.0 µs, unpooler 3.9 µs
 **What is measured.** `vj_bf16_hint_lab.py` is a copy of `h200/vjeux_cmp/vjeux/muse_bf16_proj.py` (Apache-2.0,
 commit 3fa2f6b, edits marked `k-cachehint lab`) that templates the three GEMV kernels on a runtime-selected HINT:
 0 `__ldg` (published), 1 `L1::no_allocate`, 2 `L1::no_allocate + L2::256B`, 3 `L1::evict_first`, 4 `L2::256B`.
-`hint_sweep.py` builds once, prepares once, then for every m ≤ 16 scored shape captures one graph per hint, checks
-numerics through `reference.py`, and times all six graphs (hint 0 is captured twice → `0b` = A/A noise floor)
-interleaved, judge-style cold-L2 replays. Output: `h200/results/spec/k-cachehint/hint_sweep.{json,md}`.
+`hint_sweep.py` builds once (under its own extension name, `okc_bf16proj_v141_hintlab_<arch>`, so a cached
+unpatched `.so` can never be reused) and prepares once with the m = 256 CUTLASS route disabled (`CUTLASS_LAYERS =
+set()`, ~80 s of nvcc this sweep never uses). For every scored shape it captures one graph per hint, checks numerics
+through `reference.py`, and times the six graphs (hint 0 captured twice → `0b` = A/A noise floor) interleaved with
+the replay order alternating. The headline geomean is over the **m = 1** shapes, the only ones the hint touches; the
+m > 1 shapes run the TMA/wgmma path and are reported separately as an untouched control (they must sit at 1.0000).
+Output: `h200/results/spec/k-cachehint/hint_sweep.{json,md}`.
 
 **What result changes our plan.** A hint whose ratio is below the 0/0b spread on every m = 1 shape is a candidate for
 the bf16 rebase (then one judge check; bf16 threshold 1%). All hints inside the spread closes weight-side cache-hint

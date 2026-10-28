@@ -13,6 +13,12 @@ r20-moe-ncu-i0|12m|bash h200/ncu.sh --cand problems/moe_w4a16/r20/cand_r20_fc.py
 r20-moe-ncu-i3|12m|bash h200/ncu.sh --cand problems/moe_w4a16/r20/cand_r20_fc.py --problem moe --index 3 --kernel moe_gemm --set both --out h200/results/spec --name r20_moe_i3
 srv-marlin-vs-ours|40m|python problems/moe_w4a16/h200_battery.py --cand problems/moe_w4a16/r20/cand_r20_fc.py --sections paired --reps 30
 #
+# --- 2026-10-28 DeepSeek B1 (kernel probes), Gemini 3.8 Flash review + DeepSeek fixes (dev/research/REVIEW_spec_kernel_gemini_2026-10-28.md) ---
+k-graphfloor|8m|python3 h200/spec/k-graphfloor/micro_graph_floor.py --out h200/results/spec/k-graphfloor
+k-softmax|10m|python3 h200/spec/k-softmax/micro_softmax.py --out h200/results/spec/k-softmax
+k-ring|20m|python3 h200/spec/k-ring/ring_sweep.py --out h200/results/spec/k-ring
+k-cachehint|20m|python3 h200/spec/k-cachehint/hint_sweep.py --out h200/results/spec/k-cachehint
+#
 # --- 2026-10-28 DeepSeek B2 (system/serving), Gemini 3.8 Flash review + orchestrator fixes (dev/research/REVIEW_spec_system_gemini_2026-10-28.md) ---
 s-e4-graph-nodes|10m|python3 h200/spec/e4-graph-memset-nodes/e4_graph_nodes.py
 s-e15-stock-determinism|20m|bash h200/spec/e15-serve-determinism/run.sh

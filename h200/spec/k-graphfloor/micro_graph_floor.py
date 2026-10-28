@@ -14,8 +14,8 @@ Three launch modes:
   plain  cudaLaunchKernelEx, no attributes          -- nodes serialize on the stream (what our 3-kernel MoE /
                                                        13-kernel decode graphs do today)
   pdl    programmatic stream serialization, no wait  -- the dependent grid may start before its predecessor exits
-  pdls   launch_dependents at entry, wait at entry   -- the correct PDL pattern when the dependent reads the
-                                                        predecessor's output (start the prologue early, wait before use)
+  pdls   wait at entry, payload, launch_dependents    -- the correct PDL pattern when the dependent reads the
+                                                        predecessor's output (wait before use, release when done)
 
 Legality: microbench, its own kernels and its own buffers; no cross-call caching, no L2 persistence between calls,
 no precision changes.
@@ -41,17 +41,18 @@ CUDA_SRC = r"""
 #include <ATen/cuda/CUDAContext.h>
 #include <c10/cuda/CUDAException.h>
 
-// mode 0: plain launch. mode 1: PDL, no wait (maximum overlap). mode 2: PDL, launch_dependents at entry + wait
-// before the payload (the pattern a dependent kernel uses when it reads its predecessor's output).
+// mode 0: plain launch. mode 1: PDL, no wait (launch_dependents at entry = maximum overlap, the dependent grid does
+// not wait). mode 2: the correct PDL pattern for a kernel that reads its predecessor's output -- wait at entry,
+// payload, launch_dependents when the output is ready.
 __global__ void tiny_kernel(int mode, int* __restrict__ sink) {
-  if (mode != 0) {
-    asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
-  }
   if (mode == 2) {
-    asm volatile("griddepcontrol.wait;" ::: "memory");
+    asm volatile("griddepcontrol.wait;" ::: "memory");          // wait for the predecessor before the payload
   }
   if (sink != nullptr && threadIdx.x == 0 && blockIdx.x == 0) {
-    sink[0] = 1;   // keeps the kernel from being folded away; one 4 B store
+    sink[0] = 1;   // the payload: keeps the kernel from being folded away; one 4 B store
+  }
+  if (mode != 0) {
+    asm volatile("griddepcontrol.launch_dependents;" ::: "memory");   // release the dependent grid
   }
 }
 
@@ -152,38 +153,60 @@ def main(argv=None) -> int:
     # is ~4 us and CUDA events resolve to ~0.5 us, so a single-replay floor is all quantisation; the batch cancels
     # the launch base and resolves the per-node cost. The node cost is the SLOPE over N, so the graph launch cost
     # (the intercept) drops out of the answer.
-    def batch_us(g, B=32, samples=15):
-        vals = []
-        for _ in range(samples):
+    BATCH, SAMPLES = 32, 15
+    keys = [(mode, n) for n in ns for mode in modes]
+
+    # capture every (mode, n) graph first, so all three modes can be replayed interleaved
+    graphs = {}
+    for mode, n in keys:
+        g = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(g):
+            ext.launch_n(n, mode, sink)
+        graphs[(mode, n)] = g
+    torch.cuda.synchronize()
+
+    def order_of(rep_i):
+        return keys if rep_i % 2 == 0 else list(reversed(keys))
+
+    # judge-style single replay (gate -> 256 MB cold-L2 flush -> replay), interleaved across modes for every N
+    runs = {k: [] for k in keys}
+    for rep_i in range(reps):
+        if time.time() - t_start > args.budget_s:
+            print("[k-graphfloor] budget reached in the single-replay pass", flush=True)
+            break
+        for k in order_of(rep_i):
+            runs[k].append(timer.time_graph(graphs[k]))
+
+    # the same replay without the flush
+    warm = {k: [] for k in keys}
+    for rep_i in range(max(4, reps // 4)):
+        for k in order_of(rep_i):
+            warm[k].append(timer.time_graph(graphs[k], flush=False))
+
+    # batched column, also interleaved over (mode, n) sample by sample
+    batches = {k: [] for k in keys}
+    for smp in range(SAMPLES):
+        for k in order_of(smp):
             timer.flush()
             torch.cuda.synchronize()
             st, en = timer.start, timer.end
             st.record()
-            for _ in range(B):
-                g.replay()
+            for _ in range(BATCH):
+                graphs[k].replay()
             en.record()
             en.synchronize()
-            vals.append(st.elapsed_time(en) * 1e3 / B)   # us per replay
-        return statistics.median(vals)
+            batches[k].append(st.elapsed_time(en) * 1e3 / BATCH)   # us per replay
 
     rows = []
-    for mode in modes:
-        for n in ns:
-            if time.time() - t_start > args.budget_s:
-                print("[k-graphfloor] budget reached, stopping", flush=True)
-                break
-            g = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(g):
-                ext.launch_n(n, mode, sink)
-            runs = [timer.time_graph(g) for _ in range(reps)]
-            med = statistics.median(runs)
-            us = (med - ov) / 1e3                      # judge-style: one cold-L2 replay minus replay overhead
-            warm = (statistics.median([timer.time_graph(g, flush=False) for _ in range(reps)]) - ov) / 1e3
-            bus = batch_us(g)                          # fine-resolution per-replay cost
-            rows.append({"mode": mode, "n": n, "us": round(us, 3), "warm_us": round(warm, 3), "batch_us": round(bus, 3),
-                         "min_us": round((min(runs) - ov) / 1e3, 3), "n_reps": reps})
-            print(f"  mode={mode} n={n:2d}  cold {us:7.3f} us   warm {warm:7.3f} us   batch {bus:7.3f} us", flush=True)
-            del g
+    for mode, n in keys:
+        rr = runs[(mode, n)]
+        us = (statistics.median(rr) - ov) / 1e3 if rr else float("nan")
+        wu = (statistics.median(warm[(mode, n)]) - ov) / 1e3 if warm[(mode, n)] else float("nan")
+        bus = statistics.median(batches[(mode, n)]) if batches[(mode, n)] else float("nan")
+        rows.append({"mode": mode, "n": n, "us": round(us, 3), "warm_us": round(wu, 3), "batch_us": round(bus, 3),
+                     "min_us": round((min(rr) - ov) / 1e3, 3) if rr else float("nan"), "n_reps": len(rr)})
+        print(f"  mode={mode} n={n:2d}  cold {us:7.3f} us   warm {wu:7.3f} us   batch {bus:7.3f} us", flush=True)
+    del graphs
 
     fits = {}
     for mode in modes:
@@ -207,6 +230,7 @@ def main(argv=None) -> int:
            "timer": {"flush_mb": args.flush_mb, "gate_us": 300.0, "order": "gate_flush", "overhead_ns": ov,
                      "one_ns": ovd.get("one_ns"), "two_ns": ovd.get("two_ns")},
            "reps": reps, "quick": bool(args.quick), "rows": rows, "fits": fits,
+           "batch": {"replays": BATCH, "samples": SAMPLES, "interleaved": True, "reversed_on_odd": True},
            "total_s": round(time.time() - t_start, 1)}
     (out / "graph_floor.json").write_text(json.dumps(doc, indent=1))
     (out / "graph_floor.md").write_text(md(doc))
@@ -220,12 +244,14 @@ def md(doc: dict) -> str:
          f"{g['name']} ({g['sms']} SMs, cc {g['cc']}, torch {g['torch']}, PDL {g['pdl_supported']}) · "
          f"{doc['reps']} replays · 256 MB read flush + 300 us gate · net of replay overhead "
          f"({doc['timer']['overhead_ns'] / 1e3:.2f} us)" + (" · **QUICK**" if doc["quick"] else ""), "",
-         "`us(N)` = gate -> cold-L2 flush -> event -> replay -> event, median (the judge's shape of timing; all "
-         "quantisation at this size). `warm` = the same replay without the flush. `batch` = 16 back-to-back replays "
-         "inside one event pair / 16, median of 15 samples: fine resolution, and its slope over N is the per-node "
-         "floor. The node cost is a slope, so the graph launch cost cancels.", "",
+         f"`us(N)` = gate -> cold-L2 flush -> event -> replay -> event, median (the judge's shape of timing; all "
+         f"quantisation at this size). `warm` = the same replay without the flush. `batch` = {doc['batch']['replays']} "
+         f"back-to-back replays inside one event pair / {doc['batch']['replays']}, median of {doc['batch']['samples']} "
+         "samples: fine resolution, and its slope over N is the per-node floor. The node cost is a slope, so the "
+         "graph launch cost cancels. All three modes are replayed **interleaved** for every N (order reversed on odd "
+         "repetitions), so mode-to-mode drift cancels instead of accumulating.", "",
          "| mode | N | cold us | warm us | batch us | min us |", "|---|---|---|---|---|---|"]
-    names = {0: "plain", 1: "pdl (no wait)", 2: "pdl (launch_dependents + wait)"}
+    names = {0: "plain", 1: "pdl (signal at entry, no wait)", 2: "pdl (wait, payload, signal)"}
     for r in doc["rows"]:
         L.append(f"| {names.get(r['mode'], r['mode'])} | {r['n']} | {r['us']:.3f} | {r['warm_us']:.3f} | "
                  f"{r.get('batch_us', float('nan')):.3f} | {r['min_us']:.3f} |")

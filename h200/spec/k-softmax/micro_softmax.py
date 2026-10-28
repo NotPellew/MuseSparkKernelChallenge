@@ -52,8 +52,14 @@ __device__ __forceinline__ float ex2_ftz(float x) {
 // FA4-style 2^x on the FMA pipe: floor, deg-3 minimax on [0,1), exponent added into the bits. Reproduced from
 // h200/vjeux_cmp/vjeux/muse_attention_decode.py `ex2_poly` (okc-2026 @3fa2f6b, Apache-2.0); same polynomial as
 // FlashAttention's ex2_emulation. rel err ~9e-5.
+//
+// k-softmax fix: the published clamp is -127.f, and at exactly x = -127 the minimax returns p = 0.9999893 < 1 whose
+// biased exponent is 126, so `bits(p) + (j << 23)` with j = -127 borrows into the sign bit and yields NaN
+// (0xFFFFFF4C). Masked scores sit far below the row max, so that edge is reachable in a real kernel. Clamping at
+// -126.f keeps the same instruction count and can never underflow: at x = -126 the result is 0.9999893 * 2^-126
+// (a finite denormal ~1.2e-38), and everything below is floored to that value instead of NaN.
 __device__ __forceinline__ float ex2_poly(float x) {
-  x = fmaxf(x, -127.f);
+  x = fmaxf(x, -126.f);
   const float j = floorf(x);
   const float f = x - j;
   float p = fmaf(f, 0.0790209f, 0.2249424f);
@@ -77,25 +83,29 @@ __device__ __forceinline__ float exp_one(float x, int i) {
 template <int VAR>
 __global__ void __launch_bounds__(256) tile_kernel(int iters, float ssc, float* __restrict__ sink) {
   const int tid = threadIdx.x;
-  float acc[8];
+  float acc[8], sv[8];
 #pragma unroll
-  for (int i = 0; i < 8; ++i) acc[i] = -0.5f - 0.0137f * (float)((tid + 3 * i) & 31);
+  for (int i = 0; i < 8; ++i) {
+    acc[i] = 0.f;
+    sv[i] = -0.125f - 0.0137f * (float)((tid + 3 * i) & 31);   // per-thread score seed (in [-0.55, -0.125])
+  }
   float m = -1e30f;
   for (int t = 0; t < iters; ++t) {
     float s[8];
 #pragma unroll
-    for (int i = 0; i < 8; ++i) s[i] = fmaf(acc[i], ssc, -1.f);
+    for (int i = 0; i < 8; ++i) s[i] = fmaf(sv[i], ssc, -(float)t);   // scores: independent of acc, no RAW chain
     if (VAR == 6) {
       // per-element rescale: 8 fmax + 8 extra ex2 per tile (the naive schedule K-17 asks about)
-      float mm = m;
+      float mm = m, al[8], pv[8];
 #pragma unroll
       for (int i = 0; i < 8; ++i) {
         mm = fmaxf(mm, s[i]);
-        const float al = ex2_ftz(m - mm);
-        const float p = ex2_ftz(fmaf(s[i], 1.f, -mm)) * al;
-        acc[i] = fmaf(p, 8.f, -8.f);
+        al[i] = ex2_ftz(m - mm);
+        pv[i] = ex2_ftz(fmaf(s[i], 1.f, -mm)) * al[i];
       }
       m = mm;
+#pragma unroll
+      for (int i = 0; i < 8; ++i) acc[i] = fmaf(acc[i], al[i], pv[i]);
     } else {
       float mx = s[0];
 #pragma unroll
@@ -107,14 +117,14 @@ __global__ void __launch_bounds__(256) tile_kernel(int iters, float ssc, float* 
       for (int i = 0; i < 8; ++i) {
         const float x = (VAR == 2) ? __expf(s[i] - mn)
                                    : exp_one<VAR>(fmaf(s[i], 1.f, -mn), i);
-        acc[i] = fmaf(x * al, 8.f, -8.f);
+        acc[i] = fmaf(acc[i], al, x);   // the real softmax recurrence: rescale the running sum, add the weight
       }
     }
   }
   float sum = 0.f;
 #pragma unroll
   for (int i = 0; i < 8; ++i) sum += acc[i];
-  if (sum == 1234.5678f) sink[0] = sum;   // never true: keeps the loop alive without a store per thread
+  if (threadIdx.x == 0 && blockIdx.x == 0 && sum == 1234.5678f) sink[0] = sum;   // never true
 }
 
 void run_tile(int64_t variant, int64_t grid, int64_t iters, double ssc, torch::Tensor sink) {
@@ -217,57 +227,78 @@ def main(argv=None) -> int:
     timer = rc.Timer(flush_mb=256, gate_us=300.0)
     # no flush inside the timed region beyond Timer's first call: the kernel reads nothing from DRAM, so a 256 MB
     # flush would only add 70 us of unrelated time. Time one graph replay per sample with the gate only.
-    rows = []
-    for vid, label, note in VARIANTS:
+    # Variants are replayed INTERLEAVED (order reversed on odd reps) and variant 1 is captured a second time as an
+    # A/A control, so thermal/clock drift and the graph's position in the loop cannot favour one flavour.
+    cases = list(VARIANTS) + [(1, "ex2.approx.ftz (A/A repeat)", "second graph of variant 1: timing noise floor")]
+    graphs = {}
+    for ci, (vid, _label, _note) in enumerate(cases):
         g = torch.cuda.CUDAGraph()
         with torch.cuda.graph(g):
             ext.run_tile(vid, grid, iters, 4.0, sink)
         g.replay()
         torch.cuda.synchronize()
-        runs = [timer.time_graph(g, flush=False) for _ in range(reps)]
-        us = statistics.median(runs) / 1e3
-        ns_per_elem = us * 1e3 / elems
-        rows.append({"variant": vid, "label": label, "note": note, "us": round(us, 3),
-                     "ps_per_element": round(ns_per_elem * 1e3, 2), "ns_per_kilo_elem": round(ns_per_elem * 1000, 3),
-                     "geexp_per_s": round(elems / (us * 1e3), 1),
-                     "sd_us": round(statistics.stdev(runs) / 1e3, 4) if len(runs) > 1 else 0.0})
-        print(f"  [{vid}] {label:<28} {us:8.3f} us  {ns_per_elem * 1e3:6.2f} ps/elem  "
-              f"{elems / (us * 1e3):6.0f} Gexp/s", flush=True)
-        del g
+        graphs[ci] = g
+    runs = {ci: [] for ci in range(len(cases))}
+    for rep in range(reps):
         if time.time() - t0 > args.budget_s:
             print("[k-softmax] budget reached", flush=True)
             break
+        order = range(len(cases)) if rep % 2 == 0 else reversed(range(len(cases)))
+        for ci in order:
+            runs[ci].append(timer.time_graph(graphs[ci], flush=False))
 
-    # accuracy vs 2**x in float64 over the judge's exp range. x == -127 is excluded: the clamp puts it exactly at
-    # f = 0 where the degree-3 minimax returns 0.9999893 < 1, so `bits(p) + (j << 23)` underflows to NaN. That edge
-    # is reported separately below; it is reachable when a masked score sits 88+ below the row max.
+    rows = []
+    for ci, (vid, label, note) in enumerate(cases):
+        rr = runs[ci]
+        if not rr:
+            break
+        us = statistics.median(rr) / 1e3
+        ns_per_elem = us * 1e3 / elems
+        rows.append({"variant": vid, "label": label, "note": note, "aa": ci == len(cases) - 1, "us": round(us, 3),
+                     "ps_per_element": round(ns_per_elem * 1e3, 2), "ns_per_kilo_elem": round(ns_per_elem * 1000, 3),
+                     "geexp_per_s": round(elems / (us * 1e3), 1),
+                     "sd_us": round(statistics.stdev(rr) / 1e3, 4) if len(rr) > 1 else 0.0})
+        print(f"  [{ci}] {label:<28} {us:8.3f} us  {ns_per_elem * 1e3:6.2f} ps/elem  "
+              f"{elems / (us * 1e3):6.0f} Gexp/s", flush=True)
+    del graphs
+
+    # accuracy vs 2**x in float64 over the judge's exp range, plus the mask edges. The clamped polynomial returns a
+    # finite denormal <= 2^-126 for every x <= -126; the assertion below is the guard that the NaN is really gone.
     acc_rows = []
     n = 1 << 20
     xs = torch.linspace(-126.9, 0.0, n, dtype=torch.float32, device="cuda")
     ref = torch.pow(torch.tensor(2.0, dtype=torch.float64), xs.double())
-    edge = torch.tensor([-127.0], dtype=torch.float32, device="cuda")
+    edges = torch.tensor([-126.0, -126.5, -127.0, -130.0, -200.0, float("-inf")], dtype=torch.float32, device="cuda")
     for vid, label, _ in VARIANTS:
         if vid == 0:
             continue
         y = torch.empty_like(xs)
         ext.eval_variant(vid, xs, y)
-        ye = torch.empty_like(edge)
-        ext.eval_variant(vid, edge, ye)
+        ye = torch.empty_like(edges)
+        ext.eval_variant(vid, edges, ye)
         torch.cuda.synchronize()
         d = (y.double() - ref).abs()
         keep = xs > -30.0      # the judge sums in FP32: anything below 2^-30 of the row max is far under 1 ulp
         rel = (d / ref)[keep]
+        nan = bool(torch.isnan(ye).any())
+        assert not nan, f"variant {vid}: NaN at the mask edge {edges.tolist()} -> {ye.tolist()}"
+        assert bool((ye >= 0).all()), f"variant {vid}: negative exp2 at the mask edge"
+        assert float(ye.max()) <= 2.0 ** -125, f"variant {vid}: mask edge not floored"
         acc_rows.append({"variant": vid, "label": label, "max_abs_err": float(d.max()),
                          "max_rel_err": float(rel.max()),
                          "max_rel_err_x_gt_-30": float(rel.max()),
-                         "x_is_-127": float(ye[0])})
+                         "edge_x": [float(v) for v in edges.tolist()],
+                         "edge_y": [float(v) for v in ye.tolist()],
+                         "edge_any_nan": nan, "edge_max": float(ye.max())})
         print(f"  [{vid}] {label:<28} max abs {float(d.max()):.3e}  max rel {float(rel.max()):.3e}  "
-              f"2^-127 -> {float(ye[0]):.4g}", flush=True)
+              f"x<=-126 -> {float(ye.max()):.3e} (no NaN)", flush=True)
 
     base = next((r for r in rows if r["variant"] == 0), None)
     for r in rows:
         if base and base["ps_per_element"]:
             r["vs_identity"] = round(r["ps_per_element"] / base["ps_per_element"], 3)
+    aa = next((r for r in rows if r.get("aa")), None)
+    ex2 = next((r for r in rows if r["variant"] == 1), None)
     doc = {"experiment": "k-softmax",
            "what": "exp2 flavours in a vjeux-shaped 8-score tile loop: throughput + accuracy on H200",
            "gpu": {"name": props.name, "cc": list(torch.cuda.get_device_capability()), "sms": sms,
@@ -275,6 +306,7 @@ def main(argv=None) -> int:
            "shape": {"grid": grid, "block": 256, "iters": iters, "elements_per_launch": elems,
                      "reps": reps, "note": "no L2 flush inside the timed region (no DRAM traffic); gate only"},
            "rows": rows, "accuracy": acc_rows, "quick": bool(args.quick),
+           "aa": {"us": aa["us"], "ratio_vs_ex2": round(aa["us"] / ex2["us"], 4)} if (aa and ex2) else None,
            "total_s": round(time.time() - t0, 1)}
     (out / "softmax.json").write_text(json.dumps(doc, indent=1))
     (out / "softmax.md").write_text(md(doc))
@@ -289,19 +321,30 @@ def md(doc: dict) -> str:
          f"{s['iters']} tiles/thread, {s['elements_per_launch'] / 1e6:.1f}M exp elements per launch · "
          f"{s['reps']} replays, median · FP32 · no DRAM traffic (gate only, no flush)"
          + (" · **QUICK**" if doc["quick"] else ""), "",
-         "| variant | what | us/launch | ps/element | ns per 1000 elements | Gexp/s | vs identity |",
-         "|---|---|---|---|---|---|---|"]
+         "| variant | what | us/launch | ps/element | ns per 1000 elements | Gexp/s | vs identity | sd us |",
+         "|---|---|---|---|---|---|---|---|"]
     for r in doc["rows"]:
         L.append(f"| {r['variant']} {r['label']} | {r['note']} | {r['us']:.3f} | {r['ps_per_element']:.2f} | "
-                 f"{r['ns_per_kilo_elem']:.3f} | {r['geexp_per_s']:.2f} | {r.get('vs_identity', '-')} |")
+                 f"{r['ns_per_kilo_elem']:.3f} | {r['geexp_per_s']:.2f} | {r.get('vs_identity', '-')} | "
+                 f"{r.get('sd_us', '-')} |")
     L.append("")
-    L.append("## Accuracy vs 2**x in float64 (x in [-126.9, 0], 1M points)")
+    if doc.get("aa"):
+        L.append(f"`7` is the A/A control: variant 1 captured a second time and replayed in the same interleaved "
+                 f"loop (order reversed on odd reps). Its ratio to variant 1 is **{doc['aa']['ratio_vs_ex2']:.4f}**; "
+                 f"only a difference clearly outside that is real.")
+        L.append("")
+    L.append("## Accuracy vs 2**x in float64 (x in [-126.9, 0], 1M points) plus the mask edges")
     L.append("")
-    L.append("| variant | max abs err | max rel err, x in (-30, 0] | 2**-127 (edge) |")
+    L.append("| variant | max abs err | max rel err, x in (-30, 0] | max over x in {-126, -126.5, -127, -130, -200, -inf} | NaN |")
     L.append("|---|---|---|---|---|")
     for r in doc["accuracy"]:
         L.append(f"| {r['variant']} {r['label']} | {r['max_abs_err']:.3e} | {r['max_rel_err_x_gt_-30']:.3e} | "
-                 f"{r['x_is_-127']:.4g} |")
+                 f"{r['edge_max']:.3e} | {'**YES**' if r['edge_any_nan'] else 'no'} |")
+    L.append("")
+    L.append("The published polynomial clamps at -127 and returns NaN at exactly x = -127 (p = 0.9999893 < 1 gives "
+             "biased exponent 126, and `bits(p) + (-127 << 23)` borrows into the sign bit). The lab clamps at -126: "
+             "same instruction count, and every x <= -126 returns the finite floor 1.175e-38 (the assertions above "
+             "fail the run if any edge is NaN or negative).")
     L.append("")
     L.append("Reading: a variant only helps a MUFU-bound consumer if its ns/element is within a few % of `ex2` "
              "(the polynomial is ~9 ALU ops, so it competes for issue slots). `poly 25/50%` bounds the gain of the "

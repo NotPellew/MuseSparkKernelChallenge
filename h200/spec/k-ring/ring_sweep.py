@@ -65,11 +65,10 @@ def main(argv=None) -> int:
     mod = rc.load_module(LAB, "k_ring_lab", sandbox)
     keep = []          # every built extension stays referenced: a replayed graph points at its cubin
 
-    def build(stage: int, tag: str):
-        if stage == 0:
-            ext = mod._build(tag=tag)
-        else:
-            ext = mod._build(tag=tag, stage=stage)
+    def build(stage: int, tag: str = ""):
+        # stage != 0: `_build` already suffixes the extension name with `_st<stage>`, so pass no tag (a tag here
+        # produced `_st3_st3`). stage == 0 needs an explicit tag so the control and the A/A rebuild are distinct.
+        ext = mod._build(tag=tag, stage=stage)
         keep.append(ext)
         return ext
 
@@ -99,6 +98,16 @@ def main(argv=None) -> int:
     for i in pick:
         print(f"[k-ring] control s{i}: {ctrl_us[i]:8.2f} us", flush=True)
 
+    # ---- A/A: a second, separately built and separately captured instance of the published kernel -------------
+    t0 = time.time()
+    mod._MOD = build(0, "_aa")
+    aa_build_s = round(time.time() - t0, 1)
+    aa = {}
+    for i in pick:
+        d0, so, g, out_o, ok, msg = capture_shape(mod, cases[i], i)
+        aa[i] = {"g": g, "so": so, "d0": d0, "out": out_o, "ok": ok, "msg": msg}
+    print(f"[k-ring] A/A: separately built stage-0 instance ({aa_build_s}s), {len(aa)} graphs", flush=True)
+
     results = {"experiment": "k-ring", "what": "cp.async ring depth sweep on vjeux attention (patched copy)",
                "file": str(LAB.relative_to(REPO)),
                "file_sha256": rc.file_sha256(LAB),
@@ -107,18 +116,19 @@ def main(argv=None) -> int:
                "timer": {"flush_mb": 256, "gate_us": 300.0, "order": "gate_flush", "overhead_ns": ov},
                "reps": args.reps, "control_stage": 0, "stages": stages,
                "control_us": {str(i): round(ctrl_us[i], 3) for i in pick},
-               "control_build_s": build_s[0], "shapes": [], "build_s": {"0": build_s[0]}}
+               "control_build_s": build_s[0], "aa_build_s": aa_build_s, "shapes": [],
+               "build_s": {"0": build_s[0], "0aa": aa_build_s}, "aa": None}
     (out / "ring_sweep.json").write_text(json.dumps(results, indent=1))
 
     for stage in stages:
         if stage == 0:
-            var = ctrl          # A/A: the same graphs, replayed interleaved against themselves
+            var = aa            # A/A: a separately built and captured instance of the same (published) kernel
         else:
             if time.time() - t_start > args.budget_s:
                 print(f"[k-ring] budget reached before stage {stage}", flush=True)
                 break
             t0 = time.time()
-            mod._MOD = build(stage, f"_st{stage}")
+            mod._MOD = build(stage)   # _build suffixes the name with _st<stage> itself
             results["build_s"][str(stage)] = round(time.time() - t0, 1)
             var = {}
             for i in pick:
@@ -130,28 +140,40 @@ def main(argv=None) -> int:
         rows = []
         for i in pick:
             runs_c, runs_v = [], []
-            for _ in range(args.reps):
-                runs_c.append(timer.time_graph(ctrl[i]["g"]))
-                runs_v.append(timer.time_graph(var[i]["g"]))
+            for j in range(args.reps):
+                # alternate ctrl/var order: any thermal or clock drift then hits both arms equally, and the two
+                # replays of a rep are adjacent in time, so their ratio is a paired measurement.
+                if j % 2 == 0:
+                    c_ns = timer.time_graph(ctrl[i]["g"])
+                    v_ns = timer.time_graph(var[i]["g"])
+                else:
+                    v_ns = timer.time_graph(var[i]["g"])
+                    c_ns = timer.time_graph(ctrl[i]["g"])
+                runs_c.append(c_ns)
+                runs_v.append(v_ns)
             uc = (statistics.median(runs_c) - ov) / 1e3
             uv = (statistics.median(runs_v) - ov) / 1e3
+            paired = statistics.median([v / c for c, v in zip(runs_c, runs_v)])
             rows.append({"index": i, "label": rc.case_label(cases[i]), "ctrl_us": round(uc, 3),
                          "var_us": round(uv, 3), "ratio": round(uv / uc, 4),
-                         "check_ok": var[i]["ok"]})
-            print(f"[k-ring] stage {stage} s{i}: ctrl {uc:8.2f} var {uv:8.2f} ratio {uv / uc:.4f}"
-                  + ("" if var[i]["ok"] else "  CHECK FAILED"), flush=True)
+                         "paired_ratio": round(paired, 4), "check_ok": var[i]["ok"]})
+            print(f"[k-ring] stage {stage} s{i}: ctrl {uc:8.2f} var {uv:8.2f} ratio {uv / uc:.4f} "
+                  f"paired {paired:.4f}" + ("" if var[i]["ok"] else "  CHECK FAILED"), flush=True)
 
         # per-family geomeans: the published depth differs by family (q_len-1: 3, q_len-8 flat: 4), so a stage
         # that is "shallower" on one family can be the published value on another.
         def gm_of(sel):
-            xs = [r["ratio"] for r in rows if sel(r["label"])]
+            xs = [r["paired_ratio"] for r in rows if sel(r["label"])]
             return round(math.exp(sum(math.log(x) for x in xs) / len(xs)), 4) if xs else None
         fam = {"q_len=1": gm_of(lambda lb: "q_len=8" not in lb),
                "q_len=8": gm_of(lambda lb: "q_len=8" in lb),
                "all": gm_of(lambda lb: True)}
         results["shapes"].append({"stage": stage, "rows": rows, "geomean_ratio": fam,
                                   "all_checks_ok": all(r["check_ok"] for r in rows)})
-        print(f"[k-ring] stage {stage}: geomean ratio {fam}", flush=True)
+        print(f"[k-ring] stage {stage}: geomean paired ratio {fam}", flush=True)
+        if stage == 0:
+            results["aa"] = {"rows": rows, "geomean_ratio": fam,
+                             "all_checks_ok": all(r["check_ok"] for r in rows)}
         (out / "ring_sweep.json").write_text(json.dumps(results, indent=1))
 
     results["total_s"] = round(time.time() - t_start, 1)
@@ -167,19 +189,22 @@ def md(doc: dict) -> str:
          f"{g['name']} ({g['sms']} SMs, torch {g['torch']}) · file `{doc['file']}` sha256 `{doc['file_sha256'][:12]}` · "
          f"{doc['reps']} interleaved replays/shape · 256 MB flush + 300 us gate · net of replay overhead", "",
          f"Control = stage {doc['control_stage']} = the published per-config ring depth (no override). Stage 0 in "
-         "`--stages` repeats that build, so its ratio is the A/A noise floor. Ratios > 1 mean the forced depth is "
-         "slower. The published depth is 3 on the q_len-1 kernels and 4 on the q_len-8 flat kernel, so stage 3 is a "
-         "reduction on the latter and stage 4 is a no-op there.", ""]
+         "`--stages` is a **second, separately built and captured instance** of that same kernel: its ratio is the "
+         "A/A noise floor (build-to-build plus replay noise), not just a repeat of the same graph. Ratios are paired "
+         "(each rep times ctrl and var back to back, order alternating) and the per-shape number is the median of "
+         "the per-rep ratios. Ratios > 1 mean the forced depth is slower. The published depth is 3 on the q_len-1 "
+         "kernels and 4 on the q_len-8 flat kernel, so stage 3 is a reduction on the latter and stage 4 is a no-op "
+         "there.", ""]
     for blk in doc["shapes"]:
         gmr = blk["geomean_ratio"]
         L.append(f"## stage {blk['stage']} (build {doc['build_s'].get(str(blk['stage']), '-')} s) — geomean ratio "
                  f"{gmr.get('all')} (q_len=1: {gmr.get('q_len=1')}, q_len=8: {gmr.get('q_len=8')})")
         L.append("")
-        L.append("| # | shape | control us | stage us | ratio | check |")
-        L.append("|---|---|---|---|---|---|")
+        L.append("| # | shape | control us | stage us | ratio (of medians) | ratio (paired median) | check |")
+        L.append("|---|---|---|---|---|---|---|")
         for r in blk["rows"]:
             L.append(f"| {r['index']} | {r['label']} | {r['ctrl_us']:.2f} | {r['var_us']:.2f} | {r['ratio']:.4f} | "
-                     f"{'ok' if r['check_ok'] else '**FAILED**'} |")
+                     f"{r['paired_ratio']:.4f} | {'ok' if r['check_ok'] else '**FAILED**'} |")
         L.append("")
     L.append("Reading: adopting a depth needs ratio ≤ 0.99 on its own shape family with the same A/A width "
              "(attention threshold is 2% at the judge, so a lab win under ~1% is not actionable). Compare within a "

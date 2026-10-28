@@ -9,8 +9,12 @@ of the MUFU bound, `dev/research/hypotheses_prefill_layer.md:13`) and closes K-1
 
 **What is measured.** A tile loop shaped like the vjeux consumer (8 scores/thread/tile, 7 `fmax`, one rescale per
 tile, `fmaf(s, scale, -d)` before the exp), FP32, in registers, no DRAM traffic: identity floor, `ex2.approx.ftz`,
-`__expf`, polynomial 100/25/50% on the FMA pipe, and `ex2` with a per-element rescale (K-17). Reports ps/element,
-Gexp/s, ratio to the identity floor, and accuracy vs `2**x` in float64 (1M points, plus the x = -127 edge).
+`__expf`, polynomial 100/25/50% on the FMA pipe, and `ex2` with a per-element rescale (K-17). The scores no longer
+derive from the accumulator, so the loop has realistic ILP instead of an artificial RAW chain, and the variants are
+replayed **interleaved** with variant 1 captured twice as an A/A control. The polynomial clamps at −126, not the
+published −127: at exactly −127 the published expression returns NaN (`bits(p) + (j << 23)` borrows into the sign
+bit), and the run asserts that no edge (−126, −126.5, −127, −130, −200, −inf) is NaN or negative. Reports
+ps/element, Gexp/s, ratio to the identity floor, and accuracy vs `2**x` in float64 (1M points plus those edges).
 Output: `h200/results/spec/k-softmax/softmax.{json,md}`.
 
 **What result changes our plan.** If a mix (poly 25/50%) beats plain `ex2` per element on H200, the FA4-style offload

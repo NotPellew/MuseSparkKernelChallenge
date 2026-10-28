@@ -95,33 +95,49 @@ def main(argv=None) -> int:
             if not ok:
                 print(f"[k-cachehint] s{i} hint {v}: NUMERICS FAILED {msg}", flush=True)
         runs = {k: [] for k in range(len(graphs))}
-        for _ in range(args.reps):
-            for k, gr in enumerate(graphs):
-                runs[k].append(timer.time_graph(gr["g"]))
+        for rep_i in range(args.reps):
+            # alternate the replay order: hint 0 (the baseline) and the A/A repeat are then measured equally often
+            # first and last, so a warming clock or an allocator/DRAM state cannot favour a fixed position.
+            order = range(len(graphs)) if rep_i % 2 == 0 else reversed(range(len(graphs)))
+            for k in order:
+                runs[k].append(timer.time_graph(graphs[k]["g"]))
         us = [(statistics.median(runs[k]) - ov) / 1e3 for k in range(len(graphs))]
         base = us[0]
-        row = {"index": i, "label": lab, "base_us": round(base, 3),
+        base_runs = runs[0]
+        paired = [statistics.median([r / b for b, r in zip(base_runs, runs[k])]) for k in range(len(graphs))]
+        row = {"index": i, "label": lab, "m": int(case.get("m", 0)), "base_us": round(base, 3),
                "variants": [{"hint": gr["hint"], "name": gr["name"], "us": round(u, 3),
-                             "ratio": round(u / base, 4), "check_ok": gr["ok"]} for gr, u in zip(graphs, us)]}
+                             "ratio": round(u / base, 4), "paired_ratio": round(pr, 4),
+                             "check_ok": gr["ok"]}
+                            for gr, u, pr in zip(graphs, us, paired)]}
         rows.append(row)
-        cells = "  ".join(f"{gr['hint']}:{u:7.2f}({u / base:.4f})" for gr, u in zip(graphs, us))
-        print(f"  [{n + 1}/{len(pick)}] {lab}: {cells}", flush=True)
+        cells = "  ".join(f"{gr['hint']}:{u:7.2f}({u / base:.4f}/{pr:.4f})" for gr, u, pr in zip(graphs, us, paired))
+        print(f"  [{n + 1}/{len(pick)}] m={row['m']:<2d} {lab}: {cells}", flush=True)
         for gr in graphs:
             del gr["g"]
         del graphs
         torch.cuda.empty_cache()
 
-    geo = {}
-    for h, name in variants:
-        rs = [v["ratio"] for r in rows for v in r["variants"] if v["hint"] == h and v["name"] == name]
-        geo[f"{h}:{name}"] = round(math.exp(sum(math.log(x) for x in rs) / len(rs)), 4) if rs else None
+    # The hint only touches the m = 1 GEMV kernels. m >= 8 shapes run the TMA/wgmma path, where every hint compiles
+    # to the same code: they are reported separately as the "untouched" control, never pooled into the headline.
+    def geo_of(mm_filter):
+        out_ = {}
+        for h, name in variants:
+            rs = [v["paired_ratio"] for r in rows if mm_filter(r["m"])
+                  for v in r["variants"] if v["hint"] == h and v["name"] == name]
+            out_[f"{h}:{name}"] = round(math.exp(sum(math.log(x) for x in rs) / len(rs)), 4) if rs else None
+        return out_
+
+    geo = geo_of(lambda m: m == 1)
+    geo_untouched = geo_of(lambda m: m > 1)
     doc = {"experiment": "k-cachehint", "what": "weight-load cache hints on vjeux bf16 m=1 GEMV kernels",
            "file": str(LAB.relative_to(REPO)), "file_sha256": rc.file_sha256(LAB),
            "gpu": {"name": torch.cuda.get_device_name(0), "sms": torch.cuda.get_device_properties(0).multi_processor_count,
                    "torch": torch.__version__},
            "prepare_s": prep_s, "reps": args.reps, "max_m": args.max_m,
            "timer": {"flush_mb": 256, "gate_us": 300.0, "order": "gate_flush", "overhead_ns": ov},
-           "hints": [{"hint": h, "name": nm} for h, nm in HINTS], "geomean_ratio": geo, "shapes": rows,
+           "hints": [{"hint": h, "name": nm} for h, nm in HINTS],
+           "geomean_ratio_m1": geo, "geomean_ratio_m_gt_1": geo_untouched, "shapes": rows,
            "total_s": round(time.time() - t_start, 1)}
     (out / "hint_sweep.json").write_text(json.dumps(doc, indent=1))
     (out / "hint_sweep.md").write_text(md(doc))
@@ -137,25 +153,37 @@ def md(doc: dict) -> str:
          "256 MB flush + 300 us gate · ratios vs hint 0 (published `__ldg`)", "",
          "`0b` is a second capture of hint 0: it is the A/A noise floor, so only a hint clearly outside the "
          "0/0b spread is real.", "",
-         "## Geomean ratio over the m <= " + str(doc["max_m"]) + " shapes", "",
+         "## Geomean paired ratio over the m = 1 shapes (the only shapes the hint touches)", "",
          "| hint | what | geomean ratio |", "|---|---|---|"]
-    for k, v in doc["geomean_ratio"].items():
+    for k, v in doc["geomean_ratio_m1"].items():
         h, name = k.split(":", 1)
         L.append(f"| {h} | {name} | {v} |")
     L.append("")
+    if any(v is not None for v in doc["geomean_ratio_m_gt_1"].values()):
+        L.append("## Geomean paired ratio over the m > 1 shapes (same binary, TMA/wgmma path: `_HINT` is ignored)")
+        L.append("")
+        L.append("| hint | what | geomean ratio |")
+        L.append("|---|---|---|")
+        for k, v in doc["geomean_ratio_m_gt_1"].items():
+            h, name = k.split(":", 1)
+            L.append(f"| {h} | {name} | {v} |")
+        L.append("")
     L.append("## Per shape")
     L.append("")
-    hdr = "| # | shape | base us | " + " | ".join(f"h{h}" for h, _ in [(x["hint"], 0) for x in doc["hints"]]) + " | 0b | checks |"
-    L.append(hdr)
-    L.append("|" + "---|" * (3 + len(doc["hints"]) + 2))
+    L.append("| # | m | shape | base us | " + " | ".join(f"h{x['hint']}" for x in doc["hints"])
+             + " | 0b (A/A) | checks |")
+    L.append("|" + "---|" * (4 + len(doc["hints"]) + 2))
     for r in doc["shapes"]:
-        cells = " | ".join(f"{v['us']:.2f} ({v['ratio']:.4f})" for v in r["variants"])
+        cells = " | ".join(f"{v['us']:.2f} ({v['ratio']:.4f} / {v['paired_ratio']:.4f})" for v in r["variants"])
         allok = all(v["check_ok"] for v in r["variants"])
-        L.append(f"| {r['index']} | {r['label']} | {r['base_us']:.2f} | {cells} | {'ok' if allok else '**FAILED**'} |")
+        L.append(f"| {r['index']} | {r['m']} | {r['label']} | {r['base_us']:.2f} | {cells} | "
+                 f"{'ok' if allok else '**FAILED**'} |")
     L.append("")
     L.append("Reading: a hint is actionable only if its ratio is below the 0b/0 spread on every m = 1 shape and the "
              "effect survives a judge check (bf16 threshold 1%). Above the spread → close cache-hint tuning on the "
-             "weight stream (B19 / M-EVF were already negative for x-side hints).")
+             "weight stream (B19 / M-EVF were already negative for x-side hints). Ratios are paired per rep with the "
+             "replay order alternating, and `0b` is a second capture of hint 0, so the 0/0b spread is the noise "
+             "floor. The m > 1 rows must sit at 1.0000: if they do not, the run itself is noisy.")
     L.append("")
     L.append(f"Total {doc['total_s']:.0f}s.")
     return "\n".join(L) + "\n"
