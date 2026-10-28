@@ -1,7 +1,7 @@
 # Questions saved for Yannic
 
 Answered 06:28 UTC 2026-10-28 (Yannic present): fences KEEP for now (reading links below); MoE hard5 / prefill hard2 PRE-APPROVED to submit once all gates pass; VM cap 12 h today only; serving stage 2 waits until Nov 2; sleep blockers stay on; Yannic deletes plum-chicken-instance-5 himself; no AI Studio cap raise.
-Submitted 06:10 UTC: decode np2b `e617b3e2f320499e` 2.0813× (rank 86), attention hard3 `73302b07de254974` 2.5645× (rank 66).
+Submitted 11:28 UTC: prefill hard2b `7ea4a2e9681a419c` **1.8086× (rank 29)** under your pre-approval. Submitted 06:10 UTC: decode np2b `e617b3e2f320499e` 2.0813× (rank 86), attention hard3 `73302b07de254974` 2.5645× (rank 66).
 
 ## Open questions
 - **Next dev-box window (07:06 UTC):** the box reaches today's 8 h cap at ~08:00 UTC; queued jobs finish, then it pauses. Estimated remaining need today: **~10–12 box-hours** (ESTIMATE): Opus decode roofline + fusion 3–4 h, Grok MoE hard5 + prefill hard2 ~1.5 h, attention sliding latency (GPT-6.1 Sol) 2–3 h, MoE per-call constant (Kimi) 2–3 h, NewCUDA measurements ~1.5–2 h. Suggest an **8 h window today** (any time; jobs wait in h200/next_window/queue.txt and start automatically), plus tomorrow's regular 8 h.
