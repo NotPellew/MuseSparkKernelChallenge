@@ -1,6 +1,37 @@
 # MoE rebase notes
 
-## REVIEW GUIDE (frozen `cand_vj_hard3.py`)
+## REVIEW GUIDE (candidate `cand_vj_hard5.py`, not frozen)
+
+The file under test is `rebase/cand_vj_hard5.py`. Do not edit `cand_vj_base.py`. Do not `okc submit` until the macro gates and one exact check pass. `cand_vj_hard3.py` is no longer the submit candidate. Its record stays below.
+
+Yannic 06:48 UTC 2026-10-28: read-only consumer sites call `NP_READ_PROXY_FENCE`, the verbatim macro from `dev/kb/infra.md` §DECISION. Judge CUDA 13.0 emits nothing. nvcc 13.4 lowers that PTX to no instruction on sm_90a (MEASURED, Fence lowering). A generic write into the stage keeps `fence.proxy.async.shared::cta`. K6 stays.
+
+CUDA versus decode `cand_vj_np1b.py` `MOE_CUDA_SRC`: the macro, and the six former `NP_WAR_FENCE` calls. Host: extension suffix `h5` (the load_inline name occurs once), `okc_set_coop(1)`, four `load_inline` modules with `max_workers=4`. `MID_MAX_M` stays 16. No FP32 weight cache. No M=16 routing.
+
+Stage means the TMA weight slot between the full wait and the empty arrive or refill. Stores of partials go to `S.red`, which is not the stage.
+
+| site | generic access to the stage | decision |
+|---|---|---|
+| skinny ring, first copy | uint4/uint2 loads, `mma.sync`, store `S.red` | READ-ONLY. `NP_READ_PROXY_FENCE`, then `CTA_SYNC`, then thread 0 `ring_issue` |
+| skinny ring, second copy (`!OKC_NOLOAD`) | same loads, same `S.red` store | READ-ONLY. macro, then `CTA_SYNC`, then `ring_issue_all` |
+| fat unit, after `fat_compute` / `fat_compute_wg` | both LDS codes and scales. The wg path wgmmas X. The mma path LDS-loads X. No store into the weight slot | READ-ONLY. macro, then `CTA_SYNC`, then `fat_issue` |
+| fat nat path, just before that compute | `cp.async` stores into the x stage, then wgmma | WRITE. Full fence stays |
+| WSB | uint4 loads, `mma.sync`, store `S.red` | READ-ONLY of the slot. macro, then `CTA_SYNC`, then thread 0 `ws_issue` |
+| non-WSB empty arrive | uint4 loads, `mma.sync`. The `S.red` store is after the arrive | READ-ONLY. macro, `syncwarp`, lane 0 `mbar_arrive1` |
+| WGS weight ring | uint4/uint2 loads of codes and scales. X is a separate wgmma pipeline | READ-ONLY. one macro on the last load group, `syncwarp`, lane 0 empty arrive of `BW_E` |
+| skinny prologue and fat prologue, thread 0, before the first TMA issue | earlier generic accesses of this smem, then an async write | Producer handoff. Full fence stays |
+| fat drain after `cp_wait<0>` | not a weight-ring consumer release | Full fence stays |
+| `early_issue` and FAST1 | the issuing thread, before TMA issue | Full fence stays |
+| K6 `NP_GLOBAL_PROXY_FENCE` | global stores, or the TMA issuer after its acquire | Writer-side global. Stays at the issuer, the xA gather, `wgs_flush` xB, and the split-unit finisher |
+
+Also kept: K1 non-aligned `WS_JOIN`, K7 `nj == 0` in `wgs_range`, cooperative launch with a checked result.
+
+SASS, local nvcc 13.4 sm_90a, `moe_fused<false>` only (M<64). `mbar_arrive1` already has `: "memory"` in base (line 945) and hard5 (line 1010). LDS counts match base, the judge-equivalent empty asm, and the 13.4 read-fence build: TINY 80+37×LDS.128+22×LDS.64, WGS 320+131×LDS.64+130×LDS.128. 0 spills. No C7513. WGS depbars match (256× `gsb0, 0x1`, 16× `0x0`). The 13.4 fence versus the empty asm is +32 NOP on WGS and the same opcode mix on TINY. Post-arrive LDS offsets match base, so base is not sinking a stage load that hard5 pulls back up. TINY weight `LDS.128` (example base PC `6dc0`, `[R13+0x9100]`) feeds `HMMA` and then `BAR.SYNC` (PC `8e20`) before any arrive. The WGS window (base PC `97e0` `LDS.128 [R15+UR4+0x800]`, HGMMA, `DEPBAR 0x1`, arrive PC `9b60` `[R38+0x458]`, then `LDS.64 +0x2200` / `LDS.128 +0x1000`) is the same shape in hard5. Versus base, the empty-asm hard5 cubin is still larger: TINY +96 instructions (WARPSYNC.COLLECTIVE +8, BAR.SYNC +2, IMAD.MOV +20, SHFL +6, not LDS) and WGS +208, including 20 `FENCE.VIEW.ASYNC.G` from K6. That is the np1b set, not a stage reload.
+
+Gates, job `0271-grok-h5-macro` (2026-10-28 07:12–07:14 UTC, rc 0, 1m45s). Soak `SOAK_ALL_OK` including M=385 last row zero. `gate_m385` `GATE_OK`. Synccheck `SYNC_CLEAN`, ERROR SUMMARY 0. Block A/B vs base, 5 blocks, 24 reps: **REAL LOSS** geomean B/A 1.0115 [1.0102, 1.0128], A/A ±0.15% (geo 1.0007). bs1 1.0274, bs8 1.0292, bs16 1.0076, bs32 1.0055, bs256 1.0058 are REAL LOSS. bs128 0.9940 is a REAL WIN. JSON: `rebase/ab_hard5/h5macro_vs_base.json`. Not frozen. No exact check. The read-only macro did not bring this file to noise versus base. md5 of the measured file: `b5569bc70a0da5ef1d3fef82457d7996`.
+
+## REVIEW GUIDE (record: `cand_vj_hard3.py`, not the submit file)
+
 
 The file for the next review is `rebase/cand_vj_hard3.py` md5 `f85f44d2770cd576e65f599e93fe8400`. Do not edit it. Do not `okc submit`. `cand_vj_hard2.py` stays frozen too; Astra's three findings are fixed here, not by editing those bytes.
 
