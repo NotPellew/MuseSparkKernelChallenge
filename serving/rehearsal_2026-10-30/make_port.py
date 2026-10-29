@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Generate the SGLang MoE port module from the c1b board candidate.
+
+    python3 serving/rehearsal_2026-10-30/make_port.py            # writes the port, prints md5s
+    python3 serving/rehearsal_2026-10-30/make_port.py --check    # exit 1 if the written file is stale
+
+Source: problems/moe_w4a16/unitready/cand_push_c1b.py (md5 832a2eae..., asserted).
+Target: serving/sglang/python/sglang/srt/layers/moe/muse_spark_fast_moe.py
+
+What is copied, and how:
+  * the license / provenance header (c1b lines 2-256; the Apache-2.0 text must travel with the code),
+  * CUDA_SRC and CPP_SRC verbatim, except that the 9 asm operand lists longer than 400 characters
+    (the patch rule) are wrapped at their commas. That is a whitespace-only change inside an asm
+    statement; build_sass_check.py proves the SASS is identical in the judge image,
+  * the host helpers (PDL ... _make_scratch) verbatim, minus prepare(), kernel_fn() and the DIAG
+    knobs. The load_inline name prefix becomes sgl_msfm_c1b_ (its own build directories),
+  * PORT_TAIL (port_tail.py next to this file): the SGLang-facing part (prepare_layer / FastMoe).
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+SRC = os.path.join(ROOT, "problems/moe_w4a16/unitready/cand_push_c1b.py")
+SRC_MD5 = "832a2eaefea0f102a92c17009a3010a7"
+TAIL = os.path.join(HERE, "port_tail.py")
+OUT = os.path.join(ROOT, "serving/sglang/python/sglang/srt/layers/moe/muse_spark_fast_moe.py")
+MAX_LINE = 400
+
+
+def md5(path_or_bytes) -> str:
+    data = open(path_or_bytes, "rb").read() if isinstance(path_or_bytes, str) else path_or_bytes
+    return hashlib.md5(data).hexdigest()
+
+
+def block(text: str, start: str, end_after: str) -> str:
+    """Text from the line starting with `start` through the first later line equal to `end_after`."""
+    i = text.index("\n" + start) + 1
+    j = text.index("\n" + end_after + "\n", i) + len(end_after) + 2
+    return text[i:j]
+
+
+def wrap_long(line: str) -> list[str]:
+    """Split an over-long asm operand line at ', ' so every piece is <= 200 chars (same indentation)."""
+    if len(line) <= MAX_LINE:
+        return [line]
+    indent = re.match(r"\s*", line).group(0)
+    parts = line.strip().split(", ")
+    out, cur = [], ""
+    for k, p in enumerate(parts):
+        piece = p + ("," if k < len(parts) - 1 else "")
+        if cur and len(indent) + len(cur) + 1 + len(piece) > 200:
+            out.append(indent + cur)
+            cur = piece
+        else:
+            cur = piece if not cur else cur + " " + piece
+    out.append(indent + cur)
+    assert all(len(x) <= MAX_LINE for x in out), out
+    # whitespace-only: the token stream is unchanged
+    assert re.sub(r"\s+", "", "".join(out)) == re.sub(r"\s+", "", line), line
+    return out
+
+
+def build() -> bytes:
+    src = open(SRC, encoding="utf-8").read()
+    assert md5(src.encode()) == SRC_MD5, f"c1b changed: {md5(src.encode())}"
+    lines = src.split("\n")
+
+    # 1. header: lines 2..256 (provenance + Apache-2.0), then our own module docstring
+    hdr_end = lines.index('"""Routed experts (NVFP4 W4A16 MoE) as one persistent CUDA kernel plus two tiny ones.')
+    header = [ln for ln in lines[1:hdr_end] if not ln.startswith("# okc:")]
+    while header and header[-1] == "":
+        header.pop()
+
+    # 2. CUDA_SRC / CPP_SRC verbatim (long asm lines wrapped)
+    cuda = block(src, "CUDA_SRC = r'''", "'''")
+    cpp = block(src, "CPP_SRC = r'''", "'''")
+    n_wrapped = sum(1 for ln in cuda.split("\n") if len(ln) > MAX_LINE)
+    assert n_wrapped == 9, n_wrapped
+    cuda = "\n".join(x for ln in cuda.split("\n") for x in wrap_long(ln))
+
+    # 3. host helpers: PDL ... _make_scratch, without prepare() and the DIAG knobs
+    host = src[src.index("\n# Programmatic dependent launch for embedders") + 1: src.index("\ndef kernel_fn(data, state):") + 1]
+    p0, p1 = host.index("\ndef prepare(weights):"), host.index("\nMMAX = 384")
+    host = host[:p0 + 1] + "\n" + host[p1 + 1:]
+    host = re.sub(r"^DIAG(_VARIANTS|_BW|_BW_MODES)? = .*\n", "", host, flags=re.M)
+    for name in ("_diag", "DIAG", "BW_SRC", "_gen_input", "_time_graph"):
+        assert not re.search(rf"\b{name}\b", host), name
+    # own build-directory prefix: the wrapped CUDA text differs from c1b's, so sharing c1b's name would make torch
+    # rebuild the box's shared extension cache back and forth between the board jobs and this port
+    assert host.count('name=f"okc_moe_w4a16_c1b_{tag}_sm{arch}"') == 1
+    host = host.replace('name=f"okc_moe_w4a16_c1b_{tag}_sm{arch}"', 'name=f"sgl_msfm_c1b_{tag}_sm{arch}"')
+
+    tail = open(TAIL, encoding="utf-8").read()
+    assert tail.startswith("# ==== PORT TAIL"), "port_tail.py must start with its banner"
+
+    doc = (
+        '"""Muse Spark routed experts on the c1b NVFP4 W4A16 kernel (one EP rank: 32 local experts).\n'
+        "\n"
+        "Generated by serving/rehearsal_2026-10-30/make_port.py from the muse_moe_w4a16 board candidate\n"
+        f"problems/moe_w4a16/unitready/cand_push_c1b.py (md5 {SRC_MD5}); do not edit by hand.\n"
+        "The CUDA and the packing helpers are the board file's; prepare_layer() / FastMoe at the end are\n"
+        "the SGLang side. Weights are only permuted (bit/byte moves), never requantized, and every\n"
+        "activation the stock Marlin path keeps in BF16 stays BF16.\n"
+        '"""\n'
+    )
+    imports = (
+        "from __future__ import annotations\n\n"
+        "import concurrent.futures\n"
+        "import logging\n"
+        "import time\n"
+        "from typing import Optional\n\n"
+        "import torch\n"
+        "from torch.utils.cpp_extension import load_inline\n\n"
+        "logger = logging.getLogger(__name__)\n\n"
+    )
+    out = "\n".join(header) + "\n\n" + doc + "\n" + imports + "\n" + cuda + "\n" + cpp + "\n" + host + "\n" + tail
+    out = re.sub(r"\n{4,}", "\n\n\n", out)
+    if not out.endswith("\n"):
+        out += "\n"
+    bad = [i + 1 for i, ln in enumerate(out.split("\n")) if len(ln) > MAX_LINE]
+    assert not bad, bad
+    return out.encode("utf-8")
+
+
+def main() -> int:
+    data = build()
+    if "--check" in sys.argv:
+        cur = open(OUT, "rb").read() if os.path.exists(OUT) else b""
+        ok = cur == data
+        print(f"port {'up to date' if ok else 'STALE'}: {OUT}")
+        return 0 if ok else 1
+    with open(OUT, "wb") as fh:
+        fh.write(data)
+    print(f"wrote {OUT}: {len(data)} B, {data.count(b'\n')} lines, md5 {md5(data)}")
+    print(f"  from c1b {SRC_MD5}, tail {md5(TAIL)}, generator {md5(os.path.abspath(__file__))}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,5 +1,7 @@
 # Serving-track prep — status, 2026-10-27
 
+> **2026-10-30 update:** the c1b port is built (`sglang/.../layers/moe/muse_spark_fast_moe.py`, patch CLEAN) and the single-H200 drafter-on rehearsal is staged as `#HOLD` box jobs: see `rehearsal_2026-10-30/README.md` and `PORT_PLAN_moe.md` (UPDATE section).
+
 Scope of this pass: the three artefacts the port needs before Nov 5, plus the
 validation that can actually run today.
 
