@@ -17,7 +17,11 @@ if [[ "$st" == RUNNING ]]; then
 fi
 [[ "$st" == STOPPED ]] || exit 0
 [[ -e h200/HOLD_START ]] && exit 0   # batch mode (Yannic 2026-10-29): no auto-start while held
-pending=0; [[ -f "$LQ" ]] && pending=$(awk '{print $1}' "$LQ")
+pending=0; lq_ts=0; [[ -f "$LQ" ]] && read -r pending lq_ts < "$LQ"
+# 2026-10-29: jobs flushed to the VM AFTER the last RUNNING sample are pending too (the 05:27Z preemption hit right after
+# the EG flush, the stale sample said 0, and the batch was wrongly treated as drained)
+nw=$(awk -v t="$(date -u -d "@${lq_ts:-0}" +%Y-%m-%dT%H:%M:%S)" '$1 >= t && / NEXTWIN /' "$LOG" 2>/dev/null | wc -l)
+(( nw > 0 )) && pending=$(( ${pending:-0} + nw ))
 want=0; [[ -e h200/WANT_BOX ]] && (( $(date +%s) - $(stat -c %Y h200/WANT_BOX) < 7200 )) && want=1
 # batch mode (Yannic 2026-10-29): once a batch has drained (stopped with an empty queue), re-arm the start hold
 (( pending > 0 || want == 1 )) || { [[ -e h200/HOLD_START ]] || { printf 'auto re-armed by keeper %s: batch drained (VM stopped, queue empty)\n' "$(date -u +%FT%TZ)" > h200/HOLD_START; echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) keeper: batch drained, HOLD_START re-armed" >> "$LOG"; }; exit 0; }

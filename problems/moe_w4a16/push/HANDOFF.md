@@ -50,16 +50,32 @@ The ruling's stop condition is therefore met at standalone bs256 and decode T128
 
 Non-first split-chunk stages are absent in both standalone layouts. Decode T256 has one/two such jobs, but their per-CTA stage feature explains only 2.9%/0.7%. These are associations, not proof of mechanism.
 
+### Token-stage cost sketch (ESTIMATED, not built)
+
+The single-feature residual slopes are **-0.00278 us/token-stage at bs128** and **-0.00570 at bs256**: token-rich CTAs are faster than the current cost table predicts. Using the measured nt1 per-stage costs gives roughly -0.73/-0.85 table units per token. A centered sketch is `cost_nt(cnt) = table[nt] + alpha * (cnt - 8*nt)`, with `alpha ~= -0.73` at bs128 and `-0.85` at bs256, preserving `table[nt]` at full eight-token tiles. Any implementation must also change `wgs_cta_of` consistently and build on `unitready/cand_push_c1b.py` (832a2eae) so it stacks with c1b/TG and L2R.
+
+If fresh-seed evidence says work, a first candidate could apply this only at bs128/256 and measure a token-cost A/B with judge plus default/extra seeds. **ESTIMATED bs256 B-end spread reduction: 0.58 x 4.9–7.0 us = 2.8–4.1 us**, before overhead and assuming the fitted association transfers. This is not a performance claim; do not build until the discriminator.
+
 ## MP6: bs32-only designated A-phase finisher
 
 `make_mp6.py` generates `cand_mp6.py`, md5 `dc43d2637e2cfb9d415e6c9dda612c58`. This is option 3 from the ruling, gated to PRMT-exact WGS M=17..64: `OKC_WGSDFIN=3` makes the stage-15 share, already run first by the A reorder, wait and finish the split unit instead of exposing a last-arriver readback/epilogue at phase end. M<=16 and M>=65 keep hard5's exact build. The alternate build reloads the final-combine xbuf pointer from `S.xbuf_ptr`, removing its only spill; base dispatch remains 10/10 device-identical.
 
-**MEASURED (local):** both preflights PASS. Alternate WGS has 96 registers, zero spills, 23,450 instructions, MEMBAR 113 / FENCE.VIEW.ASYNC 21 unchanged, and war 3 = hard5. GS=1 was rejected for introducing consumer WAR; an outlined finisher was rejected for spills and moved fences. Five-module serial localwarm completed (`MP6_WARM_OK`). `kimi-mp6-smoke` and `kimi-mp6-ab` are in `h200/next_window/queue.txt` before kernelmap. No `okc check`.
+**MEASURED (local):** both preflights PASS. Alternate WGS has 96 registers, zero spills, 23,450 instructions, MEMBAR 113 / FENCE.VIEW.ASYNC 21 unchanged, and war 3 = hard5. GS=1 was rejected for introducing consumer WAR; an outlined finisher was rejected for spills and moved fences. Five-module serial localwarm completed (`MP6_WARM_OK`).
 
-## MP5: SM-versus-work discriminator, blocked before queue
+**REJECTED — MEASURED H200 0537/0538:** smoke passed. Six-block A/B + A/A gave corrected bs32 B/A **1.0327 [1.0306, 1.0348]**, p=2.1e-7, REAL LOSS; every other shape was NOISE. Aggregate B/A 1.0050 [1.0037, 1.0062]. The designated A-phase finisher is therefore closed and must not be promoted. No `okc check` was used.
 
-`cand_mp5_smid.py` is hard5 plus debug timestamps and per-CTA `%smid`; `smid_phase.py` records five same-routing replays and five fresh routing seeds at standalone bs128/bs256, with host-verified stage packs, job switches, non-first split-chunk stages, token-stage sum, and partial/finisher features. The production path is untouched.
+## MP5: SM-versus-work discriminator, war 5, lab-only
 
-The exact file has 96 registers, zero spills, unchanged fences, and preflight PASS, but **war 5 versus hard5's 3**, so it is not queued and has no localwarm. The extra hits are next-group scale prefetches at consumer releases. A zero-valued current-group dependency and a compiler clobber did not help; full fences were scheduled before the prefetches and still left war 5; ordered scale-load asm grew war to 13; rolling the scale loop serialized WGMMA and spilled. Need orchestrator direction before running a debug-only war-5 probe or choosing a different instrumentation approach.
+`cand_mp5_smid.py` is hard5 plus debug timestamps and per-CTA `%smid`; `smid_phase.py` records five same-routing replays and five fresh routing seeds at standalone bs128/bs256, with host-verified stage packs, job switches, non-first split-chunk stages, token-stage sum, and partial/finisher features. `analyze_smid.py` prints categorical SM/CTA R2, work-feature R2, and cross-seed SM/CTA correlations. Results go to persistent `h200/results/kimi_mp5/`.
 
-MP4 remains ungated and is not in this batch.
+The exact file has 96 registers, zero spills, unchanged fences, and preflight PASS, but **war 5 versus hard5's 3**. The extra hits are next-group scale prefetches at consumer releases. A zero-valued current-group dependency and a compiler clobber did not help; full fences were scheduled before the prefetches and still left war 5; ordered scale-load asm grew war to 13; rolling the scale loop serialized WGMMA and spilled.
+
+**Orchestrator-approved DEBUG-ONLY exception:** this is **war 5, lab-only**, never a candidate and never an `okc check`. Output tensors are not read or used as a correctness signal; only stamps, `%smid`, host stage packs, switches, and re-stream counts are used. MP4 stays parked unless this probe supports placement.
+
+## Clean checkpoint (PC restart)
+
+- MP6 is closed: 0537 smoke OK, 0538 bs32 corrected 1.0327 [1.0306, 1.0348] REAL LOSS. It is recorded here and in `dev/kb/moe_w4a16.md`; the new MoE multi-seed A/B rule is in `dev/kb/infra.md`.
+- MP5 candidate md5 `7bcbd295f1628090af517b8446e19f48`; preflight PASS, zero spills, unchanged fences, **war 5, lab-only**. `smid_phase.py`, `analyze_smid.py`, and `run_mp5_smid.sh` are complete and syntax-checked; the analysis synthetic selftest passed. No output correctness read remains. Persistent output is `h200/results/kimi_mp5/smid.json` and `smid.log`.
+- `MP5_WARM_OK ... modules=4` printed in localwarm task `bash-ae5do5gd`, but the localwarm process had not exited at checkpoint, so its final cache-push status is unconfirmed. **No MP5 queue line has been added yet.**
+- Resume by checking that localwarm completed successfully. If so, insert before the first kernelmap line: `kimi-mp5-smid|20m|x|problems/moe_w4a16/push problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/push/run_mp5_smid.sh`, with queue comment `war 5, lab-only; outputs not read`. Then retrieve the job and read `h200/results/kimi_mp5/smid.log` / `smid.json` for SM-versus-work.
+- Token-stage sketch and 2.8–4.1 us ESTIMATED bs256 spread reduction are above. Build only after the discriminator, on `unitready/cand_push_c1b.py` (832a2eae). MP4 remains parked.

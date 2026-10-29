@@ -59,6 +59,7 @@ Scale-index compression (M10) is a separate verifying pair (DeepSeek + Grok), no
 | M-R18 | L13 dequant (9 int ops / word) | `cand_r18_fb.py` | check `e5a844c557104e52` **1.900×**; scored `388ba81a` **1.912×** later withdrawn for r18_fc **1.898×** (`c03d2023784f4176`) | +~0.10× over r17 | ADOPTED into r19 base | lossless; 2 fewer FMA-pipe ops | — | `:1001`, `NOTES.md:549` |
 | M-R19 | mkw W128 hot/cold hybrid | `cand_r19_fc.py` | check `5b993804` **1.928×**; scored `9578a411` **1.930×** | **board** | ADOPTED | paired bs256 −33.7/−35.0 µs (−11%); bs1024 −277 µs (−31%) | — | `:753` |
 | M-R20 | wsk Fh at buckets 128 and 256 | `r20/cand_r20_fc.py` | `8bac3aa1` **1.9754×** | lead, not the row | ADOPTED as candidate; soak open | warp-specialized wgmma, NC4 KS1 KPS4 S4 NT32 | submit after soak S | `:136` |
+| M-MP6 | Designated phase-A finisher on PRMT WGS M=17..64 (`OKC_WGSDFIN=3`) | `push/cand_mp6.py`, md5 `dc43d263` | H200 0537 smoke OK; 0538 6 blocks + A/A: bs32 corrected **1.0327 [1.0306, 1.0348]**, p=2.1e-7; all other shapes NOISE | **REJECTED: bs32 REAL LOSS** | moving the finisher to the early stage-15 share costs more than it saves | do not retry without a different finisher mechanism | `problems/moe_w4a16/push/HANDOFF.md` |
 
 ### Routing, prefetch, launch tax
 
@@ -343,3 +344,14 @@ bs256 decomposition of the +41.8 µs over the stream line (details in bs256/HAND
 
 | M-PUSH-C1-JUDGE | c1 (91fa031c) at the judge | okc check 77a118a3: 2.3033x [2.2688, 2.3379] vs best 2.3197; bs16 1.876x. Box 0549 on the judge seeds: bs16 1.065 LOSS (8/8 blocks), bs1 0.972 WIN (8/8), others ~1.00 | c1 NOT submitted. bs16 -> WGS dropped (= hard4's routing, judge-negative). Successor c1b = hard5 + TG in the M<=4 build only (unitready/cand_push_c1b.py) | — |
 | M-PUSH-C1B | c1b = hard5 + TG in the M<=4 build only (unitready/cand_push_c1b.py 832a2eae) | box 0551 (8 blocks + A/A, judge + default + extra seeds): REAL WIN 0.9927, bs1 0.966-0.977 on all 4 routings, rest NOISE; gates/reviews by sass-hash identity (TINY = c1's gated TINY, rest = hard5) | SUBMITTED 484c98915dbc4045 2026-10-29 05:15Z: **2.3226x [2.2877, 2.3574]**, 5/5, new MoE best (was 2.3197); bs1 3.076x (25.08 us), bs16 1.951x | — |
+
+## 2026-10-29 — MoE fixed cost, lever 1 (Opus #1, problems/moe_w4a16/fixedcost)
+
+| id | idea | evidence | result | verdict |
+|---|---|---|---|---|
+| M-FC-STX | wait-point inventory: stamp copy of c1 (first weight / x / MMA, last MMA, barrier arrive) | box 0547 (MEASURED; fixedcost/HANDOFF §1) | WGS: weights issued only at the join, 4.3–8.8 µs after start, first stage lands ~4 µs later, first MMA 9.7 / 9.7 / 11.0 / 13.3 µs (bs16-on-WGS / 32 / 128 / 256); small builds stream from entry. WGS tail ≈ one token's 2-pass final (~4.6 µs at bs32) | inventory |
+| M-FC-L1B | per-token last-arriver combine instead of the WGS grid barrier + final (KernelLab 29f L1b) | l1b_model.py on 0415 per-CTA stamps + exact routings (MODELED) | pure last arriver: max 11–52 combines on one CTA (6–22 CTAs), tail 19–195 µs = **M-FZ again**; with a global ready queue: ≈ −0.2 µs at bs32 / 128, −1.5–2.7 µs at bs256 | **MODELED, NOT BUILT** (orchestrator 10-29: ≤ +0.25 % for real protocol risk). Concentration table: fixedcost/HANDOFF §2 (T32 max 11–16 combines on one CTA, T128 41–43, T256 32–37, judge-like T256 52) |
+| M-FC-EG | WGS weight producer starts once the x-gather loads have landed (barrier 8), not at the join (cand_eg.py md5 aff8cc55 on c1b) | preflight vs c1b: war 3 = hard5's sites, MEMBAR +1, 0 spills; localwarm OK; v1 (arrive after load issue) had war 5 | box lines HELD for the orchestrator's go | — |
+| M-FC-FINSS0 | define-only: -DOKC_WGSFINSS=0 in the WGS build on c1b (epilogue sum of squares + single-pass column-parallel final) (cand_finss0.py md5 e6606143) | generated; preflight / box pending (checkpoint 05:28Z) | — | — |
+| M-MULTICAST | split-expert weight multicast (Kimi survey item 1) | judge case seeds on the H200: bs128 0 split experts; bs256 one 256-token expert (4 jobs), where L2R was NOISE (1.0014) | NOT BUILT | nearby-shape-only (skewed / hot-expert routings); no judge upside |
+

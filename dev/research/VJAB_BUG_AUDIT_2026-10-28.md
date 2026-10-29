@@ -302,6 +302,29 @@ Item 5, §3.2, hard5 vs `cand_vj_h5_nofence.py` (md5 `263ac69ad01f0aea88fd71be68
 
 Full write-up: `problems/moe_w4a16/constant/HANDOFF.md`, section "2026-10-28 17:31 UTC".
 
+### Reruns with fixed vj_ab.py — consolidated table (2026-10-29)
+
+One table for §3.2 + §3.3, numbers unchanged from the two sections above (`0421` primary, `0412` agreement,
+`0419`+`0421` for the twin). Tool md5 `6b35cb9b782eaa47ebb95681ee1d6aa9`; A = `cand_const_base.py`
+`b5569bc7` (= hard5); A/A anchor `okc_moe_w4a16_constaa_` (constant arms) / `okc_moe_w4a16_v216h5aa_` (twin);
+5 blocks x 24 reps, exclusive lane; ratio B/A. Full prose: `problems/moe_w4a16/constant/HANDOFF.md`,
+section "Reruns with fixed vj_ab.py".
+
+| candidate | geomean B/A [95% CI] | A/A band | per-shape REAL WIN / LOSS | verdict |
+|---|---|---|---|---|
+| fast3 | 1.0024 [1.0002, 1.0046] | ±0.16% | LOSS bs8 1.0069, LOSS bs16 1.0038, WIN bs128 0.9964 | REAL LOSS — REJECT |
+| route1 | — no JSON | — | — (candidate hangs in its first bs1 launch: `0381` rc 124, `0392` 2h19m) | NO VERDICT — unmeasurable as written; REJECT stands on the hang, not on `0292` |
+| wgspre | 1.0035 [1.0022, 1.0048] | ±0.50% | LOSS bs32 1.0054, LOSS bs256 1.0090 | NOISE aggregate + two real regressions — REJECT |
+| tinyready (`cand_const_tinyfix.py`) | 1.0082 [1.0056, 1.0107] | ±0.42% | LOSS bs1 1.0226, LOSS bs8 1.0232 | REAL LOSS — REJECT |
+| readyall | — queued | — | `0412` block 0 medians only: bs1 1.0225, bs8 1.0255, bs16 1.0058 | NO VERDICT YET — `nw-notpellew-moe-readyall` in `h200/next_window/queue.txt` |
+| wgsbalance | 1.0019 [1.0000, 1.0039] | ±0.09% | WIN bs128 0.9945, WIN bs32 0.9985, LOSS bs256 1.0121 | NOISE aggregate, bs256 regression — REJECT |
+| h5_nofence vs hard5 (§3.2) | `0419` 1.0003 [0.9991, 1.0015]; `0421` 1.0011 [0.9994, 1.0028] | ±0.22% / ±0.36% | `0419` WIN bs128 0.9953, LOSS bs256 1.0044; `0421` none | NOISE — not adopted; keep the fences |
+
+Item 2 is therefore closed for four of six arms, item 5 for §3.2. Still open: `route1` (candidate defect,
+not a tool artefact — the A side finished its bs1 check in both jobs, so `prepare` and the tool were fine)
+and `readyall` (queued; its earlier "HANG" label was walked back, it was killed mid-block, never observed
+not to return).
+
 ## 6. Method / provenance
 
 - Jobs enumerated with `bash h200/remote_dev.sh jobs okc-h200p --all`; logs read with

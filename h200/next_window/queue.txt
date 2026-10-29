@@ -130,3 +130,21 @@
 
 # --- 2026-10-29 grok gluefold gff2. 0535 +50 us/token was tid 0 serially loading every CTA slot. Corrected finisher is one full CTA, float4, tokens across warps. Extension gff2_ (the box already has gff_). Smoke PASS, preflight PASS, T<=8 stays 2 CTA/SM. Lab only.
 #QUEUED 0552-nw-grok-gff2-spans 05:15Z grok-gff2-spans|20m|x|problems/decode_layer/gluefold problems/decode_layer/gemm_largeT/cand_gld_hw2.py problems/decode_layer/reference.py problems/decode_layer/checks.py problems/decode_layer/nvfp4.py|bash problems/decode_layer/gluefold/job.sh
+
+# --- 2026-10-29 05:24Z Opus #1 MoE FIXED COST, lever 1a = EG (early weight stream) on c1b. HELD until the orchestrator's go (remove "#HOLD " to release).
+# cand_eg.py md5 aff8cc55 (make_eg.py 3770a996) = c1b 832a2eae + WGS weight producer starts after the x-gather loads land (named barrier 8), not at the join. Preflight vs c1b: WARN only MEMBAR +1 (intended fence.cta); WGS war 3 = hard5's sites; 0 spills; TINY/TINY2/MID/fallback identical. localwarm OK.
+# stx_* = OKC_DEBUG+OKC_STX stamp copies (measurement): c1b baseline and EG, 6 shapes x {judge, 4242+bs}.
+#QUEUED 0553-nw-opus-fc-warm 05:25Z opus-fc-warm|20m|cpu|problems/moe_w4a16/fixedcost problems/moe_w4a16/unitready problems/moe_w4a16/rebase|python3 problems/moe_w4a16/unitready/warm_ur.py problems/moe_w4a16/fixedcost/cand_eg.py && bash problems/moe_w4a16/fixedcost/jobs.sh warm problems/moe_w4a16/fixedcost/stx_c1b.py && bash problems/moe_w4a16/fixedcost/jobs.sh warm problems/moe_w4a16/fixedcost/stx_eg.py
+#QUEUED 0554-nw-opus-fc-stx-c1b 05:25Z opus-fc-stx-c1b|20m|x|problems/moe_w4a16/fixedcost problems/moe_w4a16/unitready|bash problems/moe_w4a16/fixedcost/jobs.sh stx problems/moe_w4a16/fixedcost/stx_c1b.py
+#QUEUED 0555-nw-opus-fc-stx-eg 05:25Z opus-fc-stx-eg|20m|x|problems/moe_w4a16/fixedcost problems/moe_w4a16/unitready|bash problems/moe_w4a16/fixedcost/jobs.sh stx problems/moe_w4a16/fixedcost/stx_eg.py
+#QUEUED 0556-nw-opus-fc-eg-smoke 05:25Z opus-fc-eg-smoke|20m|s|problems/moe_w4a16/fixedcost problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/fixedcost/jobs.sh smoke problems/moe_w4a16/fixedcost/cand_eg.py
+#QUEUED 0557-nw-opus-fc-eg-ab 05:25Z opus-fc-eg-ab|30m|x|problems/moe_w4a16/fixedcost problems/moe_w4a16/unitready dev/tools|bash problems/moe_w4a16/fixedcost/jobs.sh ab problems/moe_w4a16/fixedcost/cand_eg.py
+
+# --- 2026-10-29 05:45Z NotPellew MoE constant lane: the ONE fixed-tool rerun arm still without a verdict.
+# readyall (cand_const_readyall.py md5 d12998770, i.e. the fixed WS-helper generation) vs cand_const_base.py
+# (= hard5 b5569bc7). 0412 printed one block's medians (bs1 1.0225, bs8 1.0255, bs16 1.0058) and was
+# force-cancelled mid-block-0, so there is no scored JSON; 0421 skipped the arm. Stage 1 = one scored block
+# with a 7 min cap (settles "stalled or just slow" without a 30 min GPU wedge), stage 2 = the full 5x24 arm
+# under results/rerun/readyall_ab.json + abstat. Tool md5 is checked in the script. Note that the "readyall
+# HANGS" line in HANDOFF 17:20 was walked back at 17:31 (killed, never observed not to return).
+nw-notpellew-moe-readyall|20m|x|problems/moe_w4a16/constant dev/tools|bash problems/moe_w4a16/constant/run_readyall_rerun.sh

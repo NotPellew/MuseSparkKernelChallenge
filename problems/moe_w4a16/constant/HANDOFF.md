@@ -123,3 +123,37 @@ Not measured, so no verdict:
 - `route1`: no JSON. `0381` rc 124 and `0392` rc 143 both stopped after `AB_CHECK A bs1 ok=True` with no B check. `0392` ran 14:18:06Z–16:37:48Z and was force-cancelled (cancel file, rc 143), not preempted (not rc 96). The box script leaves this arm commented.
 - `readyall`: no JSON. On `0412`, block 0 printed medians bs1 1.0225, bs8 1.0255, bs16 1.0058, then `AB_CHECK A bs32`, then the job was force-cancelled at 17:19:20Z (cancel file, rc 143, "no exit record: killed?"). That arm had been running since 17:15:52Z. The 17:20 "HANG" line is that gap plus the missing B check; the process was killed, so it was not observed to never return. Those three medians are one block, not a scored verdict. The box script leaves this arm commented.
 - 17:31 UTC confirmation `0421` (same script, route1/readyall skipped): wgsbalance 1.0019 NOISE (bs256 LOSS), fast3 1.0024 REAL LOSS, wgspre 1.0035 NOISE (bs256/bs32 LOSS), tinyready 1.0082 REAL LOSS: the 0412 verdicts repeat. **h5_nofence vs hard5: 1.0011 [0.9994, 1.0028] NOISE** (A/A ±0.36%), so removing hard5's consumer fences buys nothing measurable, and fence stress 0393 shows no-fence is unsafe. Keep the fences.
+
+## Reruns with fixed vj_ab.py (2026-10-29) — consolidated table
+
+Every A/B in this lane before 2026-10-28 11:00Z ("A/B verdicts" above) ran with a tool whose `run`
+mode dropped a caller-exported `AB_B_PATH`, so B was `rebase/cand_vj_hard2.py` and the candidate was
+never loaded. The table below is the fixed-tool replacement (`vj_ab.py` md5 `6b35cb9b782eaa47ebb95681ee1d6aa9`,
+`VJ_AB_KEEPS_B` printed, B path echoed per arm). Protocol unchanged: 5 blocks x 24 reps, CUDA-graph
+replay with a 256 MB L2 flush, exclusive lane, ratio B/A, `dev/tools/abstat.py` verdict.
+
+A = `cand_const_base.py` md5 `b5569bc70a0da5ef1d3fef82457d7996` (byte-identical to `rebase/cand_vj_hard5.py`).
+A/A anchor `okc_moe_w4a16_v216h5_` -> `okc_moe_w4a16_constaa_` (per arm). Jobs: `0421-nw-notpellew-moe-rerun3`
+(17:27:59Z-17:31:01Z, rc 0; numbers below), `0412` (17:13:26Z-17:19:20Z; same decisions), `0419`+`0421`
+for the no-fence twin. JSON under `constant/results/rerun/` and `rebase/ab_hard5/rerun/`.
+
+| candidate | geomean B/A [95% CI] | A/A band | per-shape REAL WIN / LOSS | verdict |
+|---|---|---|---|---|
+| fast3 (`cand_const_fast3.py`) | 1.0024 [1.0002, 1.0046] | ±0.16% (A/A geo 0.9998) | LOSS bs8 1.0069 [1.0038, 1.0100], LOSS bs16 1.0038 [1.0028, 1.0047], WIN bs128 0.9964 [0.9932, 0.9996]; bs1/bs32/bs256 NOISE | **REAL LOSS — REJECT** |
+| route1 (`cand_const_route1.py`) | — no JSON | — | — | **NO VERDICT**: hangs in the candidate's first bs1 launch. `0381` rc 124 at the 30 min cap, `0392` 14:18:06Z-16:37:48Z force-cancelled; both stop right after `AB_CHECK A bs1 ok=True` (A was fine, B never returned). Unmeasurable as written; REJECT stands on that, not on `0292` |
+| wgspre (`cand_const_wgspre.py`) | 1.0035 [1.0022, 1.0048] | ±0.50% (A/A geo 1.0027) | LOSS bs32 1.0054 [1.0031, 1.0077], LOSS bs256 1.0090 [1.0059, 1.0121]; bs1/bs8/bs16/bs128 NOISE | **NOISE aggregate, two real regressions — REJECT** |
+| tinyready (`cand_const_tinyfix.py`) | 1.0082 [1.0056, 1.0107] | ±0.42% (A/A geo 0.9993) | LOSS bs1 1.0226 [1.0154, 1.0298], LOSS bs8 1.0232 [1.0195, 1.0270]; bs16/bs32/bs128/bs256 NOISE | **REAL LOSS — REJECT** |
+| readyall (`cand_const_readyall.py`) | — queued | — | `0412` block 0 only: bs1 1.0225, bs8 1.0255, bs16 1.0058, then killed mid-block | **NO VERDICT YET** — `nw-notpellew-moe-readyall` in `h200/next_window/queue.txt` (`run_readyall_rerun.sh`: 7 min block-0 probe, then the full 5x24 arm) |
+| wgsbalance (`cand_const_wgsbalance.py`) | 1.0019 [1.0000, 1.0039] | ±0.09% (A/A geo 1.0004) | WIN bs128 0.9945 [0.9921, 0.9969], WIN bs32 0.9985 [0.9972, 0.9997], LOSS bs256 1.0121 [1.0097, 1.0145]; bs1/bs8/bs16 NOISE | **NOISE aggregate, bs256 regression larger than the wins — REJECT** |
+| h5_nofence vs hard5 (`rebase/cand_vj_h5_nofence.py`) | `0419` 1.0003 [0.9991, 1.0015]; `0421` 1.0011 [0.9994, 1.0028] | ±0.22% / ±0.36% | `0419` WIN bs128 0.9953, LOSS bs256 1.0044; `0421` none (bs256 1.0036 inside the band) | **NOISE — not adopted** (two runs, both rc 0; bs256 tag differs, keep both) |
+
+Reading rules used here, unchanged from the lane: adopt only a REAL WIN whose CI clears 1 by more than
+the A/A band and which has no scored-shape REAL LOSS. Nothing in the table qualifies, so the lane's
+conclusion does not move: **no constant-lane design is adopted, no freeze, no `okc check`.**
+
+Two corrections to earlier notes in this file:
+- `readyall` was labelled a HANG at 17:20 and walked back at 17:31. It is still unmeasured; the queued
+  job is the cheap way to settle it (a 7 min probe distinguishes "stalled" from "slow" without a wedge).
+- `route1`'s hang is a property of the candidate, not of the tool: the tool's A side (base) completed its
+  bs1 check in both jobs, and `prepare` for both sides finished before that. So `0292`'s 1.0056 was never a
+  measurement of route1 at all, and no rerun of `0292` is possible until the one-warp table build is fixed.

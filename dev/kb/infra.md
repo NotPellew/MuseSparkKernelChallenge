@@ -161,6 +161,7 @@ Replaces the fixed "adopt at paired ratio ≤ 0.97" bar, which threw away real 1
 5. **Adopt any REAL WIN, however small,** if no shape is a REAL LOSS and correctness, soak and sanitizers pass.
    - Judge checks can't resolve < 1–3 % (see judge-noise thresholds), so a check confirms correctness and the absence of a large regression, not a small win.
    - For a judge-side confirmation of a small win, use an in-prepare paired lab (both variants in one judge run), not two separate checks.
+6. **MoE seed set (2026-10-29):** the default `4242 + bs` routing alone is not representative; a bs16 dispatch switch won on it and lost 6.5% on judge seeds. Every MoE A/B sets `AB_SEEDS="judge,<bs>:<4242+bs>,..."`, with extra seeds for dispatch/path changes. With `AB_A_PATH=.../cand_vj_hard5.py`, set `AB_AA_OLD="okc_moe_w4a16_v216h5_"` and a unique `AB_AA_NEW`, or A/A fails to build. Template: `dev/research/c1b/job.sh`.
 
 ## Proxy-fence rules: CLAIMED (2 model sources agree; not yet verified by us against the PTX text or by a hardware repro) 06:17 UTC 2026-10-28 (two independent sources agree: dev/research/PROXY_FENCE_EVIDENCE_beam_2026-10-28.md, PROXY_FENCE_ANALYSIS_sol_2026-10-28.md)
 | pattern | required? | note |
