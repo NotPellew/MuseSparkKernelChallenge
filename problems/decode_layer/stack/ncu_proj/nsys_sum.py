@@ -23,7 +23,7 @@ from pathlib import Path
 
 
 def short(name: str) -> str:
-    n = re.sub(r"^void ", "", name)
+    n = re.sub(r"^void ", "", name).replace("(anonymous namespace)::", "").replace("<unnamed>::", "")
     n = n.split("<")[0].split("(")[0]
     return n.split("::")[-1]
 

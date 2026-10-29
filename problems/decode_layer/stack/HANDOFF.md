@@ -182,3 +182,8 @@
   - ncu now runs with --cache-control none plus a cold reference, and a > 15 % nsys cross-check.
   - L1 (K7/K8 stamps) was SKIPPED: estimated 2-3 h of prep. The K7 tail is identical to v2bw4's. The K8 PDL block differs only by 4 new __shared__ declarations, so stamp stack8d.
   - Existing hooks a future build can reuse: moe OKC_DEBUG + scratch[3] dbg (8 slots per CTA); sk2 SK2_DIAG dg&32 (per CTA smid / start / end at dbg[8192+3cta]).
+- 19:21Z: batch results analyzed (ncu_proj/ANALYSIS.md; KB D-NCU-PROJ, D-L2-FOLD-NSYS).
+  - stack8d def A/B 0645 REAL WIN 0.9876, okc 2.1373, submitted 5b8607ef (orchestrator).
+  - stack8e 0650 NOISE: parked, its soak lines dropped.
+  - Prologue fold CLOSED. Lever 5 revised to +0.28 % realistic, pending a per-CTA stamp step.
+  - The ncu clock was 1.78 GHz: the box clock lock was missing in that window.

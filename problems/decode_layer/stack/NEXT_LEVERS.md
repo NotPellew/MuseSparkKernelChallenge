@@ -86,3 +86,10 @@ one CTA cannot move T x 8192 outputs fast enough, and a polled grid wait is rule
   - Range +0.05..+0.15 %.
 - Build: a cross-CTA epoch poll in the routing warps plus gates in both states (T 9..16 and the O1 states). The ESTIMATE is > 2 h.
 - Both criteria fail (central < +0.2 %, build > 2 h): lever 5 is not built. REVISIT only if the router-first cost is removed first, which would move the bar.
+
+## 2026-10-29 19:21 UTC: lever 5 REVISED by the ncu / nsys data (ncu_proj/ANALYSIS.md)
+- MEASURED (0646 / 0647): pr's mean-SM cycles and DRAM bytes are flat over T. The busy-SM tail grows 1.97 -> 4.00 / 3.73 us (T1 -> T8 / T16).
+- nsys exposed: +2.03 (T8) / +1.71 (T16) us vs T1. So the tail grows at T8 too, and T8 carries 0.164 %/us.
+- Revised: spread the routing over CTAs at T 2..16. ESTIMATE realistic +0.28 %, best +0.52 % (was d16-only +0.11 %: SKIP).
+- First step: per-CTA pr end stamps (SK2_DIAG=1, dg & 32 hook + a routing-CTA flag) at T 1 / 8 / 16.
+  - GO if the last CTA at T8 / T16 is the routing / finalizer CTA and ends >= 1.5 us after the median CTA.
