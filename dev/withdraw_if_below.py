@@ -5,6 +5,7 @@ usage: python3 dev/withdraw_if_below.py [--once] job:threshold [job:threshold ..
 --once: check each job one time (no waiting); unfinished jobs are listed as pending. Already-withdrawn runs are skipped.
 """
 import json, os, subprocess, sys, time
+sys.exit("AUTO-WITHDRAW DISABLED (Yannic, 2026-10-29 22:46 CET): this script no longer withdraws runs. Any withdraw needs Yannic's explicit OK.")
 
 OKC = os.path.expanduser("~/.okc/bin/okc")
 def status(job):

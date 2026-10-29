@@ -91,8 +91,9 @@ def step(state):
         sp, passed = r.get("speedup") or 0, bool(r.get("passed"))
         s["done"], s["result"] = True, {"passed": passed, "speedup": sp, "ci": r.get("speedup_ci")}
         if not passed or sp < s["board"]:
-            out, err = okc("withdraw", s["job"], "--yes")
-            note(state, f"scored {s['job']} {s['file']}: passed={passed} speedup={sp:.4f} < board {s['board']} -> WITHDRAWN {out.strip()[-120:]} {err.strip()[-120:]}")
+            # AUTO-WITHDRAW DISABLED (Yannic, 2026-10-29 22:46 CET): withdrawing below-target draws acts as
+            # "keep the best draw". Report only; any withdraw needs Yannic's explicit OK.
+            note(state, f"scored {s['job']} {s['file']}: passed={passed} speedup={sp:.4f} < board {s['board']} -> BELOW TARGET, NOT withdrawn (auto-withdraw disabled)")
         else:
             note(state, f"scored {s['job']} {s['file']}: passed {sp:.4f} [{r.get('speedup_ci')}] >= board {s['board']} -> KEEP")
     return all(c.get("done") for c in state["checks"]) and all(s.get("done") for s in state["scored"])
