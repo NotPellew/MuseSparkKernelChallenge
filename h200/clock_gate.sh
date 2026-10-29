@@ -24,7 +24,7 @@
 #      from the host once the load reports "ready". The loaded clock must read --sm +- tol; a power/thermal cap
 #      (event reasons SW/HW power or thermal slowdown) also FAILs, because timings would not be judge-comparable.
 #   SM PASS needs every judged sample within tol of --sm. MEM PASS needs every sample within tol of --mem.
-# T3 review fixes (2026-10-29), KernelLab to re-review:
+# T3 review fixes (2026-10-29), re-reviewed by KernelLab (zw: accepted; its fix A, the bounded load, is in):
 #   - the loaded samples wait for the load's "ready" line (torch import + CUDA init inside the container take
 #     seconds, so fixed-delay samples could all land before the load ran);
 #   - the load is memory-bound, not a sustained 8192^3 bf16 GEMM: that is about the most power-hungry load an H200
@@ -117,7 +117,10 @@ if [[ -n "$CONTAINER" ]]; then
   SPIN=$(( 3 + N ))   # seconds of load after "ready": covers the settle + N samples with margin
   out="$(mktemp "${TMPDIR:-/tmp}/clock_gate_load.XXXXXX")"
   echo "  idle read off target; loaded readback inside $CONTAINER (memory-bound 1 GiB read loop, ${SPIN} s after ready)"
-  "${DOCKER[@]}" exec "$CONTAINER" python3 -c '
+  # bounded (KernelLab zw A): a hung CUDA init must not hold `up` and its run lock. The inner timeout kills python
+  # INSIDE the container (killing the docker exec client alone would leave it running); the outer one frees the client.
+  LOAD_TMO=$(( 95 + SPIN ))
+  timeout -k 5 $(( LOAD_TMO + 10 )) "${DOCKER[@]}" exec "$CONTAINER" timeout -k 5 "$LOAD_TMO" python3 -c '
 import sys, time, torch
 x = torch.ones(1024, 256 * 1024, dtype=torch.float32, device="cuda")   # 1 GiB, read-only from here on
 s = torch.empty(256 * 1024, dtype=torch.float32, device="cuda")       # the judge flush pattern: sum(dim=0, out=)

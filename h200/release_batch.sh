@@ -9,6 +9,8 @@
 #                                                 # written with "+" in queue.txt also runs only after the line above it ends rc 0
 #   RDIRS=( h200/results/x h200/results/y )       # result dirs to fetch; h200/results/$NAME is added first
 #   WARM=( "problems/p/warm.py all" )             # optional: dev/tools/localwarm.sh pushes before the unhold
+#   CLOCK_GROUPS=( 1 )                            # optional: 0-based GRP indices that need a clock gate PASS
+#                                                 # (ncu / absolute-us groups; KernelLab zw b: gate the job, never `up`)
 # Steps:
 #  0. validate: every label is #HOLD exactly once in h200/next_window/queue.txt, and no other line is pending.
 #     Nothing starts on a typo (the one-off checked only after the VM start).
@@ -23,7 +25,7 @@ cd "$(dirname "$0")/.."
 SPEC=${1:-}; MODE=${2:-release}
 [[ -f "$SPEC" ]] || { echo "usage: $0 SPEC_FILE [--check]"; exit 2; }
 [[ "$MODE" == release || "$MODE" == --check ]] || { echo "unknown mode $MODE"; exit 2; }
-NAME=""; GRP=(); RDIRS=(); WARM=()
+NAME=""; GRP=(); RDIRS=(); WARM=(); CLOCK_GROUPS=()
 # shellcheck disable=SC1090
 source "$SPEC"
 [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "spec: NAME '$NAME' must be a plain dir name"; exit 2; }
@@ -46,11 +48,13 @@ pend=$(grep -c -v -E '^\s*(#|$)' "$Q")
 [[ $pend == 0 ]] || { echo "$pend line(s) already pending (not #HOLD / #QUEUED) in $Q: they would run too. Hold or remove them first."; grep -n -v -E '^\s*(#|$)' "$Q" | cut -c1-120; bad=1; }
 for d in "${RDIRS[@]}"; do [[ "$d" == h200/results/* ]] || { echo "RDIR $d is not under h200/results/"; bad=1; }; done
 for w in "${WARM[@]}"; do f=${w%% *}; [[ -f "$f" ]] || { echo "WARM file $f missing"; bad=1; }; done
+for c in "${CLOCK_GROUPS[@]}"; do [[ "$c" =~ ^[0-9]+$ ]] && (( c < ${#GRP[@]} )) || { echo "CLOCK_GROUPS entry '$c' is not a GRP index"; bad=1; }; done
 [[ -e h200/HOLD_START ]] || echo "note: HOLD_START is not armed right now (the keeper may already start the VM)"
 if (( bad )); then echo "VALIDATION FAILED: nothing started, nothing changed"; exit 1; fi
 echo "spec OK: ${#LABELS[@]} jobs in ${#GRP[@]} group(s): ${GRP[*]}"
 echo "  results: h200/results/$NAME ${RDIRS[*]}"
 (( ${#WARM[@]} )) && echo "  warm: ${WARM[*]}"
+(( ${#CLOCK_GROUPS[@]} )) && echo "  need a clock gate PASS: group(s) ${CLOCK_GROUPS[*]}"
 [[ "$MODE" == --check ]] && { echo "--check: stop here"; exit 0; }
 
 # --- 1. start --------------------------------------------------------------------------------------------------------
@@ -65,6 +69,25 @@ if [[ $rc != 0 ]]; then
   # a VM that came up but failed later (ssh / container) still bills: stop it unless it never left STOPPED
   [[ "$(bash h200/vmctl.sh status 2>/dev/null | awk '{print $2}')" == STOPPED ]] || bash h200/vmctl.sh stop
   exit 1
+fi
+
+# the clock gate verdict of this window labels every result of the batch (h200/results/$NAME/clock_gate.txt)
+gl=$(timeout 120 bash h200/remote_dev.sh status okc-h200p 2>/dev/null | grep '^clock gate:')
+echo "$(now) ${gl:-clock gate: no line in status}" | tee "h200/results/$NAME/clock_gate.txt"
+gv=$(awk '{print $4}' <<<"$gl")
+if [[ "$gv" != PASS ]] && (( ${#CLOCK_GROUPS[@]} )); then
+  KEEP=(); LABELS=()
+  for i in "${!GRP[@]}"; do
+    if printf '%s\n' "${CLOCK_GROUPS[@]}" | grep -qx "$i"; then
+      echo "$(now) group $i (${GRP[$i]}) stays #HOLD: clock gate ${gv:-unknown}, not PASS" | tee -a h200/results/vmctl.log
+    else KEEP+=("${GRP[$i]}"); for l in ${GRP[$i]}; do LABELS+=("${l#+}"); done; fi
+  done
+  GRP=("${KEEP[@]}")
+  if (( ${#GRP[@]} == 0 )); then
+    touch h200/HOLD_START
+    echo "$(now) batch $NAME: nothing left to run without a clock PASS; HOLD_START re-armed, VM stop" | tee -a h200/results/vmctl.log
+    bash h200/vmctl.sh stop; exit 1
+  fi
 fi
 
 # --- 2. warm, unhold, flush ------------------------------------------------------------------------------------------

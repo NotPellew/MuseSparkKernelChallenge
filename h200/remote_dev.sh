@@ -1088,8 +1088,10 @@ gate_run() {  # -> the gate's rc (0 PASS, 2 UNREADABLE, 3 FAIL), 75 when the run
     | sed 's/^/[clock_gate] /'
   return "${PIPESTATUS[0]}"
 }
-if [[ ! -f "$GATE" ]]; then log "WARN $GATE is missing on the VM: clock lock not read back"
-elif (( GPUS != 1 )); then log "clock gate skipped: $GPUS GPU lanes (the loaded readback covers one GPU)"
+# a skipped gate replaces the old verdict, so `status` never shows a stale PASS (KernelLab zw B)
+gate_skip() { log "$1"; echo "CLOCK_GATE SKIPPED $(date -u +%FT%TZ) $(hostname): $1" >"$STATE/clock_gate"; }
+if [[ ! -f "$GATE" ]]; then gate_skip "WARN $GATE is missing on the VM: clock lock not read back"
+elif (( GPUS != 1 )); then gate_skip "clock gate skipped: $GPUS GPU lanes (the loaded readback covers one GPU)"
 else
   gate_run; GRC=$?
   if [[ $GRC == 3 ]]; then
