@@ -449,6 +449,12 @@ CUDA_SRC = r'''
 #ifndef OKC_FPNOMATH
 #define OKC_FPNOMATH 0  // feed probe V2: no dequant / MMA, loaded words XOR-folded
 #endif
+#ifndef OKC_FPNOFIN
+#define OKC_FPNOFIN 0  // feed probe V2f: the final pass compiled out (V2 + this)
+#endif
+#if OKC_FPNOFIN && !OKC_FPNOMATH
+#error "OKC_FPNOFIN is a V2 variant: it needs OKC_FPNOMATH=1"
+#endif
 #ifndef OKC_WGSX
 #define OKC_WGSX 0  // dev: 1 = WGS without the wgmma, 2 = WGS phases skipped
 #endif
@@ -3776,6 +3782,7 @@ __global__ void __launch_bounds__(NTL, 1) moe_fused(Params p) {
     for (int i = i0; i < JMAX * 16; i += G * NT) p.doneAs[i] = 0;
 #endif
   }
+#if !OKC_FPNOFIN
   // final: out[t] = sum_s w * rsqrt(ss/HD + eps) * ybuf[pos]
 #if OKC_WGS && OKC_WGSFINSS
   // item = one token's whole row (thread = 8 columns): pass 1 sums each local route's y^2 over the row (warp
@@ -3915,6 +3922,7 @@ __global__ void __launch_bounds__(NTL, 1) moe_fused(Params p) {
     dst[0] = o[0]; dst[1] = o[1];
   }
 #endif
+#endif  // !OKC_FPNOFIN
   DBG(5);  // nothing to reset at exit: the flags were zeroed after the barrier, ss is double buffered
 }
 
@@ -4458,7 +4466,7 @@ def _ext(defines=None):
         arch = f"{major}{minor}" + ("a" if major == 9 else "")
         tag = "_".join(d.replace("=", "").replace("-D", "").replace("@", "src").lower() for d in defines) or "main"
         _EXTS[defines] = load_inline(
-            name=f"okc_moe_w4a16_fp29_{tag}_sm{arch}",
+            name=(lambda n: n if len(n) <= 190 else "okc_moe_w4a16_fp29_long%s_sm%s" % (__import__("hashlib").sha1(n.encode()).hexdigest()[:16], arch))(f"okc_moe_w4a16_fp29_{tag}_sm{arch}"),
             cpp_sources=CPP_SRC,
             cuda_sources=src,
             functions=["okc_run", "okc_set_pdl", "okc_set_coop"],

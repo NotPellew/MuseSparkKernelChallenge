@@ -27,6 +27,7 @@ import reference  # noqa: E402
 JUDGE_SEEDS = {1: 8498658049937637325, 8: 8498727295477810651, 16: 8498681131784361766, 32: 8498704213631086208,
                128: 8498750377324535095, 256: 8498773459171259540}
 V2_EXTRA = ("-DOKC_FPNOMATH=1",)
+V2F_EXTRA = ("-DOKC_FPNOFIN=1",)  # V2f = V2 + the final pass compiled out (REVIEW_opus1 M1)
 TRACE_EXTRA = ("-DOKC_FPT=1",)
 FPT_CAP = 4096
 LOCAL_DEFS = ("-DOKC_NS=1", "-DOKC_NSF=1", "-DOKC_FT_T=16")
@@ -48,8 +49,9 @@ def load(path, name):
         return mod
     text = open(path, encoding="utf-8").read()  # short extension prefix (PyInit_ name limit with the local defines)
     # (local build names are hashed: the localized define list makes the PyInit_ symbol too long)
-    short = 'name=f"fp' + name[-3:] + '_{__import__("hashlib").md5(tag.encode()).hexdigest()[:12]}'  # (3.12 f-string)
-    text, n = re.subn(r'name=f"okc_moe_w4a16_[a-z0-9]+_\{tag\}', lambda m: short, text)
+    short = 'f"fp' + name[-3:] + '_{__import__("hashlib").md5(tag.encode()).hexdigest()[:12]}'  # (3.12 f-string)
+    # c1b: name=f"okc_..._{tag}..."; fp_c1b.py: name=(lambda n: ...)(f"okc_..._{tag}...") (long-name hash, make_probe.py)
+    text, n = re.subn(r'(name=|\)\()f"okc_moe_w4a16_[a-z0-9]+_\{tag\}', lambda m: m.group(1) + short, text)
     assert n == 1, n
     mod = types.ModuleType(name)
     mod.__file__ = path
@@ -91,14 +93,26 @@ def v2_defines(mod, M, sfx):
     return b + V2_EXTRA + (("-DOKC_WGSX=1",) if "-DOKC_WGS=1" in b else ()) + tuple(sfx)
 
 
+def v2f_defines(mod, M, sfx):
+    b = base_defines(mod, M, sfx)
+    return b + V2_EXTRA + V2F_EXTRA + (("-DOKC_WGSX=1",) if "-DOKC_WGS=1" in b else ()) + tuple(sfx)
+
+
 def trace_defines(mod, M, sfx):
     return base_defines(mod, M, sfx) + TRACE_EXTRA + tuple(sfx)
+
+
+def v2trace_defines(mod, M, sfx):
+    """V2 + the address trace: V2's own weight-unit order (REVIEW_opus1 M2)"""
+    b = base_defines(mod, M, sfx)
+    return b + V2_EXTRA + TRACE_EXTRA + (("-DOKC_WGSX=1",) if "-DOKC_WGS=1" in b else ()) + tuple(sfx)
 
 
 def all_builds(mod, sfx, shapes):
     out = []
     for M in shapes:
-        for d in (v2_defines(mod, M, sfx), trace_defines(mod, M, sfx)):
+        for d in (v2_defines(mod, M, sfx), v2f_defines(mod, M, sfx), trace_defines(mod, M, sfx),
+                  v2trace_defines(mod, M, sfx)):
             if d not in out:
                 out.append(d)
     return out

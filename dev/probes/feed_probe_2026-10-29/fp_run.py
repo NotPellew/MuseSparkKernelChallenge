@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""Feed probe run (measurement only): V1 c1b | V2 no-math | V3 pure weight stream (c1b's per-CTA unit lists) |
-V4 linear stream (same bytes, one contiguous run), plus extras V3d / V4d (V3 / V4 with a 6-slot ring, box only).
+"""Feed probe run (measurement only): V1 c1b | V2 no-math | V2f no-math + no final pass | V3 pure weight stream (c1b's
+per-CTA unit lists) | V4 linear stream (same bytes, one contiguous run, equal per-CTA chunks) | V4b linear stream with
+c1b's per-CTA unit counts, plus extras V3d / V4d (V3 / V4 with a 6-slot ring, box only).
+Equivalence (29zg / REVIEW_opus1 M2): every arm's unit count, bytes and unit-order hash are logged per shape (FP_EQUIV);
+V2's order comes from its own trace build (V2 + -DOKC_FPT=1) and must equal c1b's trace.
+S3: FP_PROC=<k> tags the result files _p<k> (fp_jobs.sh run runs FP_PROCS=2 processes in sequence); --agree compares them.
 
 Per judge shape (bs 1 8 16 32 128 256, the judge's own case seeds): untimed trace run of the c1b-equivalent trace build
 (output checked against the reference), then CUDA graphs of every arm (3 warmups on a side stream), ROUNDS interleaved
@@ -10,6 +14,7 @@ pre-registered decisions (README.md).
 
   box:   python3 -u dev/probes/feed_probe_2026-10-29/fp_run.py            (repo root; or fp_jobs.sh run)
   local: OKC_MEM=12G dev/gpurun timeout 3000 .venv-judge/bin/python dev/probes/feed_probe_2026-10-29/fp_run.py --local
+  agree: python3 dev/probes/feed_probe_2026-10-29/fp_run.py --agree   (after the FP_PROCS runs)
 """
 import csv
 import json
@@ -28,6 +33,7 @@ ROUNDS = int(os.environ.get("FP_ROUNDS", "100" if "--local" not in sys.argv else
 WARM = 3
 SHAPES = [int(s) for s in os.environ.get("FP_SHAPES", "1,8,16,32,128,256" if not C.LOCAL else "1,8,16").split(",")]
 OUT = os.path.join(C.ROOT, "h200", "results", "feed_probe_2026-10-29") if not C.LOCAL else os.path.join(C.HERE, "results_local")
+TAG = ("local" if C.LOCAL else "h200") + (f"_p{os.environ['FP_PROC']}" if os.environ.get("FP_PROC") else "")
 T0 = time.time()
 
 
@@ -77,13 +83,14 @@ def main():
     sx = fp_stream.ext()
     log(f"FP_BUILT {len(builds)} probe builds + stream kernel")
     ns_c1b = 1 if C.LOCAL else c1b.MAIN_NS      # c1b's weight ring depth (H200: 3 for every build; WGS_NS = 3)
-    arms = ["V1", "V2", "V3", "V4"] + ([] if C.LOCAL else ["V3d", "V4d"])
+    arms = ["V1", "V2", "V2f", "V3", "V4", "V4b"] + ([] if C.LOCAL else ["V3d", "V4d"])
     scratch2 = c1b._make_scratch(dev)                      # V2's own scratch (its outputs are garbage)
     dbg = torch.zeros(G + G * C.FPT_CAP, dtype=torch.int64, device=dev)
     lin = None
     flush = torch.empty(64 * 1024 * 1024, dtype=torch.int32, device=dev)
     os.makedirs(OUT, exist_ok=True)
-    raw_rows, summ_rows, diff_rows, res = [], [], [], {"clocks": clk, "grid": G, "rounds": ROUNDS, "local": C.LOCAL, "cases": {}}
+    raw_rows, summ_rows, diff_rows, res = [], [], [], {"clocks": clk, "grid": G, "rounds": ROUNDS, "local": C.LOCAL, "tag": TAG,
+                                                       "shapes": SHAPES, "cases": {}}
     wt = {"wAu": state["w"][10], "wBu": state["w"][11], "wAf": state["w"][8], "wBf": state["w"][9]}
     if len(state["w"]) > 13:
         wt.update({"wAs": state["w"][12], "wBs": state["w"][13]})
@@ -121,6 +128,22 @@ def main():
         log(f"FP_TRACE bs{bs}: " + json.dumps(st))
         if not ok_t:
             log(f"FP_TRACE_REF_FAIL bs{bs}: {msg_t}")
+        # ---- V2's own unit order (M2): V2 + trace build, on V2's scratch; must equal c1b's trace
+        h1 = fp_stream.order_hash(lists)
+        e2t = fp._ext(C.v2trace_defines(fp, bs, sfx))
+        dbg.zero_()
+        out_2t = torch.empty((bs, 4096), dtype=torch.bfloat16, device=dev)
+        e2t.okc_run(state["w"], list(scratch2) + [dbg], x, ids, tw, out_2t, state["lo"], state["cnt"], G)
+        torch.cuda.synchronize()
+        cnt2 = dbg[:G].cpu().tolist()
+        assert max(cnt2) <= C.FPT_CAP, f"V2 trace cap {max(cnt2)}"
+        tab2 = dbg[G:].view(G, C.FPT_CAP).cpu()
+        lists2 = [tab2[b, :cnt2[b]].tolist() for b in range(G)]
+        st["v2_order_same"] = lists2 == lists
+        st["v2_sets_same"] = [sorted(a) for a in lists2] == [sorted(a) for a in lists]
+        if not st["v2_order_same"]:
+            log(f"FP_V2_ORDER_DIFF bs{bs}: V2 units {sum(map(len, lists2))} vs c1b {nunits}, sets_same={st['v2_sets_same']}"
+                " -> V2-based diffs at this shape are NOT order-equivalent")
         # ---- V1 correctness on this case
         out1 = c1b.kernel_fn(data, state)
         ok1, msg1 = reference.check_implementation(data, out1, weights)
@@ -128,20 +151,46 @@ def main():
         if not ok1:
             log(f"FP_V1_REF_FAIL bs{bs}: {msg1}")
         # ---- arms
-        a3, o3 = fp_stream.csr(lists, dev)
+        t3, s3 = fp_stream.table(lists, dev)
         if lin is None or lin.numel() * 4 < nbytes:
             lin = torch.randint(0, 2**31 - 1, (max(nbytes, 760 * 1024 * 1024) // 4,), dtype=torch.int32, device=dev)
-        a4, o4 = fp_stream.csr(fp_stream.linear_lists(lin.data_ptr(), nunits, G), dev)
+        lists4 = fp_stream.linear_lists(lin.data_ptr(), nunits, G)
+        lists4b = fp_stream.linear_lists_counts(lin.data_ptr(), per_cta)
+        t4, s4 = fp_stream.table(lists4, dev)
+        t4b, s4b = fp_stream.table(lists4b, dev)
+        lists3_dev = fp_stream.lists_from_table(t3.cpu().tolist(), s3, G)  # what V3 will actually replay
+        assert lists3_dev == lists, "V3 table != c1b trace"
+
+        def eq(ls, src):
+            u = sum(len(l) for l in ls)
+            return {"units": u, "bytes": u * fp_stream.UNIT_BYTES, "order_hash": fp_stream.order_hash(ls),
+                    "per_cta_min_max": [min(map(len, ls)), max(map(len, ls))], "source": src}
+        equiv = {"V1": eq(lists, "c1b trace build (c1b + FPT_REC only; SASS: + STG/ATOMG)"),
+                 "V2": eq(lists2, "V2 trace build (V2 + FPT_REC)"),
+                 "V2f": dict(eq(lists2, "= V2: the FPNOFIN region has no weight TMA site (make_probe.py assert)")),
+                 "V3": eq(lists3_dev, "device table read back"),
+                 "V4": eq(lists4, "contiguous, equal per-CTA chunks"),
+                 "V4b": eq(lists4b, "contiguous, c1b per-CTA counts")}
+        equiv["V3d"], equiv["V4d"] = dict(equiv["V3"], ring=6), dict(equiv["V4"], ring=6)
+        equiv = {a: equiv[a] for a in arms}
+        st["equiv"] = equiv
+        st["equiv_ok"] = (st["v2_order_same"] and equiv["V3"]["order_hash"] == equiv["V1"]["order_hash"]
+                          and len({equiv[a]["bytes"] for a in arms}) == 1
+                          and [len(l) for l in lists4b] == per_cta)
+        log(f"FP_EQUIV bs{bs}: ok={st['equiv_ok']} " + json.dumps({a: [v["units"], v["bytes"], v["order_hash"]] for a, v in equiv.items()}))
         e2 = fp._ext(C.v2_defines(fp, bs, sfx))
+        e2f = fp._ext(C.v2f_defines(fp, bs, sfx))
         out2 = torch.empty((bs, 4096), dtype=torch.bfloat16, device=dev)
         sink = torch.zeros(G * 4, dtype=torch.int32, device=dev)
         fns = {
             "V1": lambda: c1b.kernel_fn(data, state),
             "V2": lambda: e2.okc_run(state["w"], scratch2, x, ids, tw, out2, state["lo"], state["cnt"], G),
-            "V3": lambda: sx.fp_stream_run(a3, o3, sink, G, ns_c1b, l2h),
-            "V4": lambda: sx.fp_stream_run(a4, o4, sink, G, ns_c1b, l2h),
-            "V3d": lambda: sx.fp_stream_run(a3, o3, sink, G, 6, l2h),
-            "V4d": lambda: sx.fp_stream_run(a4, o4, sink, G, 6, l2h),
+            "V2f": lambda: e2f.okc_run(state["w"], scratch2, x, ids, tw, out2, state["lo"], state["cnt"], G),
+            "V3": lambda: sx.fp_stream_run(t3, s3, sink, G, ns_c1b, l2h),
+            "V4": lambda: sx.fp_stream_run(t4, s4, sink, G, ns_c1b, l2h),
+            "V4b": lambda: sx.fp_stream_run(t4b, s4b, sink, G, ns_c1b, l2h),
+            "V3d": lambda: sx.fp_stream_run(t3, s3, sink, G, 6, l2h),
+            "V4d": lambda: sx.fp_stream_run(t4, s4, sink, G, 6, l2h),
         }
         graphs = {a: graph(fns[a]) for a in arms}
         times = {a: [] for a in arms}
@@ -165,7 +214,8 @@ def main():
             v = times[a]
             summ_rows.append([bs, a, round(t[a], 3), round(q(v, 0), 3), round(q(v, 2), 3), round(min(v), 3), round(max(v), 3),
                               len(v), nbytes, row["TBps"][a]])
-        pairs = {"V1-V2": ("V1", "V2"), "V2-V3": ("V2", "V3"), "V3-V4": ("V3", "V4"), "V1-V3": ("V1", "V3")}
+        pairs = {"V1-V2": ("V1", "V2"), "V2-V3": ("V2", "V3"), "V3-V4": ("V3", "V4"), "V1-V3": ("V1", "V3"),
+                 "V2-V2f": ("V2", "V2f"), "V2f-V3": ("V2f", "V3"), "V3-V4b": ("V3", "V4b"), "V4b-V4": ("V4b", "V4")}
         if "V3d" in arms:
             pairs.update({"V3-V3d": ("V3", "V3d"), "V4-V4d": ("V4", "V4d"), "V3d-V4d": ("V3d", "V4d")})
         row["paired_diff_us"] = {}
@@ -184,7 +234,7 @@ def main():
 
 
 def write(res, raw_rows, summ_rows, diff_rows):
-    tag = "local" if C.LOCAL else "h200"
+    tag = TAG
     with open(os.path.join(OUT, f"fp_raw_{tag}.csv"), "w", newline="") as f:
         csv.writer(f).writerows([["bs", "arm", "round", "us"]] + raw_rows)
     with open(os.path.join(OUT, f"fp_summary_{tag}.csv"), "w", newline="") as f:
@@ -203,35 +253,73 @@ def reference_weights():
 
 
 def decisions(res):
+    """pre-registered rules (README). Rule A on V2f-V3 (M1: the final is not barrier-free-recoverable); Rule B on V3-V4b
+    (S1: order / layout without c1b's per-CTA imbalance), reading "both" = bs16 AND bs32 (S2). A rule is only valid if
+    the arms were equivalent (FP_EQUIV ok) at every shape it reads."""
     cs = res["cases"]
 
     def d(bs, k):
         r = cs.get(f"bs{bs}")
         return None if r is None else r["paired_diff_us"][k][0]
-    a = {bs: d(bs, "V2-V3") for bs in (1, 8, 16, 32)}
-    b = {bs: d(bs, "V3-V4") for bs in (16, 32)}
-    out = {"V2-V3_us": a, "V3-V4_us": b, "V1-V2_us": {k: v["paired_diff_us"]["V1-V2"][0] for k, v in cs.items()}}
+
+    def eqok(shapes):
+        return all(cs.get(f"bs{bs}", {}).get("stats", {}).get("equiv_ok", False) for bs in shapes)
+    a = {bs: d(bs, "V2f-V3") for bs in (1, 8, 16, 32)}
+    b = {bs: d(bs, "V3-V4b") for bs in (16, 32)}
+    out = {"V2f-V3_us": a, "V3-V4b_us": b,
+           "info_V2-V3_us": {bs: d(bs, "V2-V3") for bs in (1, 8, 16, 32)},
+           "info_V2-V2f_final_us": {k: v["paired_diff_us"]["V2-V2f"][0] for k, v in cs.items()},
+           "info_V3-V4_us": {bs: d(bs, "V3-V4") for bs in (16, 32)},
+           "info_V4b-V4_imbalance_us": {bs: d(bs, "V4b-V4") for bs in (16, 32)},
+           "V1-V2_us": {k: v["paired_diff_us"]["V1-V2"][0] for k, v in cs.items()},
+           "equiv_ok": {k: v["stats"].get("equiv_ok") for k, v in cs.items()}}
     if all(v is not None for v in a.values()):
-        out["rule_A_drop_barrier_free"] = all(v < 1.5 for v in a.values())
+        out["rule_A_drop_barrier_free"] = all(v < 1.5 for v in a.values()) if eqok((1, 8, 16, 32)) else "INVALID (equiv)"
     if all(v is not None for v in b.values()):
-        out["rule_B_open_repack_lane_either"] = any(v >= 5.0 for v in b.values())
-        out["rule_B_open_repack_lane_both"] = all(v >= 5.0 for v in b.values())
+        out["rule_B_open_repack_lane"] = all(v >= 5.0 for v in b.values()) if eqok((16, 32)) else "INVALID (equiv)"
     return out
+
+
+def agree():
+    """S3: the decision needs every process on the same side of each threshold"""
+    import glob
+    fs = sorted(glob.glob(os.path.join(OUT, "fp_h200_p*.json")))
+    rs = [json.load(open(f)) for f in fs]
+    print("FP_AGREE files:", [(os.path.basename(f), r.get("rounds"), r.get("shapes")) for f, r in zip(fs, rs)], flush=True)
+    if len(rs) < 2:
+        print("FP_AGREE FAIL: fewer than 2 process results", flush=True)
+        return 1
+    out = {}
+    for k in ("rule_A_drop_barrier_free", "rule_B_open_repack_lane"):
+        v = [r["decisions"].get(k) for r in rs]
+        out[k] = v[0] if len(set(map(str, v))) == 1 else f"DISAGREE {v}"
+    out["V2f-V3_us"] = [r["decisions"].get("V2f-V3_us") for r in rs]
+    out["V3-V4b_us"] = [r["decisions"].get("V3-V4b_us") for r in rs]
+    out["equiv_ok"] = [r["decisions"].get("equiv_ok") for r in rs]
+    bad = any(e is not True for r in rs for e in r["decisions"].get("equiv_ok", {}).values())
+    print("FP_AGREE " + json.dumps(out), flush=True)
+    if bad:   # an arm was not byte/order-equivalent: the probe is broken, not the hypothesis -> fail the job loudly
+        print("FP_AGREE FAIL: equivalence check failed in some process/shape (see FP_EQUIV lines)", flush=True)
+        return 1
+    return 0
 
 
 def table(res):
     arms = list(next(iter(res["cases"].values()))["median_us"])
-    print("\n| bs | MB | " + " | ".join(f"{a} µs" for a in arms) + " | V1−V2 math | V2−V3 sync/route | V3−V4 order | "
-          + " | ".join(f"{a} TB/s" for a in arms) + " |", flush=True)
-    print("|---" * (3 + 2 * len(arms) + 3) + "|", flush=True)
+    print("\n| bs | MB | " + " | ".join(f"{a} µs" for a in arms) + " | V1−V2 math | V2−V2f final | V2f−V3 sync/route (A)"
+          " | V3−V4b order (B) | V4b−V4 imbalance | " + " | ".join(f"{a} TB/s" for a in arms) + " |", flush=True)
+    print("|---" * (2 + 2 * len(arms) + 5) + "|", flush=True)
     for k, r in res["cases"].items():
         p = r["paired_diff_us"]
         print(f"| {k} | {r['stats']['bytes_MB']} | " + " | ".join(str(r["median_us"][a]) for a in arms)
-              + f" | {p['V1-V2'][0]} | {p['V2-V3'][0]} | {p['V3-V4'][0]} | " + " | ".join(str(r["TBps"][a]) for a in arms) + " |",
+              + f" | {p['V1-V2'][0]} | {p['V2-V2f'][0]} | {p['V2f-V3'][0]} | {p['V3-V4b'][0]} | {p['V4b-V4'][0]} | "
+              + " | ".join(str(r["TBps"][a]) for a in arms) + " |",
               flush=True)
     print("FP_DECISIONS " + json.dumps(res["decisions"]), flush=True)
 
 
 if __name__ == "__main__":
     reference = C.reference
+    if "--agree" in sys.argv:
+        sys.exit(agree())
     main()

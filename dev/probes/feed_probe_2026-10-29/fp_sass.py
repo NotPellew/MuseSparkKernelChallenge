@@ -48,7 +48,7 @@ for name, so in list(c1.items()) + list(fp.items()):
     print(f"| {name} | " + " | ".join(str(c[o]) for o in OPS) + f" | {md[name]} |", flush=True)
 print("\nidentity (fp_c1b default build vs c1b cached build, same defines):")
 for name in fp:
-    if "fpnomath" in name or "fpt1" in name or "stream" in name:
+    if "fpnomath" in name or "fpt1" in name or "stream" in name or "_long" in name:   # _long = hashed probe-macro build
         continue
     twin = name.replace("okc_moe_w4a16_fp29_", "okc_moe_w4a16_c1b_")
     print(f"  {name}: " + ("SAME SASS" if md.get(twin) == md[name] else f"DIFFERENT vs {twin} ({md.get(twin)})"))
