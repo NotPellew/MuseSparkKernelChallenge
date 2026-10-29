@@ -1,0 +1,1282 @@
+{
+ "clocks": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz",
+ "grid": 132,
+ "rounds": 100,
+ "local": false,
+ "tag": "h200_p2",
+ "shapes": [
+  1,
+  8,
+  16,
+  32,
+  128,
+  256
+ ],
+ "cases": {
+  "bs1": {
+   "stats": {
+    "bs": 1,
+    "build": "-DOKC_NW=8 -DOKC_TINY=1 -DOKC_EPI4=0 -DOKC_FAST1=2 -DOKC_L2H=0 -DOKC_NACC=4 -DOKC_UWARP=0 -DOKC_WS=1 -DOKC_WSB=1 -DOKC_WSBL=2 -DOKC_WSBLK=2 -DOKC_FINPF=1 -DOKC_UR=1",
+    "l2h": 0,
+    "units": 2304,
+    "bytes_MB": 84.93,
+    "unique_units": 2304,
+    "units_by_tensor": {
+     "wAu": 1536,
+     "wBu": 768,
+     "wAf": 0,
+     "wBf": 0,
+     "wAs": 0,
+     "wBs": 0
+    },
+    "unaccounted_units": 0,
+    "units_per_cta_min_med_max": [
+     14,
+     18.0,
+     18
+    ],
+    "trace_build_ref_ok": true,
+    "trace_repeat_same_order": true,
+    "trace_repeat_same_sets": true,
+    "v2_order_same": true,
+    "v2_sets_same": true,
+    "v1_ref_ok": true,
+    "equiv": {
+     "V1": {
+      "units": 2304,
+      "bytes": 84934656,
+      "order_hash": "b078fc875c28",
+      "per_cta_min_max": [
+       14,
+       18
+      ],
+      "source": "c1b trace build (c1b + FPT_REC only; SASS: + STG/ATOMG)"
+     },
+     "V2": {
+      "units": 2304,
+      "bytes": 84934656,
+      "order_hash": "b078fc875c28",
+      "per_cta_min_max": [
+       14,
+       18
+      ],
+      "source": "V2 trace build (V2 + FPT_REC)"
+     },
+     "V2f": {
+      "units": 2304,
+      "bytes": 84934656,
+      "order_hash": "b078fc875c28",
+      "per_cta_min_max": [
+       14,
+       18
+      ],
+      "source": "= V2: the FPNOFIN region has no weight TMA site (make_probe.py assert)"
+     },
+     "V3": {
+      "units": 2304,
+      "bytes": 84934656,
+      "order_hash": "b078fc875c28",
+      "per_cta_min_max": [
+       14,
+       18
+      ],
+      "source": "device table read back"
+     },
+     "V4": {
+      "units": 2304,
+      "bytes": 84934656,
+      "order_hash": "10caa210631d",
+      "per_cta_min_max": [
+       17,
+       18
+      ],
+      "source": "contiguous, equal per-CTA chunks"
+     },
+     "V4b": {
+      "units": 2304,
+      "bytes": 84934656,
+      "order_hash": "382366d0daa4",
+      "per_cta_min_max": [
+       14,
+       18
+      ],
+      "source": "contiguous, c1b per-CTA counts"
+     },
+     "V3d": {
+      "units": 2304,
+      "bytes": 84934656,
+      "order_hash": "b078fc875c28",
+      "per_cta_min_max": [
+       14,
+       18
+      ],
+      "source": "device table read back",
+      "ring": 6
+     },
+     "V4d": {
+      "units": 2304,
+      "bytes": 84934656,
+      "order_hash": "10caa210631d",
+      "per_cta_min_max": [
+       17,
+       18
+      ],
+      "source": "contiguous, equal per-CTA chunks",
+      "ring": 6
+     }
+    },
+    "equiv_ok": true
+   },
+   "median_us": {
+    "V1": 38.08,
+    "V2": 37.3,
+    "V2f": 36.77,
+    "V3": 31.02,
+    "V4": 30.98,
+    "V4b": 30.9,
+    "V3d": 30.51,
+    "V4d": 30.43
+   },
+   "iqr_us": {
+    "V1": 1.33,
+    "V2": 1.57,
+    "V2f": 1.62,
+    "V3": 0.97,
+    "V4": 1.41,
+    "V4b": 1.39,
+    "V3d": 1.27,
+    "V4d": 1.69
+   },
+   "TBps": {
+    "V1": 2.23,
+    "V2": 2.277,
+    "V2f": 2.31,
+    "V3": 2.738,
+    "V4": 2.742,
+    "V4b": 2.749,
+    "V3d": 2.784,
+    "V4d": 2.791
+   },
+   "paired_diff_us": {
+    "V1-V2": [
+     0.58,
+     -0.58,
+     1.53
+    ],
+    "V2-V3": [
+     6.24,
+     5.25,
+     7.58
+    ],
+    "V3-V4": [
+     0.1,
+     -0.99,
+     0.99
+    ],
+    "V1-V3": [
+     6.85,
+     5.8,
+     7.85
+    ],
+    "V2-V2f": [
+     0.48,
+     0.13,
+     0.9
+    ],
+    "V2f-V3": [
+     5.76,
+     5.26,
+     6.72
+    ],
+    "V3-V4b": [
+     0.14,
+     -1.06,
+     1.02
+    ],
+    "V4b-V4": [
+     0.02,
+     -1.43,
+     1.1
+    ],
+    "V3-V3d": [
+     0.59,
+     0.06,
+     0.98
+    ],
+    "V4-V4d": [
+     0.35,
+     -0.18,
+     0.92
+    ],
+    "V3d-V4d": [
+     -0.02,
+     -0.99,
+     0.42
+    ]
+   }
+  },
+  "bs8": {
+   "stats": {
+    "bs": 8,
+    "build": "-DOKC_NW=8 -DOKC_TINY=1 -DOKC_CPF=0 -DOKC_EPI4=0 -DOKC_FAST1=2 -DOKC_NACC=4 -DOKC_UWARP=0 -DOKC_WS=1 -DOKC_WSB=1 -DOKC_WSBL=2 -DOKC_WSBLK=1 -DOKC_FINPF=1",
+    "l2h": 1,
+    "units": 3840,
+    "bytes_MB": 141.56,
+    "unique_units": 3840,
+    "units_by_tensor": {
+     "wAu": 2560,
+     "wBu": 1280,
+     "wAf": 0,
+     "wBf": 0,
+     "wAs": 0,
+     "wBs": 0
+    },
+    "unaccounted_units": 0,
+    "units_per_cta_min_med_max": [
+     28,
+     29.0,
+     30
+    ],
+    "trace_build_ref_ok": true,
+    "trace_repeat_same_order": true,
+    "trace_repeat_same_sets": true,
+    "v2_order_same": true,
+    "v2_sets_same": true,
+    "v1_ref_ok": true,
+    "equiv": {
+     "V1": {
+      "units": 3840,
+      "bytes": 141557760,
+      "order_hash": "ec2c7ab2cef8",
+      "per_cta_min_max": [
+       28,
+       30
+      ],
+      "source": "c1b trace build (c1b + FPT_REC only; SASS: + STG/ATOMG)"
+     },
+     "V2": {
+      "units": 3840,
+      "bytes": 141557760,
+      "order_hash": "ec2c7ab2cef8",
+      "per_cta_min_max": [
+       28,
+       30
+      ],
+      "source": "V2 trace build (V2 + FPT_REC)"
+     },
+     "V2f": {
+      "units": 3840,
+      "bytes": 141557760,
+      "order_hash": "ec2c7ab2cef8",
+      "per_cta_min_max": [
+       28,
+       30
+      ],
+      "source": "= V2: the FPNOFIN region has no weight TMA site (make_probe.py assert)"
+     },
+     "V3": {
+      "units": 3840,
+      "bytes": 141557760,
+      "order_hash": "ec2c7ab2cef8",
+      "per_cta_min_max": [
+       28,
+       30
+      ],
+      "source": "device table read back"
+     },
+     "V4": {
+      "units": 3840,
+      "bytes": 141557760,
+      "order_hash": "6265d08e2cf4",
+      "per_cta_min_max": [
+       29,
+       30
+      ],
+      "source": "contiguous, equal per-CTA chunks"
+     },
+     "V4b": {
+      "units": 3840,
+      "bytes": 141557760,
+      "order_hash": "11989b0505ce",
+      "per_cta_min_max": [
+       28,
+       30
+      ],
+      "source": "contiguous, c1b per-CTA counts"
+     },
+     "V3d": {
+      "units": 3840,
+      "bytes": 141557760,
+      "order_hash": "ec2c7ab2cef8",
+      "per_cta_min_max": [
+       28,
+       30
+      ],
+      "source": "device table read back",
+      "ring": 6
+     },
+     "V4d": {
+      "units": 3840,
+      "bytes": 141557760,
+      "order_hash": "6265d08e2cf4",
+      "per_cta_min_max": [
+       29,
+       30
+      ],
+      "source": "contiguous, equal per-CTA chunks",
+      "ring": 6
+     }
+    },
+    "equiv_ok": true
+   },
+   "median_us": {
+    "V1": 52.1,
+    "V2": 50.82,
+    "V2f": 50.08,
+    "V3": 42.58,
+    "V4": 42.88,
+    "V4b": 42.91,
+    "V3d": 42.37,
+    "V4d": 42.42
+   },
+   "iqr_us": {
+    "V1": 1.79,
+    "V2": 1.94,
+    "V2f": 1.38,
+    "V3": 1.57,
+    "V4": 1.66,
+    "V4b": 1.76,
+    "V3d": 1.76,
+    "V4d": 1.72
+   },
+   "TBps": {
+    "V1": 2.717,
+    "V2": 2.786,
+    "V2f": 2.827,
+    "V3": 3.325,
+    "V4": 3.301,
+    "V4b": 3.299,
+    "V3d": 3.341,
+    "V4d": 3.337
+   },
+   "paired_diff_us": {
+    "V1-V2": [
+     1.31,
+     0.58,
+     1.91
+    ],
+    "V2-V3": [
+     8.0,
+     7.18,
+     8.8
+    ],
+    "V3-V4": [
+     -0.14,
+     -0.73,
+     0.32
+    ],
+    "V1-V3": [
+     9.3,
+     8.35,
+     10.35
+    ],
+    "V2-V2f": [
+     0.91,
+     0.21,
+     1.43
+    ],
+    "V2f-V3": [
+     7.23,
+     6.57,
+     7.81
+    ],
+    "V3-V4b": [
+     -0.18,
+     -1.41,
+     1.05
+    ],
+    "V4b-V4": [
+     -0.08,
+     -0.7,
+     0.64
+    ],
+    "V3-V3d": [
+     0.34,
+     -1.24,
+     1.8
+    ],
+    "V4-V4d": [
+     0.34,
+     -0.99,
+     2.14
+    ],
+    "V3d-V4d": [
+     0.1,
+     -0.82,
+     0.73
+    ]
+   }
+  },
+  "bs16": {
+   "stats": {
+    "bs": 16,
+    "build": "-DOKC_NW=8 -DOKC_TINY=1 -DOKC_SPLIT=1 -DOKC_CPF=0 -DOKC_EPI4=0 -DOKC_FAST1=2 -DOKC_NACC=4 -DOKC_UWARP=0 -DOKC_WS=1 -DOKC_WSB=1 -DOKC_WSBL=2 -DOKC_WSBLK=2 -DOKC_FINPF=1",
+    "l2h": 1,
+    "units": 11520,
+    "bytes_MB": 424.67,
+    "unique_units": 11520,
+    "units_by_tensor": {
+     "wAu": 7680,
+     "wBu": 3840,
+     "wAf": 0,
+     "wBf": 0,
+     "wAs": 0,
+     "wBs": 0
+    },
+    "unaccounted_units": 0,
+    "units_per_cta_min_med_max": [
+     87,
+     87.0,
+     89
+    ],
+    "trace_build_ref_ok": true,
+    "trace_repeat_same_order": true,
+    "trace_repeat_same_sets": true,
+    "v2_order_same": true,
+    "v2_sets_same": true,
+    "v1_ref_ok": true,
+    "equiv": {
+     "V1": {
+      "units": 11520,
+      "bytes": 424673280,
+      "order_hash": "bec7db4958f8",
+      "per_cta_min_max": [
+       87,
+       89
+      ],
+      "source": "c1b trace build (c1b + FPT_REC only; SASS: + STG/ATOMG)"
+     },
+     "V2": {
+      "units": 11520,
+      "bytes": 424673280,
+      "order_hash": "bec7db4958f8",
+      "per_cta_min_max": [
+       87,
+       89
+      ],
+      "source": "V2 trace build (V2 + FPT_REC)"
+     },
+     "V2f": {
+      "units": 11520,
+      "bytes": 424673280,
+      "order_hash": "bec7db4958f8",
+      "per_cta_min_max": [
+       87,
+       89
+      ],
+      "source": "= V2: the FPNOFIN region has no weight TMA site (make_probe.py assert)"
+     },
+     "V3": {
+      "units": 11520,
+      "bytes": 424673280,
+      "order_hash": "bec7db4958f8",
+      "per_cta_min_max": [
+       87,
+       89
+      ],
+      "source": "device table read back"
+     },
+     "V4": {
+      "units": 11520,
+      "bytes": 424673280,
+      "order_hash": "76b683c96668",
+      "per_cta_min_max": [
+       87,
+       88
+      ],
+      "source": "contiguous, equal per-CTA chunks"
+     },
+     "V4b": {
+      "units": 11520,
+      "bytes": 424673280,
+      "order_hash": "bd7709ca57b2",
+      "per_cta_min_max": [
+       87,
+       89
+      ],
+      "source": "contiguous, c1b per-CTA counts"
+     },
+     "V3d": {
+      "units": 11520,
+      "bytes": 424673280,
+      "order_hash": "bec7db4958f8",
+      "per_cta_min_max": [
+       87,
+       89
+      ],
+      "source": "device table read back",
+      "ring": 6
+     },
+     "V4d": {
+      "units": 11520,
+      "bytes": 424673280,
+      "order_hash": "76b683c96668",
+      "per_cta_min_max": [
+       87,
+       88
+      ],
+      "source": "contiguous, equal per-CTA chunks",
+      "ring": 6
+     }
+    },
+    "equiv_ok": true
+   },
+   "median_us": {
+    "V1": 121.86,
+    "V2": 121.78,
+    "V2f": 120.72,
+    "V3": 112.1,
+    "V4": 111.87,
+    "V4b": 112.34,
+    "V3d": 111.46,
+    "V4d": 111.36
+   },
+   "iqr_us": {
+    "V1": 1.75,
+    "V2": 1.42,
+    "V2f": 1.71,
+    "V3": 1.1,
+    "V4": 0.96,
+    "V4b": 1.24,
+    "V3d": 0.83,
+    "V4d": 0.67
+   },
+   "TBps": {
+    "V1": 3.485,
+    "V2": 3.487,
+    "V2f": 3.518,
+    "V3": 3.788,
+    "V4": 3.796,
+    "V4b": 3.78,
+    "V3d": 3.81,
+    "V4d": 3.814
+   },
+   "paired_diff_us": {
+    "V1-V2": [
+     -0.03,
+     -0.96,
+     1.26
+    ],
+    "V2-V3": [
+     9.65,
+     8.96,
+     10.68
+    ],
+    "V3-V4": [
+     0.29,
+     -0.54,
+     1.17
+    ],
+    "V1-V3": [
+     9.73,
+     9.0,
+     10.84
+    ],
+    "V2-V2f": [
+     1.12,
+     0.26,
+     2.3
+    ],
+    "V2f-V3": [
+     8.51,
+     7.46,
+     9.27
+    ],
+    "V3-V4b": [
+     -0.32,
+     -0.86,
+     0.57
+    ],
+    "V4b-V4": [
+     0.34,
+     -0.44,
+     1.1
+    ],
+    "V3-V3d": [
+     0.54,
+     0.0,
+     1.27
+    ],
+    "V4-V4d": [
+     0.54,
+     0.0,
+     1.1
+    ],
+    "V3d-V4d": [
+     0.16,
+     -0.35,
+     0.77
+    ]
+   }
+  },
+  "bs32": {
+   "stats": {
+    "bs": 32,
+    "build": "-DOKC_NW=16 -DOKC_FAST1=0 -DOKC_EPI4=0 -DOKC_WGS=1",
+    "l2h": 1,
+    "units": 10752,
+    "bytes_MB": 396.36,
+    "unique_units": 10752,
+    "units_by_tensor": {
+     "wAu": 0,
+     "wBu": 0,
+     "wAf": 0,
+     "wBf": 0,
+     "wAs": 7168,
+     "wBs": 3584
+    },
+    "unaccounted_units": 0,
+    "units_per_cta_min_med_max": [
+     71,
+     82.0,
+     84
+    ],
+    "trace_build_ref_ok": true,
+    "trace_repeat_same_order": true,
+    "trace_repeat_same_sets": true,
+    "v2_order_same": true,
+    "v2_sets_same": true,
+    "v1_ref_ok": true,
+    "equiv": {
+     "V1": {
+      "units": 10752,
+      "bytes": 396361728,
+      "order_hash": "cd9356d5e936",
+      "per_cta_min_max": [
+       71,
+       84
+      ],
+      "source": "c1b trace build (c1b + FPT_REC only; SASS: + STG/ATOMG)"
+     },
+     "V2": {
+      "units": 10752,
+      "bytes": 396361728,
+      "order_hash": "cd9356d5e936",
+      "per_cta_min_max": [
+       71,
+       84
+      ],
+      "source": "V2 trace build (V2 + FPT_REC)"
+     },
+     "V2f": {
+      "units": 10752,
+      "bytes": 396361728,
+      "order_hash": "cd9356d5e936",
+      "per_cta_min_max": [
+       71,
+       84
+      ],
+      "source": "= V2: the FPNOFIN region has no weight TMA site (make_probe.py assert)"
+     },
+     "V3": {
+      "units": 10752,
+      "bytes": 396361728,
+      "order_hash": "cd9356d5e936",
+      "per_cta_min_max": [
+       71,
+       84
+      ],
+      "source": "device table read back"
+     },
+     "V4": {
+      "units": 10752,
+      "bytes": 396361728,
+      "order_hash": "b1117f72d1c3",
+      "per_cta_min_max": [
+       81,
+       82
+      ],
+      "source": "contiguous, equal per-CTA chunks"
+     },
+     "V4b": {
+      "units": 10752,
+      "bytes": 396361728,
+      "order_hash": "bb0f614647c2",
+      "per_cta_min_max": [
+       71,
+       84
+      ],
+      "source": "contiguous, c1b per-CTA counts"
+     },
+     "V3d": {
+      "units": 10752,
+      "bytes": 396361728,
+      "order_hash": "cd9356d5e936",
+      "per_cta_min_max": [
+       71,
+       84
+      ],
+      "source": "device table read back",
+      "ring": 6
+     },
+     "V4d": {
+      "units": 10752,
+      "bytes": 396361728,
+      "order_hash": "b1117f72d1c3",
+      "per_cta_min_max": [
+       81,
+       82
+      ],
+      "source": "contiguous, equal per-CTA chunks",
+      "ring": 6
+     }
+    },
+    "equiv_ok": true
+   },
+   "median_us": {
+    "V1": 127.26,
+    "V2": 119.74,
+    "V2f": 115.42,
+    "V3": 105.17,
+    "V4": 104.5,
+    "V4b": 104.78,
+    "V3d": 104.64,
+    "V4d": 104.29
+   },
+   "iqr_us": {
+    "V1": 1.63,
+    "V2": 1.26,
+    "V2f": 1.03,
+    "V3": 0.98,
+    "V4": 0.91,
+    "V4b": 1.04,
+    "V3d": 0.7,
+    "V4d": 0.73
+   },
+   "TBps": {
+    "V1": 3.114,
+    "V2": 3.31,
+    "V2f": 3.434,
+    "V3": 3.769,
+    "V4": 3.793,
+    "V4b": 3.783,
+    "V3d": 3.788,
+    "V4d": 3.801
+   },
+   "paired_diff_us": {
+    "V1-V2": [
+     7.42,
+     6.63,
+     9.06
+    ],
+    "V2-V3": [
+     14.43,
+     13.63,
+     15.26
+    ],
+    "V3-V4": [
+     0.72,
+     0.07,
+     1.44
+    ],
+    "V1-V3": [
+     22.26,
+     21.32,
+     22.89
+    ],
+    "V2-V2f": [
+     4.29,
+     3.47,
+     5.19
+    ],
+    "V2f-V3": [
+     10.16,
+     9.44,
+     10.88
+    ],
+    "V3-V4b": [
+     0.34,
+     -0.35,
+     0.98
+    ],
+    "V4b-V4": [
+     0.43,
+     -0.25,
+     1.18
+    ],
+    "V3-V3d": [
+     0.59,
+     -0.06,
+     1.3
+    ],
+    "V4-V4d": [
+     0.22,
+     -0.51,
+     0.8
+    ],
+    "V3d-V4d": [
+     0.32,
+     -0.24,
+     0.82
+    ]
+   }
+  },
+  "bs128": {
+   "stats": {
+    "bs": 128,
+    "build": "-DOKC_NW=16 -DOKC_FAST1=0 -DOKC_EPI4=0 -DOKC_WGS=1",
+    "l2h": 1,
+    "units": 16128,
+    "bytes_MB": 594.54,
+    "unique_units": 16128,
+    "units_by_tensor": {
+     "wAu": 0,
+     "wBu": 0,
+     "wAf": 0,
+     "wBf": 0,
+     "wAs": 10752,
+     "wBs": 5376
+    },
+    "unaccounted_units": 0,
+    "units_per_cta_min_med_max": [
+     95,
+     129.0,
+     130
+    ],
+    "trace_build_ref_ok": true,
+    "trace_repeat_same_order": true,
+    "trace_repeat_same_sets": true,
+    "v2_order_same": true,
+    "v2_sets_same": true,
+    "v1_ref_ok": true,
+    "equiv": {
+     "V1": {
+      "units": 16128,
+      "bytes": 594542592,
+      "order_hash": "ba3abaacfb86",
+      "per_cta_min_max": [
+       95,
+       130
+      ],
+      "source": "c1b trace build (c1b + FPT_REC only; SASS: + STG/ATOMG)"
+     },
+     "V2": {
+      "units": 16128,
+      "bytes": 594542592,
+      "order_hash": "ba3abaacfb86",
+      "per_cta_min_max": [
+       95,
+       130
+      ],
+      "source": "V2 trace build (V2 + FPT_REC)"
+     },
+     "V2f": {
+      "units": 16128,
+      "bytes": 594542592,
+      "order_hash": "ba3abaacfb86",
+      "per_cta_min_max": [
+       95,
+       130
+      ],
+      "source": "= V2: the FPNOFIN region has no weight TMA site (make_probe.py assert)"
+     },
+     "V3": {
+      "units": 16128,
+      "bytes": 594542592,
+      "order_hash": "ba3abaacfb86",
+      "per_cta_min_max": [
+       95,
+       130
+      ],
+      "source": "device table read back"
+     },
+     "V4": {
+      "units": 16128,
+      "bytes": 594542592,
+      "order_hash": "97c19eee5945",
+      "per_cta_min_max": [
+       122,
+       123
+      ],
+      "source": "contiguous, equal per-CTA chunks"
+     },
+     "V4b": {
+      "units": 16128,
+      "bytes": 594542592,
+      "order_hash": "bd5959eee21e",
+      "per_cta_min_max": [
+       95,
+       130
+      ],
+      "source": "contiguous, c1b per-CTA counts"
+     },
+     "V3d": {
+      "units": 16128,
+      "bytes": 594542592,
+      "order_hash": "ba3abaacfb86",
+      "per_cta_min_max": [
+       95,
+       130
+      ],
+      "source": "device table read back",
+      "ring": 6
+     },
+     "V4d": {
+      "units": 16128,
+      "bytes": 594542592,
+      "order_hash": "97c19eee5945",
+      "per_cta_min_max": [
+       122,
+       123
+      ],
+      "source": "contiguous, equal per-CTA chunks",
+      "ring": 6
+     }
+    },
+    "equiv_ok": true
+   },
+   "median_us": {
+    "V1": 176.48,
+    "V2": 168.62,
+    "V2f": 164.51,
+    "V3": 151.9,
+    "V4": 150.48,
+    "V4b": 151.89,
+    "V3d": 152.26,
+    "V4d": 150.51
+   },
+   "iqr_us": {
+    "V1": 1.77,
+    "V2": 2.05,
+    "V2f": 2.38,
+    "V3": 2.93,
+    "V4": 1.6,
+    "V4b": 2.24,
+    "V3d": 2.74,
+    "V4d": 1.77
+   },
+   "TBps": {
+    "V1": 3.369,
+    "V2": 3.526,
+    "V2f": 3.614,
+    "V3": 3.914,
+    "V4": 3.951,
+    "V4b": 3.914,
+    "V3d": 3.905,
+    "V4d": 3.95
+   },
+   "paired_diff_us": {
+    "V1-V2": [
+     7.81,
+     6.31,
+     9.27
+    ],
+    "V2-V3": [
+     16.62,
+     14.99,
+     18.2
+    ],
+    "V3-V4": [
+     1.15,
+     0.32,
+     2.3
+    ],
+    "V1-V3": [
+     24.5,
+     22.7,
+     25.84
+    ],
+    "V2-V2f": [
+     4.43,
+     2.82,
+     5.62
+    ],
+    "V2f-V3": [
+     12.43,
+     11.07,
+     13.85
+    ],
+    "V3-V4b": [
+     0.05,
+     -2.06,
+     1.37
+    ],
+    "V4b-V4": [
+     1.46,
+     0.16,
+     2.66
+    ],
+    "V3-V3d": [
+     -0.77,
+     -2.64,
+     1.37
+    ],
+    "V4-V4d": [
+     0.02,
+     -1.01,
+     0.93
+    ],
+    "V3d-V4d": [
+     1.73,
+     0.55,
+     3.57
+    ]
+   }
+  },
+  "bs256": {
+   "stats": {
+    "bs": 256,
+    "build": "-DOKC_NW=16 -DOKC_FAST1=0 -DOKC_EPI4=0 -DOKC_WGS=1",
+    "l2h": 1,
+    "units": 18432,
+    "bytes_MB": 679.48,
+    "unique_units": 16128,
+    "units_by_tensor": {
+     "wAu": 0,
+     "wBu": 0,
+     "wAf": 0,
+     "wBf": 0,
+     "wAs": 12288,
+     "wBs": 6144
+    },
+    "unaccounted_units": 0,
+    "units_per_cta_min_med_max": [
+     90,
+     146.0,
+     166
+    ],
+    "trace_build_ref_ok": true,
+    "trace_repeat_same_order": true,
+    "trace_repeat_same_sets": true,
+    "v2_order_same": true,
+    "v2_sets_same": true,
+    "v1_ref_ok": true,
+    "equiv": {
+     "V1": {
+      "units": 18432,
+      "bytes": 679477248,
+      "order_hash": "ebeaa36ff8ac",
+      "per_cta_min_max": [
+       90,
+       166
+      ],
+      "source": "c1b trace build (c1b + FPT_REC only; SASS: + STG/ATOMG)"
+     },
+     "V2": {
+      "units": 18432,
+      "bytes": 679477248,
+      "order_hash": "ebeaa36ff8ac",
+      "per_cta_min_max": [
+       90,
+       166
+      ],
+      "source": "V2 trace build (V2 + FPT_REC)"
+     },
+     "V2f": {
+      "units": 18432,
+      "bytes": 679477248,
+      "order_hash": "ebeaa36ff8ac",
+      "per_cta_min_max": [
+       90,
+       166
+      ],
+      "source": "= V2: the FPNOFIN region has no weight TMA site (make_probe.py assert)"
+     },
+     "V3": {
+      "units": 18432,
+      "bytes": 679477248,
+      "order_hash": "ebeaa36ff8ac",
+      "per_cta_min_max": [
+       90,
+       166
+      ],
+      "source": "device table read back"
+     },
+     "V4": {
+      "units": 18432,
+      "bytes": 679477248,
+      "order_hash": "c34440637fae",
+      "per_cta_min_max": [
+       139,
+       140
+      ],
+      "source": "contiguous, equal per-CTA chunks"
+     },
+     "V4b": {
+      "units": 18432,
+      "bytes": 679477248,
+      "order_hash": "f020aeb16e8b",
+      "per_cta_min_max": [
+       90,
+       166
+      ],
+      "source": "contiguous, c1b per-CTA counts"
+     },
+     "V3d": {
+      "units": 18432,
+      "bytes": 679477248,
+      "order_hash": "ebeaa36ff8ac",
+      "per_cta_min_max": [
+       90,
+       166
+      ],
+      "source": "device table read back",
+      "ring": 6
+     },
+     "V4d": {
+      "units": 18432,
+      "bytes": 679477248,
+      "order_hash": "c34440637fae",
+      "per_cta_min_max": [
+       139,
+       140
+      ],
+      "source": "contiguous, equal per-CTA chunks",
+      "ring": 6
+     }
+    },
+    "equiv_ok": true
+   },
+   "median_us": {
+    "V1": 207.17,
+    "V2": 197.01,
+    "V2f": 188.61,
+    "V3": 170.8,
+    "V4": 169.92,
+    "V4b": 174.27,
+    "V3d": 172.43,
+    "V4d": 170.64
+   },
+   "iqr_us": {
+    "V1": 2.7,
+    "V2": 5.11,
+    "V2f": 6.5,
+    "V3": 7.3,
+    "V4": 1.5,
+    "V4b": 4.26,
+    "V3d": 5.58,
+    "V4d": 1.59
+   },
+   "TBps": {
+    "V1": 3.28,
+    "V2": 3.449,
+    "V2f": 3.603,
+    "V3": 3.978,
+    "V4": 3.999,
+    "V4b": 3.899,
+    "V3d": 3.941,
+    "V4d": 3.982
+   },
+   "paired_diff_us": {
+    "V1-V2": [
+     9.92,
+     7.14,
+     11.96
+    ],
+    "V2-V3": [
+     26.35,
+     21.95,
+     28.94
+    ],
+    "V3-V4": [
+     0.66,
+     -0.83,
+     5.72
+    ],
+    "V1-V3": [
+     36.42,
+     31.99,
+     38.3
+    ],
+    "V2-V2f": [
+     8.05,
+     4.6,
+     11.38
+    ],
+    "V2f-V3": [
+     17.76,
+     14.8,
+     21.67
+    ],
+    "V3-V4b": [
+     -2.88,
+     -7.49,
+     1.12
+    ],
+    "V4b-V4": [
+     4.66,
+     2.63,
+     7.48
+    ],
+    "V3-V3d": [
+     -1.42,
+     -5.86,
+     3.32
+    ],
+    "V4-V4d": [
+     -0.59,
+     -2.04,
+     0.66
+    ],
+    "V3d-V4d": [
+     1.63,
+     -0.13,
+     5.52
+    ]
+   }
+  }
+ },
+ "decisions": {
+  "V2f-V3_us": {
+   "1": 5.76,
+   "8": 7.23,
+   "16": 8.51,
+   "32": 10.16
+  },
+  "V3-V4b_us": {
+   "16": -0.32,
+   "32": 0.34
+  },
+  "info_V2-V3_us": {
+   "1": 6.24,
+   "8": 8.0,
+   "16": 9.65,
+   "32": 14.43
+  },
+  "info_V2-V2f_final_us": {
+   "bs1": 0.48,
+   "bs8": 0.91,
+   "bs16": 1.12,
+   "bs32": 4.29,
+   "bs128": 4.43,
+   "bs256": 8.05
+  },
+  "info_V3-V4_us": {
+   "16": 0.29,
+   "32": 0.72
+  },
+  "info_V4b-V4_imbalance_us": {
+   "16": 0.34,
+   "32": 0.43
+  },
+  "V1-V2_us": {
+   "bs1": 0.58,
+   "bs8": 1.31,
+   "bs16": -0.03,
+   "bs32": 7.42,
+   "bs128": 7.81,
+   "bs256": 9.92
+  },
+  "equiv_ok": {
+   "bs1": true,
+   "bs8": true,
+   "bs16": true,
+   "bs32": true,
+   "bs128": true,
+   "bs256": true
+  },
+  "rule_A_drop_barrier_free": false,
+  "rule_B_open_repack_lane": false
+ },
+ "elapsed_s": 2.9
+}

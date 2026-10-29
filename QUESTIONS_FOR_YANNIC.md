@@ -5,6 +5,20 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
 
 ## Open questions
 
+### 14:40 UTC 10-29: MoE feed probe RAN (box 14:31-14:34 UTC, ~3 min). Results below; KernelLab applies the rules and reports to you
+- **Unit order / layout of the expert weights costs ~0** (pure stream in c1b's order = contiguous). The repack lane is closed.
+- **The MoE spends 7-38 us per call above a pure stream of the same bytes** (bs1 7, bs8 10, bs16 10, bs32 22, bs128 25, bs256 37 us).
+  - At bs <= 16 it's mostly "structure": routing / gather / readiness flags / barrier / epilogue, 5.7-9 us.
+  - At bs >= 32 the math isn't hidden behind the loads (+7.5-10.5 us) and the final pass costs 4-8.5 us.
+  - Barrier-free / structural MoE ideas stay OPEN (Rule A false).
+- **qkv+attention fusion (a): dead** (q/k/v ready later, not earlier). **The in-kernel handoff is slower than PDL** (+0.26 us), which confirms "no megakernel".
+- **Caveat:** the probe's cache flush writes (the judge only reads), so absolute times run ~10 us high. A read-flush rerun (~3 box min) would pin the absolute numbers. It's optional; your call.
+
+### 14:25 UTC 10-29: MoE feed probe READY and HELD (your answer: "Wait, no run yet")
+- KernelLab's probe (dev/probes/feed_probe_2026-10-29) has all of Opus #1's review fixes. The two qkv+attention riders (Opus large-T) are in riders/. Every md5 is verified; commit 88f5b71b.
+- Three #HOLD queue lines (warm-up, MoE probe, riders): ~15-30 box minutes. Opus #1 is doing a last desk re-check of the fixes.
+- Spot price at 14:20 UTC: eu-north1 $4.30/h, above our $3.10 cap. When you want it run, say GO (and whether to raise the cap).
+
 ### 13:20 UTC 10-29: megakernel investigation DONE. ANSWERED ~13:50 UTC: "Build + box job". Opus #1 builds the MoE probe and Opus large-T the (a) rider; one box window after KernelLab's md5 check. (KernelLab nit: the MoE share of the gap is ~5-6 %, not 5-7 %.)
 Full text: dev/research/megakernel/SYNTHESIS_2026-10-29.md. KernelLab's own study (29ze) reached the same answer independently.
 - **Why ~0.5 % wins while ~15 % behind:** the gaps between kernels are already mostly hidden: PDL hides 6-13 µs per shape. Fusing the layer into 1-3 kernels comes out at about the board score in every variant: realistic 2.10-2.13, best ~2.15 vs 2.1229. A fused stage still needs a grid-wide handoff that costs as much as the launch it removes. An earlier measured megakernel lab (D-MEGA) was 2.0 µs slower.

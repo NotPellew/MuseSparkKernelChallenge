@@ -133,3 +133,60 @@ needed to subtract the final at bs32.
   - run 4-6 (README), or 8-12 with S3's two processes;
   - total ~10-25 min.
 - **If KernelLab applies M1-M3 / S1,** the md5s change. Re-push and update the comment line before release.
+
+## Re-check 29zh (Opus #1, 2026-10-29 14:21 UTC; desk, read-only)
+
+md5s verified on disk: fp_c1b 75e58aaf, fp_stream 97e6ea4a, fp_run f95045f0, fp_jobs fb4c845c, fp_common 778ea4db,
+make_probe ddaaa8b6, README e2651af3.
+
+**Verdict: CLEAN, no blockers.** Two optional nits are listed at the end.
+
+- **M1 (V2f), make_probe.py:88-98: correct.**
+  - The wrap covers the whole final chain, from `// final:` (WGSFINSS 2-pass, FINCOL / FINPF, plain) to its `#endif`
+    (fp_c1b.py:3785-3925). The original `#endif` is re-emitted inside the new block, so the preprocessor is balanced.
+  - Kept before it: the grid barrier (atomicAdd + acquire poll) and the per-launch flag reset.
+  - After it only `DBG(5)` (debug builds only) and the kernel end remain. There is no cross-CTA wait after the barrier, so
+    V2f cannot hang on WGS (the producers have already returned; the consumers exit).
+  - The FINPF pre-barrier prefetch of pos / topk_w stays but is now dead (harmless).
+  - The asserts keep weight TMA sites and sync state out of the cut region, and the `#error` prevents V2f without V2.
+- **M2 (equivalence), fp_run.py:131-180: correct and loud.**
+  - V2 + FPT runs on V2's own scratch and its per-CTA lists must equal c1b's trace (`v2_order_same`).
+  - V3's device table is read back and *asserted* equal to the trace.
+  - All arms must have one byte count, and V4b must have c1b's per-CTA counts.
+  - A failed `equiv_ok` turns the rule it touches into "INVALID (equiv)" (fp_run.py:270-277), and `--agree` exits 1
+    (fp_run.py:300-303).
+  - V2f's hash = V2's by the make_probe.py assert (no load site in the cut region): acceptable.
+- **M3 (start), fp_stream.py:43-90: correct.**
+  - `n` and the first NS addresses come from the CTA's 128 B-aligned row in one go (row[0..NS], stride >= 1+6 so NS = 6
+    fits), loaded before the mbarrier init.
+  - The first TMA issue now waits on one cold load: the same depth as c1b's FAST1 first issue (one routing load) and
+    earlier than WGS's first weight issue.
+  - V3 / V4 / V4b / V3d / V4d share it.
+- **S1 + rules, fp_run.py:255-281: correct.**
+  - V4b = contiguous with c1b's per-CTA counts (fp_stream.py `linear_lists_counts`).
+  - Rule A on V2f-V3 at bs 1 / 8 / 16 / 32. Rule B on V3-V4b with "both" (bs16 AND bs32).
+  - Each rule is gated on `equiv_ok` for exactly the shapes it reads. The old diffs are kept as info keys.
+- **S3, fp_jobs.sh:15-25: correct.**
+  - Two processes in sequence (FP_PROC tags p1 / p2) under timeouts of 1200 + 540 s = 1740 s, inside the 30 min slot
+    (normal case ~6-10 min).
+  - Stale p1 / p2 files are removed first. `--agree` needs >= 2 files and the same side of each threshold.
+  - Exit 1 on any failure.
+- **Name hashing, make_probe.py:42-45: correct.**
+  - Only names over 190 chars become `okc_moe_w4a16_fp29_long<sha1[:16]>_sm<arch>`, deterministically, so localwarm
+    pushes still hit.
+  - c1b's own (V1) names are untouched.
+- **Queue lines 266 / 267 match the new CLI.**
+  - 266: `fp_warm.py` builds all four probe builds per dispatch build via the updated `all_builds`, plus `okc_fp29_stream2`.
+    Then `FP_SHAPES=1,32 FP_ROUNDS=3 fp_jobs.sh run` runs two short processes plus `--agree`; with a shape subset the
+    rules stay unset, but an equivalence failure still exits 1, which is a useful early signal.
+  - 267: `fp_jobs.sh run`.
+  - The comment line 264 already carries the new md5s.
+
+Nits (optional, non-blocking; both conditions are logged and expected true):
+- N1, fp_run.py:174-177: `equiv_ok` does not include `trace_repeat_same_order`. If c1b's trace were ever
+  non-deterministic, comparing V2 / V3 against run 1 would pass or fail by chance. Add it to `equiv_ok`.
+- N2, fp_run.py:128-129 and :150-152: a V1 or trace-build reference failure is logged loudly (FP_V1_REF_FAIL /
+  FP_TRACE_REF_FAIL) but does not mark the rules INVALID. Consider gating `eqok` on `v1_ref_ok` and `trace_build_ref_ok`.
+
+Still true: the WGS shapes and every sm_90a binary have never run on a GPU. The first box run is their first execution.
+The WGS V2 path's safety argument (count-based waits only; `OKC_WGSX=1` ran on the H200 in M-B256-PROBE) is unchanged.

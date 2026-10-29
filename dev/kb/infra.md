@@ -298,3 +298,14 @@ where "first occurrence" is the point, and subtract a stamp-only A/A (same build
 - The judge does NOT show this. In 4 judge logs (v2bw4 72eeacf8 / 98626206, stack8b 84a55bac / 29d5090c) the "moe vs Marlin check" takes ~4 s, builds ~55 s, the np1b prepare 96-99 s, total with v18 117-121 s. RR was on in all 4.
   - So v2bw4's 1.3 % judge spread is NOT caused by skipped checks.
   - The v18 deadline (150 s) leaves ~30 s of margin on the judge.
+
+### Feed-probe run lessons (2026-10-29, box jobs 0636-0638)
+- **Flush must be a READ.** The probe flushed L2 with `flush.add_(1)` (read + write). That leaves ~50 MB of dirty lines, and their write-back lands inside the timed replay.
+  - MEASURED: V1 (c1b) bs1 = 38.1 us vs c1b's judge bs1 median ~28 us.
+  - The judge only reads a >L2 buffer (moe TASK.md:67).
+  - Use `torch.sum(flush, dim=0, out=sink)` (as in ab_block / judge_soak) in every harness.
+  - Differences between arms that start identically are fine. Arms with different prologues can hide different amounts of the write-back.
+- **The box queue keeps going after a failed job.** The warm-up 0636 failed (rc 1); 0637 / 0638 still ran and finished in seconds.
+  - A watcher that stops the VM at the first failure races the remaining jobs.
+  - Either cancel the remaining jobs explicitly before stopping, or wait for all of them. Fetch the job logs BEFORE requesting the stop; here they came back empty.
+- A warm-up line must use the box-side build path. fp_warm.py is a PC localwarm list, and running it on the box is the likely cause of 0636's failure.
