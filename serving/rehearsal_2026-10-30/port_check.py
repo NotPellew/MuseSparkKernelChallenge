@@ -259,6 +259,72 @@ def marlin_stock(w, eff_bf16, offset, n_global):
     return run
 
 
+NATIVES = ("gate_up_proj", "gate_up_proj_weight_scale", "gate_up_proj_weight_scale_2", "down_proj",
+           "down_proj_weight_scale", "down_proj_weight_scale_2")
+
+
+def fault_injection(port, w, results):
+    """Each injected fault must make prepare_layer return None, leave the six checkpoint-layout tensors present and
+    unchanged, and the layer must then compute exactly what unpatched stock Marlin computes (bitwise)."""
+    from sglang.srt.layers.muse_spark_layers import MuseSpark1xRMSNormWithInputScale
+    bad = 0
+    d = reference.generate_input(8, "ep8", seed=808, dist="normal", device="cuda")
+    x, ids, tw = d["hidden_states"], d["topk_ids"].to(torch.int32), d["topk_weights"]
+    good_norm = make_norm(w["post_norm_w"])
+    eff = good_norm._get_effective_weight().to(torch.bfloat16)
+    ref_out = marlin_stock({k: v.clone() for k, v in w.items()}, eff, 0, 256)(x, ids, tw)
+    torch.cuda.empty_cache()
+
+    def inexact():
+        n = make_norm(w["post_norm_w"])
+        with torch.no_grad():
+            n.weight[0] = -0.99  # eff = 1 - 0.99 in bf16: 1 + bf16(eff - 1) != eff
+        n.precompute_effective_weight()
+        return n
+
+    def eps6():
+        n = make_norm(w["post_norm_w"])
+        n.eps = 1e-6
+        return n
+    faults = {"wrong norm class": (lambda: StandInNorm(eff), None),
+              "norm eps 1e-6": (eps6, None),
+              "inexact gain": (inexact, None),
+              "build error": (lambda: make_norm(w["post_norm_w"]), "build")}
+    if H200:
+        faults["self-test miss"] = (lambda: make_norm(w["post_norm_w"]), "selftest")
+    real_cap, real_build, real_tol = torch.cuda.get_device_capability, port._build_modules, port._SELFTEST_TOL
+    for name, (mk_norm, patch) in faults.items():
+        L = StandInLayer({k: v.clone() for k, v in w.items()}, 0, 256, mk_norm())
+        snap = {k: getattr(L, k).detach().clone() for k in NATIVES}
+        if not H200:
+            torch.cuda.get_device_capability = lambda *a, **k: (9, 0)
+        if patch == "build":
+            def boom(*a, **k):
+                raise RuntimeError("injected build failure")
+            port._build_modules = boom
+        if patch == "selftest":
+            port._SELFTEST_TOL = 0.0
+        try:
+            r = port.prepare_layer(L, group_size=16)
+        finally:
+            torch.cuda.get_device_capability, port._build_modules, port._SELFTEST_TOL = real_cap, real_build, real_tol
+            port._BUILD_ERROR.clear()  # the injected build failure must not poison the later cases
+        untouched = all(k in L._parameters and torch.equal(getattr(L, k), snap[k]) for k in NATIVES)
+        n_eff = L.post_expert_norm._get_effective_weight().to(torch.bfloat16)
+        lw = {"w13": L.gate_up_proj.data, "w13_sf": L.gate_up_proj_weight_scale.data, "w13_gs2": L.gate_up_proj_weight_scale_2.data,
+              "w2": L.down_proj.data, "w2_sf": L.down_proj_weight_scale.data, "w2_gs": L.down_proj_weight_scale_2.data}
+        same = None
+        if torch.equal(n_eff, eff):  # same norm gain: the fallback must reproduce stock bit for bit
+            same = torch.equal(marlin_stock(lw, n_eff, 0, 256)(x, ids, tw), ref_out)
+        del L, lw, snap
+        torch.cuda.empty_cache()
+        ok = r is None and untouched and same in (True, None)
+        bad += not ok
+        results.append({"fault": name, "returned_none": r is None, "natives_untouched": untouched, "stock_bitwise": same})
+        print(f"  fault {name:16s} -> {'OK ' if ok else 'BAD'} none={r is None} untouched={untouched} stock_bitwise={same}", flush=True)
+    return bad
+
+
 def timed(fn, reps=25):
     flush = torch.empty(64 * 1024 * 1024, dtype=torch.float32, device=DEV)  # 256 MB, read-only flush
     s = torch.cuda.Stream()
@@ -365,12 +431,15 @@ def main() -> int:
     bad += check_refusals(port, w, norm, results)
 
     if H200:  # end to end prepare_layer
-        L = StandInLayer({k: v.clone() for k, v in w.items()}, 0, 256, make_norm(w["post_norm_w"]))
-        fast = port.prepare_layer(L, group_size=16, layout="split")
-        print(f"prepare_layer -> {'FastMoe' if fast is not None else None}", flush=True)
-        bad += fast is None
+        for lay in (None, "split"):  # None = the default (wgs)
+            L = StandInLayer({k: v.clone() for k, v in w.items()}, 0, 256, make_norm(w["post_norm_w"]))
+            fast = port.prepare_layer(L, group_size=16) if lay is None else port.prepare_layer(L, group_size=16, layout=lay)
+            print(f"prepare_layer(layout={lay or 'default'}) -> {fast.layout if fast is not None else None}", flush=True)
+            bad += fast is None or fast.layout != (lay or "wgs")
     if WITH_SG:  # stock Marlin side by side
-        try:  # informational (not a pass criterion): stock Marlin on the same experts
+        n_rows = 0
+        want_rows = 2 * len([t for t in (1, 4, 8, 16, 32, 128, 256) if t <= t_max])
+        try:  # a gate: every row must run, and ours must pass the reference at every row
             eff_bf16 = norm._get_effective_weight().to(torch.bfloat16)
             for lo in (0, 32):
                 stock = marlin_stock({k: v.clone() for k, v in w.items()}, eff_bf16, lo, 256)
@@ -388,10 +457,20 @@ def main() -> int:
                            "rel_ours_marlin": rel(ours, theirs), "max_abs_ours_marlin": float((ours.float() - theirs.float()).abs().max()),
                            "bitwise_frac": float((ours == theirs).float().mean()), "us_ours": us_o, "us_marlin": us_s}
                     results.append(row)
+                    n_rows += 1
+                    bad += not (row["rel_ours_ref"] < 1e-2 and row["rel_marlin_ref"] < 1e-2)
                     print("  marlin " + " ".join(f"{k}={v:.3e}" if isinstance(v, float) else f"{k}={v}" for k, v in row.items()), flush=True)
         except Exception as exc:  # noqa: BLE001
             print(f"  marlin comparison failed: {type(exc).__name__}: {exc}", flush=True)
             results.append({"marlin_error": f"{type(exc).__name__}: {exc}"})
+        if n_rows != want_rows:
+            print(f"  marlin comparison: {n_rows} of {want_rows} rows", flush=True)
+            bad += 1
+        stock = None
+        fasts.clear()
+        layers.clear()
+        torch.cuda.empty_cache()  # the 16 GB local card cannot hold the states above and the fault cases' repacks
+        bad += fault_injection(port, w, results)
     print("PORT_CHECK", "OK" if bad == 0 else f"BAD {bad}", flush=True)
     if args.out:
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)

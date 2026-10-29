@@ -1,5 +1,13 @@
 # Single-H200 serving rehearsal + c1b MoE port (2026-10-29/30)
 
+**Revision 2 (2026-10-29 23:50Z), after Kimi's review (`dev/research/review_serving_port_kimi_2026-10-29.md`) and
+KernelLab zzn / zzo / zzp:** the port's default layout is `wgs` (one weight copy; `split` is opt-in and not released);
+the candidate arm is `ourswgs`; D1-D7 are now code in `summarize.py` (§4) with non-zero exits; `rehearse.py` writes
+`result.json` once, after every check (`ok` true only at exit 0; an ours arm needs every layer fast in the expected
+layout and zero fallbacks); a never-healthy server, a SIGTERM or the whole-arm deadline kill the server's process
+group; a missing or unusable profile fails the arm; the port check's Marlin comparison and 5 fault-injection cases
+gate; the extension build runs in a child process under a deadline. Tests: §2b.
+
 Request: Yannic 2026-10-29 22:33 CET, via `dev/research/GROKBOT_answer_2026-10-29zzh_gap_audit.md` §4 B
 (drafter-on rehearsal with the current MoE, per-kernel step split, determinism). Everything here was prepared on the
 PC; nothing ran on the box. Labels: MEASURED (ran, numbers in `out/`), DERIVED (arithmetic on measured numbers),
@@ -33,9 +41,15 @@ w2's global scale likewise; so the port dequantizes with exactly stock's alphas.
 `bf16(weight + gain_center)`; the kernel forms `1 + w` in FP32, so the port hands it `w' = bf16(eff - 1)` and
 requires `1 + w' == eff` exactly (it is, for bf16 eff in [0.5, 2]).
 
-Layouts (`SGLANG_MUSE_SPARK_FAST_MOE_LAYOUT`): `split` (default; c1b's own dispatch: TINY <= 4, TINY2 <= 8, MID <= 16
-tokens on the skinny unit-order copy, WGS above on the WGS copy: **2 copies = 1.69 GiB/layer, 2x stock**), `wgs`
-(every batch on the WGS build: 1 copy = stock's 864 MiB/layer), `full` (all 5 c1b copies; debug). c1b's packed (w[0..4])
+Layouts (`SGLANG_MUSE_SPARK_FAST_MOE_LAYOUT`): **`wgs` (default since revision 2; every batch on the WGS build: 1 copy
+= stock's 864 MiB/layer; the only layout that fits the real model and the Nov 5 configuration)**, `split` (opt-in;
+c1b's own dispatch: TINY <= 4, TINY2 <= 8, MID <= 16 tokens on the skinny unit-order copy, WGS above: 2 copies =
+1.69 GiB/layer, 2x stock, ~122 GiB on the 62-layer rehearsal model > the ~119 GiB static budget: not released),
+`full` (all 5 c1b copies; debug). The port logs each layer's copy size (`copies X GiB`); summarize.py reports it.
+The extension build runs first in a child process under `_BUILD_TIMEOUT_S` (1200 s, arbitrary): a compiler hang or a
+stale torch build lock then means a logged fallback to stock, not a hung server. A hang INSIDE the in-process
+self-test kernel is not bounded by the port (no safe way to cancel a CUDA kernel in-process); the rehearsal bounds it
+with the startup timeout and fails loudly (`rehearse.py` rc 1, server group killed). c1b's packed (w[0..4])
 and fat (w[8], w[9]) copies have no reader in these builds; they get 16-byte placeholders (proved: split == full
 within the kernel's own noise, `out/port_check_local.log`).
 
@@ -58,6 +72,25 @@ within the kernel's own noise, `out/port_check_local.log`).
   rel vs the FP32 reference **4.96e-3** at T=8 (stock is ~2x further from FP32 than ours). `image_check.sh` adds
   ours-vs-Marlin agreement at T = 1/4/8/16 (`out/port_check_image.log`).
 
+## 2b. Revision-2 tests (MEASURED 2026-10-29, PC)
+
+| test | result |
+|---|---|
+| `test_summarize.py` (33 synthetic cases: every D1-D7 band edge, rc 4 on D2 / D5 gate failures, rc 1 on fallback layer, 2/62 fast layers, wrong layout, stored ok=false, stock arm with a fast layer, missing arm / rung / repeat / pass, 219-token turn, zero traces, clock 1600 MHz, port check bad / Marlin error / missing, empty dir) | **TEST_SUMMARIZE OK (33 cases)** |
+| `test_rehearse.py` (23 cases: `validate`, `parse_log`, `check_traces` incl. zero / two files / 2 steps; `start_server` timeout kills the forked group; end to end against a fake `sglang.launch_server`: ok, one fallback layer -> rc 3 + ok false on disk, wrong layout -> rc 3, no trace -> rc 1, `/start_profile` 500 -> rc 1, 219 tokens -> rc 1, server dies -> rc 1, never healthy -> rc 1 + port free, whole-arm deadline -> rc 5) | **TEST_REHEARSE OK (23 cases)** |
+| `test_port_tail.py` (default wgs; build child hangs -> killed with its children, RuntimeError; build child fails -> RuntimeError) | **TEST_PORT_TAIL OK (3 cases)** |
+| `test_offline.py` (analyzer buckets on a synthetic trace) | OFFLINE_TEST OK |
+| `port_check.py` local sm_120 (regenerated port) | PORT_CHECK OK (29 cases) |
+| `image_check.sh` (judge image, sm_120): Marlin comparison 8/8 rows (gate), fault injection: wrong norm class, eps 1e-6, inexact gain, build error -> None, 6 checkpoint tensors untouched, layer output **bit-identical to stock Marlin** (stock Marlin is bitwise reproducible across separate repacks at T=8) | PORT_CHECK OK |
+| `check_patch.py` | CLEAN, 234,141 B (31.8 %), longest added line 367 |
+| judge-image import of the patched tree | IMPORT_OK, default layout wgs |
+
+Review notes kept as constraints (not bugs under the judge flags): N1 the per-device scratch is shared by every
+layer and graph size and is safe only while every fast-MoE call runs on the one forward stream (no TBO, no
+concurrent forwards); N2 the gate-column global scale matches stock's collapsed-scale math, it does not "cancel
+exactly" (rms_norm is not scale-invariant with eps != 0); N3 c1b's atomic-order nondeterminism is a submission risk
+that D4 / D7 size: the output-agreement bar must not be relaxed to the kernel self-test's 1e-2.
+
 ## 3. Box-only (cannot run here)
 
 SGLang itself (sm_120 has no FA3/sgl_kernel path for this model), the WGS build (T >= 17: sm_90a wgmma), real
@@ -65,24 +98,33 @@ JIT/startup time, graph capture with our kernel inside SGLang, the drafter, all 
 the served outputs, H200 timing of ours vs Marlin. EP8 cross-rank wiring stays untestable on one GPU (the kernel-level
 EP offset is covered: lo=32 matches lo=0).
 
-## 4. Box jobs and the pre-registered rules (fixed before any data)
+## 4. Box jobs and the pre-registered rules (fixed before any data; implemented in `summarize.py` in revision 2)
+
+The thresholds below are unchanged from revision 1; revision 2 makes them code. Candidate arm: `ourswgs` (the
+default layout). `summarize.py --mode shard62` requires `stock` + `ourswgs` (every rung x 3 turns, the c=16 repeat,
+one analyzable trace with >= 5 steps per profiled rung, stored ok, `n_fast == expected_layers`, zero fallbacks,
+layout wgs) and the port-check result (bad 0, 8 Marlin rows, no Marlin error); `--mode det` requires
+`{image,stock,ourswgs}.{s0,s1}` with 2 passes each. Exit 1 = summary invalid (anything missing or rejected, any rule
+INVALID, clock FAIL); exit 4 = valid but a gate failed (D2 FAIL or D5 FAIL); exit 0 otherwise. `jobs.sh summary`
+runs both and exits 1 if either is invalid, else 4 if either gate failed.
 
 Queue lines: end of `h200/next_window/queue.txt` (all `#HOLD`). Results: `h200/results/serving_rehearsal/`.
 
 | job | lane | what |
 |---|---|---|
-| rh-prep | cpu | preflight (df, RAM, md5 gate) + `make_shard.py` -> `/okc_cache/rh/{shard62,shard2}` |
+| rh-prep | x (zzn F2) | preflight (df, RAM, md5 gate) + `make_shard.py` -> `/okc_cache/rh/{shard62,shard2}` |
 | rh-portcheck | x | `port_check.py --h200`: every build, T up to 1024 (chunk tail 385), layouts, `prepare_layer` end to end, stock Marlin side by side (rel, agreement, graph-replay us) |
 | rh-stock | x | shard62, arm `stock` (our tree, fast MoE off), c = 1/4/16/32, 3 turns, 4096-token first prompts, profiles at c = 1/16/32, repeat c=16 after `/flush_cache` |
-| rh-ours | x | same, arm `ours` (default: split) |
-| rh-det-image / -stock / -ours | x | shard2, 2 server starts x 2 passes (flush between), c = 4/16, 2 turns, logprobs |
-| rh-wgs (optional) | x | shard62, arm `ourswgs` (one weight copy) |
-| rh-summary | cpu | `report.md` + `summary.json` for both result sets |
+| rh-wgs | x | **the candidate**: shard62, arm `ourswgs` (layout wgs), right after the port check (chained) |
+| rh-ours | x | arm `ours` = layout split: **NOT released** (2 copies ~122 GiB > budget, zzn F1); stays #HOLD |
+| rh-det-image / -stock / -ours | x | shard2, 2 server starts x 2 passes (flush between), c = 4/16, 2 turns, logprobs; rh-det-ours runs `det ourswgs` |
+| rh-summary | cpu, chained to rh-det-ours | `report_{shard62,det}.md` + `summary_{shard62,det}.json`, rules decided |
+| rh-summary-final | x (appended, unchained) | the same summary, FIFO after every GPU job whatever their exit codes (rh-summary is skipped if rh-det-ours fails) |
 
 Every timing is valid only if the arm's median SM clock >= 1700 MHz (`smi.csv`, 500 ms samples; the box runs a steady
 ~1830; 1980 is not required). Step time = (wall - TTFT) / `spec_verify_ct` on unprofiled turns (turns 0 and 2).
 
-* **D1 port value (end to end)**: ours/stock step-time ratio at c=16 and c=32. <= 0.90 both: GO, carry the port to the
+* **D1 port value (end to end)**: cand (ourswgs)/stock step-time ratio at c=16 and c=32. <= 0.90 both: GO, carry the port to the
   node; 0.90-0.97: small, keep but rank below the step-overhead work; >= 0.97 either: NO-GO as is (find out why from
   the profile before the node). c=1/4 reported, not gating (the shard model over-routes small batches, see §5).
 * **D2 TTFT gate**: ours/stock turn-0 TTFT per rung. <= 1.5: PASS; 1.5-2.0: RISK (judge bar is 2x); > 2.0: FAIL ->
@@ -132,11 +174,10 @@ attention KV reads are ~20x smaller than the judge's (DERIVED scaling given in t
 | rh-prep (cpu lane) | 4-8 | 72 GB written at ~0.8 GB/s locally (MEASURED for the 10 GB build) |
 | rh-portcheck | 5-8 | 4 JIT builds 0 if pushed (else ~1.5 min, judge image MEASURED 90 s), ~60 cases x 3 layouts |
 | rh-stock | 14-20 | startup ~8-10 (tiny 2-layer: 81-87 s MEASURED 10-27; prefill-graph capture scales with depth), rungs ~6-7 |
-| rh-ours | 16-24 | + per-layer prepare/self-test (~1-2 s x 62) and JIT if not pushed |
+| rh-wgs (candidate) | 16-24 | + per-layer prepare/self-test (~1-2 s x 62) and JIT if not pushed (1 module) |
 | rh-det x3 | 18-24 total | 6 shard2 server starts (~2-3 min each) + short runs |
-| rh-wgs (optional) | 16-24 | as rh-ours |
-| rh-summary (cpu) | 1 | |
-| **total** | **~60-85 GPU-min (+16-24 optional)** | GPU-exclusive time; the cpu-lane prep can overlap other jobs |
+| rh-summary + rh-summary-final | 1-2 | |
+| **total** | **~65-90 GPU-min** (prep is now on lane x) | rh-ours (split) not released, so not counted |
 
 ## 7. Judge-image gaps
 

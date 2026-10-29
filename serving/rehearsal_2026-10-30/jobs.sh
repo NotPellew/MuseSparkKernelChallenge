@@ -2,14 +2,16 @@
 # Single-H200 serving rehearsal: box job entry points (repo root inside okc_dev = the judge image).
 #   bash serving/rehearsal_2026-10-30/jobs.sh prep        # preflight + build /okc_cache/rh/{shard62,shard2} (cpu lane)
 #   bash serving/rehearsal_2026-10-30/jobs.sh portcheck   # port kernel path vs reference + stock Marlin, all builds
-#   bash serving/rehearsal_2026-10-30/jobs.sh arm stock|ours|ourswgs   # shard62, c=1/4/16/32, profiles, repeat c=16
-#   bash serving/rehearsal_2026-10-30/jobs.sh det image|stock|ours     # shard2, 2 server starts x 2 passes, logprobs
-#   bash serving/rehearsal_2026-10-30/jobs.sh summary     # report.md for both result sets
-# Results: h200/results/serving_rehearsal/{prep,portcheck,shard62,det}/. Every mode exits != 0 on failure.
+#   bash serving/rehearsal_2026-10-30/jobs.sh arm stock|ourswgs|ours   # shard62, c=1/4/16/32, profiles, repeat c=16
+#                                                   (ourswgs = the port's default layout; ours = split, NOT released)
+#   bash serving/rehearsal_2026-10-30/jobs.sh det image|stock|ourswgs  # shard2, 2 server starts x 2 passes, logprobs
+#   bash serving/rehearsal_2026-10-30/jobs.sh summary     # D1-D7 for both result sets (summarize.py --mode ...)
+# Results: h200/results/serving_rehearsal/{prep,portcheck,shard62,det}/. Every mode exits != 0 on failure; summary
+# exits 1 if either summary is invalid (missing / rejected input, INVALID rule), else 4 if a gate failed (D2 / D5).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 R=serving/rehearsal_2026-10-30
-OUT=h200/results/serving_rehearsal
+OUT=${RH_OUT:-h200/results/serving_rehearsal}
 RH=${RH_CACHE:-/okc_cache/rh}
 MODE=${1:?mode}; ARG=${2:-}
 mkdir -p "$OUT"
@@ -50,8 +52,9 @@ case $MODE in
   arm)
     preflight
     [[ -f $RH/shard62/DONE ]] || { echo "RH_FAIL no $RH/shard62 (run prep)"; exit 14; }
+    [[ $ARG == stock || $ARG == ourswgs || $ARG == ours ]] || { echo "RH_FAIL arm $ARG"; exit 2; }
     python3 -u $R/rehearse.py --model "$RH/shard62" --arm "$ARG" --rungs 1,4,16,32 --turns 3 --prompt 4096 \
-      --profile-rungs 1,16,32 --repeat-rung 16 --out "$OUT/shard62"
+      --profile-rungs 1,16,32 --repeat-rung 16 --out "$OUT/shard62" --deadline 2520   # job timeout 45 min
     exit $?
     ;;
   det)
@@ -60,12 +63,18 @@ case $MODE in
     rc=0
     for s in s0 s1; do  # two server starts, each with two passes over the same prompts (flush_cache between)
       python3 -u $R/rehearse.py --model "$RH/shard2" --arm "$ARG" --tag "$s" --rungs 4,16 --turns 2 --prompt 2048 \
-        --passes 2 --logprob --out "$OUT/det" --startup-timeout 1200 || rc=$?
+        --passes 2 --logprob --out "$OUT/det" --startup-timeout 600 --deadline 700 || rc=$?   # 2 x 700 s < 25 min
     done
     exit $rc
     ;;
   summary)
-    for d in shard62 det; do [[ -d $OUT/$d ]] && python3 $R/summarize.py "$OUT/$d" --ref "$([[ $d == det ]] && echo image.s0 || echo stock)"; done
+    md5sum -c --quiet "$R/MD5SUMS" || { echo "RH_FAIL md5 mismatch"; exit 10; }
+    python3 $R/summarize.py "$OUT/shard62" --mode shard62 --cand ourswgs --portcheck "$OUT/portcheck/port_check.json"; r1=$?
+    python3 $R/summarize.py "$OUT/det" --mode det --cand ourswgs; r2=$?
+    echo "RH_SUMMARY shard62 rc=$r1 det rc=$r2"
+    for r in $r1 $r2; do [[ $r != 0 && $r != 4 ]] && exit 1; done
+    [[ $r1 == 4 || $r2 == 4 ]] && exit 4
+    exit 0
     ;;
   *) echo "mode: prep|portcheck|arm|det|summary"; exit 2 ;;
 esac

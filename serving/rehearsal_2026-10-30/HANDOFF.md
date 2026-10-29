@@ -4,7 +4,21 @@ Owner: T3 implementation sub-agent, 2026-10-29 21:35-22:15 UTC. PC only: no box,
 the serving/sglang index untouched: the patch is `git diff` + `git diff --no-index` for the new file).
 Plan, rules, can/can't, box-minute estimate: README.md. Do not re-derive; read it.
 
-## State (2026-10-29 22:15Z)
+## Revision 2 (2026-10-29 23:00Z): Kimi review + KernelLab zzn / zzo / zzp acceptance list, all items done
+
+1. One final result.json write after every check; ok=false + error whenever rc != 0 (rehearse.py `validate`).
+2. ours-type arms need n_fast == expected_layers (62 on shard62, from the model's config.json), n_fallback == 0 and
+   the expected layout; image / stock arms need n_fast == 0 (rc 3 otherwise).
+3. summarize.py decides D1-D7 in code; exit 1 on any missing / rejected input or INVALID rule (stored ok=false is
+   rejected), exit 4 on a D2 / D5 gate FAIL; jobs.sh summary accumulates both modes.
+4. Zero traces / an unusable trace / a failed or hung /start_profile fail the arm; the profiler request is joined.
+5. Startup timeout, SIGTERM / SIGHUP and the whole-arm deadline kill the server's process group; the port check's
+   Marlin comparison gates (8 rows), plus 5 fault-injection cases (4 run locally, self-test miss on the box).
+6. Negative tests: test_summarize.py (33), test_rehearse.py (23, fake SGLang server), test_port_tail.py (3).
+Port default layout = wgs (environ.py + prepare_layer); arm `ourswgs` is the candidate; arm `ours` (split) is not
+released. The extension build runs in a deadline-bounded child process (S4). New queue line: rh-summary-final.
+
+## State (2026-10-29 22:15Z, revision 1; superseded where revision 2 says otherwise)
 
 * Built and verified on the PC (MEASURED; logs in `out/`): port module + hooks, patch CLEAN, judge-image import,
   judge-image build with SASS identical to c1b (4/4), local sm_120 PORT_CHECK OK, judge-image sm_120 PORT_CHECK OK
@@ -17,22 +31,22 @@ Plan, rules, can/can't, box-minute estimate: README.md. Do not re-derive; read i
 
 | file | md5 (8) | role |
 |---|---|---|
-| make_port.py | c8e08c94 | c1b -> port module generator (asserts c1b 832a2eae; `--check` = up to date) |
-| port_tail.py | 7080dea6 | SGLang side appended by make_port.py (prepare_layer, FastMoe, self-test, reference) |
-| port_check.py | caf27b1b | kernel-path check: local / `--with-sglang` (judge image on sm_120) / `--h200` |
+| make_port.py | 4d03b10f | c1b -> port module generator (asserts c1b 832a2eae; `--check` = up to date) |
+| port_tail.py | 7e4b0b9c | SGLang side appended by make_port.py (prepare_layer, FastMoe, bounded build, self-test, reference) |
+| port_check.py | 4c321044 | kernel-path check: local / `--with-sglang` (judge image on sm_120) / `--h200`; Marlin gate + faults |
 | image_check.sh / image_smoke.py | c8a1d2ab / fcc0ac2a | judge image on the local card (with and without our kernels) |
 | build_check.sh / warm_port.py / sass_compare.sh | 68e77b2a / 88fdf782 / b2984b2b | judge-image build + SASS identity vs c1b |
 | make_shard.py | 24751160 | shard62 / shard2 checkpoints (target + DFlash2 drafter, one-rank shapes) |
-| rehearse.py | 5ac999bc | one arm = one server; streaming multi-turn client, profiler, clock sampler, repeat |
-| analyze_trace.py / summarize.py | 01f31522 / 3fd0b2d9 | step split / tables + rules D1-D7 |
-| jobs.sh | 94c1accc | box entry points (md5 gate, preflight, stale-lock cleanup) |
-| test_offline.py | 5fbbf47a | synthetic test of the analysis |
-| MD5SUMS | cc8aa22d | what jobs.sh verifies on the box |
+| rehearse.py | 042a3f3b | one arm = one server; validate-then-write-once, group kill, profiler join, trace checks |
+| analyze_trace.py / summarize.py | 01f31522 / 1eee565e | step split / D1-D7 decisions + exit codes |
+| jobs.sh | f5deb744 | box entry points (md5 gate, preflight, stale-lock cleanup, summary rc accumulation) |
+| test_offline.py / test_summarize.py / test_rehearse.py / test_port_tail.py | 7ed53300 / c8fe5e9a / 1af130cd / 5b024493 | PC tests |
+| MD5SUMS | 8c6d0602 | what jobs.sh verifies on the box |
 | ref/RadixArk_Muse-Spark-Open-DFlash2_safetensors_header.json | sha256 cc74b21a | the released drafter's tensor list (HTTP range read, repo ungated) |
-| out/patch_c1b.diff | be89fae6 | the serving patch as it stands |
+| out/patch_c1b.diff | 10598d57 | the serving patch as it stands (CLEAN) |
 
-Port: `serving/sglang/python/sglang/srt/layers/moe/muse_spark_fast_moe.py` 668b5eb5; hooks:
-`layers/quantization/muse_spark_nvfp4_moe.py` 18f90998, `layers/muse_spark_fp4_moe.py` c810cff8, `environ.py` 827055b5.
+Port: `serving/sglang/python/sglang/srt/layers/moe/muse_spark_fast_moe.py` e0d6693f; hooks:
+`layers/quantization/muse_spark_nvfp4_moe.py` 18f90998, `layers/muse_spark_fp4_moe.py` c810cff8, `environ.py` e2bc2bd5.
 
 ## If you change something
 
@@ -45,9 +59,9 @@ Port: `serving/sglang/python/sglang/srt/layers/moe/muse_spark_fast_moe.py` 668b5
 
 ## Open items for whoever picks this up
 
-1. Memory: `split` (default) is 2x stock per layer and cannot fit the real model; decide after rh-wgs whether `wgs`
-   becomes the default for the node, or whether the skinny builds learn to read the WGS copy (kernel work).
+1. Memory: done in revision 2 (`wgs` default). Open: whether wgs is fast enough at T <= 16 (rh-portcheck timings,
+   rh-wgs c=1/4); if not, the skinny builds would have to read the WGS copy (kernel work).
 2. c1b's run-to-run nondeterminism (atomic sum of squares): matters only if D4 says the check wants exactness.
-3. If rh-ours shows TTFT > 2x stock (D2), prefill needs a path; Marlin is not available once the checkpoint layout
+3. If rh-wgs shows TTFT > 2x stock (D2 FAIL), prefill needs a path; Marlin is not available once the checkpoint layout
    is freed.
 4. The torch-trace buckets are heuristic: audit the printed top kernels per bucket before quoting shares.

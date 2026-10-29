@@ -17,12 +17,18 @@ _SELFTEST_TOL = 1e-2  # rel L2 vs the FP32 reference; c1b sits at ~4e-4 on the b
 # unit copies, 12/13 the WGS copies. Slots a layout does not read get a 16-byte placeholder.
 _UNIT_SLOTS = (10, 11)
 _WGS_SLOTS = (12, 13)
-# split: c1b's own dispatch (TINY / TINY2 / MID up to 16 tokens, WGS above): two weight copies.
-# wgs: every batch on the WGS build: one copy, the stock footprint. full: all c1b copies (debug).
-LAYOUTS = ("split", "wgs", "full")
+# wgs (default): every batch on the WGS build; one permuted copy = stock's 864 MiB per layer.
+# split (opt-in): c1b's own dispatch (TINY / TINY2 / MID up to 16 tokens, WGS above); two copies,
+# 2x stock, which does not fit next to the KV cache on the real model. full: all c1b copies (debug).
+LAYOUTS = ("wgs", "split", "full")
+DEFAULT_LAYOUT = "wgs"
+# Arbitrary bound on the out-of-process extension build; the 4 split builds take ~90 s cold in the
+# judge image (MEASURED 2026-10-29). Exists because torch's build lock has no dead-owner check.
+_BUILD_TIMEOUT_S = 1200
 
 _SHARED: dict = {}             # device index -> scratch, LUT and SM count, shared by every layer
 _BUILD_ERROR: list = []        # first extension build failure; later layers fall back at once
+_BUILT: set = set()            # layouts whose extensions built in the bounded child process
 _FULL_TEST_PASSED: set = set()  # devices whose first layer passed the full self-test
 
 
@@ -46,6 +52,36 @@ def _modules_for(layout: str, sfx: tuple) -> list:
     if layout != "wgs":
         mods += [tuple(d) + sfx for d in (TINY_DEFINES, TINY2_DEFINES, MID_DEFINES) if d]
     return mods
+
+
+def _build_modules(layout: str, sfx: tuple) -> None:
+    """Build in a child process under a deadline, then load in this one (a cache hit). A compiler hang
+    or a stale torch build lock then costs _BUILD_TIMEOUT_S and a fallback, not a hung server."""
+    if layout not in _BUILT:
+        code = ("import importlib.util, sys\n"
+                "spec = importlib.util.spec_from_file_location('msfm_build_child', sys.argv[1])\n"
+                "m = importlib.util.module_from_spec(spec)\n"
+                "spec.loader.exec_module(m)\n"
+                "for d in m._modules_for(sys.argv[2], tuple(sys.argv[3:])):\n"
+                "    m._ext(d)\n")
+        child = subprocess.Popen([sys.executable, "-c", code, __file__, layout, *sfx], stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            out, _ = child.communicate(timeout=_BUILD_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait()
+            raise RuntimeError(f"extension build exceeded {_BUILD_TIMEOUT_S}s (child killed)") from None
+        if child.returncode != 0:
+            tail = out.decode(errors="replace").strip().splitlines()[-3:]
+            raise RuntimeError(f"extension build failed (rc {child.returncode}): {' | '.join(tail)}")
+        _BUILT.add(layout)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(_ext, _modules_for(layout, sfx)))
+
+
+def _copy_gib(weights: list) -> float:
+    return sum(t.numel() * t.element_size() for t in weights if t.numel() > 16) / 2**30
 
 
 def _pick_ext(m: int, sfx: tuple, layout: str):
@@ -107,8 +143,8 @@ def _run(fast: FastMoe, x: torch.Tensor, ids: torch.Tensor, tw: torch.Tensor) ->
 def _stock_gate_global_scale(scale_2: torch.Tensor) -> torch.Tensor:
     """The global scale stock Marlin dequantizes w13 with: the gate column of [E, 2] (modelopt's
     Marlin branch collapses w1/w3 to w1), rounded to BF16 (prepare_moe_nvfp4_layer_for_marlin
-    casts it to params_dtype). The up column would rescale the gate before SiLU, which the
-    post-expert norm cannot undo; real late layers differ by up to 7x."""
+    casts it to params_dtype). This matches stock's collapsed-scale math, not separate-scale model
+    math; the up column instead would rescale the gate before SiLU (real late layers: up to 7x)."""
     col = scale_2[:, 0] if scale_2.dim() == 2 else scale_2
     return col.to(torch.bfloat16).float().contiguous()
 
@@ -284,7 +320,7 @@ def _self_test(fast: FastMoe, layer, full: bool) -> str:
     return " ".join(worst)
 
 
-def prepare_layer(layer, *, group_size: int, layout: str = "split") -> Optional[FastMoe]:
+def prepare_layer(layer, *, group_size: int, layout: str = DEFAULT_LAYOUT) -> Optional[FastMoe]:
     """Build c1b's state for one experts layer from its checkpoint-layout tensors, or None.
 
     None means a precondition failed; the caller then runs the stock Marlin repack, untouched.
@@ -307,8 +343,7 @@ def prepare_layer(layer, *, group_size: int, layout: str = "split") -> Optional[
             return None
         sfx = ("-DOKC_PRMTSC=1",)
         try:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-                list(ex.map(_ext, _modules_for(layout, sfx)))
+            _build_modules(layout, sfx)
         except Exception as exc:  # noqa: BLE001
             _BUILD_ERROR.append(f"{type(exc).__name__}: {exc}")
             raise
@@ -321,8 +356,8 @@ def prepare_layer(layer, *, group_size: int, layout: str = "split") -> Optional[
         if full:
             _FULL_TEST_PASSED.add(dev.index)
         torch.cuda.synchronize(dev)
-        logger.info("%s: fast path, layout=%s, build %.1fs, total %.1fs, self-test %s", where, layout, t_build,
-                    time.perf_counter() - t0, summary)
+        logger.info("%s: fast path, layout=%s, build %.1fs, total %.1fs, copies %.4f GiB, self-test %s", where,
+                    layout, t_build, time.perf_counter() - t0, _copy_gib(fast.weights), summary)
         return fast
     except Exception as exc:  # noqa: BLE001
         logger.warning("%s: stock Marlin (%s: %s)", where, type(exc).__name__, exc)
