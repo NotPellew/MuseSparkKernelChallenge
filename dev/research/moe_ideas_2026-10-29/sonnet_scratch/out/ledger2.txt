@@ -1,0 +1,16 @@
+MEDIAN-CTA TIMELINE of c1b (stamped V1s), us, summing to exit_max:
+                                                            bs1    bs8    bs16
+prologue: kernel start -> first A unit landed                3.33   3.33   3.84
+A stream (first -> last A unit landed)                      13.31  21.50  67.58
+A tail (last A landed -> A_done)                             1.02   1.02   1.02
+A->B wait (A_done -> first B unit consumed)                  1.02   2.82   2.82
+B stream (first -> last B unit landed)                       6.14  10.50  34.05
+B tail (last B landed -> B_done)                             1.28   1.28   1.28
+B_done -> barrier arrive                                     0.51   0.51   0.51
+straggler: last arriver - median arriver                     0.90   2.30   2.56
+barrier: last arrive -> pass (median CTA)                    0.51   0.51   0.51
+final+exit: pass -> last CTA exit                            0.77   0.77   1.02
+sum                                                         28.80  44.54 115.20
+observed exit_max (V1s)                                     28.42  44.54 115.46
+V3s pure stream: first unit landed / exit median / exit_max 2.30/19.46/20.99 | 2.30/30.98/32.77 | 2.30/91.90/95.23
+exit_max V1s - V3s exit_max: {1: 7.42, 8: 11.78, 16: 20.22}
