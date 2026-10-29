@@ -4,6 +4,22 @@ Answered 06:28 UTC 2026-10-28 (Yannic present): fences KEEP for now (reading lin
 Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submitted 11:28 UTC: prefill hard2b `7ea4a2e9681a419c` **1.8086× (rank 29)** under your pre-approval. Submitted 06:10 UTC: decode np2b `e617b3e2f320499e` 2.0813× (rank 86), attention hard3 `73302b07de254974` 2.5645× (rank 66).
 
 ## Open questions
+### MoE push started (02:45 UTC 10-29, your 03:39 decision). ONE BLOCKER needs you
+- **The H200 dev box can't start:** `capacity_ok.py` shows capacity HIGH, but **pricing BLOCKED**. The spot price is above our policy max of **$2.50/h**. Nebius: "preemption policy is closed". The VM stopped at 21:04 UTC (idle).
+- **The keeper retries hourly** and starts it automatically if the price drops.
+- **Options:**
+  - (a) wait; meanwhile judge-only (okc checks: slower, ±2 % noise) plus local builds;
+  - **(b) raise the policy max to ~$3.00/h (recommended for the push: box A/Bs are how we see 1–3 % gains)**;
+  - (c) another region or VM (a new rental).
+- **Plan** (dev/research/mailbox/to_kernellab/*_moe_push_plan.md):
+  - (1) port the known box wins (NS4, MID_MAX_M 15) onto hard5: Kimi;
+  - (2) true per-unit phase-A → B readiness: Opus #1;
+  - (3) static fine-grained tail split: Kimi, after (1);
+  - (4) config sweep: Grok;
+  - (5) the M10 scale-index bytes cut: only if KernelLab's math supports it.
+  - ESTIMATED together: +3–5 %, i.e. ~2.39–2.44. The 2.40 gate is borderline.
+- **Check budget:** Oct 29 ≤ 4, Oct 30 ≤ 8; no submit outside the 4-condition rule. Existing threads only.
+- **Harness fix:** dev/tools/vj_ab.py now alternates prepare / capture order like the decode harness. Its smoke test is queued for when the box returns.
 ### Status 19:05 UTC 10-28
 - **Your 19:02 UTC message:** "You may submit without my explicit approval if it is a real improvement." Logged as a standing rule. A submit needs ALL of:
   - an abstat A/B REAL WIN vs the board file, larger than that problem's judge-noise band, with no corrected per-shape REAL LOSS vs that shape's own A/A;
