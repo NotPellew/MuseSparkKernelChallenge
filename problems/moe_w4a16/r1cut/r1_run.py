@@ -15,8 +15,9 @@ RULES, registered 2026-10-29 ~22:50 CET (KernelLab zzg), before any data:
             stamps show max over CTAs of (A units + B units) (slots 28 + 29) == ceil((nA + nB) / G) at bs8 and bs16
             (the cut did what it should), AND V1s's max is ceil + 1 at bs16 (the routing really had the coinciding round-up).
   R1 STOP   paired median (V1r - V1n) > -0.2 us at bs16, or > +0.5 us at bs8, in any process.
-  INCONCLUSIVE otherwise.  INVALID (no GO): any V1r / V1rs reference failure, missing stamps, an unit-count check
-            failure, V1r STACK / LOCAL above V1n (REG not gated:
+  INCONCLUSIVE otherwise.  INVALID (overrides every verdict, STOP included; amended 2026-10-29 23:10 per Kimi review,
+            before any data): any V1r / V1rs reference failure, missing stamps, a unit-count check failure.
+            INVALID (no GO only): V1r STACK / LOCAL above V1n (REG not gated:
             1 persistent CTA per SM, judge image V1r = 145 / 147 vs V1n 149 / 153), or an unsteady clock (round 3's rule: median >= 1700 MHz, min >=
             median - 60 inside the timed windows; jobs_r1.sh samples every 200 ms).
   Reported, not gated: per-CTA B-done spread (slot 3, max - median) V1rs vs V1s, the end (slot 5 max) V1rs - V1s.
@@ -202,9 +203,9 @@ def decide():
     go = have and all(v <= GO16 for v in d16) and all(v <= MAX8 for v in d8)
     stop = any(v is not None and v > STOP16 for v in d16) or any(v is not None and v > STOP8 for v in d8)
     v = "STOP" if stop else "GO" if go else "INCONCLUSIVE"
-    if v == "GO" and (ref or stm or spill or units_bad or not clk_ok):
+    if v == "GO" and (spill or not clk_ok):  # spill / clock: no-GO only (registered rule)
         v = "INVALID"
-    if v != "STOP" and (ref or stm or units_bad):
+    if ref or stm or units_bad:  # bad data overrides every verdict, STOP included (Kimi review r1, 2026-10-29)
         v = "INVALID"
     lines.append(f"R1 {v} (rule: V1r-V1n <= {GO16} at bs16 AND <= +{MAX8} at bs8 in every process (>= 2) = GO; "
                  f"> {STOP16} at bs16 or > +{STOP8} at bs8 in any = STOP) bs16 {d16} bs8 {d8}"
