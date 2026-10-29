@@ -314,8 +314,8 @@
 # Release: LOCALWARM_NOPUSH=0 bash dev/tools/localwarm.sh problems/decode_layer/attn_full/warm_flags.py all (5 af_* builds in ~/okc_torch_ext, built ~19:55Z).
 #QUEUED 0659-nw-kimi-attn-flags 20:06Z kimi-attn-flags|20m|x|problems/decode_layer/attn_full|python3 problems/decode_layer/attn_full/probe_flags.py --reps 24; rc=$?; mkdir -p h200/results/attn_flags; cp -f problems/decode_layer/attn_full/probe_flags.json h200/results/attn_flags/ 2>/dev/null; exit $rc   # verify-16/32 full: base, base2 (A/A), pk2, now0, both
 # --- 2026-10-29 20:16Z T3: STAMP rerun (KernelLab zzb approved the stability-rule rev: drv 181a38d2, sum 3eb1fb1b, jobs d851f471, MD5SUMS d0b384ad, device d1488c3f). #HOLD.
-#HOLD t3-s8d-warm|15m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh smoke def   # warm-up: cold-prepare rule
-#HOLD opus-stamp-clock|5m|x|problems/decode_layer/stack/stamp|bash problems/decode_layer/stack/stamp/stamp_jobs.sh clock   # steady-clock rule (>= 1800, min >= median - 15, no throttle bits, spin within 2 %)
-#HOLD +opus-stamp-run|20m|x|-|bash problems/decode_layer/stack/stamp/stamp_jobs.sh run   # lever A + L1, raw-us GO / NO-GO
+#QUEUED 0660-nw-t3-s8d-warm 20:47Z t3-s8d-warm|15m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh smoke def   # warm-up: cold-prepare rule
+#QUEUED 0661-nw-opus-stamp-clock 20:47Z opus-stamp-clock|5m|x|problems/decode_layer/stack/stamp|bash problems/decode_layer/stack/stamp/stamp_jobs.sh clock   # steady-clock rule (>= 1800, min >= median - 15, no throttle bits, spin within 2 %)
+#QUEUED 0662-nw-opus-stamp-run 20:47Z +opus-stamp-run|20m|x|-|bash problems/decode_layer/stack/stamp/stamp_jobs.sh run   # lever A + L1, raw-us GO / NO-GO
 # --- 2026-10-29 20:26Z T3: K0 kill gate for KernelLab zzc's MoE multicast lever (cluster-2 occupancy at 576 threads, cooperative; need >= 66 clusters). Smem sweep, because the real WGS smem is only known as ~200 KB. #HOLD.
-#HOLD kl-k0-cluster|5m|x|dev/research/zzc_split_2026-10-29|mkdir -p h200/results/k0_cluster; for S in 196608 204800 212992 221184 232448; do nvcc -arch=sm_90a -DSMEM=$S -o /tmp/k0_$S dev/research/zzc_split_2026-10-29/coop_cluster_probe.cu && echo "SMEM $S" && /tmp/k0_$S; done 2>&1 | tee h200/results/k0_cluster/k0.txt
+#QUEUED 0663-nw-kl-k0-cluster 20:47Z kl-k0-cluster|5m|x|dev/research/zzc_split_2026-10-29|mkdir -p h200/results/k0_cluster; for S in 196608 204800 212992 221184 232448; do nvcc -arch=sm_90a -DSMEM=$S -o /tmp/k0_$S dev/research/zzc_split_2026-10-29/coop_cluster_probe.cu && echo "SMEM $S" && /tmp/k0_$S; done 2>&1 | tee h200/results/k0_cluster/k0.txt

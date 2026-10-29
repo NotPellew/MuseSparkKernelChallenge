@@ -1,0 +1,38 @@
+===== 0662-nw-opus-stamp-run lane=x gpu=all timeout=20m start 2026-10-29T20:51:32Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ problems/decode_layer/stack/stamp/stamp_jobs.sh\ run\ \ \ #\ lever\ A\ +\ L1\,\ raw-us\ GO\ /\ NO-GO 
+STAMP JOB run start 2026-10-29T20:51:32Z
+cand d1488c3f5c3b575dbbdd104183b534de  problems/decode_layer/stack/stamp/cand_s8d_stamp.py
+(idle) name, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.applications.graphics [MHz], clocks_event_reasons.active
+(idle) NVIDIA H200, 1830 MHz, 1980 MHz, 1980 MHz, 0x0000000000000001
+[clock] start under load: nvidia-smi clocks.sm median 1830.0 MHz (min 1830, 24 samples after 0.5 s), clocks.mem 3201.0 MHz, event reasons ['0x0000000000000000']; cycle-counted spin 1815 MHz -> STEADY
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[drv] cand_s8d_stamp.py prepare 12.2 s
+[drv] T1: 30 rounds; graph us/replay no-stamp 71.38, stamp 71.34 (delta -0.03); stamped vs unstamped rel 0.0e+00 (noise 0.0e+00); reference check OK | batch 1, ctx 80000, layer sliding, page 1, dist soft
+FAIL T2: the stamped capture saw 3 sk2 launches (expected 4)
+[drv] T2: 30 rounds; graph us/replay no-stamp 86.08, stamp 86.61 (delta +0.53); stamped vs unstamped rel 0.0e+00 (noise 0.0e+00); reference check OK | batch 2, ctx 80000, layer sliding, page 1, dist soft
+FAIL T4: the stamped capture saw 3 sk2 launches (expected 4)
+[drv] T4: 30 rounds; graph us/replay no-stamp 94.02, stamp 93.78 (delta -0.24); stamped vs unstamped rel 0.0e+00 (noise 0.0e+00); reference check OK | batch 4, ctx 80000, layer sliding, page 1, dist soft
+FAIL T8: stamped vs unstamped rel 4.03e-03 (unstamped replay noise 0.00e+00), reference check True: update relative L2 error 5.854e-02 (worst row 6.808e-02) [bound 0.146]; attention input relative L2 error 3.937e-02 (worst row 4.848e-02) [bound 0.099]
+[drv] T8: 30 rounds; graph us/replay no-stamp 103.41, stamp 103.57 (delta +0.16); stamped vs unstamped rel 4.0e-03 (noise 0.0e+00); reference check OK | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+[drv] T16: 30 rounds; graph us/replay no-stamp 132.13, stamp 132.69 (delta +0.56); stamped vs unstamped rel 0.0e+00 (noise 2.3e-05); reference check OK | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+[clock] end under load: nvidia-smi clocks.sm median 1830 MHz (min 1830, 13 samples after 0.5 s), clocks.mem 3201 MHz, event reasons ['0x0000000000000000']; cycle-counted spin 1821 MHz -> STEADY
+STAMP DRV FAILED
+STAMP DRV step FAILED rc=1
+CLOCK start spin 1815 MHz (nvidia-smi median 1830.0), end spin 1821.4 MHz; decisions on RAW us, 'eq1980' = raw x clock / 1980 for information
+A T1: routing CTA end - median CTA end D 2.30 us (eq1980 2.11), over the next-latest S 0.78 us (eq1980 0.72), routing CTA last in 97 % of 30 replays, routing work 2.14 us (eq1980 1.97), tile finalizers 32; graph us no-stamp 71.38 / stamp 71.34
+L1 T1: K8 land spread 0.48 us (eq1980 0.44); per replay K8 end - median wait 2.56 (eq1980 2.35) +- 0.15, K8 end - median land 3.58 (eq1980 3.29) +- 0.16 (sd over replays); per CTA finish-wait 2.21 +- 0.11, finish-land 3.23 +- 0.20; last finisher among the 28 latest landers 47 %
+L1 T1 (us after K7's last trigger): K7 barrier exit +0.86..+1.18, K7 exit max +1.73; K8 land +1.34..+1.84, wait +2.53..+2.80, finish max +5.12
+L1_R1 SPREAD >= 0.2 us
+L1_R2 MIXED (neither model's rule holds)
+A T2: routing CTA end - median CTA end D 2.30 us (eq1980 2.11), over the next-latest S 0.82 us (eq1980 0.75), routing CTA last in 100 % of 30 replays, routing work 2.05 us (eq1980 1.88), tile finalizers 32; graph us no-stamp 86.08 / stamp 86.61
+A T4: routing CTA end - median CTA end D 2.30 us (eq1980 2.11), over the next-latest S 0.77 us (eq1980 0.70), routing CTA last in 97 % of 30 replays, routing work 2.11 us (eq1980 1.94), tile finalizers 32; graph us no-stamp 94.02 / stamp 93.78
+A T8: routing CTA end - median CTA end D 3.84 us (eq1980 3.52), over the next-latest S 2.19 us (eq1980 2.01), routing CTA last in 100 % of 30 replays, routing work 3.62 us (eq1980 3.31), tile finalizers 32; graph us no-stamp 103.41 / stamp 103.57
+L1 T8: K8 land spread 0.70 us (eq1980 0.65); per replay K8 end - median wait 2.82 (eq1980 2.58) +- 0.16, K8 end - median land 3.58 (eq1980 3.29) +- 0.14 (sd over replays); per CTA finish-wait 2.30 +- 0.15, finish-land 3.30 +- 0.17; last finisher among the 28 latest landers 53 %
+L1 T8 (us after K7's last trigger): K7 barrier exit +0.86..+1.20, K7 exit max +1.82; K8 land +1.41..+2.13, wait +2.59..+2.98, finish max +5.36
+L1_R3 row claiming NOT supported at v1
+A T16: routing CTA end - median CTA end D 3.07 us (eq1980 2.82), over the next-latest S 0.74 us (eq1980 0.67), routing CTA last in 100 % of 30 replays, routing work 10.56 us (eq1980 9.68), tile finalizers 0; graph us no-stamp 132.13 / stamp 132.69
+LEVER_A_DECISION GO on RAW us (T8: D 3.84 us, last 100 %; T16: D 3.07 us, last 100 %); eq1980 D 3.52 / 2.82 us (information only); stamp-refined estimate best +0.44 %, realistic +0.24 % (prior +0.28 / +0.52 %)
+STAMP_SUM OK
+STAMP JOB run DONE fail=1
+===== 0662-nw-opus-stamp-run end 2026-10-29T20:51:54Z rc=1
