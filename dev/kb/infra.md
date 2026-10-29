@@ -309,3 +309,8 @@ where "first occurrence" is the point, and subtract a stamp-only A/A (same build
   - A watcher that stops the VM at the first failure races the remaining jobs.
   - Either cancel the remaining jobs explicitly before stopping, or wait for all of them. Fetch the job logs BEFORE requesting the stop; here they came back empty.
 - A warm-up line must use the box-side build path. fp_warm.py is a PC localwarm list, and running it on the box is the likely cause of 0636's failure.
+- **Fixed (2026-10-29 ~14:50 UTC), with no box needed:**
+  - remote_dev.sh `queue --after-ok ID` adds fail-stop chaining in the worker's claim(). The job runs only if ID ended with rc 0; otherwise it's cancelled (rc 130) without running. Tested locally with a fake queue: failed / missing / cancelled dependencies cancel, done starts, id prefixes resolve.
+  - next_window/queue.txt: a LABEL starting with "+" chains that line to the previous line's job.
+  - h200/batch_watch.sh RESULTS_RELDIR ID...: wait in order; cancel the queued rest at the first failure; fetch results + non-empty job logs (3 tries) BEFORE re-arming HOLD_START and stopping the VM.
+  - The box worker picks up the claim() change at the next `up`.

@@ -90,7 +90,9 @@ run [HOST] [--timeout S] [--env K=V] [--shared|--cpu] [--gpu SPEC] -- CMD...
 EOS
       ;;
     queue) cat <<'EOS'
-queue [HOST] [--timeout S] [--env K=V] [--label L] [--shared|--cpu] [--gpu SPEC] -- CMD...
+queue [HOST] [--timeout S] [--env K=V] [--label L] [--shared|--cpu] [--gpu SPEC] [--after-ok ID] -- CMD...
+  --after-ok ID: fail-stop chaining. The worker starts this job only after job ID ended with rc 0; if ID failed, was
+  cancelled or is missing, this job is cancelled (rc 130) without running. Stored as OKC_AFTER_OK=ID in its env.
   Enqueue CMD on the VM and return at once: the job id (0007-<label>) goes to stdout, one status line to stderr.
   A detached VM-side worker (started by `up` or the first `queue`, survives the ssh session that queued the job,
   stopped by `down`) runs the jobs strictly in id order inside okc_dev, under the same run lock as `run`.
@@ -414,6 +416,21 @@ claim() {  # queued -> running under the enqueue lock, so a `cancel` never loses
   flock -w 20 7 || { exec 7>&-; return 2; }
   st="$(cat "$d/state" 2>/dev/null)"
   if [[ "$st" != queued ]]; then exec 7>&-; return 1; fi
+  # fail-stop chaining (queue --after-ok ID, stored as OKC_AFTER_OK=ID in env): start only after that job ended with
+  # rc 0 (state done); if it failed / was cancelled / is missing, this job is cancelled (rc 130) without running
+  local dep dd dst
+  dep="$(sed -n 's/^OKC_AFTER_OK=//p' "$d/env" 2>/dev/null | head -1)"
+  if [[ -n "$dep" ]]; then
+    dd="$(ls -d "$JOBS/$dep"* 2>/dev/null | head -1)"
+    dst="$(cat "$dd/state" 2>/dev/null)"
+    case "$dst" in
+      done) : ;;
+      queued|running) exec 7>&-; return 1 ;;
+      *) echo "[job] not run: dependency $dep is '${dst:-missing}' (queue --after-ok)" >>"$d/log"
+         date -u +%FT%TZ >"$d/ended"; date -u +%s >"$d/_t1"; echo 130 >"$d/rc"; echo cancelled >"$d/state"
+         exec 7>&-; logw "job $(basename "$d") cancelled: dependency $dep is ${dst:-missing}"; return 1 ;;
+    esac
+  fi
   date -u +%FT%TZ >"$d/started"; date -u +%s >"$d/_t0"
   echo running >"$d/state"
   exec 7>&-
@@ -800,6 +817,8 @@ case "$cmd" in
       --cpu) LANE=cpu; shift ;;
       --gpu) [[ $# -ge 2 && -n "$2" ]] || die "queue: --gpu needs a value (any, 3, 0-3, all)"; GPUSPEC="$2"; shift 2 ;;
       --gpu=*) GPUSPEC="${1#*=}"; shift ;;
+      --after-ok) [[ $# -ge 2 && -n "$2" ]] || die "queue: --after-ok needs a job id"; ENVS+=("OKC_AFTER_OK=$2"); shift 2 ;;
+      --after-ok=*) [[ -n "${1#*=}" ]] || die "queue: --after-ok needs a job id"; ENVS+=("OKC_AFTER_OK=${1#*=}"); shift ;;
       -h|--help) usage queue; exit 0 ;;
       --host) [[ $# -ge 2 ]] || die "$cmd: --host needs a value"; HOST="$2"; shift 2 ;;
       --) shift; RCMD=("$@"); break ;;

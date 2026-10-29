@@ -6,6 +6,8 @@
 #   LANE  x (exclusive GPU, default) · s (shared GPU, correctness only) · cpu (no GPU lock)
 #   SYNC  space-separated repo paths to rsync first, or '-'
 #   COMMAND runs in the repo root inside okc_dev. Keep each job <= 20 min; batch your blocks into one job.
+#   LABEL starting with "+" (e.g. +opus-fp29-run): fail-stop chain. It runs only if the previous line's job ended with rc 0;
+#     otherwise the worker cancels it (rc 130) without running (remote_dev.sh queue --after-ok, 2026-10-29).
 # Owner tag in LABEL, e.g. opus-..., grok-..., roof-..., newcuda3-...
 #
 # --- 2026-10-28 NEWCUDA_5b (DeepSeek): NEWCUDA_5 candidate 2/3/4 measured on the SUBMITTED files. Copies only
@@ -266,3 +268,4 @@
 #QUEUED 0636-nw-opus-fp29-warm 14:32Z opus-fp29-warm|20m|x|dev/probes/feed_probe_2026-10-29 problems/moe_w4a16/unitready/cand_push_c1b.py problems/moe_w4a16/reference.py problems/moe_w4a16/checks.py problems/moe_w4a16/nvfp4.py|python3 -u dev/probes/feed_probe_2026-10-29/fp_warm.py && FP_SHAPES=1,32 FP_ROUNDS=3 bash dev/probes/feed_probe_2026-10-29/fp_jobs.sh run
 #QUEUED 0637-nw-opus-fp29-run 14:33Z opus-fp29-run|30m|x|dev/probes/feed_probe_2026-10-29 problems/moe_w4a16/unitready/cand_push_c1b.py problems/moe_w4a16/reference.py problems/moe_w4a16/checks.py problems/moe_w4a16/nvfp4.py|bash dev/probes/feed_probe_2026-10-29/fp_jobs.sh run
 #QUEUED 0638-nw-opus-fp29-riders 14:33Z opus-fp29-riders|15m|x|dev/probes/feed_probe_2026-10-29/riders|bash dev/probes/feed_probe_2026-10-29/riders/run_all.sh   # T3 riders only (after opus-fp29-run): R1 q/k/v readiness + R2 handoff_probe_v2; riders/MD5SUMS: run_all.sh f5a80285, qkv_ready_probe.cu 304d5f37, handoff_probe_v2.cu b70cd835, README.md c1525953
+# NOTE 2026-10-29 14:50Z (feed probe ran as 0636-0638): fp_warm.py is PC-only (localbuild_shim), and job 0636 failed on it. A rerun warm-up = `FP_SHAPES=1,32 FP_ROUNDS=3 bash dev/probes/feed_probe_2026-10-29/fp_jobs.sh run` (no fp_warm.py). Chain the later lines with a "+" LABEL prefix. Watch with `bash h200/batch_watch.sh h200/results/feed_probe_2026-10-29 <ids>`. Read 0636's box log (~/okc_dev/jobs/0636-*/log) at the next start. A read-only flush rerun (KernelLab 29zj) only rides along with another box run.
