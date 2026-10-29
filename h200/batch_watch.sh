@@ -73,7 +73,9 @@ for try in 1 2 3; do
   timeout 600 rsync -a "$H:/home/okc/MuseSparkKernelChallenge/$R/" "$R/" >/dev/null 2>&1; rs=$?
   logs_ok=1; missing=()
   for id in "${IDS[@]}"; do
-    timeout 120 bash h200/remote_dev.sh log "$H" "$id" --tail 0 >"$R/joblog_$id.txt" 2>/dev/null
+    # 29zl: fetch into a .tmp and keep it only if non-empty, so a retry's ssh blip never overwrites a good log
+    timeout 120 bash h200/remote_dev.sh log "$H" "$id" --tail 0 >"$R/joblog_$id.txt.tmp" 2>/dev/null
+    if [[ -s "$R/joblog_$id.txt.tmp" ]]; then mv -f "$R/joblog_$id.txt.tmp" "$R/joblog_$id.txt"; else rm -f "$R/joblog_$id.txt.tmp"; fi
     [[ -s "$R/joblog_$id.txt" ]] || { logs_ok=0; missing+=("$id"); }
   done
   echo "$(now) fetch try $try: rsync rc=$rs, logs $([[ $logs_ok == 1 ]] && echo complete || echo "MISSING ${missing[*]}")"

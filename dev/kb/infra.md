@@ -318,3 +318,6 @@ where "first occurrence" is the point, and subtract a stamp-only A/A (same build
   - batch_watch only counts a job's real end state (read back from `jobs`). A wait exit of 124 / 255 while the job is still queued / running keeps waiting (ssh blips); after 2 wait timeouts the job is cancelled --force and waited for.
   - A failed fetch writes RESULTS/LOGS_MISSING + a vmctl.log line before the stop.
   - claim() cancels a job whose dependency prefix is ambiguous, or whose dependency is still queued at or after its own id (head-of-line guard, self-dependency included). Tested locally on a fake queue.
+- 29zl nits taken:
+  - batch_watch writes each job log to .tmp and keeps it only if non-empty, so a retry can't overwrite a good log.
+  - The claim() head-of-line guard applies only within one kind (cpu vs gpu), because scan() offers the first queued job of each kind independently. Tested: a gpu job after a later cpu job waits; a cpu job after a later cpu job is cancelled.

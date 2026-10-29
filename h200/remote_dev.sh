@@ -418,7 +418,7 @@ claim() {  # queued -> running under the enqueue lock, so a `cancel` never loses
   if [[ "$st" != queued ]]; then exec 7>&-; return 1; fi
   # fail-stop chaining (queue --after-ok ID, stored as OKC_AFTER_OK=ID in env): start only after that job ended with
   # rc 0 (state done); if it failed / was cancelled / is missing, this job is cancelled (rc 130) without running
-  local dep dd dst m
+  local dep dd dst m dk mk
   local -a dms=()
   dep="$(sed -n 's/^OKC_AFTER_OK=//p' "$d/env" 2>/dev/null | head -1)"
   if [[ -n "$dep" ]]; then
@@ -426,8 +426,13 @@ claim() {  # queued -> running under the enqueue lock, so a `cancel` never loses
     if (( ${#dms[@]} > 1 )); then dst="ambiguous (${#dms[@]} jobs match)"   # KernelLab 29zk: never pick one silently
     else
       dd="${dms[0]:-}"; dst="$(cat "$dd/state" 2>/dev/null)"
-      # head-of-line guard (29zk): a dependency still queued at or after this job's id can never run first
-      [[ "$dst" == queued && ! "$(basename "$dd")" < "$(basename "$d")" ]] && dst="queued after this job"
+      # head-of-line guard (29zk): a dependency still queued at or after this job's id can never run first, but only
+      # within one kind (29zl): scan() offers the first queued cpu job and the first queued gpu job independently
+      if [[ "$dst" == queued && ! "$(basename "$dd")" < "$(basename "$d")" ]]; then
+        [[ "$(cat "$dd/lane" 2>/dev/null)" == cpu ]] && dk=cpu || dk=gpu
+        [[ "$(cat "$d/lane" 2>/dev/null)" == cpu ]] && mk=cpu || mk=gpu
+        [[ "$dk" == "$mk" ]] && dst="queued after this job"
+      fi
     fi
     case "$dst" in
       done) : ;;
