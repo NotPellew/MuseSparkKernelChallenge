@@ -1,0 +1,187 @@
+okc run 72eeacf87bc548ee on muse_decode_layer
+submission  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/np2rr_v2b/cand_v2bw4.py
+status      ok
+passed      true
+speedup     2.122859051555756
+speedup_ci  [2.09101616578242 2.1547019373290923]
+score_us    10655.582613185039
+tests       13/13 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1     171.73      73.15   2.348x      40.02  
+batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1     183.12      81.21   2.255x      44.18  
+batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic     265.55     135.54   1.959x      76.72  
+batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic     437.47     214.39   2.041x     137.46  
+batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic     263.79     160.39   1.645x      84.51  
+batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic     635.31     303.58   2.093x     208.10  
+batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8     260.27     110.92   2.346x      62.29  
+batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8     274.10     118.74   2.308x      66.44  
+batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic     525.92     251.02   2.095x     126.61  
+batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic     698.56     335.08   2.085x     188.68  
+batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic     736.00     328.30   2.242x     143.81  
+batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic    1089.82     496.22   2.196x     267.18  
+
+profile 0: batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<false>(okc::Params)                           29.9 µs  35.2%      1
+void sk2_kernel<1, 8, 4, 1, 8, 1, 6, true, false, 2, 1, _...      19.5 µs  23.0%      1
+void sk2_kernel<1, 8, 3, 1, 4, 2, 6, true, false, 1, 1, _...      10.6 µs  12.5%      1
+void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, _...       6.1 µs   7.2%      1
+void (anonymous namespace)::attn_kernel<1, false, 13>((an...       5.1 µs   6.0%      1
+void sk2_kernel<1, 8, 1, 1, 8, 2, 4, true, false, 2, 1, _...       4.8 µs   5.6%      1
+_boundary1                                                         4.4 µs   5.2%      1
+_boundary2                                                         4.4 µs   5.1%      1
+total                                                             84.8 µs
+
+profile 1: batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<false>(okc::Params)                           24.1 µs  28.5%      1
+void sk2_kernel<1, 8, 4, 1, 8, 1, 6, true, false, 2, 1, _...      19.2 µs  22.7%      1
+void (anonymous namespace)::attn_kernel<1, false, 11>((an...      11.0 µs  13.0%      1
+void sk2_kernel<1, 8, 3, 1, 4, 2, 6, true, false, 1, 1, _...      10.5 µs  12.5%      1
+void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, _...       6.0 µs   7.1%      1
+void sk2_kernel<1, 8, 1, 1, 8, 2, 4, true, false, 2, 1, _...       4.8 µs   5.6%      1
+_boundary1                                                         4.5 µs   5.3%      1
+_boundary2                                                         4.5 µs   5.3%      1
+total                                                             84.5 µs
+
+profile 2: batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<false>(okc::Params)                           85.9 µs  55.1%      1
+void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, ...      20.5 µs  13.2%      1
+void sk2_kernel<1, 16, 4, 1, 4, 1, 5, true, false, 2, 1, ...      15.7 µs  10.1%      1
+void sk2_kernel<1, 16, 3, 1, 4, 2, 5, true, false, 1, 1, ...      10.5 µs   6.7%      1
+void (anonymous namespace)::attn_kernel<1, false, 1>((ano...       8.0 µs   5.1%      1
+void sk2_kernel<1, 16, 4, 1, 4, 1, 4, true, false, 2, 1, ...       6.5 µs   4.1%      1
+_boundary2                                                         4.5 µs   2.9%      1
+_boundary1                                                         4.3 µs   2.8%      1
+total                                                            155.9 µs
+GPU busy (kernels overlap: PDL or streams)                       153.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 3: batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void (anonymous namespace)::attn_kernel<1, true, 0>((anon...      89.9 µs  38.9%      1
+void okc::moe_fused<false>(okc::Params)                           76.1 µs  33.0%      1
+void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, ...      20.1 µs   8.7%      1
+void sk2_kernel<1, 16, 4, 1, 4, 1, 5, true, false, 2, 1, ...      16.6 µs   7.2%      1
+void sk2_kernel<1, 16, 3, 1, 4, 2, 5, true, false, 1, 1, ...      10.3 µs   4.5%      1
+void sk2_kernel<1, 16, 4, 1, 4, 1, 4, true, false, 2, 1, ...       8.3 µs   3.6%      1
+_boundary2                                                         4.9 µs   2.1%      1
+_boundary1                                                         4.6 µs   2.0%      1
+total                                                            230.8 µs
+GPU busy (kernels overlap: PDL or streams)                       224.0 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 4: batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<false>(okc::Params)                           79.2 µs  48.8%      1
+void sk2_kernel<2, 32, 4, 2, 2, 2, 3, true, false, 1, 1, ...      19.2 µs  11.8%      1
+void sk2_kernel<2, 32, 2, 2, 2, 2, 5, true, false, 1, 1, ...      17.2 µs  10.6%      1
+void sk2_kernel<2, 32, 3, 1, 4, 2, 4, true, false, 1, 1, ...      11.7 µs   7.2%      1
+void (anonymous namespace)::attn_kernel<1, false, 1>((ano...       9.3 µs   5.7%      1
+void sk2_kernel<2, 32, 2, 2, 2, 2, 3, true, false, 1, 1, ...       7.2 µs   4.5%      1
+void sk2_kernel<2, 32, 1, 1, 8, 1, 4, false, true, 4, 3, ...       5.6 µs   3.5%      1
+_boundary2                                                         4.6 µs   2.8%      1
+_boundary1                                                         4.4 µs   2.7%      1
+_route_split                                                       4.1 µs   2.5%      1
+total                                                            162.5 µs
+GPU busy (kernels overlap: PDL or streams)                       157.8 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 5: batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+void (anonymous namespace)::attn_kernel<1, true, 0>((anon...     171.2 µs  52.0%      1
+void okc::moe_fused<false>(okc::Params)                           82.5 µs  25.0%      1
+void sk2_kernel<2, 32, 4, 2, 2, 2, 3, true, false, 1, 1, ...      19.8 µs   6.0%      1
+void sk2_kernel<2, 32, 2, 2, 2, 2, 5, true, false, 1, 1, ...      16.8 µs   5.1%      1
+void sk2_kernel<2, 32, 3, 1, 4, 2, 4, true, false, 1, 1, ...      12.1 µs   3.7%      1
+void sk2_kernel<2, 32, 2, 2, 2, 2, 3, true, false, 1, 1, ...       7.6 µs   2.3%      1
+void sk2_kernel<2, 32, 1, 1, 8, 1, 4, false, true, 4, 3, ...       5.7 µs   1.7%      1
+_boundary1                                                         4.8 µs   1.5%      1
+_boundary2                                                         4.7 µs   1.4%      1
+_route_split                                                       4.2 µs   1.3%      1
+total                                                            329.5 µs
+GPU busy (kernels overlap: PDL or streams)                       316.5 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 6: batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<false>(okc::Params)                           74.0 µs  56.4%      1
+void sk2_kernel<1, 8, 4, 1, 8, 1, 6, true, false, 2, 1, _...      20.0 µs  15.2%      1
+void sk2_kernel<1, 8, 3, 1, 4, 2, 6, true, false, 1, 1, _...      10.0 µs   7.7%      1
+void (anonymous namespace)::attn_kernel<8, false, 15>((an...       7.3 µs   5.5%      1
+void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, _...       6.2 µs   4.7%      1
+void sk2_kernel<1, 8, 1, 1, 8, 2, 4, true, false, 2, 1, _...       5.0 µs   3.8%      1
+_boundary2                                                         4.4 µs   3.4%      1
+_boundary1                                                         4.2 µs   3.2%      1
+total                                                            131.2 µs
+GPU busy (kernels overlap: PDL or streams)                       129.6 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 7: batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<false>(okc::Params)                           67.6 µs  50.4%      1
+void sk2_kernel<1, 8, 4, 1, 8, 1, 6, true, false, 2, 1, _...      20.8 µs  15.5%      1
+void (anonymous namespace)::attn_kernel<8, false, 11>((an...      15.2 µs  11.3%      1
+void sk2_kernel<1, 8, 3, 1, 4, 2, 6, true, false, 1, 1, _...      10.0 µs   7.5%      1
+void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, _...       6.3 µs   4.7%      1
+void sk2_kernel<1, 8, 1, 1, 8, 2, 4, true, false, 2, 1, _...       5.4 µs   4.1%      1
+_boundary2                                                         4.4 µs   3.3%      1
+_boundary1                                                         4.3 µs   3.2%      1
+total                                                            134.1 µs
+GPU busy (kernels overlap: PDL or streams)                       132.3 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 8: batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<true>(okc::Params)                           148.5 µs  60.8%      1
+nvjet_sm90_tss_80x64_64x11_1x2_h_bz_TNN                           24.9 µs  10.2%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT                           20.9 µs   8.6%      1
+void qb_4d509bcf5bddaa48::qb_kernel<64, 36, 128, 3, 8, 53...      14.8 µs   6.1%      1
+void (anonymous namespace)::attn_kernel<8, false, 3>((ano...      11.9 µs   4.9%      1
+void ol_projection<128, 128, 4, 3, 1, 1, 1>(CUtensorMap_s...       7.2 µs   3.0%      1
+_boundary2                                                         5.7 µs   2.3%      1
+_boundary1                                                         5.3 µs   2.2%      1
+_route                                                             4.8 µs   2.0%      1
+total                                                            244.1 µs
+
+profile 9: batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<true>(okc::Params)                           161.6 µs  46.7%      1
+void (anonymous namespace)::attn_kernel<8, true, 0>((anon...     101.8 µs  29.4%      1
+nvjet_sm90_tss_80x64_64x11_1x2_h_bz_TNN                           24.9 µs   7.2%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT                           20.8 µs   6.0%      1
+void qb_4d509bcf5bddaa48::qb_kernel<64, 36, 128, 3, 8, 53...      14.0 µs   4.0%      1
+void ol_projection<128, 128, 4, 3, 1, 1, 1>(CUtensorMap_s...       7.0 µs   2.0%      1
+_boundary1                                                         5.7 µs   1.6%      1
+_boundary2                                                         5.6 µs   1.6%      1
+_route                                                             4.7 µs   1.4%      1
+total                                                            346.1 µs
+
+profile 10: batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<true>(okc::Params)                           217.3 µs  63.8%      1
+nvjet_sm90_tss_144x64_64x8_1x1_v_bz_TNN                           31.0 µs   9.1%      1
+nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coopA_NNN                    25.3 µs   7.4%      1
+nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN                           20.3 µs   5.9%      1
+void (anonymous namespace)::attn_kernel<8, false, 3>((ano...      15.1 µs   4.4%      1
+_boundary1                                                         9.2 µs   2.7%      1
+void rl_early_projection<256, 64, 5, 7, 1, 1, 1>(CUtensor...       8.6 µs   2.5%      1
+_boundary2                                                         7.9 µs   2.3%      1
+_route                                                             6.0 µs   1.7%      1
+total                                                            340.6 µs
+
+profile 11: batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+void okc::moe_fused<true>(okc::Params)                           215.3 µs  42.1%      1
+void (anonymous namespace)::attn_kernel<8, true, 0>((anon...     187.4 µs  36.7%      1
+nvjet_sm90_tss_144x64_64x8_1x1_v_bz_TNN                           30.9 µs   6.0%      1
+nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coopA_NNN                    25.2 µs   4.9%      1
+nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN                           20.3 µs   4.0%      1
+_boundary1                                                         9.4 µs   1.8%      1
+void rl_early_projection<256, 64, 5, 7, 1, 1, 1>(CUtensor...       8.8 µs   1.7%      1
+_boundary2                                                         7.7 µs   1.5%      1
+_route                                                             6.0 µs   1.2%      1
+total                                                            511.1 µs

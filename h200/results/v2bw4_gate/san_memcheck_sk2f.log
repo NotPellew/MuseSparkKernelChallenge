@@ -1,0 +1,58 @@
+========= COMPUTE-SANITIZER
+[np1b] t=   0.3s builds
+[np1b] t=  10.6s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=  10.8s moe coop sweep
+[np1b] t=  17.5s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=  17.7s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.31e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=  20.7s moe vs Marlin check
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuFuncSetAttribute.
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: loadBinary [0x4b63] in cuda_utils.cpython-312-x86_64-linux-gnu.so
+=========         Host Frame:  [0x18218f] in python3
+=========         Host Frame: _PyObject_MakeTpCall [0x148fb4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1d710e] in python3
+=========         Host Frame:  [0x14caec] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame:  [0x14cbb3] in python3
+=========         Host Frame: PyObject_Call [0x14b1d4] in python3
+=========         Host Frame: _PyEval_EvalFrameDefault [0x1db2ed] in python3
+=========         Host Frame: PyEval_EvalCode [0x1d55ea] in python3
+=========         Host Frame:  [0x208851] in python3
+=========         Host Frame:  [0x2b50d2] in python3
+=========         Host Frame: _PyRun_SimpleFileObject [0x2b4e39] in python3
+=========         Host Frame: _PyRun_AnyFileObject [0x2b4c6e] in python3
+=========         Host Frame: Py_RunMain [0x2bccd4] in python3
+=========         Host Frame: Py_BytesMain [0x2bc7bc] in python3
+=========         Host Frame:  [0x2a1c9] in libc.so.6
+=========         Host Frame: __libc_start_main [0x2a28a] in libc.so.6
+=========         Host Frame: _start [0x257a04] in python3
+=========         Host Frame: _init_handles in compiler.py:479
+=========         Host Frame: launch_metadata in compiler.py:496
+=========         Host Frame: run in jit.py:778
+=========         Host Frame: <lambda> in jit.py:374
+=========         Host Frame: dense in cand_v2bw4.py:13095
+=========         Host Frame: _after_attention in cand_v2bw4.py:14799
+=========         Host Frame: _np_rr_check in cand_v2bw4.py:14660
+=========         Host Frame: prepare in cand_v2bw4.py:14196
+=========         Host Frame: main in local_check.py:214
+========= 
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=  21.3s np2rr RR check
+[np1b] t=  21.4s warm-up
+[np1b] prepare 21.4s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1

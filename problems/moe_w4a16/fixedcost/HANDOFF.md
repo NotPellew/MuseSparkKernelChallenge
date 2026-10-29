@@ -93,3 +93,36 @@ Tails are µs after the latest B end, at a combine cost of 2.5 µs per token (1.
    Tell the orchestrator the md5.
 3. Read 0554–0557 and report the EG verdict (REAL WIN needed; the orchestrator runs any okc check; I never run okc).
 4. KB: L1b queue variant = modeled-not-built (orchestrator 05:2x: ≤ +0.25 % for real protocol risk); multicast = nearby-shape-only (judge bs128 0 splits, bs256 one 256-token expert, L2R NOISE there). Both are done in the KB at this checkpoint.
+
+## 2026-10-29 06:01 UTC (after the PC restart)
+
+- **FINSS0 (cand_finss0.py md5 e6606143): REJECTED at preflight vs c1b.**
+  - WGS spills 0 → 40 stores / 108 loads, war 3 → 4, instr +3,427.
+  - Not queued. Making the final cheaper would need an epilogue rewrite that keeps the sum of squares off the 96-register budget. Not a define.
+- **EG box jobs:** the VM was preempted at 05:27Z, while 0553 (warm) and 0554 (stx-c1b) were running; 0555–0557 were queued.
+  - The orchestrator requeues the dead ones in batch 2. Find the new ids with `bash h200/remote_dev.sh jobs --host okc-h200p`, then wait on stx-c1b, stx-eg, eg-smoke and eg-ab.
+
+## 2026-10-29 06:20 UTC: EG verdict (MEASURED, batch 2)
+
+- **0556 smoke:** `LOCAL_CHECK OK`.
+- **0555 stamps** (EG, judge seeds; µs from the first CTA start):
+  - **bs32:** weights issued at 4.48 vs the join at 4.45. c1 0547 issued at 4.58, so no move.
+  - **bs128:** issued at 5.86 = the join.
+  - **bs256:** issued at 8.83, 3.5 µs before the join, but the gather stretched 5.0 → 8.4 µs (the burst delays its remaining x traffic). x lands at 15.2 instead of 13.0 and the first MMA is 15.6 instead of 13.3.
+  - **Reading:** the gather is load-latency-bound, so moving the arrive after the loop gains nothing. The first MMA is x-gated (DeepSeek's review predicted this).
+- **0557 multi-seed A/B vs c1b** (judge + 4242+bs + 2 extra seeds at bs32 / 128 / 256, 8 blocks + A/A): **NOISE 1.0011 [1.0002, 1.0019]**.
+  - A/A-corrected 1.0012, p = 0.14. All 18 keys NOISE after Holm.
+  - Raw-only losses at bs128.j / s777128 / s777129 (+0.2–0.4 %).
+  - **EG REJECTED.**
+- **Lever-1 status:**
+  - Not built: L1b (pure last-arriver = M-FZ; the queue variant ≤ +0.25 %).
+  - Rejected: EG (NOISE), FINSS0 (spills), ES (NOISE), FINC / FIN2 (loss / spills).
+  - **No lever-1 candidate remains.** The exposed WGS start is x-gated (route + x gather ≈ 4.4–8.7 µs before any useful MMA).
+  - The only remaining start lever is a structural x path: the x producer reads its job's token rows straight from p.x for the first stages, skipping the global gather + xready. That is a large change; not proposed in the push window without a go.
+- 0564 (c1b stamp baseline, requeued) is pending; read it for the bs16-on-MID inventory when it lands.
+- **0564 c1b stamp baseline (MEASURED, judge seeds, same box):**
+  - First MMA: c1b 9.89 / 10.94 / 13.10 µs vs EG 10.66 / 11.44 / 15.55 at bs32 / 128 / 256.
+  - Weights issued: c1b 4.67 / 6.14 / 9.09 vs EG 4.48 / 5.86 / 8.83.
+  - x landed: c1b 9.57 / 10.62 / 12.61 vs EG 10.30 / 11.14 / 15.20.
+  - **EG's earlier burst delays x and pushes the first MMA LATER** at every WGS shape (+0.5 … +2.5 µs). The WGS start is x-gated.
+  - bs16 (MID, c1b): route 2.66, first unit landed 4.4 (FAST1).

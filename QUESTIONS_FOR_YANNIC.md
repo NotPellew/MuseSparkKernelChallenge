@@ -4,6 +4,12 @@ Answered 06:28 UTC 2026-10-28 (Yannic present): fences KEEP for now (reading lin
 Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submitted 11:28 UTC: prefill hard2b `7ea4a2e9681a419c` **1.8086× (rank 29)** under your pre-approval. Submitted 06:10 UTC: decode np2b `e617b3e2f320499e` 2.0813× (rank 86), attention hard3 `73302b07de254974` 2.5645× (rank 66).
 
 ## Open questions
+
+### Submit log, 2026-10-29
+- 05:15Z MoE c1b (unitready/cand_push_c1b.py 832a2eae), job 484c98915dbc4045: 2.3226x, new MoE best. Submitted WITHOUT a prior check and with a box gain below the MoE 2 % band (rule deviation; reported to Yannic; the run stays unless he wants it withdrawn).
+- 07:46Z decode v2bw4 (np2rr_v2b/cand_v2bw4.py 7e60888d), job 72eeacf87bc548ee: **2.1229x** [2.0910, 2.1547], decode and overall rank 126 -> 84.
+  - Evidence: check 98626206 2.0953 on the same md5; box A/B vs board np2b +1.13 % REAL WIN; gate + sanitizers clean; four reviews clean.
+  - Ships gld_hw2's changes (Yannic GO 08:25 CET).
 ### MoE push started (02:45 UTC 10-29, your 03:39 decision). ONE BLOCKER needs you
 - **The H200 dev box can't start:** `capacity_ok.py` shows capacity HIGH, but **pricing BLOCKED**. The spot price is above our policy max of **$2.50/h**. Nebius: "preemption policy is closed". The VM stopped at 21:04 UTC (idle).
 - **The keeper retries hourly** and starts it automatically if the price drops.

@@ -76,6 +76,23 @@ The exact file has 96 registers, zero spills, unchanged fences, and preflight PA
 
 - MP6 is closed: 0537 smoke OK, 0538 bs32 corrected 1.0327 [1.0306, 1.0348] REAL LOSS. It is recorded here and in `dev/kb/moe_w4a16.md`; the new MoE multi-seed A/B rule is in `dev/kb/infra.md`.
 - MP5 candidate md5 `7bcbd295f1628090af517b8446e19f48`; preflight PASS, zero spills, unchanged fences, **war 5, lab-only**. `smid_phase.py`, `analyze_smid.py`, and `run_mp5_smid.sh` are complete and syntax-checked; the analysis synthetic selftest passed. No output correctness read remains. Persistent output is `h200/results/kimi_mp5/smid.json` and `smid.log`.
-- `MP5_WARM_OK ... modules=4` printed in localwarm task `bash-ae5do5gd`, but the localwarm process had not exited at checkpoint, so its final cache-push status is unconfirmed. **No MP5 queue line has been added yet.**
-- Resume by checking that localwarm completed successfully. If so, insert before the first kernelmap line: `kimi-mp5-smid|20m|x|problems/moe_w4a16/push problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/push/run_mp5_smid.sh`, with queue comment `war 5, lab-only; outputs not read`. Then retrieve the job and read `h200/results/kimi_mp5/smid.log` / `smid.json` for SM-versus-work.
+- `MP5_WARM_OK ... modules=4` confirmed that all local modules built; only the box push was interrupted by the VM preemption. The build dirs remain cached for the next localwarm push.
+- **MP5 is now queued at the END of `h200/next_window/queue.txt`** as `kimi-mp5-smid|20m|x|problems/moe_w4a16/push problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/push/run_mp5_smid.sh`, with comment `war 5, lab-only; outputs not read`. Next: retrieve the job and read `h200/results/kimi_mp5/smid.log` / `smid.json` for SM-versus-work.
 - Token-stage sketch and 2.8–4.1 us ESTIMATED bs256 spread reduction are above. Build only after the discriminator, on `unitready/cand_push_c1b.py` (832a2eae). MP4 remains parked.
+
+## MP5 verdict — MEASURED H200 0558 (war 5, lab-only)
+
+Job 0558 completed rc=0 with 2,640 records at bs128/256, five same-routing replays and five fresh seeds per shape. Output tensors were not read. The CTA→SM map changes across seeds; same-map fractions are mostly 0–6%, which validates the discriminator.
+
+Fresh-routing phase-A times, with per-seed means removed:
+
+| bs | R2 SM | R2 all work features | R2 CTA | median SM pair corr | median CTA pair corr |
+|---|---:|---:|---:|---:|---:|
+| 128 | 0.260 | 0.015 | 0.461 | 0.025 | 0.414 |
+| 256 | 0.177 | 0.031 | 0.693 | -0.066 | 0.627 |
+
+Same-routing phase-A CTA correlations are 0.602 at bs128 and 0.949 at bs256. Fresh-routing B-end gives the same directional result at bs256 (SM corr 0.009, CTA corr 0.398); bs128 B-end is weaker (0.033/0.029).
+
+**Verdict: SM placement is rejected.** Slowness does not follow `%smid` across fresh routings; it remains associated with CTA index. However, the measured work model (assigned cost, token-stage sum, switches, re-stream, finisher proxy, lead/trail) explains only 1.5–3.1%, so this is a static CTA-index-associated effect without a validated feature explanation, not a win for the proposed token-stage model. Every individual work feature is also near zero on fresh seeds; non-first re-stream leads at bs256 with only R2 0.019.
+
+The default-seed token-stage association does **not** generalize, so **do not build the token-stage candidate yet**. MP4/dynamic remains parked. Raw persistent results: box `h200/results/kimi_mp5/`; local copies `push/results/kimi_mp5/`.

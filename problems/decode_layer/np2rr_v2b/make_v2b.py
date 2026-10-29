@@ -21,7 +21,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 LAYER = HERE.parent
 BASE = LAYER / "gemm_largeT" / "cand_gld_hw2.py"
 BASE_MD5 = "408fee1e6601cb22bc88bd3b5d62887c"
-OUT = HERE / "cand_v2b.py"
+VAR = sys.argv[1] if len(sys.argv) > 1 else "v2b"   # v2b | v2b8 (routing in sk2f at T <= 8 only) | w4 (4 routing warps)
+assert VAR in ("v2b", "v2b8", "w4"), VAR
+OUT = HERE / {"v2b": "cand_v2b.py", "v2b8": "cand_v2b8.py", "w4": "cand_v2bw4.py"}[VAR]
 
 # ---- np2rr v1 + v2a, from make_np2rr.py itself (single source of truth), retargeted to the gld_hw2 base
 src = (LAYER / "rebase" / "make_np2rr.py").read_text()
@@ -289,5 +291,17 @@ sub('name=f"np2rra_dl_okc_bf16proj_v86y4_{arch}"', 'name=f"np2rrb_dl_okc_bf16pro
 sub('name=f"np2rra_dl_okc_moe_w4a16_v216x_{tag}_sm{arch}"', 'name=f"np2rrb_dl_okc_moe_w4a16_v216x_{tag}_sm{arch}"')
 sub("# Changes by team NotPellew (cand_vj_np2rr2a = ", "# Changes by team NotPellew (np2rr v2b on gld_hw2 = np2rr v2a + router stages first + 2 routing warps in the "
     "fused pooler / router kernel + the MoE rstd fix (problems/decode_layer/np2rr_v2b/make_v2b.py); cand_vj_np2rr2a = ", 1)
+# ---------------------------------------------------------------------------------- variants (job 0562 follow-ups)
+if VAR == "v2b8":   # 0562: T 1 / 8 REAL WIN, T 16 REAL LOSS (sk2f tail): keep _route_split at T 9..16
+    sub("""    if not NP_RR or v2 or T > 16 or not state.get("np_rr_ok")""",
+        """    if not NP_RR or v2 or T > NP_RR_MAXT or not state.get("np_rr_ok")""")
+    sub("""NP_RR = True   # NotPellew np2rr: routing in the fused pooler + router kernel at T <= 16 (prepare's check may turn it off)""",
+        """NP_RR = True   # NotPellew np2rr: routing in the fused pooler + router kernel at T <= 16 (prepare's check may turn it off)
+NP_RR_MAXT = 8   # NotPellew np2rr v2b8: only up to 8 tokens (job 0562: T 16 REAL LOSS from the sk2f routing tail)""")
+if VAR == "w4":     # 4 routing warps: 4 tokens per warp at T 16 (8 warps spilled in the 16-token instance: 96-reg cap)
+    sub("#define NP_RRW 2   // NotPellew np2rr v2b: routing warps per fused CTA",
+        "#define NP_RRW 4   // NotPellew np2rr v2b (w4): routing warps per fused CTA")
+    sub('name=f"np2rrb_dl_okc_bf16proj_v86y4_{arch}"', 'name=f"np2rrw_dl_okc_bf16proj_v86y4_{arch}"')
+    sub('name=f"np2rrb_dl_okc_moe_w4a16_v216x_{tag}_sm{arch}"', 'name=f"np2rrw_dl_okc_moe_w4a16_v216x_{tag}_sm{arch}"')
 OUT.write_text(s)
 print(f"wrote {OUT} {len(s.encode())} bytes md5 {hashlib.md5(s.encode()).hexdigest()}")
