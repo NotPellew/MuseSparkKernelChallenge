@@ -278,6 +278,27 @@ Rule: for interval timing use plain `slot = gtimer()` stores (one slot per event
 where "first occurrence" is the point, and subtract a stamp-only A/A (same build, stamps vs no stamps) before sizing a lever.
 - **2026-10-29 local_check blind spot (DeepSeek, review_reread_kimi_deepseek.md):** `problems/moe_w4a16/unitready/local_check.py` compares only the 3rd launch on the same input, so a race that corrupts early launches, or that depends on changing inputs, can pass locally. Kimi's cand_rr had exactly such a MID race (doneA credited by logical band, stores by permuted unit). **Rule:** treat local_check as a smoke test only; correctness evidence for any scheduling / ordering change must come from the box changing-input soak (soak_change, every replay checked) plus synccheck.
 
+- **2026-10-29 debug-stamp slot overlap (Opus #1, round 2):** in a TINY / OKC_UR build with OKC_DEBUG=1, c1b's TG stamps
+  write `dbg[G*8 + 4c + 0..3]`. make_stx.py's STX slots `dbg[G*8 + 16c' + k]` share that region, so slots k = 0..7 of
+  CTAs 0..32 can hold another CTA's TG B-entry stamp. Affected: the bs1 rows of 0564 (`stx_c1b`), including first_w and
+  first_b. bs8 / 16 are clean (no UR).
+  - **Rule:** a stamp probe gets its own dbg layout and does not enable OKC_DEBUG (round2/make_stp.py: OKC_STP,
+    `dbg[c*32 + k]`, `#error` if both are set).
+
+### ptxas reschedules the skinny MoE hot loops for ANY source edit (2026-10-29, Opus #1, round 2 C1 builds)
+MEASURED (judge nvcc 13.0, preflight SASS dumps), with problems/moe_w4a16/round2's loop diff: the HMMA-loop windows of the
+phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
+- A prefetch inside the B loop, a call between the two phases, or a block in the WS helper: the hot loops' opcode order
+  changes (ratio 0.49-0.98 vs c1b), even with registers and loop lengths unchanged.
+- **Changing one constant** (C1's K: 3 vs 0, the same code otherwise) also reorders them (ratio 0.82-1.0).
+- The WGS edit that kept its main loop byte-identical (FFPI) was AFTER the loops.
+- **Rule:**
+  - "SASS unchanged outside the edited block" is only a realistic gate for edits after the hot loops.
+  - Any other candidate's A/B carries a **codegen twin**: the same source with the feature disabled at run time through an
+    opaque value (`p.zero`), timed as its own arm. ON - twin = the feature; twin - base = the reschedule.
+  - A define-only change's twin is the base itself.
+  - This may also explain part of the old "skinny fragility" losses (TG at bs8 / 16, FAST1=3, route1).
+
 ### Prepare-time self-checks must copy the judge's metric exactly (2026-10-29, stack8d)
 - stack8d's O1 check measured the "update" as s2 - a2*s1. The judge (decode reference.py:651-659) uses s2 - a1*a2*stream, with the INPUT stream, so its update includes the attention part.
 - At T=1, local_start 96 almost no routes are local, so our denominator was ~0. The check failed on the box (update 0.646) and would have switched O1 off on every judge run.
@@ -321,3 +342,6 @@ where "first occurrence" is the point, and subtract a stamp-only A/A (same build
 - 29zl nits taken:
   - batch_watch writes each job log to .tmp and keeps it only if non-empty, so a retry can't overwrite a good log.
   - The claim() head-of-line guard applies only within one kind (cpu vs gpu), because scan() offers the first queued job of each kind independently. Tested: a gpu job after a later cpu job waits; a cpu job after a later cpu job is cancelled.
+- batch_watch.sh takes INDEPENDENT groups separated by `--` (2026-10-29, after Opus #1 spotted that a failure cancelled every later job, unrelated ones included). Fail-stop applies within a group only.
+  - Stub-sandbox test: group 1 A done / B failed / C queued -> C cancelled; group 2 D, E still waited; all logs fetched; rc 1.
+  - Use one group per '+' chain in the queue.

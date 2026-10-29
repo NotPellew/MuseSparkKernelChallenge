@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Watch one released box batch to the end, then park the box. Batch mode (Yannic 2026-10-29): run only what was
 # approved, stop the VM right after it, never wait for the idle shutdown.
-#   bash h200/batch_watch.sh RESULTS_RELDIR JOB_ID [JOB_ID ...]
+#   bash h200/batch_watch.sh RESULTS_RELDIR JOB_ID [JOB_ID ...] [-- JOB_ID ...]
 # e.g. bash h200/batch_watch.sh h200/results/feed_probe_2026-10-29 0636 0637 0638
+#      bash h200/batch_watch.sh h200/results/moe_round2 0640 0641 0642 0643 -- 0644 0645
+# "--" separates INDEPENDENT groups: fail-stop (cancel the rest) applies within a group only, so a failure in one
+# chain never cancels another group (match the queue's '+' chains; Opus #1 2026-10-29).
 # Order of work (the 2026-10-29 feed-probe lessons, KB infra.md; edge cases from KernelLab 29zk):
 #  1. Wait for the jobs in order. Only a job's real end state (done / failed / cancelled, read back from `jobs`)
 #     counts. A `wait` exit of 124 (its own timeout) or 255 (ssh) while the job is still queued / running is NOT a
@@ -17,8 +20,10 @@
 # EDIT ONLY BY WRITING A NEW FILE AND mv-ING IT.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-[[ $# -ge 2 ]] || { echo "usage: $0 RESULTS_RELDIR JOB_ID [JOB_ID ...]"; exit 2; }
-R=$1; shift; IDS=("$@"); H=okc-h200p
+[[ $# -ge 2 ]] || { echo "usage: $0 RESULTS_RELDIR JOB_ID [JOB_ID ...] [-- JOB_ID ...]"; exit 2; }
+R=$1; shift; ARGS=("$@"); H=okc-h200p
+IDS=(); for a in "${ARGS[@]}"; do [[ "$a" == -- ]] || IDS+=("$a"); done   # every job id, for the fetch
+(( ${#IDS[@]} )) || { echo "usage: no job ids"; exit 2; }
 now() { date -u +%Y-%m-%dT%H:%M:%S+00:00; }
 job_state() {  # $1 id or unique prefix -> queued / running / done / failed / cancelled, or "" when the box can't be asked
   timeout 120 bash h200/remote_dev.sh jobs "$H" --all 2>/dev/null | awk -v id="$1" 'index($1, id) == 1 {print $2; exit}'
@@ -53,20 +58,27 @@ wait_job() {  # $1 id -> JRC = the job's own exit code (130 when cancelled, 1 wh
 }
 mkdir -p "$R"
 fail=0; failed_at=""
-for i in "${!IDS[@]}"; do
-  id=${IDS[$i]}
-  wait_job "$id"; rc=$JRC
-  echo "$(now) job $id rc=$rc"
-  if [[ $rc != 0 ]]; then
-    fail=1; failed_at=$id
-    for later in "${IDS[@]:$((i + 1))}"; do
-      bash h200/remote_dev.sh cancel "$H" "$later" >/dev/null 2>&1 && echo "$(now) cancelled $later (if still queued)"
-    done
-    for later in "${IDS[@]:$((i + 1))}"; do   # a job that had already started runs to its end
-      wait_job "$later"; echo "$(now) job $later ended rc=$JRC"
-    done
-    break
-  fi
+run_group() {  # fail-stop within one group of job ids
+  local G=("$@") i id rc later
+  for i in "${!G[@]}"; do
+    id=${G[$i]}
+    wait_job "$id"; rc=$JRC
+    echo "$(now) job $id rc=$rc"
+    if [[ $rc != 0 ]]; then
+      fail=1; failed_at="$failed_at${failed_at:+,}$id"
+      for later in "${G[@]:$((i + 1))}"; do
+        bash h200/remote_dev.sh cancel "$H" "$later" >/dev/null 2>&1 && echo "$(now) cancelled $later (if still queued)"
+      done
+      for later in "${G[@]:$((i + 1))}"; do   # a job that had already started runs to its end
+        wait_job "$later"; echo "$(now) job $later ended rc=$JRC"
+      done
+      return
+    fi
+  done
+}
+grp=()
+for a in "${ARGS[@]}" --; do   # the trailing -- flushes the last group
+  if [[ "$a" == -- ]]; then (( ${#grp[@]} )) && run_group "${grp[@]}"; grp=(); else grp+=("$a"); fi
 done
 logs_ok=1; missing=()
 for try in 1 2 3; do
