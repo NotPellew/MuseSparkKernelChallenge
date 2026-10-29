@@ -247,3 +247,40 @@ The final (V2-V2f = 0.5 / 0.8 / 1.1 us) and the math (V1-V2 = 0.8 / 1.2 / 0) are
   checks OK.
 - **Design change vs section 2:** the prefetch is unconditional, once, at the CTA's A->B boundary. A readiness check
   would add an L2 round trip on the ready path. It covers the first B job only, where the measured bubble sits.
+
+### 4.6 How idle is HBM during the A->B wait? (KernelLab 29zm ask; desk, 2026-10-29 ~16:45Z)
+`hbm_idle_0564.py`: 0564 kept only per-replay medians / maxima over CTAs, so the A-end distribution is MODELED.
+- Inputs: MEASURED 0564 medians / maxima, judge seed; bs8 / 16 clean, bs1 partly contaminated (section 4.1).
+- Assumptions (ESTIMATE):
+  - A-end times are normal over 132 CTAs, sigma = (max - median) / 2.53;
+  - a CTA's HBM demand ends L = 1.0-1.5 us after its own A end (its ring's last B unit is issued then);
+  - per-CTA rate 70-110 GB/s once few CTAs stream (Little's law: 3 x 36 KB in flight at ~1 us);
+  - peak 3.8 TB/s (V3, MEASURED).
+- Window: the median CTA's own idle time, [median A end + L, median first B].
+
+| bs (judge seed) | window (us) | CTAs still streaming A in the window (mean share) | HBM busy from them (mean) | idle HBM time = C1's free room (us) |
+|---|---|---|---|---|
+| 1 (contaminated) | 1.0-1.5 | 25-32 % | 60-93 % | 0.07-0.62 |
+| 8 | 2.3-2.8 | 14-17 % | 34-55 % | 1.08-1.87 |
+| 16 | 1.6-2.1 | 23-27 % | 53-83 % | 0.28-0.99 |
+
+- **Same picture at the vj_ab seed** (`hbm_idle_0564.py` prints both).
+- **HBM is far from idle during the wait:**
+  - About a seventh to a third of the CTAs are still streaming their last A units.
+  - Each streams faster than at full load: lower latency, same 3 units in flight. So they keep HBM 34-93 % busy.
+  - This is the opposite of what section 1 assumed from np2b's PM samples ("DRAM 0-15 % for 3-4.5 us"): those were
+    decode np2b, a different kernel generation and a coarse sampler.
+- **C1's prefetch is 14.6 MB = 3.8 us of HBM**, which only bs8's window can partly absorb for free. Everything beyond the
+  idle room competes with the straggler CTAs' A traffic, and those stragglers' A ends gate readiness.
+- **Expected gain, revised:**
+  - The time saved is bounded by the idle HBM time: <= 0.07-0.62 / 1.08-1.87 / 0.28-0.99 us at bs1 / 8 / 16.
+  - That is MoE <= +0.36..+1.04 % and decode <= +0.06..+0.34 % (d1 / v1 / d16). Section 2 had +0.8 % realistic and
+    +1.8 % best, decode +0.4 %.
+  - These are upper bounds before the contention cost. **C1 is mainly a bs8 lever; at bs1 / 16 a REAL LOSS is plausible**
+    (the prefetch delays the stragglers).
+- **Not changed (the batch is staged and reviewed):** the gate, K = 3, and the batch.
+- **How the A/B result will be read:**
+  - A bs1 / bs16 loss with a bs8 win reads as this contention.
+  - The fix would be a smaller K, or a prefetch issued only once most CTAs are done: a later A/B, not this batch.
+- **Measuring it on the box:** the per-CTA overlap could be measured directly if stp_run.py saved its per-CTA stamp
+  arrays. Today it saves only summaries; adding that would be a 2-line change and a new md5: the orchestrator's call.

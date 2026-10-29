@@ -103,4 +103,7 @@ fi
 touch h200/HOLD_START
 echo "$(now) batch_watch: batch ${IDS[*]} done (fail=$fail${failed_at:+ at $failed_at}, logs_ok=$logs_ok); HOLD_START re-armed, VM stop requested" >>h200/results/vmctl.log
 bash h200/vmctl.sh stop; echo "$(now) vmctl stop rc=$?"
+# the keeper counts NEXTWIN lines logged after its last RUNNING sample as pending; after a finished batch those are
+# stale and would make it restart the VM once HOLD_START is lifted (16:35Z 2026-10-29), so reset its count now
+echo "0 $(date -u +%s)" > h200/results/.last_queue
 [[ $fail == 0 && $logs_ok == 1 ]]

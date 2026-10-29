@@ -13,8 +13,9 @@
   - Chains (orchestrator change, 2026-10-29): warm -> +stp -> +c1smoke -> +c1ab, and separately k2smoke -> +k2ab.
   - Line 278 `opus-r2-k2smoke` is NOT '+'-chained: a '+' chains to the immediately previous line (c1ab), so a C1 A/B
     failure would have cancelled the independent K2 arm.
-  - Under batch_watch.sh, the first real failure still cancels every later queued job; K2 runs regardless only if the
-    watcher allows it.
+  - batch_watch.sh takes independent groups separated by `--`; fail-stop applies within a group only (orchestrator,
+    a2b20307). Watch: `bash h200/batch_watch.sh h200/results/round2_opus1 <warm> <stp> <c1smoke> <c1ab> -- <k2smoke> <k2ab>`.
+  - The #HOLD lines are now at queue lines 275-280.
   KernelLab review request: dev/research/mailbox/to_kernellab/20261029-1720_moe_round2_batch_review.md.
 - localwarm of the batch's modules (warm_r2.py all, ~/okc_torch_ext): partly built. Re-run before the release (it
   skips what is built), then push with LOCALWARM_NOPUSH=0 once the VM is RUNNING.
