@@ -198,3 +198,108 @@
 - Pre-registered: LEVER_A_DECISION GO if routing CTA last >= 80 % and D >= 1.5 us at T8 and T16 -> build stack9 (stack8d + lever A).
   - Also L1_R1 / R2 (across replays) / R3 as in 29zd. The clock is checked UNDER load (nvidia-smi during a warm loop + spin); exit 4 below 1950 MHz.
 - ncu_proj/ANALYSIS.md §0 reworded: the clock cause is UNRESOLVED (orchestrator: the 10-27 logs show the lock working with an idle 1830 read).
+
+## 2026-10-29 20:08Z: stamp probe rev 2 for the NEXT window (desk / local; KernelLab review pending)
+- Unchanged: make_stamp.py c78e423f, cand_s8d_stamp.py d1488c3f (device code and builds as reviewed).
+- New md5s:
+  - stamp_drv.py 228b82de -> **181a38d2**: the fixed 1950 MHz floor is replaced by a stability rule.
+    - Rule (loaded nvidia-smi, 0.5 s settle dropped): n >= 5, median >= 1800, min >= median - 15, no power / thermal bits (0xEC), spin within 2 % of nvidia-smi.
+    - End of run: also within 15 MHz of the start. The clock is recorded in clock.json and in every npz.
+  - stamp_sum.py 470751e7 -> **3eb1fb1b**: prints every us margin raw plus "eq1980" (raw x clock / 1980). Decisions are on RAW us (pre-registered).
+  - stamp_jobs.sh 7f724b70 -> **d851f471**: comments / exit-4 meaning only.
+  - MD5SUMS 007486ba -> **d0b384ad**.
+- Units decision (before any data): GO / NO-GO (>= 1.5 / < 0.8 us) is judged on RAW box us, because:
+  - thresholds, prior and %-per-us all come from ~1830 MHz box data;
+  - the judge clock is unmeasured;
+  - the routing tail is partly memory latency.
+- Tonight's 0657 / 0658 were flushed at 20:06:48Z with the REVIEWED files; my edits landed 20:07:16Z.
+  - Expected outcome: exit 4 at 1830.
+  - If the rsync caught the edit halfway, the job's md5 check exits 1 instead. No stamp data either way.
+- Next window: requeue opus-stamp-clock -> +opus-stamp-run unchanged except the md5s above (the sync field re-pushes the stamp folder).
+
+## 2026-10-29 20:57Z: stamp run 0662 judged (desk). Lever A = PROVISIONAL GO (formally GRAY: a validity check failed at T8)
+(a) T2 / T4 "3 sk2 launches": WRONG EXPECTATION in my driver, not a capture problem (MEASURED + SOURCE).
+  - Slot check (stamps_T*.npz): T1 / T8 / T16 fill qkv 96 / o 256 / pr 128 (exactly 1 routing CTA) / un 128 or 256 CTAs.
+  - T2 / T4 fill qkv / o / pr; the un slot is empty.
+  - Cause: NP_MM_PICK (2, "un") and (4, "un") are False, so the unpooler at T 2..4 runs cuBLAS / Triton split-K, not sk2 (dense()).
+  - KernelLab's hunch ("the O1 path launches differently") does not hold: T8 runs O1 too and launches all 4.
+  - Lever A data at T2 / T4 is valid: slot 2 = the fused pr, 1 routing CTA, 32 tile finalizers.
+(b) T8 stamped vs unstamped rel 4.0e-3 (2-replay g0 noise 0; reference OK): NOT a stamp-caused path change (SOURCE), probably timing-dependent numerics (CLAIMED, unproven).
+  - g0 and g1 run the SAME binary. The only runtime difference is dbg != nullptr (sk2) and p.dbg != nullptr (MoE).
+  - Audit: every dbg / p.dbg use in sk2 and the MoE tiny2 build is a store behind SK2_STAMP / OKC_DEBUG, or dead code (dgv = 0, WGSFIT / UR off at T8). No read and no branch changes the computation.
+  - A 4e-3 jump looks like a discrete near-tie flip (e.g. one top-8 expert; prepare's own check reports 2/114 tokens changed vs fp64, within the rules).
+  - Timing-dependent float order does exist in the pipeline: the MoE's ss atomicAdd, and T16's g0-vs-g0 noise of 2.3e-5.
+  - The 2-replay noise estimate is too weak to rule out the same at T8.
+  - Either way, the routing work is data-independent: fixed 8 selection rounds over 256 keys per token. So the T8 TIMING (D) is valid for lever A even if a token's ids flipped.
+  - My own pre-registered validity rule still failed, so T8 is formally unvalidated.
+(c) Under the pre-registered rule: T16 alone passes (D 3.07 us, last 100 %), but the rule needs T8 AND T16 -> GRAY. With T8's timing accepted: GO (T8 D 3.84).
+  - Verdict: PROVISIONAL GO, as KernelLab (zze) put it. Build stack9 as a lab build, not a standalone window; it rides along with the next justified window as an A/B plus a fixed re-stamp.
+(d) Margins (raw, 1815-1830 MHz). S = margin over the next-latest CTA. Routing work = routing CTA verdict -> last routing-warp end.
+
+| T | D (us) | S (us) | routing work (us) |
+|---|---|---|---|
+| 1 | 2.30 | 0.78 | 2.14 |
+| 2 | 2.30 | 0.82 | 2.05 |
+| 4 | 2.30 | 0.77 | 2.11 |
+| 8 | 3.84 | 2.19 | 3.62 |
+| 16 | 3.07 | 0.74 | 10.56 |
+
+  - The single-token routing costs ~2.1 us. Its compute is ~0.3 us (8 x warp-reduce rounds), so most of it is latency, probably the cold router-bias __ldg plus the __ldcg logits round trip after the counter (DERIVED from source, unmeasured).
+  - So the per-token cost matters at T1 too, not only the token spread.
+  - Refined estimate (pre-registered formula, T8 + T16): best +0.44 %, realistic +0.24 %.
+  - Adding T1's S (post-hoc, CLAIMED): best ~+0.61 %.
+(e) stack9 plan (lab build; no box request):
+  - A1 (first, intra-CTA, no new cross-CTA sync; small):
+    1. Router bias into smem at fused-kernel entry before griddepcontrol.wait, in every fused CTA (a weight: 1 KB); np_rr_route_warp reads smem.
+    2. After the routing verdict, the 4 routing warps load ALL T tokens' logits into smem in one parallel L2 round trip (today: per-warp, token by token).
+    3. Unchanged: selection keys / rounds / ties, so the numerics are bit-identical to stack8d by construction.
+    - ESTIMATE: removes 0.5..1.0 us of routing latency at every T, capped by S -> +0.1..+0.3 % decode.
+  - A2 (only if A1's re-stamp still shows T8 routing work > S + 1 us): cross-CTA spread (CTAs c < T poll the second-level counter, 1 token each).
+    - R2 measured an in-kernel flag handoff at ~0.5-0.8 us, which eats much of the gain at T1 / T16. So A2 targets T8 mainly.
+  - Gates (both O1 states; the routing code is shared by the O1-on rw8 path and the T 9..16 consumer path):
+    - preflight vs stack8d (0 new spills; fused-instance regs <= 96);
+    - a host test of the selection on recorded logits (ids / wts bit-identical to stack8d's warp routine);
+    - smoke; def gate; A/B vs stack8d (A/A v_aa_s8d, 6 blocks). Promotion rule unchanged.
+    - Soaks / san (on + off) only after an A/B win.
+  - Fixed re-stamp (ride-along, ~5 box min):
+    - the expected sk2 count per T from NP_MM_PICK;
+    - g0 noise over 10 interleaved replays, with id flips counted separately; FAIL only on the reference check or a launch-count mismatch;
+    - sub-stamps inside the routing (after bias load, after logits load, end) to split the 2.1 us;
+    - run on both stamp copies (stack8d and stack9).
+  - Ride-along box total ESTIMATE: re-stamp 5 + smoke / def gate / A/B ~35 = ~40 min; + ~30 for soaks only if the A/B wins.
+
+## 2026-10-29 21:03Z: stack9 first step NOT built: the approved design (smem bias + parallel logits) is ~0 by measurement (KB D-RR-SELECT-BENCH)
+- Local bench of np_rr_route_warp (sm_120): ~3,800 cycles per token, which matches the box's 2.1 us at T1.
+  - Breakdown: loads 800, sigmoid 1,100 (8 serialized division slow-path blocks), rounds 1,500, stores 260.
+  - The loads are already overlapped / prefetched, so smem bias + one logits round trip saves ~0.
+- Best bit-identical variant: V3 (branch-free exact reciprocal + tree max), -11..13 %, i.e. ~-0.25 us per token at 1830 MHz.
+  - ESTIMATE: +0.05..+0.15 % decode (T1 0.05, T8 0.08, T16 capped by S).
+  - That is below what a 6-block A/B resolves, and a micro-opt by Yannic's rule.
+- Lever A's remaining value is the cross-CTA token spread (A2).
+  - A2 + V3 ESTIMATE: +0.2..+0.3 % realistic, ~+0.45 % best.
+  - It needs a counter poll in the routing warps of CTAs c < T (R2: in-kernel handoff 0.5-0.8 us), and two-state gates. ~3-4 h build.
+- Decision needed from the orchestrator / Yannic:
+  - (1) build A2 + V3 as stack9 (A/B can resolve ~+0.3 %);
+  - (2) park lever A (top 50 needs ~+1.3 %; lever A tops out near +0.45 %);
+  - (3) build V3 only (not recommended: unresolvable).
+- Nothing staged. Files: stack9/rr_bench.cu 1f5a9f39, rr_seg.cu ff7b009f, rr_variants.cu 0ab0104f.
+
+## 2026-10-29 21:21Z: STACK9 BUILT (A2 + V3) + fixed re-stamp, staged #HOLD (queue lines 326-341); see stack9/README.md
+- md5:
+  - stack9/cand_stack9.py 79af7d41 (make_stack9.py 1dac8e1e), repro/s9_o1on.py 950fa6bf / s9_o1off.py b3074176 (make_force.py ab3686b7, key s9; s8d / s8e copies unchanged);
+  - bitid.py bafa66bc, s9_jobs.sh a08dc69f, rr_variants.cu 0ab0104f, stack9/MD5SUMS 30a7e24d;
+  - stamp/cand_s9_stamp.py ca8070f6 (make_stamp.py 84475f7e, arg s9; cand_s8d_stamp.py unchanged d1488c3f), stamp_drv.py 6276b4f6, stamp_sum.py 55e939b5, stamp_jobs.sh b475cf04, stamp/MD5SUMS e676a884.
+- Checks:
+  - preflight PASS (0 flags, regs <= 92, 0 spills, war 0);
+  - V3 bit-identity: bench 0 mismatches + exhaustive reciprocal + sm_90a SASS sequence identical to the compiler's fast path;
+  - stack9 stamp copy preflight vs stack9: the same 2 harmless qkv flags as the stack8d copy.
+- Lines:
+  - R: opus-s9-clock -> +opus-s9-restamp (~8 box min);
+  - S: opus-s9-smoke -> +bitid -> +def-gate -> +def-ab (~37 box min);
+  - W (only on an A/B win): on gate / judge / b2bv1f / san + off gate / judge / san (~30 min).
+- Pre-registered: decode +0.29 % best / +0.16 % realistic. Re-stamp KEEP / GRAY / KILL on a >= 1.0 us tail reduction at T8 / T16 (expected ~0.95 / ~7.9 us).
+- Fixed re-stamp:
+  - launch count from the candidate's picks (T2 / T4: 3);
+  - 5 interleaved g0 / g1 replays with noise and id flips reported, not failing; FAIL only on the reference check or a launch-count mismatch;
+  - routing set = top CTA + A2 waiters.
+  - Routing sub-stamps were dropped: the local bench already split the 2.1 us.

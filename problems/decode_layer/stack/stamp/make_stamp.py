@@ -87,18 +87,51 @@ PATCHES = [
 ]
 
 
+S9_ROUTE_OLD = (
+    '      asm volatile("bar.sync 3, %0;" :: "n"(NP_RRW * 32) : "memory");\n'
+    '      np_s9_route(outr, rr_bias, rr_ls, M, warp - (NW + 1 + NESC), cta, np_rtop, np_qold, rcnt, rr_ids, rr_lids, rr_wts);   // stack9\n'
+    '      } else {   // rw8: O1 off or 9..16 tokens: as v2bw4 (the consumers finalize, verdict on named barrier 2)\n'
+    '        asm volatile("bar.sync 2, %0;" :: "n"(NC + NP_RRW * 32) : "memory");\n'
+    '        np_s9_route(outr, rr_bias, rr_ls, M, warp - (NW + 1 + NESC), cta, np_rtop, np_qold, rcnt, rr_ids, rr_lids, rr_wts);   // stack9\n'
+    '      }\n')
+S9_FLAG = "np_rtop | ((M > 1 && rr_ids != nullptr && cta >= 1 && cta < M) ? 2 : 0)"   # bit 0 top CTA, bit 1 A2 waiter
+S9_ROUTE_NEW = (
+    '      asm volatile("bar.sync 3, %0;" :: "n"(NP_RRW * 32) : "memory");\n'
+    '      if (SK2_STAMP && dbg != nullptr && tid == (NW + 1 + NESC) * 32) {   // stamp: routing verdict known\n'
+    f'        dbg[12288 + 4 * cta] = gtime(); dbg[12288 + 4 * cta + 1] = {S9_FLAG}; dbg[12288 + 4 * cta + 2] = 1 + np_rlast;\n'
+    '      }\n'
+    '      np_s9_route(outr, rr_bias, rr_ls, M, warp - (NW + 1 + NESC), cta, np_rtop, np_qold, rcnt, rr_ids, rr_lids, rr_wts);   // stack9\n'
+    '      if (SK2_STAMP && dbg != nullptr && lane == 0) dbg[13312 + 4 * cta + (warp - (NW + 1 + NESC))] = gtime();   // stamp\n'
+    '      } else {   // rw8: O1 off or 9..16 tokens: as v2bw4 (the consumers finalize, verdict on named barrier 2)\n'
+    '        asm volatile("bar.sync 2, %0;" :: "n"(NC + NP_RRW * 32) : "memory");\n'
+    '        if (SK2_STAMP && dbg != nullptr && tid == (NW + 1 + NESC) * 32) {   // stamp: routing verdict known\n'
+    f'          dbg[12288 + 4 * cta] = gtime(); dbg[12288 + 4 * cta + 1] = {S9_FLAG}; dbg[12288 + 4 * cta + 2] = 0;\n'
+    '        }\n'
+    '        np_s9_route(outr, rr_bias, rr_ls, M, warp - (NW + 1 + NESC), cta, np_rtop, np_qold, rcnt, rr_ids, rr_lids, rr_wts);   // stack9\n'
+    '        if (SK2_STAMP && dbg != nullptr && lane == 0) dbg[13312 + 4 * cta + (warp - (NW + 1 + NESC))] = gtime();   // stamp\n'
+    '      }\n')
+
+
 def main():
-    s = SRC.read_text()
+    import sys
+    base = sys.argv[1] if len(sys.argv) > 1 else "s8d"   # s8d -> cand_s8d_stamp.py (as reviewed) | s9 -> cand_s9_stamp.py
+    src = SRC if base == "s8d" else HERE.parent / "stack9" / "cand_stack9.py"
+    out = OUT if base == "s8d" else HERE / "cand_s9_stamp.py"
+    patches = list(PATCHES)
+    if base == "s9":
+        patches = [(o, n) for o, n in patches if "if (np_rtop) np_rr_route_warp" not in o]
+        patches = [(o.replace("rw8e_dl_okc", "s9b_dl_okc"), n.replace("stm2_dl_okc", "st9_dl_okc")) for o, n in patches]
+        patches.append((S9_ROUTE_OLD, S9_ROUTE_NEW))
+    s = src.read_text()
     lines = s.split("\n", 1)
     assert lines[0].startswith("# okc: problem=muse_decode_layer"), lines[0]
-    s = lines[0] + "\n# STAMP LAB COPY of cand_stack8d.py (problems/decode_layer/stack/stamp/make_stamp.py): never submit\n" + lines[1]
-    for old, new in PATCHES:
+    s = lines[0] + f"\n# STAMP LAB COPY of {src.name} (problems/decode_layer/stack/stamp/make_stamp.py): never submit\n" + lines[1]
+    for old, new in patches:
         n = s.count(old)
         assert n == 1, (n, old[:90])
         s = s.replace(old, new)
-    OUT.write_text(s)
-    print(f"wrote {OUT} ({len(PATCHES)} patches)")
-
+    out.write_text(s)
+    print(f"wrote {out} ({len(patches)} patches)")
 
 if __name__ == "__main__":
     main()

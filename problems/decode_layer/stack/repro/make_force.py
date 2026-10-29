@@ -5,9 +5,10 @@ import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-KEY = sys.argv[1] if len(sys.argv) > 1 else "s8d"   # s8d (cand_stack8d.py) | s8e (cand_stack8e.py)
+KEY = sys.argv[1] if len(sys.argv) > 1 else "s8d"   # s8d (cand_stack8d.py) | s8e (cand_stack8e.py) | s9 (stack9/cand_stack9.py)
 BASES = {"s8d": ("cand_stack8d.py", "1c73881733467fb67222300e3d266b92", "stack8d"),
-         "s8e": ("cand_stack8e.py", "1acd1667777969a6a83fdeacf06f8ebe", "stack8e")}
+         "s8e": ("cand_stack8e.py", "1acd1667777969a6a83fdeacf06f8ebe", "stack8e"),
+         "s9": ("stack9/cand_stack9.py", "79af7d41074e2750aeb8953ae4823312", "stack9")}
 s0 = (HERE.parent / BASES[KEY][0]).read_text()
 if hashlib.md5(s0.encode()).hexdigest() != BASES[KEY][1]:
     sys.exit(f"{BASES[KEY][0]} is not the expected base")

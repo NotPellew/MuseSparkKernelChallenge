@@ -58,9 +58,12 @@ def us(x):
 
 
 def lever_a(sk):
+    """Routing set = CTAs whose flag word is non-zero (bit 0: the top CTA, which finalized the last router tile; bit 1,
+    stack9 only: an A2 waiter that routes its own token). D = latest routing-set end - median CTA end; S = latest
+    routing-set end - latest other CTA end (0 if a non-routing CTA is last); L = a routing-set CTA ends last."""
     pr = sk[:, 2, :].astype(np.int64)   # [reps, 6144]
     reps = pr.shape[0]
-    out = {"D": [], "S": [], "last": [], "rwork": [], "nfin": [], "err": 0}
+    out = {"D": [], "S": [], "last": [], "rwork": [], "nfin": [], "nroute": [], "err": 0}
     for r in range(reps):
         v = pr[r]
         ends0 = v[2:3 * 256:3]
@@ -68,19 +71,22 @@ def lever_a(sk):
         ends0 = ends0[:n]
         rend = v[5120:5120 + 4 * n].reshape(n, 4).max(axis=1)
         end = np.maximum(ends0, rend)
-        rtop = v[4096 + 1:4096 + 4 * n:4]
-        idx = np.nonzero(rtop == 1)[0]
-        if len(idx) != 1:
+        flag = v[4096 + 1:4096 + 4 * n:4]
+        tops = np.nonzero(flag & 1)[0]
+        rset = np.nonzero(flag != 0)[0]
+        if len(tops) != 1:
             out["err"] += 1
             continue
-        c = int(idx[0])
+        c = int(tops[0])
         med = np.median(end)
-        others = np.delete(end, c)
-        out["D"].append(us(end[c] - med))
-        out["S"].append(us(max(0, end[c] - others.max())))
-        out["last"].append(int(np.argmax(end) == c))
+        rmax = end[rset].max()
+        others = np.delete(end, rset)
+        out["D"].append(us(rmax - med))
+        out["S"].append(us(max(0, rmax - (others.max() if len(others) else rmax))))
+        out["last"].append(int(np.argmax(end) in set(rset.tolist())))
         out["rwork"].append(us(rend[c] - v[4096 + 4 * c]))
         out["nfin"].append(int((v[4096 + 2:4096 + 4 * n:4] == 2).sum()))
+        out["nroute"].append(len(rset))
     return out
 
 
@@ -123,7 +129,42 @@ def l1(sk, moe, tag):
     return res
 
 
+def cmp_main(da, db):
+    """Pre-registered (2026-10-29, before the re-stamp): A2 is KEPT if the routing tail D (latest routing-set end -
+    median CTA end, raw us) drops by >= 1.0 us from stack8d (da) to stack9 (db) at BOTH T8 and T16; GRAY if at
+    exactly one; KILLED if at neither. Expected (DERIVED from 0662 + the handoff budget): T8 ~1.4 us, T16 ~3 us."""
+    res = {}
+    for tag in ("T1", "T2", "T4", "T8", "T16"):
+        row = []
+        for d in (da, db):
+            p = Path(d) / f"stamps_{tag}.npz"
+            if not p.exists():
+                row.append(None)
+                continue
+            a = lever_a(np.load(p)["sk2"])
+            row.append((float(np.median(a["D"])), float(np.mean(a["last"])), float(np.median(a["nroute"]))) if a["D"] else None)
+        res[tag] = row
+        if None in row:
+            print(f"CMP {tag}: missing data {row}")
+            continue
+        (d0, l0, n0), (d1, l1, n1) = row
+        print(f"CMP {tag}: D stack8d {d0:.2f} us (routing CTAs {n0:.0f}, last {100 * l0:.0f} %) -> stack9 {d1:.2f} us (routing "
+              f"CTAs {n1:.0f}, last {100 * l1:.0f} %): tail reduction {d0 - d1:+.2f} us")
+    red = {t: (res[t][0][0] - res[t][1][0]) for t in ("T8", "T16") if res.get(t) and None not in res[t]}
+    if len(red) == 2:
+        k = sum(v >= 1.0 for v in red.values())
+        dec = "KEEP" if k == 2 else ("GRAY" if k == 1 else "KILL")
+        print(f"A2_DECISION {dec} (tail reduction T8 {red['T8']:+.2f} us, T16 {red['T16']:+.2f} us; KEEP needs >= 1.0 at both, "
+              f"KILL if neither)")
+        print("STAMP_CMP OK")
+        return 0
+    print("STAMP_CMP FAILED (T8 / T16 data missing)")
+    return 1
+
+
 def main():
+    if sys.argv[1] == "--cmp":
+        sys.exit(cmp_main(sys.argv[2], sys.argv[3]))
     d = Path(sys.argv[1])
     fail = 0
     clk = None
@@ -154,13 +195,13 @@ def main():
             print(f"STAMP_SUM FAIL {tag}: {a['err']} replays without exactly one routing CTA in slot 2")
             fail = 1
             continue
-        A[tag] = {k: float(np.median(a[k])) for k in ("D", "S", "rwork")}
+        A[tag] = {k: float(np.median(a[k])) for k in ("D", "S", "rwork", "nroute")}
         A[tag]["L"] = float(np.mean(a["last"]))
         A[tag]["nfin"] = float(np.median(a["nfin"]))
         print(f"A {tag}: routing CTA end - median CTA end D {A[tag]['D']:.2f} us{eq(A[tag]['D'], z)}, over the next-latest "
               f"S {A[tag]['S']:.2f} us{eq(A[tag]['S'], z)}, routing CTA last in {100 * A[tag]['L']:.0f} % of {len(a['D'])} "
               f"replays, routing work {A[tag]['rwork']:.2f} us{eq(A[tag]['rwork'], z)}, "
-              f"tile finalizers {A[tag]['nfin']:.0f}; graph us no-stamp {np.median(z['t_nostamp']):.2f} / stamp "
+              f"tile finalizers {A[tag]['nfin']:.0f}, routing CTAs {A[tag]['nroute']:.0f}; graph us no-stamp {np.median(z['t_nostamp']):.2f} / stamp "
               f"{np.median(z['t_stamp']):.2f}")
         if tag in ("T1", "T8"):
             r = l1(sk, moe, tag)

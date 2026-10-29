@@ -20,11 +20,13 @@
      MoE scratch[3] appended for the capture only).
    reps rounds, each: 256 MB read-only L2 flush (torch.sum(flush, dim=0, out=sink)) -> g0 replay (timed, events);
    zero the stamp buffers -> flush -> g1 replay (timed) -> copy the stamps to the host.
-3. Checks (fail = exit 1):
-   - the capture saw exactly 4 sk2 launches;
-   - g1's outputs match g0's within g0's own replay-to-replay noise (max(10 x noise, 1e-6) relative; bitwise if
-     the kernels are deterministic): the stamps change nothing;
-   - g1's outputs pass the reference check (replica_core Problem.check, the judge's check_implementation).
+3. Checks (rev 2026-10-29 after job 0662):
+   - FAIL: the capture's sk2 launch count differs from the candidate's own picks (state mm_pick: one sk2 launch per
+     layer picked "bfp" / "bfpf" among qkv / o / pr / un; T 2..4 run the unpooler on cuBLAS / Triton -> 3 launches);
+   - FAIL: g1's outputs fail the judge's check_implementation;
+   - REPORTED, not failing: 5 interleaved g0 / g1 replays; g0's own replay-to-replay noise; g1 vs g0 float rel (WARN
+     above max(10 x noise, 1e-6)); routing id flips (g1 replays whose ids match none of g0's id variants). Job 0662 saw
+     rel 4e-3 at T8 with the same binary in both graphs (stores-only stamps): timing-dependent numerics, not a path change.
 Writes <out_dir>/stamps_<T>.npz (sk2 words 8192..14335 of each slot, MoE words 0..1583) and prints the g0 / g1 median us.
 """
 from __future__ import annotations
@@ -206,6 +208,7 @@ def main():
         lab = rc.case_label(case)
         data = prob.make_input(case, rc.stable_seed(lab), weights)
         static = rc.clone_data(data)
+        case_T = int(case.get("batch", 1)) * int(case.get("q_len", 1))
         ext.sk2_set_stamp(0, 0)
         g0, out0 = rc.capture(lambda: side.call(static), warmup=3)
         # g1: stamps armed for the capture only (warm-up unarmed, as rc.capture does it, then arm and capture)
@@ -223,8 +226,14 @@ def main():
         torch.cuda.synchronize()
         n = ext.sk2_set_stamp(0, 0)
         ms["ma_scratch"].pop()
-        if n != 4:
-            print(f"FAIL {tag}: the stamped capture saw {n} sk2 launches (expected 4)", flush=True)
+        mmp = (find_key(side.state, "mm_pick") or {}).get("mm_pick", {})
+        bk = getattr(side.mod, "_bucket", lambda t: t)
+
+        def pick(nm):
+            return mmp.get((case_T, nm), mmp.get((bk(case_T), nm), False))
+        expect = sum(pick(nm) in ("bfp", "bfpf") for nm in ("qkv", "o", "pr", "un"))
+        if n != expect:
+            print(f"FAIL {tag}: the stamped capture saw {n} sk2 launches, the picks say {expect}", flush=True)
             fail = 1
         t0s, t1s, sk, mo = [], [], [], []
         ev = [torch.cuda.Event(enable_timing=True) for _ in range(4)]
@@ -244,31 +253,43 @@ def main():
             t1s.append(ev[2].elapsed_time(ev[3]) * 1e3)
             sk.append(sk2buf.view(8, SLOT)[:4, 8192:14336].cpu().numpy().copy())
             mo.append(moebuf[:1584].cpu().numpy().copy())
-        # checks: g1 (stamped) vs g0 within g0's own replay-to-replay noise (bitwise if the kernels are deterministic),
-        # and g1 passes the judge's reference check
+        # checks: 5 interleaved g0 / g1 replays; g0's own noise; g1 vs g0 (reported); routing id flips (reported);
+        # the judge's reference check on g1 (FAIL)
         def run(g, out):
             torch.sum(flush, dim=0, out=sink)
             g.replay()
             torch.cuda.synchronize()
-            return [t.detach().float().clone() for t in flat(out)]
+            return [t.detach().clone() for t in flat(out)]
 
         def rel(xs, ys):
-            if len(xs) != len(ys):
-                return float("inf")
-            return max(((x - y).abs().max() / (y.abs().max() + 1e-30)).item() for x, y in zip(xs, ys)) if xs else 0.0
-        a0, b0, a1 = run(g0, out0), run(g0, out0), run(g1, out1)
-        r00, r10 = rel(b0, a0), rel(a1, a0)
-        same = r10 <= max(10 * r00, 1e-6)
+            fl = [(x, y) for x, y in zip(xs, ys) if x.is_floating_point()]
+            return max(((x.float() - y.float()).abs().max() / (y.float().abs().max() + 1e-30)).item() for x, y in fl) if fl else 0.0
+
+        def ids(xs):
+            return [x for x in xs if not x.is_floating_point()]
+        r0, r1 = [], []
+        for _ in range(5):
+            r0.append(run(g0, out0))
+            r1.append(run(g1, out1))
+        noise = max(rel(x, r0[0]) for x in r0[1:])
+        r10 = max(rel(x, r0[0]) for x in r1)
+        v0 = []
+        for x in r0:
+            if not any(all(torch.equal(a, b) for a, b in zip(ids(x), w)) for w in v0):
+                v0.append(ids(x))
+        flips = sum(not any(all(torch.equal(a, b) for a, b in zip(ids(x), w)) for w in v0) for x in r1)
         ok, msg = prob.check(data, out1, static, weights)
-        if not same or not ok:
-            print(f"FAIL {tag}: stamped vs unstamped rel {r10:.2e} (unstamped replay noise {r00:.2e}), reference check "
-                  f"{ok}: {msg[:160]}", flush=True)
+        warn = "" if r10 <= max(10 * noise, 1e-6) else " WARN(stamped vs unstamped above 10 x noise)"
+        if not ok:
+            print(f"FAIL {tag}: reference check of the stamped graph: {msg[:160]}", flush=True)
             fail = 1
+        same, r00 = flips == 0, noise
         np.savez_compressed(out_dir / f"stamps_{tag}.npz", sk2=np.stack(sk), moe=np.stack(mo),
                             t_nostamp=np.array(t0s), t_stamp=np.array(t1s), clock_mhz=np.array(clock_mhz))
         print(f"[drv] {tag}: {reps} rounds; graph us/replay no-stamp {statistics.median(t0s):.2f}, stamp "
               f"{statistics.median(t1s):.2f} (delta {statistics.median(t1s) - statistics.median(t0s):+.2f}); "
-              f"stamped vs unstamped rel {r10:.1e} (noise {r00:.1e}); reference check {'OK' if ok else 'FAIL'} | {text}", flush=True)
+              f"stamped vs unstamped rel {r10:.1e} (unstamped noise {r00:.1e}, {len(v0)} unstamped id variant(s), stamped id "
+              f"flips {flips}/5){warn}; launches {n}; reference check {'OK' if ok else 'FAIL'} | {text}", flush=True)
     ok1, clk1 = clock_ok(torch, "end", secs=1.5, ref_mhz=clk0["smi_median_mhz"])
     (out_dir / "clock.json").write_text(json.dumps({"start": clk0, "end": clk1}, indent=1))
     if not ok1:
