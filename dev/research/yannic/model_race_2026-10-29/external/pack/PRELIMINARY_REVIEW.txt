@@ -1,0 +1,86 @@
+Previously recorded static-review notes
+
+These are unfinished coordinator observations, not executed test results, an
+official answer key, or a final ranking. The user stopped validation work.
+Claude's answer is included in the archive but has no completed assessment here.
+
+GEMINI 4 ARGON
+
+1. Coverage: All eight puzzle headings, explicit LHS/RHS blocks, savings/legality
+   discussions, and the Claims ledger are present. Most real-arithmetic
+   identities are sound; numerical and performance conclusions need qualification.
+2. FP32 bounds: Several uniform relative bounds, such as gamma16 for a rearranged
+   4096-term dot product or 8u after expert combine, ignore cancellation and
+   accumulated error. Exact real identities do not prove these tolerance claims.
+3. Puzzle 6 counts: The numerator can move after expert combine, but saving
+   (K-1)*4096 multiplies is not justified against a baseline that already forms
+   and reuses q*y for each pair's norm and numerator.
+4. Puzzle 7 cost: Major U/pair-row byte counts and MMA padding are correct under
+   stated layouts. E9 being cheapest at T=1 is not established by those counts:
+   replicated pair loads, scalar work, effective L2 service, and barrier costs
+   matter. Ordinary ordered kernels cannot overlap unfinished producer ss atomics
+   with the consumer GEMM.
+5. Puzzle 7 rounding: Correctly identifies bf16(sum c*y) != sum c*bf16(y).
+   Universal same-rounding-class language, no BF16 overflow/underflow due to
+   exponent range, and 0.32% output error are unsupported; cancellation and U
+   conditioning matter. O7 can be bit-identical only with matching combine order.
+6. Puzzle 8: Useful rigorous 2*gamma*kappa bound with absolute cross-term sums
+   and reduction-depth discussion. Typical energy ratios and a cosine heuristic
+   are then treated as a deterministic cap and unreachability proof. The
+   distribution-wide conclusion, 88-sigma probability, and empirical extrapolation
+   are not established by the supplied facts.
+7. Prepare legality: Derived epsilon/norm-weight precomputation is called legal,
+   although the prompt strictly permits only lossless repacking. Runtime
+   computation must be distinguished from additional prepare arithmetic.
+
+GPT-6 ASTRA
+
+1. Core identities: Sound with explicit baselines and no uniform relative-error
+   promise. Covers sign/zero/epsilon, the nonlinear sigmoid scale, 4095
+   routing-norm multiply saving, publication/split-K caveats, and the false
+   net-saving count when moving a shared norm numerator.
+2. Coverage: All eight headings, fenced identities, savings/legality discussion,
+   and 41 claims are present. No material mathematical defect was identified in
+   the direct read. This is not an executed numerical verification.
+3. Puzzle 7 accounting: Explicit FP32-m baseline with a BF16 alternative,
+   favorable U reuse versus eight M-tile groups, logical L2 loads versus unique
+   HBM bytes, replicated scalar combine, unchanged two launches, and ordinary
+   kernel-boundary non-overlap are distinguished. No universal speed winner is
+   claimed without measurements.
+4. Puzzle 7 error: Separates exact real linearity from moved BF16 rounding.
+   Gives an absolute bound with U operator norm and mixture conditioning rather
+   than an unsupported tolerance certificate.
+5. Puzzle 8: Uses an absolute cross-term bound with eta*(kappa+1), reduction
+   topology, exact square-root transfer with epsilon attenuation, +0.0609/-0.0591
+   squared-norm thresholds, and safety thresholds rather than predicted errors.
+   Gives a counterexample to a uniform gate-based kappa ceiling and notes that
+   positive epsilon makes actual reference n only approximately unit RMS.
+
+GROK 4.7
+
+1. Core identities: Scale/SiLU/epsilon identities generally correct, with a useful
+   false-SiLU counterexample and signed RMS identity. Derived epsilon side tables
+   contradict strict repack-only preparation. Small alpha does not generally
+   imply numerically zero weights.
+2. Coverage: All eight headings, fenced identities, savings/legality, and 24
+   claims are present. The reported administrative file-writing tool difference
+   is not a mathematical defect.
+3. Puzzle 4: Claims 4096 saved multiplies and one rounding instead of two.
+   The full count is 4095 including one pair-scalar product; reassociation still
+   rounds the scalar and vector products. Combined-output tolerance requires
+   conditioning information.
+4. Puzzle 6: Correct real numerator factoring, but double-counts the net
+   (E_local-1)*4096 saving while still forming d*y for each pair norm. Allows
+   additional derived side tables despite the strict prepare rule.
+5. Puzzle 7: Correctly notices ordered-kernel non-overlap and differing BF16
+   rounding. Changes E9 to a one-launch fused design and BF16 memory storage
+   without pricing its extra costs/synchronization. The original two-stage
+   pipeline has two launches for all variants. Logical byte counts alone do not
+   prove Today is cheapest; replicated O7 scalar work and unknown L2/latency
+   costs matter. O7 does not add a launch to the original two-launch baseline.
+6. Puzzle 8: Valid absolute-cross-sum serial bound and 0.0591/0.0609 transfer
+   thresholds. Acknowledges no finite uniform kappa cap, but does not generally
+   connect kappa_abs to the requested kappa (kappa_abs <= kappa+1 is available).
+   Equates cancellation with all cross terms negative and ends with an
+   unproved distribution-wide not-reached assertion. Typical random-sign and
+   low-rank reasoning remains heuristic.

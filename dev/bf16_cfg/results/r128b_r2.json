@@ -1,0 +1,3078 @@
+{
+ "candidate": "/home/okc/MuseSparkKernelChallenge/dev/bf16_cfg/cand_r128.py",
+ "vs": "/home/okc/MuseSparkKernelChallenge/dev/r13_hybrid/cand_r13_hybrid_frozen.py",
+ "label": "cand_r128",
+ "status": "ok",
+ "harness": "split_process",
+ "timing_order": "base-first",
+ "adopt_n": 27,
+ "problem": "muse_bf16_proj",
+ "check_policy": "ends",
+ "prepare_s": 9.5,
+ "vs_prepare_s": 9.2,
+ "n_shapes": 30,
+ "failed_shapes": [],
+ "scored_complete": true,
+ "shapes_detail": [
+  {
+   "index": 0,
+   "case": {
+    "m": 1,
+    "layer": "qkv_gate",
+    "load": "decode 1",
+    "weight": 62
+   },
+   "label": "layer=qkv_gate load=decode 1 m=1",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 7900.0,
+   "ours_net_ns": 9967.999998480082,
+   "baseline_ns": 9840.000187978148,
+   "baseline_mode": "split_process",
+   "speedup": 0.9871589275159058,
+   "speedup_of_medians": 0.9871589275159058,
+   "kernels": [
+    [
+     "void v18d_native_gemv<1, 1, 1, 2, 2, 0, 256, 0, 2304, 8192, 1, 4, 8, 4>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     9.216,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void v18d_native_gemv<1, 1, 1, 2, 2, 0, 256, 0, 2304, 8192, 1, 4, 8, 4>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     9.835,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 7.896e-08 (worst row 7.896e-08)"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 7.896e-08 (worst row 7.896e-08)"
+    }
+   ],
+   "runs_ns": [
+    12223.999947309494,
+    12896.000407636166,
+    11904.00030463934,
+    12128.000147640705,
+    12160.000391304493,
+    12032.000347971916,
+    11807.999573647976,
+    12223.999947309494,
+    11807.999573647976,
+    11967.99986064434,
+    12256.000190973282,
+    13695.99997997284,
+    12032.000347971916,
+    13567.999936640263,
+    12063.99966031313,
+    12095.999903976917
+   ],
+   "baseline_runs_ns": [
+    12160.000391304493,
+    12799.999676644802,
+    13632.000423967838,
+    12000.000104308128,
+    11807.999573647976,
+    12000.000104308128,
+    12896.000407636166,
+    11967.99986064434,
+    12032.000347971916,
+    12160.000391304493,
+    12160.000391304493,
+    11967.99986064434,
+    12128.000147640705,
+    11967.99986064434,
+    12191.999703645706,
+    12992.000207304955
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3600.000054575503,
+    "two_ns": 4896.000027656555,
+    "overhead_ns": 2304.0000814944506
+   }
+  },
+  {
+   "index": 1,
+   "case": {
+    "m": 1,
+    "layer": "o",
+    "load": "decode 1",
+    "weight": 62
+   },
+   "label": "layer=o load=decode 1 m=1",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 3500.0,
+   "ours_net_ns": 5407.9999681562185,
+   "baseline_ns": 5567.999789491296,
+   "baseline_mode": "split_process",
+   "speedup": 1.0295857659536243,
+   "speedup_of_medians": 1.0295857659536243,
+   "kernels": [
+    [
+     "void smallm2_gemv<1, 1, 1, 2, 0, 0, 1024, 0, 8192, 1024, 4, 8, 2, 1, 7>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     5.396999999999999,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void smallm2_gemv<1, 1, 1, 2, 0, 0, 1024, 0, 8192, 1024, 4, 8, 2, 1, 7>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     5.013333333333333,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 5.561e-06 (worst row 5.561e-06)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00)"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 5.561e-06 (worst row 5.561e-06)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00)"
+    }
+   ],
+   "runs_ns": [
+    7712.000049650669,
+    8480.00030964613,
+    7840.000092983246,
+    7648.000027984381,
+    7648.000027984381,
+    7807.999849319458,
+    7743.99982765317,
+    7968.000136315823,
+    7776.0000713169575,
+    7648.000027984381,
+    7488.000206649303,
+    7968.000136315823,
+    7872.000336647034,
+    7743.99982765317,
+    7584.000006318092,
+    7552.000228315592
+   ],
+   "baseline_runs_ns": [
+    7807.999849319458,
+    8543.99986565113,
+    7840.000092983246,
+    7712.000049650669,
+    7968.000136315823,
+    7807.999849319458,
+    7903.999648988247,
+    7679.999805986881,
+    7743.99982765317,
+    7903.999648988247,
+    7743.99982765317,
+    7903.999648988247,
+    8031.999692320824,
+    7807.999849319458,
+    7552.000228315592,
+    7935.999892652035
+   ],
+   "replay_overhead": {
+    "one_ns": 3711.9999760761857,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2335.999859496951
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 4975.999938324094,
+    "overhead_ns": 2256.000181660056
+   }
+  },
+  {
+   "index": 2,
+   "case": {
+    "m": 1,
+    "layer": "pooler",
+    "load": "decode 1",
+    "weight": 62
+   },
+   "label": "layer=pooler load=decode 1 m=1",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 14000.0,
+   "ours_net_ns": 13903.999933972955,
+   "baseline_ns": 13999.9995008111,
+   "baseline_mode": "split_process",
+   "speedup": 1.0069044567961756,
+   "speedup_of_medians": 1.0069044567961756,
+   "kernels": [
+    [
+     "void v18s_gemv<1, 1, 1, 1, 0, 0, 1024, 0, 4096, 8192, 2, 16, 8, 1, 6>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     13.621333333333332,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void v18s_gemv<1, 1, 1, 1, 0, 0, 1024, 0, 4096, 8192, 2, 16, 8, 1, 6>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     13.387,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.910e-06 (worst row 1.910e-06)"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.910e-06 (worst row 1.910e-06)"
+    }
+   ],
+   "runs_ns": [
+    16383.999958634377,
+    16960.00061929226,
+    15904.000028967857,
+    15839.999541640282,
+    15936.000272631645,
+    15904.000028967857,
+    16063.999384641647,
+    16095.999628305435,
+    15968.000516295433,
+    17503.999173641205,
+    17408.00030529499,
+    15871.99978530407,
+    16127.999871969223,
+    16063.999384641647,
+    16000.00075995922,
+    15904.000028967857
+   ],
+   "baseline_runs_ns": [
+    15871.99978530407,
+    16607.999801635742,
+    17023.999243974686,
+    17216.000705957413,
+    15968.000516295433,
+    15936.000272631645,
+    16095.999628305435,
+    16256.000846624374,
+    16063.999384641647,
+    16160.00011563301,
+    17567.99966096878,
+    16127.999871969223,
+    15936.000272631645,
+    16031.99914097786,
+    15968.000516295433,
+    16000.00075995922
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5103.999981656671,
+    "overhead_ns": 2128.0001383274794
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 3,
+   "case": {
+    "m": 1,
+    "layer": "unpooler",
+    "load": "decode 1",
+    "weight": 62
+   },
+   "label": "layer=unpooler load=decode 1 m=1",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 1700.0,
+   "ours_net_ns": 4288.000054657459,
+   "baseline_ns": 4543.999908491969,
+   "baseline_mode": "split_process",
+   "speedup": 1.059701457689221,
+   "speedup_of_medians": 1.059701457689221,
+   "kernels": [
+    [
+     "void smtrace_gemv<1, 1, 1, 2, 2, 0, 256, 1, 1024, 4096, 1, 8, 2, 4>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     4.053333333333334,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void smtrace_gemv<1, 1, 1, 2, 2, 0, 256, 1, 1024, 4096, 1, 8, 2, 4>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     3.8716666666666666,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.620e-09 (worst row 7.620e-09)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00)"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.620e-09 (worst row 7.620e-09)"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00)"
+    }
+   ],
+   "runs_ns": [
+    6847.99998998642,
+    7199.999876320362,
+    6783.999968320131,
+    6783.999968320131,
+    6655.999924987555,
+    6591.999903321266,
+    6591.999903321266,
+    6783.999968320131,
+    6624.000146985054,
+    7040.000054985285,
+    6560.000125318766,
+    6655.999924987555,
+    8128.000423312187,
+    6847.99998998642,
+    6688.000168651342,
+    6879.99976798892
+   ],
+   "baseline_runs_ns": [
+    7007.999811321497,
+    7488.000206649303,
+    6591.999903321266,
+    6591.999903321266,
+    6591.999903321266,
+    6783.999968320131,
+    6560.000125318766,
+    6591.999903321266,
+    6783.999968320131,
+    6560.000125318766,
+    6560.000125318766,
+    6943.999789655209,
+    6912.000011652708,
+    6591.999903321266,
+    6719.999946653843,
+    6655.999924987555
+   ],
+   "replay_overhead": {
+    "one_ns": 3807.9998921602964,
+    "two_ns": 5119.999870657921,
+    "overhead_ns": 2495.999913662672
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 4,
+   "case": {
+    "m": 1,
+    "layer": "router",
+    "load": "decode 1",
+    "weight": 62
+   },
+   "label": "layer=router load=decode 1 m=1",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 1800.0,
+   "ours_net_ns": 4175.999900326133,
+   "baseline_ns": 4367.999965324998,
+   "baseline_mode": "split_process",
+   "speedup": 1.045977028156507,
+   "speedup_of_medians": 1.045977028156507,
+   "kernels": [
+    [
+     "void rr_scalar_kernel<1, 512, 2>(float const*, __nv_bfloat16 const*, float*, int)",
+     4.277,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void rr_scalar_kernel<1, 512, 2>(float const*, __nv_bfloat16 const*, float*, int)",
+     3.9463333333333335,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00); 1 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.029e-07 (worst row 1.029e-07)"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 0.000e+00 (worst row 0.000e+00); 1 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.029e-07 (worst row 1.029e-07)"
+    }
+   ],
+   "runs_ns": [
+    6624.000146985054,
+    7615.999784320593,
+    6688.000168651342,
+    6496.000103652477,
+    6432.000081986189,
+    6463.999859988689,
+    6463.999859988689,
+    6496.000103652477,
+    6463.999859988689,
+    6463.999859988689,
+    6432.000081986189,
+    6624.000146985054,
+    7807.999849319458,
+    6496.000103652477,
+    6463.999859988689,
+    6432.000081986189
+   ],
+   "baseline_runs_ns": [
+    6591.999903321266,
+    8063.9999359846115,
+    6432.000081986189,
+    6560.000125318766,
+    6624.000146985054,
+    6368.0000603199005,
+    6368.0000603199005,
+    6624.000146985054,
+    6432.000081986189,
+    6335.999816656113,
+    6399.999838322401,
+    6463.999859988689,
+    6624.000146985054,
+    6399.999838322401,
+    6591.999903321266,
+    6432.000081986189
+   ],
+   "replay_overhead": {
+    "one_ns": 3696.0000870749354,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2304.0000814944506
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 5,
+   "case": {
+    "m": 16,
+    "layer": "qkv_gate",
+    "load": "decode 16",
+    "weight": 62
+   },
+   "label": "layer=qkv_gate load=decode 16 m=16",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 7900.0,
+   "ours_net_ns": 10607.999749481678,
+   "baseline_ns": 10527.99983881414,
+   "baseline_mode": "split_process",
+   "speedup": 0.9924585301134224,
+   "speedup_of_medians": 0.9924585301134224,
+   "kernels": [
+    [
+     "void r3_qkv16_qkv_gate_push_d9_cap6_a_m32x_q_gemv<1, 2, 1, 1, 5, 0, 128, 0, 2304, 8192, 1, 4, 8, 4, 7, 1, 0>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     10.058666666666667,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void r3_qkv16_qkv_gate_push_d9_cap6_a_m32x_q_gemv<1, 2, 1, 1, 5, 0, 128, 0, 2304, 8192, 1, 4, 8, 4, 7, 1, 0>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     9.951666666666668,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.932e-05 (worst row 8.258e-05); 3 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.073e-05 (worst row 8.239e-05); 2 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.932e-05 (worst row 8.258e-05); 3 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.073e-05 (worst row 8.239e-05); 2 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    13120.000250637531,
+    13407.999649643898,
+    12799.999676644802,
+    12703.999876976013,
+    12864.000163972378,
+    12896.000407636166,
+    12512.000277638435,
+    13088.000006973743,
+    12671.999633312225,
+    12703.999876976013,
+    12575.999833643436,
+    12768.000364303589,
+    12671.999633312225,
+    12671.999633312225,
+    12736.000120639801,
+    12671.999633312225
+   ],
+   "baseline_runs_ns": [
+    12864.000163972378,
+    13504.000380635262,
+    12608.000077307224,
+    12543.999589979649,
+    14303.999952971935,
+    12575.999833643436,
+    12575.999833643436,
+    12543.999589979649,
+    12671.999633312225,
+    12415.999546647072,
+    12864.000163972378,
+    12736.000120639801,
+    12480.000033974648,
+    12575.999833643436,
+    13151.999562978745,
+    12831.99992030859
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5119.999870657921,
+    "overhead_ns": 2112.000249326229
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3600.000054575503,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2112.0000164955854
+   }
+  },
+  {
+   "index": 6,
+   "case": {
+    "m": 16,
+    "layer": "o",
+    "load": "decode 16",
+    "weight": 62
+   },
+   "label": "layer=o load=decode 16 m=16",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 3600.0,
+   "ours_net_ns": 5696.0005313158035,
+   "baseline_ns": 5919.999908655882,
+   "baseline_mode": "split_process",
+   "speedup": 1.0393257297130787,
+   "speedup_of_medians": 1.0393257297130787,
+   "kernels": [
+    [
+     "void m16trace_59fcb5b72994_gemv<1, 2, 1, 1, 0, 0, 256, 0, 8192, 1024, 2, 4, 4, 1, 7, 1>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     5.930666666666667,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void m16trace_59fcb5b72994_gemv<1, 2, 1, 1, 0, 0, 256, 0, 8192, 1024, 2, 4, 4, 1, 7, 1>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     5.418666666666667,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 4.007e-05 (worst row 1.891e-04); 2 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 9.407e-06 (worst row 2.978e-05); 3 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 4.007e-05 (worst row 1.891e-04); 2 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 9.407e-06 (worst row 2.978e-05); 3 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    8224.000222980976,
+    8704.000152647495,
+    8031.999692320824,
+    8031.999692320824,
+    8255.99953532219,
+    8000.00037997961,
+    8096.000179648399,
+    8287.999778985977,
+    8224.000222980976,
+    9727.999567985535,
+    8224.000222980976,
+    8224.000222980976,
+    8255.99953532219,
+    8096.000179648399,
+    8096.000179648399,
+    7903.999648988247
+   ],
+   "baseline_runs_ns": [
+    8096.000179648399,
+    9312.000125646591,
+    7968.000136315823,
+    8159.9997356534,
+    7935.999892652035,
+    8031.999692320824,
+    8191.999979317188,
+    9696.000255644321,
+    8191.999979317188,
+    8096.000179648399,
+    7968.000136315823,
+    9472.000412642956,
+    7968.000136315823,
+    8000.00037997961,
+    7968.000136315823,
+    7968.000136315823
+   ],
+   "replay_overhead": {
+    "one_ns": 3807.9998921602964,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2527.9996916651726
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   }
+  },
+  {
+   "index": 7,
+   "case": {
+    "m": 16,
+    "layer": "pooler",
+    "load": "decode 16",
+    "weight": 62
+   },
+   "label": "layer=pooler load=decode 16 m=16",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 14100.0,
+   "ours_net_ns": 14271.999709308147,
+   "baseline_ns": 14447.999419644475,
+   "baseline_mode": "split_process",
+   "speedup": 1.0123318185202554,
+   "speedup_of_medians": 1.0123318185202554,
+   "kernels": [
+    [
+     "void dd_cap2_b_cpssm_gemv<1, 2, 1, 2, 0, 0, 256, 0, 4096, 8192, 1, 8, 16, 1, 2>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     13.717333333333334,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void dd_cap2_b_cpssm_gemv<1, 2, 1, 2, 0, 0, 256, 0, 4096, 8192, 1, 8, 16, 1, 2>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     13.674333333333335,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.034e-04 (worst row 2.570e-04); 3 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 5.051e-05 (worst row 1.217e-04); 5 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.034e-04 (worst row 2.570e-04); 3 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 5.051e-05 (worst row 1.217e-04); 5 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    17728.00087928772,
+    18208.00080895424,
+    16256.000846624374,
+    16383.999958634377,
+    16192.000359296799,
+    16448.000445961952,
+    16351.999714970589,
+    16383.999958634377,
+    16704.000532627106,
+    16383.999958634377,
+    16192.000359296799,
+    16383.999958634377,
+    16480.00068962574,
+    16127.999871969223,
+    16543.999314308167,
+    16063.999384641647
+   ],
+   "baseline_runs_ns": [
+    16416.000202298164,
+    17311.999574303627,
+    16511.99907064438,
+    16256.000846624374,
+    16607.999801635742,
+    16383.999958634377,
+    16896.000131964684,
+    16640.00004529953,
+    16480.00068962574,
+    16704.000532627106,
+    18015.999346971512,
+    16736.000776290894,
+    17567.99966096878,
+    16160.00011563301,
+    16416.000202298164,
+    16416.000202298164
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5119.999870657921,
+    "overhead_ns": 2112.000249326229
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3600.000054575503,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2112.0000164955854
+   }
+  },
+  {
+   "index": 8,
+   "case": {
+    "m": 16,
+    "layer": "unpooler",
+    "load": "decode 16",
+    "weight": 62
+   },
+   "label": "layer=unpooler load=decode 16 m=16",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 14100.0,
+   "ours_net_ns": 13983.999844640493,
+   "baseline_ns": 14144.000597298145,
+   "baseline_mode": "split_process",
+   "speedup": 1.0114417015471417,
+   "speedup_of_medians": 1.0114417015471417,
+   "kernels": [
+    [
+     "void dd_cap2_b_cpssm_gemv<1, 2, 1, 2, 0, 0, 256, 0, 8192, 4096, 2, 4, 16, 1, 2>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     13.973333333333334,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void dd_cap2_b_cpssm_gemv<1, 2, 1, 2, 0, 0, 256, 0, 8192, 4096, 2, 4, 16, 1, 2>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     14.037333333333335,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 8.800e-05 (worst row 1.970e-04); 1 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 5.138e-05 (worst row 1.739e-04); 4 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 8.800e-05 (worst row 1.970e-04); 1 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 5.138e-05 (worst row 1.739e-04); 4 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    16127.999871969223,
+    16992.000862956047,
+    16031.99914097786,
+    16319.9994713068,
+    16063.999384641647,
+    17119.99997496605,
+    16031.99914097786,
+    16127.999871969223,
+    17535.999417304993,
+    16127.999871969223,
+    17343.999817967415,
+    16256.000846624374,
+    16063.999384641647,
+    16000.00075995922,
+    16063.999384641647,
+    17503.999173641205
+   ],
+   "baseline_runs_ns": [
+    16224.000602960587,
+    18527.99952030182,
+    16287.999227643013,
+    17472.000792622566,
+    16127.999871969223,
+    16416.000202298164,
+    17567.99966096878,
+    16160.00011563301,
+    16000.00075995922,
+    17503.999173641205,
+    16224.000602960587,
+    16127.999871969223,
+    16192.000359296799,
+    16224.000602960587,
+    16000.00075995922,
+    16224.000602960587
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 9,
+   "case": {
+    "m": 16,
+    "layer": "router",
+    "load": "decode 16",
+    "weight": 62
+   },
+   "label": "layer=router load=decode 16 m=16",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 1800.0,
+   "ours_net_ns": 4896.000027656555,
+   "baseline_ns": 5007.999949157238,
+   "baseline_mode": "split_process",
+   "speedup": 1.0228758008308858,
+   "speedup_of_medians": 1.0228758008308858,
+   "kernels": [
+    [
+     "void routertail_small_kernel<2, 16, 8>(int4 const*, __nv_bfloat16 const*, float*, int)",
+     4.362666666666667,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void routertail_small_kernel<2, 16, 8>(int4 const*, __nv_bfloat16 const*, float*, int)",
+     4.309,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.468e-06 (worst row 2.771e-06); 3 probe rows exact to 2.5e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.441e-06 (worst row 2.600e-06); 5 probe rows exact to 2.5e-06"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.468e-06 (worst row 2.771e-06); 3 probe rows exact to 2.5e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.441e-06 (worst row 2.600e-06); 5 probe rows exact to 2.5e-06"
+    }
+   ],
+   "runs_ns": [
+    6943.999789655209,
+    7872.000336647034,
+    7040.000054985285,
+    7040.000054985285,
+    7552.000228315592,
+    7232.00011998415,
+    6943.999789655209,
+    8448.000065982342,
+    6976.000033318996,
+    7135.999854654074,
+    6912.000011652708,
+    7104.000076651573,
+    6943.999789655209,
+    7263.9998979866505,
+    6976.000033318996,
+    6879.99976798892
+   ],
+   "baseline_runs_ns": [
+    7071.999832987785,
+    7712.000049650669,
+    7040.000054985285,
+    7071.999832987785,
+    7168.000098317862,
+    7040.000054985285,
+    7040.000054985285,
+    7232.00011998415,
+    7007.999811321497,
+    7007.999811321497,
+    7071.999832987785,
+    7135.999854654074,
+    7263.9998979866505,
+    7104.000076651573,
+    7135.999854654074,
+    7168.000098317862
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 10,
+   "case": {
+    "m": 32,
+    "layer": "qkv_gate",
+    "load": "decode 32",
+    "weight": 62
+   },
+   "label": "layer=qkv_gate load=decode 32 m=32",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 8000.0,
+   "ours_net_ns": 12559.999711811543,
+   "baseline_ns": 12576.00006647408,
+   "baseline_mode": "split_process",
+   "speedup": 1.0012739136170115,
+   "speedup_of_medians": 1.0012739136170115,
+   "kernels": [
+    [
+     "void m32x_q_gemv<1, 4, 1, 1, 5, 0, 128, 0, 2304, 8192, 1, 4, 8, 4, 7, 1, 0>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     12.565,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void m32x_q_gemv<1, 4, 1, 1, 5, 0, 128, 0, 2304, 8192, 1, 4, 8, 4, 7, 1, 0>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     12.042333333333332,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.411e-05 (worst row 1.646e-04); 6 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 5.866e-05 (worst row 1.834e-04); 5 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.411e-05 (worst row 1.646e-04); 6 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 5.866e-05 (worst row 1.834e-04); 5 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    14944.000169634819,
+    15200.000256299973,
+    14399.999752640724,
+    15968.000516295433,
+    14431.999996304512,
+    14751.999638974667,
+    16192.000359296799,
+    14592.000283300877,
+    14336.000196635723,
+    15871.99978530407,
+    14879.999682307243,
+    14431.999996304512,
+    14592.000283300877,
+    14751.999638974667,
+    14592.000283300877,
+    14560.000039637089
+   ],
+   "baseline_runs_ns": [
+    14688.000082969666,
+    15552.000142633915,
+    14368.000440299511,
+    14240.000396966934,
+    15904.000028967857,
+    14368.000440299511,
+    16000.00075995922,
+    14623.99959564209,
+    15391.99985563755,
+    15007.99972563982,
+    15456.000342965126,
+    14527.999795973301,
+    14688.000082969666,
+    14527.999795973301,
+    14688.000082969666,
+    14592.000283300877
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5119.999870657921,
+    "overhead_ns": 2112.000249326229
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3600.000054575503,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2112.0000164955854
+   }
+  },
+  {
+   "index": 11,
+   "case": {
+    "m": 32,
+    "layer": "o",
+    "load": "decode 32",
+    "weight": 62
+   },
+   "label": "layer=o load=decode 32 m=32",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 3600.0,
+   "ours_net_ns": 6448.000203818083,
+   "baseline_ns": 6432.000081986189,
+   "baseline_mode": "split_process",
+   "speedup": 0.9975185916057479,
+   "speedup_of_medians": 0.9975185916057479,
+   "kernels": [
+    [
+     "void r3_o32_o_direct_a_ol_projection<32, 128, 8, 1, 1, 1, 1>(CUtensorMap_st, CUtensorMap_st, unsigned char const*, __nv_bfloat16*, int)",
+     5.8453333333333335,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void r3_o32_o_direct_a_ol_projection<32, 128, 8, 1, 1, 1, 1>(CUtensorMap_st, CUtensorMap_st, unsigned char const*, __nv_bfloat16*, int)",
+     5.8453333333333335,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 5.887e-05 (worst row 1.849e-04); 4 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 4.661e-05 (worst row 1.753e-04); 5 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 5.887e-05 (worst row 1.849e-04); 4 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 4.661e-05 (worst row 1.753e-04); 5 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    8704.000152647495,
+    9600.000455975533,
+    8608.000352978706,
+    8415.999822318554,
+    8543.99986565113,
+    8511.999621987343,
+    8543.99986565113,
+    8480.00030964613,
+    8576.000109314919,
+    8767.999708652496,
+    8639.99966531992,
+    8511.999621987343,
+    8864.00043964386,
+    8608.000352978706,
+    8671.999908983707,
+    8543.99986565113
+   ],
+   "baseline_runs_ns": [
+    8287.999778985977,
+    9056.000038981438,
+    8480.00030964613,
+    8415.999822318554,
+    8480.00030964613,
+    8480.00030964613,
+    8576.000109314919,
+    9023.99979531765,
+    8383.999578654766,
+    8480.00030964613,
+    8608.000352978706,
+    8576.000109314919,
+    9119.999594986439,
+    8448.000065982342,
+    8543.99986565113,
+    8639.99966531992
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 12,
+   "case": {
+    "m": 32,
+    "layer": "pooler",
+    "load": "decode 32",
+    "weight": 62
+   },
+   "label": "layer=pooler load=decode 32 m=32",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 14100.0,
+   "ours_net_ns": 16431.99985846877,
+   "baseline_ns": 16368.000535294414,
+   "baseline_mode": "split_process",
+   "speedup": 0.9961052018180627,
+   "speedup_of_medians": 0.9961052018180627,
+   "kernels": [
+    [
+     "void r3_pool32_pooler_d9_cap2_a_m32x_gemv<1, 4, 1, 1, 0, 0, 256, 0, 4096, 8192, 1, 8, 16, 1, 7, 1, 1>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     15.776666666666666,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void r3_pool32_pooler_d9_cap2_a_m32x_gemv<1, 4, 1, 1, 0, 0, 256, 0, 4096, 8192, 1, 8, 16, 1, 7, 1, 1>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     15.861666666666666,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.171e-05 (worst row 1.797e-04); 4 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 7.925e-05 (worst row 2.482e-04); 1 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.171e-05 (worst row 1.797e-04); 4 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 7.925e-05 (worst row 2.482e-04); 1 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    18559.999763965607,
+    19519.999623298645,
+    19967.999309301376,
+    18527.99952030182,
+    18559.999763965607,
+    20064.00004029274,
+    18815.99985063076,
+    18495.99927663803,
+    18751.999363303185,
+    18464.000895619392,
+    18688.000738620758,
+    18783.999606966972,
+    18624.000251293182,
+    18719.999119639397,
+    18975.99920630455,
+    18624.000251293182
+   ],
+   "baseline_runs_ns": [
+    18559.999763965607,
+    19039.999693632126,
+    18656.00049495697,
+    18880.000337958336,
+    18688.000738620758,
+    18688.000738620758,
+    18751.999363303185,
+    18656.00049495697,
+    18559.999763965607,
+    18400.000408291817,
+    18912.000581622124,
+    18527.99952030182,
+    18848.000094294548,
+    18975.99920630455,
+    18656.00049495697,
+    18432.000651955605
+   ],
+   "replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 4896.000027656555,
+    "overhead_ns": 2272.0000706613064
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3696.0000870749354,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2304.0000814944506
+   }
+  },
+  {
+   "index": 13,
+   "case": {
+    "m": 32,
+    "layer": "unpooler",
+    "load": "decode 32",
+    "weight": 62
+   },
+   "label": "layer=unpooler load=decode 32 m=32",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 14100.0,
+   "ours_net_ns": 16383.999260142446,
+   "baseline_ns": 16320.00063546002,
+   "baseline_mode": "split_process",
+   "speedup": 0.996093833766331,
+   "speedup_of_medians": 0.996093833766331,
+   "kernels": [
+    [
+     "void m32w_gemm<32, 64, 4, 2, 2, true, 1>(CUtensorMap_st, uint4 const*, unsigned int const*, __nv_bfloat16*, int, int, int, int, unsigned int, unsigned int)",
+     15.626666666666665,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void m32w_gemm<32, 64, 4, 2, 2, true, 1>(CUtensorMap_st, uint4 const*, unsigned int const*, __nv_bfloat16*, int, int, int, int, unsigned int, unsigned int)",
+     15.499,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 5.989e-05 (worst row 1.788e-04); 6 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 4.660e-05 (worst row 1.790e-04); 5 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 5.989e-05 (worst row 1.788e-04); 6 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 4.660e-05 (worst row 1.790e-04); 5 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    18783.999606966972,
+    19807.999953627586,
+    19999.999552965164,
+    18176.00056529045,
+    18368.00016462803,
+    18368.00016462803,
+    18400.000408291817,
+    18495.99927663803,
+    18688.000738620758,
+    18527.99952030182,
+    18303.999677300453,
+    18432.000651955605,
+    18783.999606966972,
+    18400.000408291817,
+    18495.99927663803,
+    19519.999623298645
+   ],
+   "baseline_runs_ns": [
+    18592.000007629395,
+    18975.99920630455,
+    19648.000597953796,
+    18495.99927663803,
+    18112.000077962875,
+    19519.999623298645,
+    18303.999677300453,
+    18719.999119639397,
+    18400.000408291817,
+    20096.000283956528,
+    18239.999189972878,
+    18239.999189972878,
+    18112.000077962875,
+    18271.999433636665,
+    18239.999189972878,
+    18464.000895619392
+   ],
+   "replay_overhead": {
+    "one_ns": 3600.000054575503,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2112.0000164955854
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3600.000054575503,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2112.0000164955854
+   }
+  },
+  {
+   "index": 14,
+   "case": {
+    "m": 32,
+    "layer": "router",
+    "load": "decode 32",
+    "weight": 62
+   },
+   "label": "layer=router load=decode 32 m=32",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 1900.0,
+   "ours_net_ns": 5376.000422984362,
+   "baseline_ns": 5727.999843657017,
+   "baseline_mode": "split_process",
+   "speedup": 1.0654760775627414,
+   "speedup_of_medians": 1.0654760775627414,
+   "kernels": [
+    [
+     "void rr_kernel<32, 16, 4, 1, 2, 1>(CUtensorMap_st, CUtensorMap_st, float*, int)",
+     5.482333333333333,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void rr_kernel<32, 16, 4, 1, 2, 1>(CUtensorMap_st, CUtensorMap_st, float*, int)",
+     5.034666666666666,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.676e-06 (worst row 3.174e-06); 6 probe rows exact to 2.7e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.713e-06 (worst row 3.124e-06); 5 probe rows exact to 2.7e-06"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.676e-06 (worst row 3.174e-06); 6 probe rows exact to 2.7e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.713e-06 (worst row 3.124e-06); 5 probe rows exact to 2.7e-06"
+    }
+   ],
+   "runs_ns": [
+    8031.999692320824,
+    9920.000098645687,
+    8063.9999359846115,
+    7807.999849319458,
+    7968.000136315823,
+    8000.00037997961,
+    7776.0000713169575,
+    7776.0000713169575,
+    7903.999648988247,
+    7840.000092983246,
+    7840.000092983246,
+    7872.000336647034,
+    7807.999849319458,
+    7872.000336647034,
+    7743.99982765317,
+    7903.999648988247
+   ],
+   "baseline_runs_ns": [
+    7903.999648988247,
+    9184.000082314014,
+    7743.99982765317,
+    7743.99982765317,
+    7840.000092983246,
+    7743.99982765317,
+    7776.0000713169575,
+    7807.999849319458,
+    7903.999648988247,
+    7840.000092983246,
+    7776.0000713169575,
+    7807.999849319458,
+    8191.999979317188,
+    8128.000423312187,
+    7807.999849319458,
+    7776.0000713169575
+   ],
+   "replay_overhead": {
+    "one_ns": 3807.9998921602964,
+    "two_ns": 5119.999870657921,
+    "overhead_ns": 2495.999913662672
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 15,
+   "case": {
+    "m": 8,
+    "layer": "qkv_gate",
+    "load": "verify 1",
+    "weight": 62
+   },
+   "label": "layer=qkv_gate load=verify 1 m=8",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 7900.0,
+   "ours_net_ns": 10192.000307142735,
+   "baseline_ns": 9952.000109478831,
+   "baseline_mode": "split_process",
+   "speedup": 0.9764521006248689,
+   "speedup_of_medians": 0.9764521006248689,
+   "kernels": [
+    [
+     "void qs_literal_owner5_decode5_gemv<1, 1, 1, 2, 5, 0, 256, 8, 2304, 8192, 1, 4, 8, 4>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     9.301333333333332,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void qs_literal_owner5_decode5_gemv<1, 1, 1, 2, 5, 0, 256, 8, 2304, 8192, 1, 4, 8, 4>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     9.792,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.085e-05 (worst row 7.891e-05); 1 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 8.159e-06 (worst row 1.967e-05); 2 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.085e-05 (worst row 7.891e-05); 1 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 8.159e-06 (worst row 1.967e-05); 2 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    12032.000347971916,
+    12703.999876976013,
+    12543.999589979649,
+    12288.00043463707,
+    12992.000207304955,
+    12128.000147640705,
+    12128.000147640705,
+    12256.000190973282,
+    12160.000391304493,
+    12384.000234305859,
+    12384.000234305859,
+    12447.99979031086,
+    12256.000190973282,
+    13856.000266969204,
+    12128.000147640705,
+    13376.000337302685
+   ],
+   "baseline_runs_ns": [
+    12063.99966031313,
+    13183.999806642532,
+    12128.000147640705,
+    12032.000347971916,
+    12128.000147640705,
+    13344.000093638897,
+    12160.000391304493,
+    13695.99997997284,
+    12128.000147640705,
+    12384.000234305859,
+    11967.99986064434,
+    12032.000347971916,
+    12191.999703645706,
+    12191.999703645706,
+    12000.000104308128,
+    12032.000347971916
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 4992.000060155988,
+    "overhead_ns": 2176.000038161874
+   }
+  },
+  {
+   "index": 16,
+   "case": {
+    "m": 8,
+    "layer": "o",
+    "load": "verify 1",
+    "weight": 62
+   },
+   "label": "layer=o load=verify 1 m=8",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 3500.0,
+   "ours_net_ns": 5791.999399662018,
+   "baseline_ns": 5343.99994648993,
+   "baseline_mode": "split_process",
+   "speedup": 0.9226520200954734,
+   "speedup_of_medians": 0.9226520200954734,
+   "kernels": [
+    [
+     "void v18s_gemv<1, 1, 1, 2, 0, 0, 256, 0, 8192, 1024, 1, 8, 2, 1, 6>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     5.077333333333333,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void v18s_gemv<1, 1, 1, 2, 0, 0, 256, 0, 8192, 1024, 1, 8, 2, 1, 6>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     5.066666666666666,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.999e-06 (worst row 2.116e-05); 1 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.902e-05 (worst row 8.394e-05); 1 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 7.999e-06 (worst row 2.116e-05); 1 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.902e-05 (worst row 8.394e-05); 1 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    7872.000336647034,
+    8576.000109314919,
+    7840.000092983246,
+    9247.999638319016,
+    7807.999849319458,
+    7968.000136315823,
+    7935.999892652035,
+    7840.000092983246,
+    8096.000179648399,
+    7968.000136315823,
+    7872.000336647034,
+    7968.000136315823,
+    7807.999849319458,
+    7872.000336647034,
+    7903.999648988247,
+    7903.999648988247
+   ],
+   "baseline_runs_ns": [
+    7935.999892652035,
+    8448.000065982342,
+    7903.999648988247,
+    7679.999805986881,
+    7935.999892652035,
+    9184.000082314014,
+    7935.999892652035,
+    7807.999849319458,
+    7872.000336647034,
+    7968.000136315823,
+    8063.9999359846115,
+    8063.9999359846115,
+    7968.000136315823,
+    7903.999648988247,
+    7776.0000713169575,
+    7743.99982765317
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5119.999870657921,
+    "overhead_ns": 2112.000249326229
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3792.000003159046,
+    "two_ns": 4992.000060155988,
+    "overhead_ns": 2591.9999461621046
+   }
+  },
+  {
+   "index": 17,
+   "case": {
+    "m": 8,
+    "layer": "pooler",
+    "load": "verify 1",
+    "weight": 62
+   },
+   "label": "layer=pooler load=verify 1 m=8",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 14000.0,
+   "ours_net_ns": 14128.000009804964,
+   "baseline_ns": 14351.999387145042,
+   "baseline_mode": "split_process",
+   "speedup": 1.0158549955538378,
+   "speedup_of_medians": 1.0158549955538378,
+   "kernels": [
+    [
+     "void smallm2_gemv<1, 1, 1, 1, 0, 0, 1024, 0, 4096, 8192, 2, 16, 8, 1, 6>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     13.514666666666665,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void smallm2_gemv<1, 1, 1, 1, 0, 0, 1024, 0, 4096, 8192, 2, 16, 8, 1, 6>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     13.514666666666665,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.421e-05 (worst row 2.999e-05); 3 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 6.126e-05 (worst row 1.236e-04); 1 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.421e-05 (worst row 2.999e-05); 3 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 6.126e-05 (worst row 1.236e-04); 1 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    16256.000846624374,
+    17184.000462293625,
+    16448.000445961952,
+    16256.000846624374,
+    16192.000359296799,
+    17343.999817967415,
+    16256.000846624374,
+    16031.99914097786,
+    16543.999314308167,
+    16319.9994713068,
+    16063.999384641647,
+    16511.99907064438,
+    16383.999958634377,
+    16095.999628305435,
+    16287.999227643013,
+    16256.000846624374
+   ],
+   "baseline_runs_ns": [
+    17472.000792622566,
+    17632.000148296356,
+    16575.999557971954,
+    16160.00011563301,
+    16607.999801635742,
+    16224.000602960587,
+    17567.99966096878,
+    16319.9994713068,
+    16160.00011563301,
+    16287.999227643013,
+    16063.999384641647,
+    16543.999314308167,
+    16319.9994713068,
+    16607.999801635742,
+    17535.999417304993,
+    16192.000359296799
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 18,
+   "case": {
+    "m": 8,
+    "layer": "unpooler",
+    "load": "verify 1",
+    "weight": 62
+   },
+   "label": "layer=unpooler load=verify 1 m=8",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 1800.0,
+   "ours_net_ns": 4895.999561995268,
+   "baseline_ns": 4943.99992749095,
+   "baseline_mode": "split_process",
+   "speedup": 1.009803997097606,
+   "speedup_of_medians": 1.009803997097606,
+   "kernels": [
+    [
+     "void smtrace_gemv<1, 1, 1, 2, 2, 0, 512, 8, 1024, 4096, 1, 16, 2, 2>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     4.309,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void smtrace_gemv<1, 1, 1, 2, 2, 0, 512, 8, 1024, 4096, 1, 16, 2, 2>(int4 const*, __nv_bfloat16 const*, void*, unsigned int const*, int, int, int, int, int, int, unsigned int, unsigned int, unsigned int, unsigned int)",
+     4.298666666666667,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.266e-05 (worst row 5.660e-05); 2 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.108e-08 (worst row 2.983e-08); 1 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.266e-05 (worst row 5.660e-05); 2 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.108e-08 (worst row 2.983e-08); 1 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    7104.000076651573,
+    8224.000222980976,
+    6816.000211983919,
+    7007.999811321497,
+    7935.999892652035,
+    7007.999811321497,
+    7199.999876320362,
+    6816.000211983919,
+    7040.000054985285,
+    7040.000054985285,
+    6816.000211983919,
+    6976.000033318996,
+    8320.000022649765,
+    7007.999811321497,
+    6943.999789655209,
+    6976.000033318996
+   ],
+   "baseline_runs_ns": [
+    7104.000076651573,
+    7743.99982765317,
+    7168.000098317862,
+    7040.000054985285,
+    6943.999789655209,
+    7007.999811321497,
+    7104.000076651573,
+    6847.99998998642,
+    7040.000054985285,
+    6976.000033318996,
+    6943.999789655209,
+    6976.000033318996,
+    6976.000033318996,
+    7168.000098317862,
+    6976.000033318996,
+    7040.000054985285
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5119.999870657921,
+    "overhead_ns": 2112.000249326229
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 19,
+   "case": {
+    "m": 8,
+    "layer": "router",
+    "load": "verify 1",
+    "weight": 62
+   },
+   "label": "layer=router load=verify 1 m=8",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 1800.0,
+   "ours_net_ns": 4911.999916657805,
+   "baseline_ns": 4943.99992749095,
+   "baseline_mode": "split_process",
+   "speedup": 1.0065146602964352,
+   "speedup_of_medians": 1.0065146602964352,
+   "kernels": [
+    [
+     "void routertail_small_kernel<1, 16, 8>(int4 const*, __nv_bfloat16 const*, float*, int)",
+     4.149333333333334,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void routertail_small_kernel<1, 16, 8>(int4 const*, __nv_bfloat16 const*, float*, int)",
+     4.128,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.351e-06 (worst row 2.620e-06); 4 probe rows exact to 2.6e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-06 (worst row 2.672e-06); 1 probe rows exact to 2.7e-06"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.351e-06 (worst row 2.620e-06); 4 probe rows exact to 2.6e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.552e-06 (worst row 2.672e-06); 1 probe rows exact to 2.7e-06"
+    }
+   ],
+   "runs_ns": [
+    7168.000098317862,
+    7743.99982765317,
+    6943.999789655209,
+    7007.999811321497,
+    6912.000011652708,
+    6943.999789655209,
+    7104.000076651573,
+    7199.999876320362,
+    6943.999789655209,
+    7104.000076651573,
+    8159.9997356534,
+    7135.999854654074,
+    7007.999811321497,
+    8128.000423312187,
+    6912.000011652708,
+    6976.000033318996
+   ],
+   "baseline_runs_ns": [
+    6976.000033318996,
+    8255.99953532219,
+    6976.000033318996,
+    8191.999979317188,
+    7135.999854654074,
+    7040.000054985285,
+    7007.999811321497,
+    6943.999789655209,
+    7071.999832987785,
+    7040.000054985285,
+    7007.999811321497,
+    7296.000141650438,
+    6879.99976798892,
+    6976.000033318996,
+    8224.000222980976,
+    6912.000011652708
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 20,
+   "case": {
+    "m": 128,
+    "layer": "qkv_gate",
+    "load": "verify 16",
+    "weight": 62
+   },
+   "label": "layer=qkv_gate load=verify 16 m=128",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 8400.0,
+   "ours_net_ns": 14399.999985471368,
+   "baseline_ns": 14367.999974638224,
+   "baseline_mode": "split_process",
+   "speedup": 0.997777777023234,
+   "speedup_of_medians": 0.997777777023234,
+   "kernels": [
+    [
+     "void qb_4d509bcf5bddaa48::qb_kernel<64, 36, 128, 3, 8, 539, 5, false>(CUtensorMap_st, CUtensorMap_st, __nv_bfloat16*, int, unsigned long long*)",
+     13.472,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void qb_4d509bcf5bddaa48::qb_kernel<64, 36, 128, 3, 8, 539, 5, false>(CUtensorMap_st, CUtensorMap_st, __nv_bfloat16*, int, unsigned long long*)",
+     13.536,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.125e-04 (worst row 3.420e-04); 15 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.022e-04 (worst row 3.730e-04); 17 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.125e-04 (worst row 3.420e-04); 15 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.022e-04 (worst row 3.730e-04); 17 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    16928.00037562847,
+    18848.000094294548,
+    16607.999801635742,
+    16319.9994713068,
+    16575.999557971954,
+    16256.000846624374,
+    16640.00004529953,
+    16448.000445961952,
+    16640.00004529953,
+    16607.999801635742,
+    16448.000445961952,
+    16416.000202298164,
+    16448.000445961952,
+    16672.000288963318,
+    16480.00068962574,
+    16351.999714970589
+   ],
+   "baseline_runs_ns": [
+    18432.000651955605,
+    17920.000478625298,
+    16480.00068962574,
+    17567.99966096878,
+    16480.00068962574,
+    16287.999227643013,
+    16448.000445961952,
+    17888.00023496151,
+    16575.999557971954,
+    16480.00068962574,
+    16416.000202298164,
+    16256.000846624374,
+    16416.000202298164,
+    16736.000776290894,
+    17888.00023496151,
+    16543.999314308167
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5103.999981656671,
+    "overhead_ns": 2128.0001383274794
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   }
+  },
+  {
+   "index": 21,
+   "case": {
+    "m": 128,
+    "layer": "o",
+    "load": "verify 16",
+    "weight": 62
+   },
+   "label": "layer=o load=verify 16 m=128",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 4000.0,
+   "ours_net_ns": 7328.000385314226,
+   "baseline_ns": 7135.999854654074,
+   "baseline_mode": "split_process",
+   "speedup": 0.9737990555998149,
+   "speedup_of_medians": 0.9737990555998149,
+   "kernels": [
+    [
+     "void ol_projection<128, 128, 4, 3, 1, 1, 1>(CUtensorMap_st, CUtensorMap_st, unsigned char const*, __nv_bfloat16*, int)",
+     6.4959999999999996,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void ol_projection<128, 128, 4, 3, 1, 1, 1>(CUtensorMap_st, CUtensorMap_st, unsigned char const*, __nv_bfloat16*, int)",
+     6.581333333333333,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 6.025e-05 (worst row 2.034e-04); 16 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 6.271e-05 (worst row 1.875e-04); 10 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 6.025e-05 (worst row 2.034e-04); 16 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 6.271e-05 (worst row 1.875e-04); 10 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    9887.9998549819,
+    10143.999941647053,
+    9472.000412642956,
+    9535.999968647957,
+    10591.999627649784,
+    9407.99992531538,
+    9312.000125646591,
+    9503.999724984169,
+    9503.999724984169,
+    9344.000369310379,
+    9247.999638319016,
+    9279.999881982803,
+    9312.000125646591,
+    9472.000412642956,
+    9247.999638319016,
+    9503.999724984169
+   ],
+   "baseline_runs_ns": [
+    11296.000331640244,
+    10816.000401973724,
+    9119.999594986439,
+    9312.000125646591,
+    9312.000125646591,
+    9216.000325977802,
+    9247.999638319016,
+    9119.999594986439,
+    9279.999881982803,
+    9407.99992531538,
+    9216.000325977802,
+    9503.999724984169,
+    9279.999881982803,
+    10591.999627649784,
+    9216.000325977802,
+    9184.000082314014
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   }
+  },
+  {
+   "index": 22,
+   "case": {
+    "m": 128,
+    "layer": "pooler",
+    "load": "verify 16",
+    "weight": 62
+   },
+   "label": "layer=pooler load=verify 16 m=128",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 14600.0,
+   "ours_net_ns": 21167.99959912896,
+   "baseline_ns": 21216.000895947218,
+   "baseline_mode": "split_process",
+   "speedup": 1.002267635002234,
+   "speedup_of_medians": 1.002267635002234,
+   "kernels": [
+    [
+     "nvjet_sm90_tst_64x64_64x13_1x2_h_bz_NNT",
+     20.31,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "nvjet_sm90_tst_64x64_64x13_1x2_h_bz_NNT",
+     20.276999999999997,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.986e-04 (worst row 4.250e-04); 20 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.055e-04 (worst row 4.216e-04); 16 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.986e-04 (worst row 4.250e-04); 20 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.055e-04 (worst row 4.216e-04); 16 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    25696.000084280968,
+    24256.00029528141,
+    23104.000836610794,
+    24992.000311613083,
+    23744.000121951103,
+    24256.00029528141,
+    23104.000836610794,
+    23584.000766277313,
+    23199.99970495701,
+    23167.99946129322,
+    23135.999217629433,
+    23615.999147295952,
+    23423.999547958374,
+    22879.99913096428,
+    23008.00010561943,
+    23167.99946129322
+   ],
+   "baseline_runs_ns": [
+    24320.000782608986,
+    24512.000381946564,
+    23647.99939095974,
+    23072.000592947006,
+    24703.99998128414,
+    24256.00029528141,
+    23360.000923275948,
+    23584.000766277313,
+    23264.000192284584,
+    23199.99970495701,
+    23360.000923275948,
+    23199.99970495701,
+    23552.000522613525,
+    23296.000435948372,
+    23328.00067961216,
+    23360.000923275948
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   }
+  },
+  {
+   "index": 23,
+   "case": {
+    "m": 128,
+    "layer": "unpooler",
+    "load": "verify 16",
+    "weight": 62
+   },
+   "label": "layer=unpooler load=verify 16 m=128",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 14600.0,
+   "ours_net_ns": 19375.99992379546,
+   "baseline_ns": 19440.000411123037,
+   "baseline_mode": "split_process",
+   "speedup": 1.0033030804902603,
+   "speedup_of_medians": 1.0033030804902603,
+   "kernels": [
+    [
+     "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT",
+     18.741333333333333,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT",
+     18.421333333333333,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.387e-04 (worst row 3.109e-04); 17 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.492e-04 (worst row 3.079e-04); 13 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.387e-04 (worst row 3.109e-04); 17 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.492e-04 (worst row 3.079e-04); 13 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    22207.999601960182,
+    22528.00017595291,
+    23040.00034928322,
+    21407.999098300934,
+    21471.99958562851,
+    21279.99998629093,
+    22879.99913096428,
+    21279.99998629093,
+    21407.999098300934,
+    23104.000836610794,
+    21376.000717282295,
+    22431.999444961548,
+    21568.000316619873,
+    21183.999255299568,
+    21471.99958562851,
+    22879.99913096428
+   ],
+   "baseline_runs_ns": [
+    22207.999601960182,
+    23776.00036561489,
+    21215.999498963356,
+    22463.999688625336,
+    21247.999742627144,
+    22816.000506281853,
+    21120.00063061714,
+    21376.000717282295,
+    21376.000717282295,
+    21536.000072956085,
+    21344.000473618507,
+    22624.000906944275,
+    21439.99934196472,
+    22336.000576615334,
+    21632.00080394745,
+    22752.000018954277
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   }
+  },
+  {
+   "index": 24,
+   "case": {
+    "m": 128,
+    "layer": "router",
+    "load": "verify 16",
+    "weight": 62
+   },
+   "label": "layer=router load=verify 16 m=128",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 2200.0,
+   "ours_net_ns": 6799.999857321382,
+   "baseline_ns": 6832.000100985169,
+   "baseline_mode": "split_process",
+   "speedup": 1.0047059182845914,
+   "speedup_of_medians": 1.0047059182845914,
+   "kernels": [
+    [
+     "void rwdl_128_kernel<64, 8, 8, 1, 2, 1>(CUtensorMap_st, CUtensorMap_st, float*, int)",
+     6.186666666666667,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void rwdl_128_kernel<64, 8, 8, 1, 2, 1>(CUtensorMap_st, CUtensorMap_st, float*, int)",
+     6.197333333333333,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.254e-06 (worst row 3.711e-06); 16 probe rows exact to 3.0e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.269e-06 (worst row 3.731e-06); 18 probe rows exact to 2.8e-06"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.254e-06 (worst row 3.711e-06); 16 probe rows exact to 3.0e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.269e-06 (worst row 3.731e-06); 18 probe rows exact to 2.8e-06"
+    }
+   ],
+   "runs_ns": [
+    8895.999751985073,
+    9792.00005531311,
+    8960.000239312649,
+    8991.999551653862,
+    8991.999551653862,
+    8736.000396311283,
+    8991.999551653862,
+    8767.999708652496,
+    8799.999952316284,
+    9056.000038981438,
+    8927.999995648861,
+    8927.999995648861,
+    8927.999995648861,
+    8895.999751985073,
+    8864.00043964386,
+    8799.999952316284
+   ],
+   "baseline_runs_ns": [
+    8543.99986565113,
+    9759.999811649323,
+    8895.999751985073,
+    10271.99998497963,
+    8895.999751985073,
+    9184.000082314014,
+    8799.999952316284,
+    9056.000038981438,
+    9119.999594986439,
+    8864.00043964386,
+    8960.000239312649,
+    9119.999594986439,
+    9216.000325977802,
+    9151.999838650227,
+    8864.00043964386,
+    8960.000239312649
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5103.999981656671,
+    "overhead_ns": 2128.0001383274794
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 4992.000060155988,
+    "overhead_ns": 2176.000038161874
+   }
+  },
+  {
+   "index": 25,
+   "case": {
+    "m": 256,
+    "layer": "qkv_gate",
+    "load": "verify 32",
+    "weight": 62
+   },
+   "label": "layer=qkv_gate load=verify 32 m=256",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 9800.0,
+   "ours_net_ns": 17472.000792622566,
+   "baseline_ns": 18127.99950130284,
+   "baseline_mode": "split_process",
+   "speedup": 1.0375457119345635,
+   "speedup_of_medians": 1.0375457119345635,
+   "kernels": [
+    [
+     "nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN",
+     17.046,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN",
+     19.2,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.092e-04 (worst row 5.769e-04); 33 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.091e-04 (worst row 4.960e-04); 35 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.092e-04 (worst row 5.769e-04); 33 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.091e-04 (worst row 4.960e-04); 35 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    20959.999412298203,
+    20735.999569296837,
+    19648.000597953796,
+    19904.00068461895,
+    19584.00011062622,
+    19680.000841617584,
+    19711.999222636223,
+    20320.000126957893,
+    20096.000283956528,
+    20128.000527620316,
+    21183.999255299568,
+    19680.000841617584,
+    19519.999623298645,
+    20287.999883294106,
+    19840.000197291374,
+    20896.000787615776
+   ],
+   "baseline_runs_ns": [
+    20959.999412298203,
+    22368.00082027912,
+    20096.000283956528,
+    19936.000928282738,
+    20800.000056624413,
+    20352.00037062168,
+    19648.000597953796,
+    20191.999152302742,
+    20320.000126957893,
+    19807.999953627586,
+    20927.999168634415,
+    20191.999152302742,
+    20576.000213623047,
+    20031.999796628952,
+    20287.999883294106,
+    19648.000597953796
+   ],
+   "replay_overhead": {
+    "one_ns": 3807.9998921602964,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2527.9996916651726
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3600.000054575503,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2112.0000164955854
+   }
+  },
+  {
+   "index": 26,
+   "case": {
+    "m": 256,
+    "layer": "o",
+    "load": "verify 32",
+    "weight": 62
+   },
+   "label": "layer=o load=verify 32 m=256",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 4500.0,
+   "ours_net_ns": 9184.000082314014,
+   "baseline_ns": 9119.999594986439,
+   "baseline_mode": "split_process",
+   "speedup": 0.9930313058848046,
+   "speedup_of_medians": 0.9930313058848046,
+   "kernels": [
+    [
+     "void rl_early_projection<256, 64, 5, 7, 1, 1, 1>(CUtensorMap_st, CUtensorMap_st, unsigned char const*, __nv_bfloat16*, int)",
+     8.949333333333334,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void rl_early_projection<256, 64, 5, 7, 1, 1, 1>(CUtensorMap_st, CUtensorMap_st, unsigned char const*, __nv_bfloat16*, int)",
+     8.479666666666667,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 5.027e-05 (worst row 2.107e-04); 29 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 5.597e-05 (worst row 2.457e-04); 32 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 5.027e-05 (worst row 2.107e-04); 29 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 5.597e-05 (worst row 2.457e-04); 32 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    12000.000104308128,
+    12128.000147640705,
+    11264.000087976456,
+    11359.999887645245,
+    11296.000331640244,
+    11168.000288307667,
+    11359.999887645245,
+    11071.999557316303,
+    12447.99979031086,
+    11168.000288307667,
+    11296.000331640244,
+    11199.99960064888,
+    11392.000131309032,
+    11392.000131309032,
+    11615.999974310398,
+    11231.999844312668
+   ],
+   "baseline_runs_ns": [
+    11839.999817311764,
+    12288.00043463707,
+    11199.99960064888,
+    11168.000288307667,
+    11392.000131309032,
+    10944.000445306301,
+    11327.999643981457,
+    11136.000044643879,
+    11199.99960064888,
+    11424.00037497282,
+    11455.999687314034,
+    10944.000445306301,
+    11199.99960064888,
+    11199.99960064888,
+    10975.999757647514,
+    11168.000288307667
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 27,
+   "case": {
+    "m": 256,
+    "layer": "pooler",
+    "load": "verify 32",
+    "weight": 62
+   },
+   "label": "layer=pooler load=verify 32 m=256",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 17400.0,
+   "ours_net_ns": 24975.9997241199,
+   "baseline_ns": 23855.999810621142,
+   "baseline_mode": "split_process",
+   "speedup": 0.9551569536406925,
+   "speedup_of_medians": 0.9551569536406925,
+   "kernels": [
+    [
+     "nvjet_sm90_tst_64x128_64x8_1x2_v_bz_NNN",
+     23.626666666666665,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "nvjet_sm90_tst_64x128_64x8_1x2_v_bz_NNN",
+     23.54133333333333,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.049e-04 (worst row 4.062e-04); 33 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.084e-04 (worst row 4.313e-04); 27 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 2.049e-04 (worst row 4.062e-04); 33 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 2.084e-04 (worst row 4.313e-04); 27 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    27839.99964594841,
+    27744.000777602196,
+    28095.999732613564,
+    27583.999559283257,
+    27680.00029027462,
+    26208.000257611275,
+    26655.999943614006,
+    26559.999212622643,
+    26559.999212622643,
+    26335.999369621277,
+    27680.00029027462,
+    28224.000707268715,
+    26111.99952661991,
+    27871.999889612198,
+    26272.00074493885,
+    26464.00034427643
+   ],
+   "baseline_runs_ns": [
+    27071.99938595295,
+    27168.000116944313,
+    26143.9997702837,
+    27071.99938595295,
+    25984.00041460991,
+    27648.000046610832,
+    25952.00017094612,
+    27327.999472618103,
+    26079.999282956123,
+    26176.000013947487,
+    27519.99907195568,
+    25952.00017094612,
+    26016.000658273697,
+    26016.000658273697,
+    27200.0003606081,
+    26016.000658273697
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2144.0000273287296
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3696.0000870749354,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2304.0000814944506
+   }
+  },
+  {
+   "index": 28,
+   "case": {
+    "m": 256,
+    "layer": "unpooler",
+    "load": "verify 32",
+    "weight": 62
+   },
+   "label": "layer=unpooler load=verify 32 m=256",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 17400.0,
+   "ours_net_ns": 23807.999910786748,
+   "baseline_ns": 23599.999956786633,
+   "baseline_mode": "split_process",
+   "speedup": 0.9912634427595962,
+   "speedup_of_medians": 0.9912634427595962,
+   "kernels": [
+    [
+     "nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coopA_NNN",
+     24.0,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coopA_NNN",
+     23.029666666666667,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.361e-04 (worst row 3.314e-04); 30 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.484e-04 (worst row 3.197e-04); 28 probe rows exact to 0.0e+00"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 1.361e-04 (worst row 3.314e-04); 30 probe rows exact to 0.0e+00"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 1.484e-04 (worst row 3.197e-04); 28 probe rows exact to 0.0e+00"
+    }
+   ],
+   "runs_ns": [
+    27424.000203609467,
+    27135.999873280525,
+    26559.999212622643,
+    25696.000084280968,
+    25887.999683618546,
+    25855.999439954758,
+    25855.999439954758,
+    25567.999109625816,
+    26399.999856948853,
+    25663.99984061718,
+    25823.99919629097,
+    25631.999596953392,
+    26912.00003027916,
+    26143.9997702837,
+    26079.999282956123,
+    25952.00017094612
+   ],
+   "baseline_runs_ns": [
+    26976.000517606735,
+    26591.99945628643,
+    25472.000241279602,
+    25472.000241279602,
+    26976.000517606735,
+    26879.99978661537,
+    26976.000517606735,
+    25439.999997615814,
+    25504.00048494339,
+    26847.999542951584,
+    25823.99919629097,
+    25567.999109625816,
+    25472.000241279602,
+    25696.000084280968,
+    25663.99984061718,
+    25663.99984061718
+   ],
+   "replay_overhead": {
+    "one_ns": 3600.000054575503,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2112.0000164955854
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3584.000049158931,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2080.0000056624413
+   }
+  },
+  {
+   "index": 29,
+   "case": {
+    "m": 256,
+    "layer": "router",
+    "load": "verify 32",
+    "weight": 62
+   },
+   "label": "layer=router load=verify 32 m=256",
+   "status": "pass",
+   "reps": 16,
+   "sol_ns": 2700.0,
+   "ours_net_ns": 8448.000298812985,
+   "baseline_ns": 8480.000076815486,
+   "baseline_mode": "split_process",
+   "speedup": 1.0037878523757862,
+   "speedup_of_medians": 1.0037878523757862,
+   "kernels": [
+    [
+     "void rwdl_256_kernel<64, 4, 8, 0, 2, 3, 1, 0>(CUtensorMap_st, CUtensorMap_st, float*, int)",
+     8.309666666666667,
+     1
+    ]
+   ],
+   "baseline_kernels": [
+    [
+     "void rwdl_256_kernel<64, 4, 8, 0, 2, 3, 1, 0>(CUtensorMap_st, CUtensorMap_st, float*, int)",
+     7.883,
+     1
+    ]
+   ],
+   "checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.157e-06 (worst row 3.840e-06); 31 probe rows exact to 2.9e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.201e-06 (worst row 3.703e-06); 33 probe rows exact to 2.6e-06"
+    }
+   ],
+   "baseline_checks": [
+    {
+     "rep": 0,
+     "ok": true,
+     "msg": "relative L2 error 3.157e-06 (worst row 3.840e-06); 31 probe rows exact to 2.9e-06"
+    },
+    {
+     "rep": 15,
+     "ok": true,
+     "msg": "relative L2 error 3.201e-06 (worst row 3.703e-06); 33 probe rows exact to 2.6e-06"
+    }
+   ],
+   "runs_ns": [
+    10879.999957978725,
+    11264.000087976456,
+    10688.000358641148,
+    10912.000201642513,
+    10847.999714314938,
+    10688.000358641148,
+    10656.00011497736,
+    10688.000358641148,
+    10688.000358641148,
+    11935.999616980553,
+    10688.000358641148,
+    10688.000358641148,
+    10656.00011497736,
+    10656.00011497736,
+    11648.000217974186,
+    10591.999627649784
+   ],
+   "baseline_runs_ns": [
+    10751.999914646149,
+    11199.99960064888,
+    12063.99966031313,
+    10560.00031530857,
+    10816.000401973724,
+    10847.999714314938,
+    10784.000158309937,
+    10591.999627649784,
+    10751.999914646149,
+    10784.000158309937,
+    10784.000158309937,
+    10784.000158309937,
+    10816.000401973724,
+    11839.999817311764,
+    10656.00011497736,
+    11040.00024497509
+   ],
+   "replay_overhead": {
+    "one_ns": 3616.000059992075,
+    "two_ns": 4992.000060155988,
+    "overhead_ns": 2240.000059828162
+   },
+   "baseline_replay_overhead": {
+    "one_ns": 3696.0000870749354,
+    "two_ns": 5088.00009265542,
+    "overhead_ns": 2304.0000814944506
+   }
+  }
+ ]
+}

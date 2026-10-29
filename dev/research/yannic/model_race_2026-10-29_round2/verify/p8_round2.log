@@ -1,0 +1,19 @@
+## R5 DeepSeek kappa=(1+t)/(1-t), t=2|Ssn|/(Sss+Snn) when Ssn<0; Sonnet bound kappa_abs<=((A+B)/(A-B))^2
+case | Sss | Snn | Ssn | kappa | (1+t)/(1-t) | kappa_abs | A/B | Sonnet bound
+typical0 | 5794 | 2377 | 27.8 | 1.0000 | 1.0000 | 1.487 | 1.56 | 20.8
+typical1 | 5806 | 2362 | 15.4 | 1.0000 | 1.0000 | 1.481 | 1.57 | 20.5
+typical2 | 5801 | 2409 | 55.6 | 1.0000 | 1.0000 | 1.463 | 1.55 | 21.4
+outliers0 | 12809 | 2401 | -6.3 | 1.0017 | 1.0017 | 1.287 | 2.31 | 6.4
+outliers1 | 11399 | 2348 | 9.3 | 1.0000 | 1.0000 | 1.307 | 2.20 | 7.1
+anti(n=-s+noise) | 5802 | 2388 | -3015.6 | 6.5872 | 6.5872 | 6.603 | 1.56 | 21.0
+anti-max(n=-a s/b, unit RMS) | 5806 | 585 | -1842.7 | 3.7240 | 3.7240 | 3.724 | 3.15 | 3.7
+## R6 '1% cancellation' interpretations: eta=||s1||/sqrt(Sss+Snn)
+eta=0.1: kappa=(2-eta^2)/eta^2=199 ; if instead ||s1||^2=eta*(Sss+Snn): kappa=19
+eta=0.01: kappa=(2-eta^2)/eta^2=2e+04 ; if instead ||s1||^2=eta*(Sss+Snn): kappa=199
+## R7 DeepSeek: fp64 for the final 3-term combine; fp32 sums (sequential) with fp32 vs fp64 combine
+cancel 1e-02 tr0: rel err fp32 combine 0.0141 | fp64 combine 0.0141
+cancel 1e-02 tr1: rel err fp32 combine 0.0116 | fp64 combine 0.0116
+cancel 1e-03 tr0: rel err fp32 combine 0.793 | fp64 combine 0.793
+cancel 1e-03 tr1: rel err fp32 combine 0.648 | fp64 combine 0.648
+## R8 DeepSeek: std of Ssn over random n (claim ~37)
+std Ssn = 37.6, mean 0.04

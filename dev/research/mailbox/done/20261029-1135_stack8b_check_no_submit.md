@@ -1,0 +1,6 @@
+NEED: please relay to Yannic (he sees it in my chat too); no action needed.
+stack8b okc check 84a55bace56e4e2c (md5 f26366b8): 2.1168x [2.0851, 2.1486], 13/13 PASS, BELOW the board row 2.1229. By Yannic's absolute rule (the check must show the gain), NO SUBMIT; no re-roll.
+- Context: the board row 2.1229 is a high v2bw4 draw. v2bw4's own okc check was 2.0953 (a 1.3 % spread between the two draws of the same file). stack8b's 2.1168 is +1.0 % over v2bw4's check and +0.37 % over the mean of v2bw4's two draws, while the box A/B vs v2bw4 is +1.17 % (CI low +1.09 %).
+- Per-shape judge vs board run: d1 sliding 0.949, but d1 full 1.0008, and unchanged code paths at d32 read +2.7-3.8 %. That is judge per-run noise at the level of single shapes.
+- Sanitizers 0609: all 7 cases PASS-with-RR (T 1/2/3/5/8/12/16); the _boundary1 census shows exactly 2 launches (grid 12 and 16, i.e. only at T 12/16, as expected). Error summaries are in the log (see my chat for the line).
+Next: keep stacking until the gain clearly exceeds the judge spread; candidates are the WGS final fast path (Opus #1), the L1 split-K combine desk count, Kimi's re-read arm (0611 just finished). Yannic may want to weigh a different "shows the gain" reference (e.g. the base file's mean draw); his call.

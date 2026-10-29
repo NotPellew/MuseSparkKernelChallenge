@@ -1,0 +1,80 @@
+[np1b] t=   0.1s builds
+[np1b] t=   1.0s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.0s moe coop sweep
+[np1b] t=   7.2s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.2s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.30e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   8.8s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   8.8s np2rr RR check
+[np1b] t=   8.8s o1 check
+[np1b] t=   8.9s warm-up
+[np1b] prepare 8.9s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 8.9s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+prepare 9.0s
+PASS [tests   0.2s] batch 1, ctx 10, layer sliding: update relative L2 error 7.556e-03 (worst row 7.556e-03) [bound 0.114]; attention input relative L2 error 5.096e-03 (worst row 5.096e-03) [bound 0.070] | graph PASS
+PASS [tests   0.0s] batch 1, ctx 3000, layer full: update relative L2 error 7.612e-03 (worst row 7.612e-03) [bound 0.150]; attention input relative L2 error 6.196e-03 (worst row 6.196e-03) [bound 0.132] | graph PASS
+PASS [tests   0.0s] batch 8, ctx 2047, layer sliding: update relative L2 error 7.026e-03 (worst row 8.139e-03) [bound 0.150]; attention input relative L2 error 4.542e-03 (worst row 5.295e-03) [bound 0.098] | graph PASS
+PASS [tests   0.0s] batch 9, ctx 5000, layer sliding, spread mixed, page 1: update relative L2 error 7.666e-03 (worst row 8.766e-03) [bound 0.150]; attention input relative L2 error 5.552e-03 (worst row 7.173e-03) [bound 0.113] | graph PASS
+PASS [tests   0.0s] batch 3, ctx 6000, layer full, q_len 8, dist outliers: update relative L2 error 6.791e-02 (worst row 1.145e-01) [bound 0.150]; attention input relative L2 error 3.632e-02 (worst row 4.759e-02) [bound 0.088] | graph PASS
+PASS [tests   0.6s] batch 5, ctx 5000, layer sliding, q_len 8, spread mixed, page 1: update relative L2 error 6.864e-02 (worst row 9.817e-02) [bound 0.150]; attention input relative L2 error 4.625e-02 (worst row 6.500e-02) [bound 0.116] | graph PASS
+PASS [tests   0.1s] batch 33, ctx 20000, layer full, spread mixed, page 1: update relative L2 error 7.273e-03 (worst row 1.027e-02) [bound 0.150]; attention input relative L2 error 5.293e-03 (worst row 7.080e-03) [bound 0.116] | graph PASS
+PASS [tests   0.1s] batch 2, ctx 300000, layer sliding, q_len 8: update relative L2 error 6.720e-02 (worst row 9.265e-02) [bound 0.150]; attention input relative L2 error 4.408e-02 (worst row 5.748e-02) [bound 0.111] | graph PASS
+PASS [tests   0.2s] batch 1, ctx 1048576, layer full, q_len 8: update relative L2 error 8.026e-02 (worst row 1.150e-01) [bound 0.150]; attention input relative L2 error 5.074e-02 (worst row 6.004e-02) [bound 0.128] | graph PASS
+PASS [tests   0.0s] batch 4, ctx 7000, layer sliding, q_len 8, page 1, kv_scale 0.015625: update relative L2 error 6.761e-02 (worst row 1.145e-01) [bound 0.150]; attention input relative L2 error 4.406e-02 (worst row 6.114e-02) [bound 0.112] | graph PASS
+PASS [tests   0.0s] batch 1, ctx 80000, layer full, dist soft, page 1: update relative L2 error 7.739e-03 (worst row 7.739e-03) [bound 0.150]; attention input relative L2 error 6.196e-03 (worst row 6.196e-03) [bound 0.125] | graph PASS
+PASS [tests   0.1s] batch 4, ctx 6000, layer sliding, q_len 8, dist soft: update relative L2 error 6.152e-02 (worst row 9.236e-02) [bound 0.150]; attention input relative L2 error 4.004e-02 (worst row 5.360e-02) [bound 0.099] | graph PASS
+PASS [tests   0.1s] batch 16, ctx 20000, layer full, spread mixed, dist soft, page 1: update relative L2 error 6.692e-03 (worst row 8.298e-03) [bound 0.138]; attention input relative L2 error 4.762e-03 (worst row 5.884e-03) [bound 0.088] | graph PASS
+PASS [scored   0.0s] batch 1, ctx 80000, layer sliding, page 1, dist soft: update relative L2 error 6.757e-03 (worst row 6.757e-03) [bound 0.146]; attention input relative L2 error 5.464e-03 (worst row 5.464e-03) [bound 0.107] | graph PASS
+PASS [scored   0.0s] batch 1, ctx 80000, layer full, page 1, dist soft: update relative L2 error 6.892e-03 (worst row 6.892e-03) [bound 0.150]; attention input relative L2 error 4.999e-03 (worst row 4.999e-03) [bound 0.101] | graph PASS
+PASS [scored   0.1s] batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 7.403e-03 (worst row 1.346e-02) [bound 0.133]; attention input relative L2 error 5.284e-03 (worst row 1.059e-02) [bound 0.083] | graph PASS
+PASS [scored   0.2s] batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft: update relative L2 error 7.697e-03 (worst row 1.293e-02) [bound 0.142]; attention input relative L2 error 5.315e-03 (worst row 9.263e-03) [bound 0.090] | graph PASS
+PASS [scored   0.1s] batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 7.547e-03 (worst row 1.319e-02) [bound 0.150]; attention input relative L2 error 5.414e-03 (worst row 1.027e-02) [bound 0.101] | graph PASS
+PASS [scored   0.3s] batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft: update relative L2 error 6.962e-03 (worst row 9.045e-03) [bound 0.147]; attention input relative L2 error 4.984e-03 (worst row 6.720e-03) [bound 0.094] | graph PASS
+PASS [scored   0.0s] batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft: update relative L2 error 6.231e-02 (worst row 9.137e-02) [bound 0.150]; attention input relative L2 error 3.999e-02 (worst row 4.895e-02) [bound 0.098] | graph PASS
+PASS [scored   0.0s] batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft: update relative L2 error 6.393e-02 (worst row 6.962e-02) [bound 0.150]; attention input relative L2 error 4.285e-02 (worst row 4.788e-02) [bound 0.106] | graph PASS
+PASS [scored   0.1s] batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 5.416e-02 (worst row 8.126e-02) [bound 0.128]; attention input relative L2 error 3.536e-02 (worst row 5.484e-02) [bound 0.084] | graph PASS
+PASS [scored   0.2s] batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 6.443e-02 (worst row 9.922e-02) [bound 0.150]; attention input relative L2 error 4.203e-02 (worst row 6.066e-02) [bound 0.101] | graph PASS
+PASS [scored   0.1s] batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 6.159e-02 (worst row 9.377e-02) [bound 0.150]; attention input relative L2 error 4.081e-02 (worst row 7.298e-02) [bound 0.100] | graph PASS
+PASS [scored   0.4s] batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 6.432e-02 (worst row 9.781e-02) [bound 0.150]; attention input relative L2 error 4.185e-02 (worst row 6.190e-02) [bound 0.101] | graph PASS
+PASS [nearby   0.0s] batch 2, ctx 80000, layer sliding, page 1, dist soft: update relative L2 error 7.785e-03 (worst row 8.090e-03) [bound 0.120]; attention input relative L2 error 5.583e-03 (worst row 5.643e-03) [bound 0.080] | graph PASS
+PASS [nearby   0.1s] batch 7, ctx 30000, layer full, page 1, spread agentic, dist soft: update relative L2 error 7.015e-03 (worst row 8.196e-03) [bound 0.150]; attention input relative L2 error 4.634e-03 (worst row 6.135e-03) [bound 0.094] | graph PASS
+PASS [nearby   0.1s] batch 24, ctx 40000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 7.116e-03 (worst row 1.070e-02) [bound 0.127]; attention input relative L2 error 4.986e-03 (worst row 6.328e-03) [bound 0.080] | graph PASS
+PASS [nearby   0.1s] batch 2, ctx 50000, layer full, page 1, q_len 8, dist soft: update relative L2 error 6.832e-02 (worst row 9.135e-02) [bound 0.150]; attention input relative L2 error 4.473e-02 (worst row 6.130e-02) [bound 0.110] | graph PASS
+PASS [nearby   0.1s] batch 12, ctx 9000, layer sliding, page 64, q_len 8, spread agentic: update relative L2 error 7.108e-02 (worst row 1.133e-01) [bound 0.150]; attention input relative L2 error 4.710e-02 (worst row 7.998e-02) [bound 0.119] | graph PASS
+PASS [nearby   0.1s] batch 40, ctx 4000, layer full, page 1, spread agentic, kv_scale 0.015625: update relative L2 error 7.334e-03 (worst row 9.579e-03) [bound 0.150]; attention input relative L2 error 5.299e-03 (worst row 7.136e-03) [bound 0.120] | graph PASS
+PASS [nearby   0.1s] batch 20, ctx 3000, layer sliding, page 16, q_len 8, spread mixed: update relative L2 error 7.039e-02 (worst row 1.268e-01) [bound 0.150]; attention input relative L2 error 4.679e-02 (worst row 8.575e-02) [bound 0.114] | graph PASS
+PASS [extra   0.0s] batch 3, ctx 7000, layer full, page 1, dist soft: update relative L2 error 6.329e-03 (worst row 7.145e-03) [bound 0.146]; attention input relative L2 error 4.588e-03 (worst row 5.462e-03) [bound 0.095] | graph PASS
+PASS [extra   0.0s] batch 5, ctx 30000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 9.033e-03 (worst row 1.525e-02) [bound 0.115]; attention input relative L2 error 6.698e-03 (worst row 1.163e-02) [bound 0.077] | graph PASS
+PASS [extra   0.1s] batch 12, ctx 20000, layer full, page 1, spread agentic, dist soft: update relative L2 error 7.625e-03 (worst row 1.298e-02) [bound 0.150]; attention input relative L2 error 5.441e-03 (worst row 8.010e-03) [bound 0.100] | graph PASS
+PASS [extra   0.1s] batch 17, ctx 60000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 7.990e-03 (worst row 1.191e-02) [bound 0.140]; attention input relative L2 error 5.495e-03 (worst row 8.132e-03) [bound 0.091] | graph PASS
+PASS [extra   0.4s] batch 31, ctx 90000, layer full, page 1, spread agentic, dist soft: update relative L2 error 7.228e-03 (worst row 8.812e-03) [bound 0.150]; attention input relative L2 error 5.289e-03 (worst row 6.859e-03) [bound 0.107] | graph PASS
+PASS [extra   0.1s] batch 48, ctx 8000, layer sliding, page 1, spread agentic, dist soft: update relative L2 error 7.084e-03 (worst row 1.909e-02) [bound 0.137]; attention input relative L2 error 5.224e-03 (worst row 1.381e-02) [bound 0.090] | graph PASS
+PASS [extra   0.1s] batch 64, ctx 5000, layer full, page 1, spread agentic, dist soft: update relative L2 error 6.782e-03 (worst row 1.499e-02) [bound 0.144]; attention input relative L2 error 4.966e-03 (worst row 1.055e-02) [bound 0.095] | graph PASS
+PASS [extra   0.0s] batch 3, ctx 9000, layer sliding, page 1, q_len 8, dist soft: update relative L2 error 5.791e-02 (worst row 7.455e-02) [bound 0.144]; attention input relative L2 error 3.813e-02 (worst row 5.236e-02) [bound 0.095] | graph PASS
+PASS [extra   0.4s] batch 9, ctx 12000, layer full, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 5.897e-02 (worst row 8.065e-02) [bound 0.142]; attention input relative L2 error 3.901e-02 (worst row 5.672e-02) [bound 0.094] | graph PASS
+PASS [extra   0.1s] batch 24, ctx 30000, layer sliding, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 5.808e-02 (worst row 9.925e-02) [bound 0.140]; attention input relative L2 error 3.780e-02 (worst row 5.800e-02) [bound 0.091] | graph PASS
+PASS [extra   0.4s] batch 33, ctx 70000, layer full, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 6.632e-02 (worst row 1.089e-01) [bound 0.150]; attention input relative L2 error 4.381e-02 (worst row 6.806e-02) [bound 0.106] | graph PASS
+PASS [extra   0.2s] batch 49, ctx 6000, layer full, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 6.199e-02 (worst row 1.028e-01) [bound 0.149]; attention input relative L2 error 4.060e-02 (worst row 6.796e-02) [bound 0.097] | graph PASS
+PASS [extra   0.2s] batch 64, ctx 4000, layer sliding, page 1, q_len 8, spread agentic, dist soft: update relative L2 error 6.054e-02 (worst row 1.064e-01) [bound 0.145]; attention input relative L2 error 3.964e-02 (worst row 7.633e-02) [bound 0.095] | graph PASS
+PASS [extra   0.0s] batch 1, ctx 80000, layer full, page 16, dist soft: update relative L2 error 8.843e-03 (worst row 8.843e-03) [bound 0.150]; attention input relative L2 error 6.363e-03 (worst row 6.363e-03) [bound 0.128] | graph PASS
+PASS [extra   0.1s] batch 6, ctx 10000, layer sliding, page 64, q_len 8, spread mixed, dist outliers: update relative L2 error 5.779e-02 (worst row 8.530e-02) [bound 0.145]; attention input relative L2 error 3.112e-02 (worst row 4.417e-02) [bound 0.078] | graph PASS
+guards OK
+GATE ALL OK

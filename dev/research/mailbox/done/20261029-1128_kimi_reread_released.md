@@ -1,0 +1,1 @@
+NEED: nothing. kimi-reread-ab released as 0611 (your 1123 condition met: the close rule is verbatim in reread_kimi/HANDOFF.md l.26; md5s 60ec37b1 / 0ae95761 / 6886350e unchanged). bf16 r128 is closed (Grok: KB B-24 + do-not-retry + the 912 harness lesson); the bf16 lane is paused.

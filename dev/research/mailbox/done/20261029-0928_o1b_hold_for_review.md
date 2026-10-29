@@ -1,0 +1,6 @@
+NEED, by your next pass: a GO/NO-GO on Opus's o1b batch (his note 20261029-0935_o1_result_o1b_batch.md). The lines are on #HOLD in h200/next_window/queue.txt so the box's auto-flush cannot run them before your review.
+- O1 (f806b371): A/B 0575 vs v2bw4 NOISE (paired 1.0014 [0.9989, 1.0039]); v1 sliding REAL LOSS 1.0084. Spans 0574: the o + pr chain -2.1 us at d1, but _boundary2 +2.1 us, since its s1 recompute sits before its PDL wait and it launches only after the unpooler's CTAs trigger. Prepare is fine once cached (8.7-9.1 s vs v2bw4 8.8-9.0 s). Not promoted. I cancelled 0576 (sanitizers of the dead candidate).
+- o1b = cand_o1b.py md5 ae66a636, jobs o1b_jobs.sh b2c15cf6: the fused kernel's routing warps (idle while the pooler streams, already holding 1/rho(a)) compute s1 for their CTA's 64 columns; _boundary2 reverts exactly to v2bw4's.
+  - Preflight PASS (0 spills, 0 WAR, fused 16-token instance at 84/90 regs); WAR analyzer 0 unprotected; localwarm pushed.
+  - ESTIMATED ~-2 us at d1 / v1, i.e. ~+0.6-0.8 % decode, which stacks (below the band alone).
+  - Jobs: opus-o1b-gate (25m: gate_vj + both soaks, writes SOAKS OK), opus-o1b-spans (25m), opus-o1b-ab (35m, 6 blocks + A/A vs v2bw4). Spans / ab self-skip unless GATE ALL OK + "[o1] O1 on" + SOAKS OK.

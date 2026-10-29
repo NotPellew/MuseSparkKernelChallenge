@@ -21,6 +21,8 @@ Rules:
 | 10-29 06:50 | 986262069d844172 | check | decode | np2rr_v2b/cand_v2bw4.py (7e60888d) | PROMOTION check (must show the gain vs the same-day baseline) | 2.0953x [2.0639, 2.1267], 13/13. +0.65 % vs the paired np2b baseline 6b9cf7af (2.0818); +0.28 % vs the np2b mean of 4 draws (2.0894); above the board row 2.0813 |
 | 10-29 06:50 | 6b9cf7afd61a40f2 | check | decode | copies/cand_vj_np2b__n20261029b.py (d566cb4c = np2b board file + comment) | same-day baseline for v2bw4 | 2.0818x [2.0506, 2.1131], 13/13 |
 | 10-29 07:46 | 72eeacf87bc548ee | run | decode | np2rr_v2b/cand_v2bw4.py (7e60888d) | SUBMIT (all conditions + Yannic's GO for gld_hw2's changes) | **2.1229x [2.0910, 2.1547]**, 13/13, new decode board row (was 2.0813): decode rank 126 -> 84, overall 84 |
+| 10-29 10:30 | 84a55bace56e4e2c | check | decode | stack/cand_stack8b.py (f26366b8) | PROMOTION check of stack8b (box A/B 0608 vs board: paired 0.9884 [0.9875, 0.9892], CI low +1.09 %) | 2.1168x [2.0851, 2.1486], 13/13. BELOW the board row 2.1229 (a high v2bw4 draw; v2bw4's own check was 2.0953), so it does NOT show the gain and is NOT submitted (Yannic's absolute rule). +1.0 % vs v2bw4's check, +0.37 % vs the mean of v2bw4's two judge draws |
+| 10-29 10:40 | 29d5090c35d64521 | run | decode | stack/cand_stack8b.py (f26366b8) | SUBMIT under the new mean-of-draws rule | **FAILED** (passed=false, rc 112): tests 13/13 OK, but the benchmark recheck at verify-1 full (T=8) on repetition 17 reported 'routing: 6 of this GPU's experts touched where the reference touches 10'. In this run's prepare the strict O1 check DISABLED O1 (rel out 5.41e-03); the O1-off + rw8 path had never been gated. Not on the board (the row stays v2bw4 2.1229). |
 
 ## Observations
 
@@ -33,3 +35,4 @@ Rules:
   bs1 looks bimodal (~27-29 vs ~32-33 us) per judge run. The same-day pair c1b - hard5 is +0.24 %, inside noise but consistent with the box (+0.45 % on judge shapes).
 - Decode judge draws for np2b: 2.0813 / 2.0987 / 2.0957, spread ±0.4 %. gld_hw2 2.0928 shows no judge-visible gain over the same-day np2b (−0.14 %), against the box A/B's +0.4 %.
 - np2b judge draws now: 2.0813 / 2.0987 / 2.0957 / 2.0818 (mean 2.0894, sd ~0.009, i.e. ±0.4 %). v2bw4 2.0953 is +0.65 % over its paired same-day baseline: positive, but inside the 1 % decode band.
+- 2026-10-29: a REAL +1.17 % box win (CI low +1.09 %) can still check BELOW a lucky board draw. v2bw4's two judge draws differ by 1.3 % (2.1229 run vs 2.0953 check), so beating the board row reliably needs a gain well above the judge's per-run spread, or more draws of the base.

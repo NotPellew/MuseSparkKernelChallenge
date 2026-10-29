@@ -211,3 +211,22 @@ Base N8: 186 µs, tensor 12 %, issue 65 %, ALU 52 %, DRAM 77 %. The stream arm's
   - **REJECTED.** The EVICT_LAST policy on a split expert's weights costs more than its L2 re-read saves.
 - **FINC:** smoke 0541 OK, bit-identical. **A/B 0542 REAL LOSS 1.0053**: bs32 1.0180, bs128 1.0122, bs256 1.0103. **REJECTED.**
 - **bs256 lane status:** L2R, ES, FIN2 and FINC are all rejected; PIPE4 is parked as nearby-shape protection. No bs256 candidate remains. The bs256 gap is fixed cost + stream rate + dequant (probe readout above).
+
+## 2026-10-29 08:15 UTC: split-expert re-read probe (MEASURED, box 0572; MoE frozen at c1b, measurement only)
+
+| group (extra jobs) | seeds (all 24 experts) | t median µs (each seed) | ncu DRAM read (one seed) |
+|---|---|---|---|
+| 0 | 910068 / 910074 / 910081 | 207.3 / 209.2 / 202.4 | 688.5 MB |
+| 1 | 910050 / 910107 / 910142 | 213.3 / 213.9 / 207.7 | 713.1 MB (+24.6) |
+| 3 | 910042 / 910046 / 910065 | 229.7 / 224.1 / 230.5 | 764.1 MB (+75.5) |
+
+- **Slope: 7.41 ± 0.90 µs per extra read.** Least squares over the 9 seeds, timing minus the 24-expert stream term.
+- **The bytes say DRAM:** ≈ 25.2 MB per re-read reaches DRAM (of 27.6 MB modeled); L2 hit rate 19–21 %; DRAM throughput 69 % flat.
+  - 25.2 MB at the kernel's effective ~3.4 TB/s ≈ 7.4 µs, which matches the timing slope.
+  - So the 64-token jobs' extra MMA work is hidden; the bytes are the cost.
+- Caveat: the cost-table model also grows +2.8 % / +12.7 % for the 1- / 3-extra groups (hot experts = 8-n-tile jobs). The flat DRAM % and the byte match say the time follows the bytes.
+- **Judge relevance:** bs256 CPU sim ≈ 1.41 extra reads per call (≈ 10 µs, 4.7 % of bs256, ≈ +0.8 % geomean if removed). The judge's bs256 case seed has 3 (≈ 22 µs).
+- **A fix must avoid the second DRAM read** (L2R's EVICT_LAST hold lost):
+  - process all chunks of a hot expert in one weight pass (N = 128 / 256: register-bound in WGS); or
+  - order the stream-K units so a hot expert's chunks read the same unit back-to-back (L2 window).
+  - REVISIT after the freeze.

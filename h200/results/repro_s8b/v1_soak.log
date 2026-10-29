@@ -1,0 +1,38 @@
+[np1b] t=   0.1s builds
+[np1b] t=   1.0s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.0s moe coop sweep
+[np1b] t=   7.1s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.1s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.26e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   8.9s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=  10.6s np2rr RR check
+[np1b] t=  10.6s o1 check
+[np1b] t=  11.1s warm-up
+[np1b] prepare 11.1s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.3s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 11.5s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+prepare 11.6s reps 3000 K 8 o1_ok False np_rr_ok True
+/home/okc/MuseSparkKernelChallenge/problems/decode_layer/stack/repro/repro_soak.py:84: UserWarning: An output with one or more elements was resized since it had shape [1], which does not match the required output shape []. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:30.)
+  torch.sum(flush, dim=0, out=sink)
+shape 1/4 (3.0s) routing-fails 0 output-fails 0 id-flips 0/3000 worst rel 1.41e-03 OK | batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft
+shape 2/4 (3.1s) routing-fails 0 output-fails 0 id-flips 1/3000 worst rel 1.37e-03 OK | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+shape 3/4 (2.9s) routing-fails 0 output-fails 0 id-flips 0/3000 worst rel 2.16e-03 OK | batch 1, ctx 80000, layer sliding, page 1, dist soft
+shape 4/4 (3.0s) routing-fails 0 output-fails 0 id-flips 0/3000 worst rel 2.41e-03 OK | batch 1, ctx 80000, layer full, page 1, dist soft
+REPRO ALL OK

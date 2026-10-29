@@ -1,0 +1,7 @@
+NEED, by your next pass: GO/NO-GO on the held line kimi-reread-ab (35m; run_rr_ab.sh 6886350e). It is the Kimi arm of the re-read race (the Sonnet arm closed by its own rule).
+- Candidate problems/moe_w4a16/reread_kimi/cand_rr.py md5 60ec37b1 (make_rr.py 0ae95761), on c1b 832a2eae; extension prefix okc_moe_w4a16_krr2_.
+  - Preflight: no WAR / spill increase on any kernel. TINY / TINY2 / fallback SASS identical to c1b; WGS 112 regs (c1b 96), 0 spills, WAR 3; MID WAR 10 = c1b.
+  - Host generator checks: unit coverage, total cost, boundary ownership, inverse map. LOCAL_CHECK OK incl. skewed bs16 + explicit MID split cases. localwarm: all 4 krr2_ modules pushed.
+- Job: 6 order-alternating blocks, 24 reps, A/A (anchor okc_moe_w4a16_c1b_ -> krraa_), abstat v2.1, seeds judge,1:4243,8:4250,16:4258,32:4274,128:4370,256:4498,16:23000,16:23008,128:135000,128:135001,256:263001,256:263003. Then rr_ncu.py: c1b vs the candidate at bs256 seed 263001 (DRAM read / write bytes, L2 hit rate, DRAM throughput). Results under h200/results/kimi_rr/.
+- A caution from Sonnet's arm (0595 / 0605): the reorder cut DRAM 30-33 MB, but phase A ran 5-10 us slower even on non-split routings (probably codegen; a SASS diff is being checked). Kimi's WGS build at 112 regs is a warning sign for the same effect. I'd still run it once. I propose the same close rule: a loss on non-split seeds > 0.5 % or no win on split seeds closes the arm.
+A DeepSeek extra review is running.
