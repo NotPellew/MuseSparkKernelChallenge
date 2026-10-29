@@ -2,7 +2,8 @@
 # MoE round 3 (Opus) box jobs, repo root on the box; outputs under h200/results/round3_opus. Measurement only (no okc).
 #   arms    r3_run.py arms in 2 processes x 150 rounds, bs 1 / 8 / 16, read-only flush, interleaved arms:
 #           V1n c1b | V1s stamps | V1w IDEA 1 (NW=16 + SKSM) | V1ws stamps | V1z control (SKSM only) | V1t IDEA 2 (TG at bs 8 / 16) | V1ts stamps
-#           then r3_run.py --decide -> decide.txt (IDEA1 / IDEA2 verdicts, pre-registered rules in r3_run.py's docstring)
+#           round 3b: V1r / V1rs release diet | V1a1-3 ablation ladder (bs 8 / 16, TIMING ONLY) | V1d D3 per-token last-B stamps
+#           then r3_run.py --decide -> decide.txt (IDEA1 / IDEA2 / RELDIET / ABLATION verdicts + D3 info; rules in r3_run.py's docstring)
 #   ncu     warp-state stall breakdown of the skinny moe_fused at bs16 (scored index 1) and bs8 (index 3) for c1b
 #           (cand_push_c1b.py) and IDEA 1 (r3_nw16.py): eager kernel_fn via h200/profile_one.py, --cache-control none
 #           --clock-control none -> ncu3_summary.json (info, not gated), then --decide again
@@ -15,7 +16,7 @@ F=problems/moe_w4a16/round3
 R=h200/results/round3_opus; mkdir -p $R
 MODE=$1
 date -u
-echo "R3_JOB $MODE md5:" $(md5sum $F/r3_c1b.py $F/r3_nw16.py $F/r3_tg.py $F/r3_run.py $F/jobs_r3.sh $F/make_r3.py \
+echo "R3_JOB $MODE md5:" $(md5sum $F/r3_c1b.py $F/r3_nw16.py $F/r3_tg.py $F/r3_rel.py $F/r3_run.py $F/jobs_r3.sh $F/make_r3.py \
   problems/moe_w4a16/round2/stp_c1b.py problems/moe_w4a16/round2/stp_run.py problems/moe_w4a16/round2/r2b_run.py \
   problems/moe_w4a16/unitready/cand_push_c1b.py h200/profile_one.py | cut -c1-8)
 nvidia-smi --query-gpu=name,clocks.sm,clocks.max.sm,clocks.mem,power.draw,temperature.gpu,clocks_throttle_reasons.active --format=csv
@@ -25,7 +26,7 @@ SAMPLER=$!
 rc=0
 case $MODE in
   arms)  rm -f $R/r3_h200_p[0-9].json $R/r3_cta_h200_p[0-9].npz
-         for k in 1 2; do R3_PROC=$k R3_MD5=$(md5sum $F/r3_c1b.py | cut -c1-8) timeout 900 python3 -u $F/r3_run.py arms; r=$?
+         for k in 1 2; do R3_PROC=$k R3_MD5=$(md5sum $F/r3_c1b.py | cut -c1-8) timeout 1500 python3 -u $F/r3_run.py arms; r=$?
            echo "R3_RC_arms_P$k:$r"; [[ $r == 0 ]] || rc=1; done
          kill $SAMPLER 2>/dev/null; SAMPLER=
          python3 -u $F/r3_run.py --decide || rc=1 ;;

@@ -1,0 +1,56 @@
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr2_okc_nw8_okc_tiny1_okc_split1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr2_okc_nw8_okc_tiny1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk1_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr2_okc_nw8_okc_tiny1_okc_epi40_okc_fast12_okc_l2h0_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_ur1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr2_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr_okc_nw8_okc_tiny1_okc_split1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr_okc_nw8_okc_tiny1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk1_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr_okc_nw8_okc_tiny1_okc_epi40_okc_fast12_okc_l2h0_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_ur1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_c1b_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_-lineinfo_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+extract  r3_rel.py
+extract  r3_c1b.py
+compile  8 unique device TUs, jobs=1
+  ok    moe_tiny              8.0s  2 kernels
+  ok    moe_tiny2             8.1s  2 kernels
+  ok    moe_mid               8.1s  2 kernels
+  ok    moe_main_wgs         15.0s  2 kernels
+  ok    moe_main_fallback    12.3s  2 kernels
+  ok    moe_tiny              7.6s  2 kernels
+  ok    moe_tiny2             7.6s  2 kernels
+  ok    moe_mid               7.6s  2 kernels
+WARN  r3_rel.py vs r3_c1b.py  75.0s
+
+static
+  PASS  size  243138 bytes
+  PASS  entry  prepare, kernel_fn
+  base  r3_c1b.py
+  base PASS  size  242895 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             2 kernels     8.0s    181 KiB source
+  PASS  moe_tiny2            2 kernels     8.1s    181 KiB source
+  PASS  moe_mid              2 kernels     8.1s    181 KiB source
+  PASS  moe_main_wgs         2 kernels    15.0s    181 KiB source
+  PASS  moe_main_fallback    2 kernels    12.3s    181 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           void okc::moe_fused<false>(okc::Params)                          regs  142 spill    0/0    stack     0 smem       0 instr   5277 MBAR  31 FENCE   2 BAR  14 ARR   9 HG   0 LDS  207 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war   2
+  moe_tiny           void okc::moe_fused<true>(okc::Params)                           regs  142 spill    0/0    stack     0 smem       0 instr   5277 MBAR  31 FENCE   2 BAR  14 ARR   9 HG   0 LDS  207 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war   2
+  moe_tiny2          void okc::moe_fused<false>(okc::Params)                          regs  141 spill    0/0    stack     0 smem       0 instr   5498 MBAR  17 FENCE   2 BAR  14 ARR  14 HG   0 LDS  204 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war   9
+  moe_tiny2          void okc::moe_fused<true>(okc::Params)                           regs  141 spill    0/0    stack     0 smem       0 instr   5498 MBAR  17 FENCE   2 BAR  14 ARR  14 HG   0 LDS  204 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war   9
+  moe_mid            void okc::moe_fused<false>(okc::Params)                          regs  144 spill    0/0    stack     0 smem       0 instr   5461 MBAR  17 FENCE   2 BAR  14 ARR  15 HG   0 LDS  206 LDG  106 STG  20 SMAX  0 cta  1 lda   3 war  10
+  moe_mid            void okc::moe_fused<true>(okc::Params)                           regs  144 spill    0/0    stack     0 smem       0 instr   5461 MBAR  17 FENCE   2 BAR  14 ARR  15 HG   0 LDS  206 LDG  106 STG  20 SMAX  0 cta  1 lda   3 war  10
+  (4 kernels identical to base, 6 shown)
+
+flags
+  WARN  fence              moe_mid  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  MEMBAR 7->17
+  WARN  fence              moe_mid  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  MEMBAR 7->17
+  WARN  fence              moe_tiny  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  MEMBAR 7->31
+  WARN  fence              moe_tiny  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  MEMBAR 7->31
+  WARN  fence              moe_tiny2  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  MEMBAR 7->17
+  WARN  fence              moe_tiny2  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  MEMBAR 7->17
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/round3/r3_rel.preflight.json

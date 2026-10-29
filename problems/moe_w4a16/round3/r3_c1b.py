@@ -1,5 +1,5 @@
 # okc: problem=muse_moe_w4a16
-# ROUND 3 PROBE COPY (problems/moe_w4a16/round3/make_r3.py, base round2/stp_c1b.py bd1ed7c1): + dormant OKC_SKSM and round-3 stamp slots. Measurement only, never a submission.
+# ROUND 3 PROBE COPY (problems/moe_w4a16/round3/make_r3.py, base round2/stp_c1b.py bd1ed7c1): + dormant OKC_SKSM, round-3 stamp slots and OKC_RELDIET / OKC_ABL / OKC_STPD (3b). Measurement only, never a submission.
 # MoE push c1 (problems/moe_w4a16/unitready/make_c1.py): hard5 + TG gated to the TINY build (OKC_UR) + MID_MAX_M 15
 # (bs16 on the WGS build, MP1's piece). Lab candidate.
 # Base: rebase/cand_vj_hard5.py md5 b5569bc7. Do not submit from here.
@@ -461,6 +461,25 @@ CUDA_SRC = r'''
 #endif
 #if OKC_SKSM && !(OKC_TINY && OKC_WS)
 #error "OKC_SKSM: WS tiny builds (TINY / TINY2 / MID) only"
+#endif
+#ifndef OKC_RELDIET
+#define OKC_RELDIET 0  // round 3b: release diet at the A credit and the grid-barrier arrival (Sonnet idea 2)
+#endif
+#ifndef OKC_ABL
+#define OKC_ABL 0  // round 3b: TIMING-ONLY ablation mask (1 inter stores, 2 ybuf stores, 4 ss shuffles + atomic)
+#endif
+#ifndef OKC_STPD
+#define OKC_STPD 0  // round 3b: D3 per-B-unit write-only stamps + job table dump (needs OKC_STP)
+#endif
+#if OKC_STPD && !OKC_STP
+#error "OKC_STPD needs OKC_STP"
+#endif
+#if OKC_RELDIET
+#define R3_CREDIT(ptr, v) asm volatile("red.release.gpu.global.add.s32 [%0], %1;\n" ::"l"(ptr), "r"(v) : "memory")
+#define R3_FENCE() do {} while (0)
+#else
+#define R3_CREDIT(ptr, v) atomicAdd((ptr), (v))
+#define R3_FENCE() __threadfence()
 #endif
 #ifndef OKC_STP
 #define OKC_STP 0  // round 2 stamp probe: write-only per-CTA stamps in p.dbg[c * 32 + k]
@@ -2582,6 +2601,9 @@ __device__ void skinny_ring_ws(const Params& p, Smem& S, int v0, int v1, unsigne
 #endif
     const int gg = lane >> 2, tt = lane & 3;
     float4 sm = make_float4(0.f, 0.f, 0.f, 0.f);
+#if OKC_ABL
+    uint32_t r3sink = 0u;
+#endif
 #pragma unroll
     for (int w = 0; w < NW; ++w) {
       const float4 t = *reinterpret_cast<const float4*>(&S.red[bb][w][lane][0]);
@@ -2602,15 +2624,29 @@ __device__ void skinny_ring_ws(const Params& p, Smem& S, int v0, int v1, unsigne
       const int tk = 2 * tt + h;
       const float v0f = (h ? sm.y : sm.x) * gsc * nw0, v1f = (h ? sm.w : sm.z) * gsc * nw1;
       float sq = v0f * v0f + v1f * v1f;
+#if OKC_ABL & 2
+      r3sink ^= __float_as_uint(v0f) ^ __float_as_uint(v1f);  // round 3b E2: no ybuf stores (timing only)
+#else
       if (tk < cnt) {
         st_keep_f32(p.ybuf + ((size_t)(st + tk) * HD + n0), v0f);
         st_keep_f32(p.ybuf + ((size_t)(st + tk) * HD + n0 + 8), v1f);
       }
+#endif
+#if OKC_ABL & 4
+      r3sink ^= __float_as_uint(sq);  // round 3b E3: no ss shuffles + atomic (timing only)
+#else
       sq += __shfl_xor_sync(0xffffffffu, sq, 4);
       sq += __shfl_xor_sync(0xffffffffu, sq, 8);
       sq += __shfl_xor_sync(0xffffffffu, sq, 16);
       if (gg == 0 && tk < cnt) atomicAdd(&ss_cur()[st + tk], sq);
+#endif
     }
+#if OKC_ABL
+    if (p.zero == 0x5eedu) p.ctr[7] = (int)r3sink;  // opaque: never true, keeps the removed values' math
+#endif
+#if OKC_STPD
+    if (lane == 0 && p.dbg && j < 64) p.dbg[gridDim.x * STP_W + j * 256 + rb] = gtimer();  // round 3b D3: B unit done (WSBL)
+#endif
   }
 #endif
 #if OKC_STP
@@ -2662,7 +2698,7 @@ __device__ __forceinline__ void ur_credit(const Params& p, int njF, int s0, int 
   const int jf = njF + s0 / RB_A, jl = njF + (s1 - 1) / RB_A;
   for (int jj = jf; jj <= jl; ++jj) {
     const int a = max(s0, (jj - njF) * RB_A), b = min(s1, (jj - njF + 1) * RB_A);
-    atomicAdd(p.doneA + jj, b - a);
+    R3_CREDIT(p.doneA + jj, b - a);  // round 3b: red.release under OKC_RELDIET
   }
 }
 #else
@@ -2683,6 +2719,9 @@ __device__ void ws_helper(const Params& p, Smem& S, unsigned char* ring) {
   if (lane == 0)
     for (int q = S.preissued; q < OKC_NS && q < N; ++q) ws_issue(p, S, q, ring);
   const int gg = lane >> 2, tt = lane & 3;
+#if OKC_ABL
+  uint32_t r3sink = 0u;
+#endif
   const int Nh = (OKC_WSB && OKC_WSBL) ? N - min(OKC_WSBLK, nB0 + nB1) : N;
 #else
   const int a0 = S.wsr[0], a1 = S.wsr[1], b0 = S.wsr[2], b1 = S.wsr[3];
@@ -2691,6 +2730,9 @@ __device__ void ws_helper(const Params& p, Smem& S, unsigned char* ring) {
   if (lane == 0)
     for (int q = S.preissued; q < OKC_NS && q < N; ++q) ws_issue(p, S, q, nA, a0, b0, ring);
   const int gg = lane >> 2, tt = lane & 3;
+#if OKC_ABL
+  uint32_t r3sink = 0u;
+#endif
   const int Nh = (OKC_WSB && OKC_WSBL) ? N - min(OKC_WSBLK, b1 - b0) : N;
 #endif
   for (int q = 0; q < Nh; ++q) {
@@ -2732,13 +2774,17 @@ __device__ void ws_helper(const Params& p, Smem& S, unsigned char* ring) {
         const int tk = 2 * tt + h;
         if (tk < cnt) {
           const float gt = (h ? sm.y : sm.x) * gsc, up = (h ? sm.w : sm.z) * gsc;
+#if OKC_ABL & 1
+          r3sink ^= (uint32_t)__bfloat16_as_ushort(__float2bfloat16(probe_q(SILU_DIV(gt, 1.f + __expf(-gt)) * up)));  // round 3b E1 (timing only)
+#else
           st_keep_bf16(p.inter + ((size_t)(st + tk) * ID + rb * 8 + gg), __float2bfloat16(probe_q(SILU_DIV(gt, 1.f + __expf(-gt)) * up)));
+#endif
         }
       }
 #if OKC_UR
       // unitready TG: a phase-A segment is done: credit its units to the jobs' counters (group 0 mid-phase-A)
       if (q == nA0 - 1 || (q == nA - 1 && nA1 > 0)) {
-        __threadfence();
+        R3_FENCE();  // round 3b: no fence under OKC_RELDIET (the credit is a release)
         __syncwarp();
         if (lane == 0) {
           if (q == nA0 - 1) ur_credit(p, njF, S.wsr[0], S.wsr[1]);
@@ -2747,13 +2793,13 @@ __device__ void ws_helper(const Params& p, Smem& S, unsigned char* ring) {
       }
 #else
       if (q == nA - 1) {  // this CTA's phase A is done: credit its units to the jobs' counters
-        __threadfence();
+        R3_FENCE();  // round 3b: no fence under OKC_RELDIET (the credit is a release)
         __syncwarp();
         if (lane == 0) {
           const int jf = njF + a0 / RB_A, jl = njF + (a1 - 1) / RB_A;
           for (int jj = jf; jj <= jl; ++jj) {
             const int a = max(a0, (jj - njF) * RB_A), b = min(a1, (jj - njF + 1) * RB_A);
-            atomicAdd(p.doneA + jj, b - a);
+            R3_CREDIT(p.doneA + jj, b - a);
           }
         }
       }
@@ -2773,21 +2819,35 @@ __device__ void ws_helper(const Params& p, Smem& S, unsigned char* ring) {
         const int tk = 2 * tt + h;
         const float v0f = (h ? sm.y : sm.x) * gsc * nw0, v1f = (h ? sm.w : sm.z) * gsc * nw1;
         float sq = v0f * v0f + v1f * v1f;
+#if OKC_ABL & 2
+        r3sink ^= __float_as_uint(v0f) ^ __float_as_uint(v1f);  // round 3b E2 (timing only)
+#else
         if (tk < cnt) {
           st_keep_f32(p.ybuf + ((size_t)(st + tk) * HD + n0), v0f);
           st_keep_f32(p.ybuf + ((size_t)(st + tk) * HD + n0 + 8), v1f);
         }
+#endif
+#if OKC_ABL & 4
+        r3sink ^= __float_as_uint(sq);  // round 3b E3 (timing only)
+#else
         sq += __shfl_xor_sync(0xffffffffu, sq, 4);
         sq += __shfl_xor_sync(0xffffffffu, sq, 8);
         sq += __shfl_xor_sync(0xffffffffu, sq, 16);
         if (gg == 0 && tk < cnt) atomicAdd(&ss_cur()[st + tk], sq);
+#endif
       }
+#if OKC_STPD
+      if (lane == 0 && p.dbg && j < 64) p.dbg[gridDim.x * STP_W + j * 256 + rb] = gtimer();  // round 3b D3: B unit done
+#endif
     }
   }
 #if OKC_STP
   if (lane == 0) STP(18);
 #endif
-  __threadfence();
+#if OKC_ABL
+  if (p.zero == 0x5eedu) p.ctr[7] = (int)r3sink;  // opaque: never true, keeps the removed values' math
+#endif
+  R3_FENCE();  // round 3b: under OKC_RELDIET the grid-barrier arrival (a release after WS_JOIN + CTA_SYNC) covers these stores
   WS_JOIN();  // every epilogue store of this CTA is done before the grid barrier
 }
 #endif
@@ -3775,6 +3835,15 @@ __global__ void __launch_bounds__(NTL, 1) moe_fused(Params p) {
 #endif
   }
   WS_JOIN();
+#if OKC_STPD
+  if (blockIdx.x == 0 && p.dbg) {  // round 3b D3: job -> pair table, once, write-only
+    unsigned long long* rd = p.dbg + gridDim.x * STP_W + 64 * 256;
+    const int nj = S.njF + S.njS, np = nj > 0 ? S.jS[nj - 1] + S.jC[nj - 1] : 0;
+    if (tid == 0) { rd[0] = (unsigned long long)S.njS; rd[1] = (unsigned long long)S.njF; rd[2] = (unsigned long long)np; }
+    for (int k = tid; k < nj && k < 64; k += NT) { rd[3 + k] = (unsigned long long)S.jS[k]; rd[67 + k] = (unsigned long long)S.jC[k]; }
+    for (int k = tid; k < np && k < 3072; k += NT) rd[131 + k] = (unsigned long long)(unsigned short)S.ent[k];
+  }
+#endif
 #endif
 #if OKC_WGS
   if (tid < 32) {  // padded-row base of every job in xA / xB (warp scan)
@@ -3844,9 +3913,15 @@ __global__ void __launch_bounds__(NTL, 1) moe_fused(Params p) {
   CTA_SYNC();
   if (tid == 0) {
     int* bc = p.ctr + 4 + (S.gen & 1);
+#if OKC_RELDIET
+    STP(16);
+    int old;  // round 3b release diet: one release RMW instead of fence.sc + relaxed atomic
+    asm volatile("atom.release.gpu.global.add.s32 %0, [%1], 1;\n" : "=r"(old) : "l"(bc) : "memory");
+#else
     __threadfence();
     STP(16);
     const int old = atomicAdd(bc, 1);
+#endif
     if (old == (int)gridDim.x - 1) atomicAdd(p.ctr + 3, 1);
     while (ld_acquire(bc) < (int)gridDim.x) __nanosleep(64);
   }

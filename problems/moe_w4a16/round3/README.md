@@ -74,3 +74,45 @@ Results go to `h200/results/round3_opus/`. Every timed replay sits behind a **re
   - GPU memory: the first attempt reached 13.6 GB (the full 256-expert reference weights stayed alive) and was stopped;
     `r3_run.py` now frees them in local mode (6.8 GB in total afterwards).
 - **test_decide.py**: 7 / 7 synthetic cases give the expected IDEA1 / IDEA2 verdicts.
+
+## Round 3b (2026-10-29 ~21:30-22:30Z, orchestrator: more ideas in the same box run; KernelLab zzf reviewed 3a)
+
+Three more dormant macros in r3_c1b.py (default builds still device-identical to c1b, and SASS-identical to the reviewed 3a
+file; preflight) and four more arm kinds in the same `arms` job:
+
+| arm | defines | role |
+|---|---|---|
+| V1r / V1rs | `OKC_RELDIET=1` (+ `OKC_STP=1`) | **Sonnet idea 2, release diet**: A credit = `__syncwarp` + `red.release.gpu` (no `__threadfence`), no helper tail fence, grid-barrier arrival = one `atom.release.gpu`. Output checked |
+| V1a1 / V1a2 / V1a3 | `OKC_ABL=1 / 3 / 7` (bs 8 / 16) | **Sonnet idea 3 ablation ladder, TIMING ONLY** (wrong output by design, never shippable, own scratch, no output check): E1 no `inter` stores, + E2 no `ybuf` stores, + E3 no `ss` shuffles + atomic; the removed values' math is kept (opaque sink) |
+| V1d | `OKC_STP=1` + `OKC_STPD=1` | **KernelLab D3 rider**: per-B-unit write-only stamp + the job -> pair table -> per-token last-B time |
+
+Rules (registered before data; `r3_run.py` docstring):
+- **RELDIET** (as Sonnet.md registered it): dcl = credit_lag(V1s) − credit_lag(V1rs) (helper credit stamp − A done, median
+  CTA), dV = paired (V1n − V1r). GO: dcl ≥ 0.25 µs and dV ≥ 0.15 µs at bs8 and bs16 in both processes. FAIL: dcl < 0.10 µs at
+  both shapes in both processes. INCONCLUSIVE otherwise; INVALID on a V1r / V1rs reference failure. dV guards against the
+  credit stamp moving only because the fence moved.
+- **ABLATION**: cut = paired (V1n − V1a3). GO: ≥ 1.5 µs at bs16 and ≥ 0.5 µs at bs8 in both processes. FAIL: < 0.5 µs at bs16
+  in either. Increments E1 / E2 / E3 reported. Read against round 2c's H-HMIO INCONCLUSIVE (helper LDS +0.6 µs at bs16).
+- **D3**: info only. Per shape: last-B time max / min over tokens, barrier pass, last exit, early-combine bound
+  pass − max_t last_B − 0.5 µs.
+- Not added (my call, 3b): Sonnet idea 1's V3p (a new stream kernel + claim / end-marker protocol, 2-3 h + review) and the
+  paired-unit consumer (a hot-loop rewrite). V3p is the natural next falsifier if IDEA2 comes back GO.
+
+PC gates for 3b (MEASURED, judge nvcc 13.0 / judge image):
+- preflight r3_c1b (3b) vs c1b: identical device code, all 10 kernels; same SASS hashes as the reviewed 3a r3_c1b.
+  r3_nw16 / r3_tg: SASS identical to their 3a versions.
+- preflight r3_rel vs r3_c1b: **WARN by design** (fence change): MEMBAR 7 -> 17 (TINY2 / MID) / 31 (TINY) static. The
+  base's three MEMBAR.SC.GPU (executed by all 32 helper lanes at the credit, the helper tail, thread 0 at the barrier)
+  become lane-0 MEMBAR.ALL.GPU (+ MEMBAR.ALL.CTA) + REDG per credited job (the credit loop is unrolled: 7 static copies)
+  and one MEMBAR.ALL.GPU + ATOMG at the barrier. war unchanged (2 / 9 / 10), regs unchanged. Memory-model review needed
+  before any promotion (cumulativity of a lane-0 release after `__syncwarp` / `WS_JOIN` + `CTA_SYNC`).
+- judge-image builds: 35 / 35 modules, every one STACK 0 / LOCAL 0 (`pf/warm_res3b.txt`). Ablation SASS (MID, MEASURED):
+  E1 removes the 2 STG.E.U16 `inter` stores (2 opaque sink STGs added, never executed; MUFU unchanged = SiLU kept),
+  E2 removes 8 `ybuf` STGs, E3 removes the 4 float atomics and 24 SHFLs.
+- test_decide.py: 10 / 10 synthetic cases (IDEA1 / IDEA2 / RELDIET / ABLATION).
+- local sm_120 run of the full 3b harness (`pf/local_build3b.log`, `pf/local_arms3b.log`; 1-slot ring, 6 rounds, timings
+  NOT meaningful): all 34 local modules built; every CHECKED arm (V1n / s / w / ws / z / t / ts / r / rs / d) passed
+  `reference.check_implementation` at bs 1 / 8 / 16, including the release diet; stamps complete; D3 decoded the per-token
+  last-B times for 1 / 8 / 13 tokens with local pairs; `--decide` ran every section (INCONCLUSIVE as expected locally).
+- jobs_r3.sh: per-process timeout 1500 s (the 30-min queue cap is the outer bound; with the warm push each process takes
+  ~2 min, without it process 1 compiles ~35 modules, ~18 min).

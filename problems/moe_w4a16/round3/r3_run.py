@@ -10,6 +10,13 @@ Outputs h200/results/round3_opus/ (local: problems/moe_w4a16/round3/results_loca
            V1z   control: OKC_NW=8 + OKC_SKSM=1 (the smem budget alone: separates NW from the L1 / smem carveout)
            V1t   IDEA 2 first read, bs 8 / 16 only: c1b + OKC_UR=1 (TG, existing code)   V1ts  V1t + OKC_STP=1
            (bs1's TINY build already runs TG: no V1t there)
+         round 3b (added ~21:45Z, same job):
+           V1r   Sonnet idea 2 "release diet": OKC_RELDIET=1 (output checked)   V1rs  V1r + OKC_STP=1
+           V1a1 / V1a2 / V1a3  Sonnet idea 3 ablation ladder, bs 8 / 16 only, TIMING ONLY (wrong output by design, never
+                 shippable, own scratch, no output check): OKC_ABL = 1 (no A inter stores), 3 (+ no B ybuf stores),
+                 7 (+ no ss shuffles + atomic)
+           V1d   KernelLab D3 rider: V1s + OKC_STPD=1 (per-B-unit write-only stamps + the job table) -> per-token
+                 last-B time (output checked)
          Every arm's output goes through reference.check_implementation; a failure prints R3_REF_FAIL and the run
          exits 1 (data kept). Logged: ptxas REG / STACK / LOCAL of every arm (cuobjdump -res-usage), nvidia-smi clocks at
          start and per shape, the wall-clock window of each timed loop (for jobs_r3.sh's clock sampler), per-CTA stamps
@@ -44,6 +51,22 @@ see the IDEA 2 note):
                 Note: amended before data vs Opus.md: its "spin <= 0.3 us" would fail a READY job (bs1 TG: 0.576 us
                 MEASURED 0640), and its "switch cost >= 0.8 us" is reported instead of gated (the replay gain already
                 uses the measured switch costs).
+  RELDIET (Sonnet idea 2, rule as Sonnet.md section 2 registered it): credit_lag = per-CTA (helper A-credit stamp 17 -
+         A done stamp 2), median CTA, median replay; dcl = credit_lag(V1s) - credit_lag(V1rs); dV = paired median (V1n - V1r)
+                GO    dcl >= 0.25 us AND dV >= 0.15 us at bs8 AND bs16, in every process
+                FAIL  dcl < 0.10 us at bs8 and at bs16 in every process (the diet does not move the credit)
+                INCONCLUSIVE otherwise; INVALID (no GO) on a V1r / V1rs reference failure or an unsteady clock.
+                (Info: bs1, B done -> arrive, arrive -> pass, first B-entry spin. The credit stamp sits after the
+                fence, so dcl alone can overstate the gain: dV is the guard.)
+  ABLATION (Sonnet idea 3 ladder, TIMING ONLY): cut = paired median (V1n - V1a3) (E1 + E2 + E3 together)
+                GO    cut >= 1.5 us at bs16 AND >= 0.5 us at bs8, in every process (-> build K1L or Sonnet's option B)
+                FAIL  cut < 0.5 us at bs16 in any process (the helper's epilogue memory ops are not the coupling)
+                INCONCLUSIVE otherwise. Increments reported: E1 = V1a1 - V1n, E2 = V1a2 - V1a1, E3 = V1a3 - V1a2.
+                Read against round 2c's H-HMIO INCONCLUSIVE (+16 LDS.128 per unit on the helper: +0.6 us at bs16 vs
+                a matched FMA control): a GO here points at the helper's global stores / atomics, not at LDS.
+  D3     (KernelLab rider, info only): per token, the last B-unit epilogue stamp over its local pairs' jobs; per shape
+         the median over replays of max / min over tokens, the barrier pass, the last exit, and the early-combine bound
+         pass - max_t last_B(t) - 0.5 us (flag latency, ESTIMATE).
   CLOCK  steady = SM clock samples inside the timed windows (jobs_r3.sh: nvidia-smi every 200 ms): median >= 1700 MHz
          and min >= median - 60 MHz (the box holds ~1830 MHz under load; 1980 is not required). Missing samples -> no GO.
 
@@ -71,12 +94,17 @@ SHAPES = [int(s) for s in os.environ.get("R3_SHAPES", "1,8,16").split(",")]
 OUT = os.path.join(C.ROOT, "h200", "results", "round3_opus") if not C.LOCAL else os.path.join(HERE, "results_local")
 TAG = ("local" if C.LOCAL else "h200") + (f"_p{os.environ['R3_PROC']}" if os.environ.get("R3_PROC") else "")
 W = S.W
-STAMPED = ("V1s", "V1ws", "V1ts")
+STAMPED = ("V1s", "V1ws", "V1ts", "V1rs", "V1d")
+ABLATION = ("V1a1", "V1a2", "V1a3")      # timing only: wrong output by design, own scratch, never checked
+D3N = 64 * 256 + 131 + 3072              # D3 region after the G * W per-CTA stamps (make_r3.py OKC_STPD layout)
 CTA_T = (0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 16, 17, 18, 21, 22, 23, 24, 27)   # times, us from the replay's earliest start
 CTA_D = (14, 15, 19, 20, 25, 26, 28, 29, 30, 31)   # 14 / 19 / 20 durations (us); 15, 25, 26, 28-31 counts
 # rules (see the docstring)
 I1_GO16, I1_MAX18, I1_STOP16, I3_CAD = -2.0, 0.3, -0.5, 0.04
 I2_D, I2_GO, I2_STOP, I2_SPIN_GO, I2_SPIN_A0, I2_SPIN_STOP = 0.15, 1.0, 0.5, 0.8, 0.25, 1.5
+RD_CL_GO, RD_DV_GO, RD_CL_FAIL = 0.25, 0.15, 0.10
+AB_GO16, AB_GO8, AB_FAIL16 = 1.5, 0.5, 0.5
+D3_FLAG = 0.5
 CLK_MIN_MED, CLK_SPREAD = 1700.0, 60.0
 T0 = time.time()
 
@@ -94,6 +122,12 @@ def arm_defs(mod, M, sfx):
     if "-DOKC_UR=1" not in b:   # TG arm at bs 8 / 16 (= r3_tg.py's tuples)
         tg = b + ("-DOKC_UR=1",)
         d["V1t"], d["V1ts"] = tg + sf, tg + st + sf
+    rel = b + ("-DOKC_RELDIET=1",)   # round 3b (= r3_rel.py's tuples)
+    d["V1r"], d["V1rs"] = rel + sf, rel + st + sf
+    if M > 4:   # ablation ladder at bs 8 / 16 only (Sonnet's rule)
+        for k, m in (("V1a1", 1), ("V1a2", 3), ("V1a3", 7)):
+            d[k] = b + (f"-DOKC_ABL={m}",) + sf
+    d["V1d"] = b + st + ("-DOKC_STPD=1",) + sf
     return d
 
 
@@ -149,7 +183,8 @@ def run_arms():
     log("R3_RESUSAGE " + json.dumps(res_use))
     if any(v is None for v in res_use.values()):
         log("R3_RESUSAGE_MISSING (cuobjdump unavailable for some arms; the spill check will be INVALID)")
-    dbg = {a: torch.zeros(G * W, dtype=torch.int64, device=dev) for a in STAMPED}
+    dbg = {a: torch.zeros(G * W + (D3N if a == "V1d" else 0), dtype=torch.int64, device=dev) for a in STAMPED}
+    scr_abl = mod._make_scratch(dev)   # the ablation arms skip stores: their own scratch
     flush = torch.ones(64 * 1024, 1024, device=dev)   # 256 MB, READ by torch.sum (vj_ab.py's flush: no dirty lines)
     fsink = torch.empty(1024, device=dev)
     os.makedirs(OUT, exist_ok=True)
@@ -164,17 +199,20 @@ def run_arms():
         arms = list(d)
         e = {a: mod._ext(d[a]) for a in arms}
         outs = {a: torch.empty((bs, 4096), dtype=torch.bfloat16, device=dev) for a in arms}
-        scr = {a: list(state["scratch"]) + ([dbg[a]] if a in dbg else []) for a in arms}
+        scr = {a: (list(scr_abl) if a in ABLATION else list(state["scratch"])) + ([dbg[a]] if a in dbg else []) for a in arms}
         fns = {a: (lambda a=a: e[a].okc_run(state["w"], scr[a], x, ids, tw, outs[a], state["lo"], state["cnt"], G)) for a in arms}
         graphs = {a: S.graph(fns[a]) for a in arms}
         st = {"bs": bs, "build_V1n": " ".join(d["V1n"]), "arms": arms}
         for a in arms:
+            if a in ABLATION:
+                st[f"{a}_ref_ok"] = "timing-only (not checked)"
+                continue
             ok, msg = C.reference.check_implementation(data, outs[a], weights)
             st[f"{a}_ref_ok"] = bool(ok)
             if not ok:
                 res["ref_fail"].append(f"bs{bs} {a}: {msg}")
                 log(f"R3_REF_FAIL {a} bs{bs}: {msg}")
-        hist = {a: torch.zeros((ROUNDS, G * W), dtype=torch.int64, device=dev) for a in arms if a in dbg}
+        hist = {a: torch.zeros((ROUNDS, dbg[a].numel()), dtype=torch.int64, device=dev) for a in arms if a in dbg}
         times = {a: [] for a in arms}
         win0 = time.time()
         for r in range(ROUNDS):
@@ -196,12 +234,18 @@ def run_arms():
                "median_us": {a: round(statistics.median(v), 3) for a, v in times.items()},
                "iqr_us": {a: round(S.q(v, 2) - S.q(v, 0), 3) for a, v in times.items()}, "paired_diff_us": {}}
         for a_, b_ in (("V1w", "V1n"), ("V1z", "V1n"), ("V1w", "V1z"), ("V1s", "V1n"), ("V1ws", "V1w"), ("V1t", "V1n"),
-                       ("V1ts", "V1t"), ("V1ts", "V1s")):
+                       ("V1ts", "V1t"), ("V1ts", "V1s"), ("V1r", "V1n"), ("V1rs", "V1s"), ("V1a1", "V1n"), ("V1a2", "V1a1"),
+                       ("V1a3", "V1a2"), ("V1a3", "V1n"), ("V1d", "V1s")):
             if a_ in times and b_ in times:
                 dd = [p - q for p, q in zip(times[a_], times[b_])]
                 row["paired_diff_us"][f"{a_}-{b_}"] = [round(statistics.median(dd), 3), round(S.q(dd, 0), 3), round(S.q(dd, 2), 3)]
         for a in hist:
-            arr = hist[a].view(ROUNDS, G, W).cpu().numpy()
+            full = hist[a].cpu().numpy()
+            if a == "V1d":
+                d3 = d3_metrics(full, G, bs)
+                cta[f"d3_bs{bs}"] = d3
+                row["d3"] = d3_summary(d3, bs)
+            arr = full[:, :G * W].reshape(ROUNDS, G, W)
             cta[f"{a}_bs{bs}"] = cta_dump(arr)
             h = arr.tolist()
             per = [S.replay_metrics(h[r_], "c1b") for r_ in range(ROUNDS)]
@@ -218,15 +262,70 @@ def run_arms():
         json.dump(res, open(os.path.join(OUT, f"r3_{TAG}.json"), "w"), indent=1)
         import numpy as np
         np.savez_compressed(os.path.join(OUT, f"r3_cta_{TAG}.npz"), t_slots=np.array(CTA_T), d_slots=np.array(CTA_D), **cta)
-    print("\n| bs | V1n | V1w-V1n (idea 1) | V1z-V1n (smem only) | V1w-V1z | V1t-V1n (TG today) | V1s-V1n (stamps) |", flush=True)
-    print("|---|---|---|---|---|---|---|", flush=True)
+    print("\n| bs | V1n | V1w-V1n (idea 1) | V1z-V1n (smem only) | V1w-V1z | V1t-V1n (TG today) | V1r-V1n (rel. diet) | V1a3-V1n (ablation E1-3) | V1s-V1n (stamps) |", flush=True)
+    print("|---|---|---|---|---|---|---|---|---|", flush=True)
     for k, r in res["cases"].items():
         p = r["paired_diff_us"]
         print(f"| {k} | {r['median_us']['V1n']} | {p.get('V1w-V1n')} | {p.get('V1z-V1n')} | {p.get('V1w-V1z')} | "
-              f"{p.get('V1t-V1n', '-')} | {p.get('V1s-V1n')} |", flush=True)
+              f"{p.get('V1t-V1n', '-')} | {p.get('V1r-V1n')} | {p.get('V1a3-V1n', '-')} | {p.get('V1s-V1n')} |", flush=True)
+    for k, r in res["cases"].items():
+        if r.get("d3"):
+            print(f"R3_D3 {k}: " + json.dumps(r["d3"]), flush=True)
     bad = bool(res["ref_fail"] or res["stamp_missing"])
     log(f"R3_DONE {OUT} rc={1 if bad else 0}" + (" (REF FAIL or STAMPS MISSING: see above)" if bad else ""))
     return 1 if bad else 0
+
+
+def d3_metrics(full, G, M):
+    """V1d replays (ROUNDS x (G * W + D3N) int64) -> ROUNDS x (M + 3) float32: per-token last-B time (us from the replay's
+    earliest CTA start; NaN = no local pair or a missing unit stamp), then barrier pass (max CTA), last exit, last B overall"""
+    import numpy as np
+    out = np.full((full.shape[0], M + 3), np.nan, np.float32)
+    for r in range(full.shape[0]):
+        a = full[r]
+        cta = a[:G * W].reshape(G, W)
+        st = cta[:, 0][cta[:, 0] > 0]
+        if st.size == 0:
+            continue
+        t0 = st.min()
+        U = a[G * W:G * W + 64 * 256].reshape(64, 256)
+        rd = a[G * W + 64 * 256:]
+        njS, njF, npr = int(rd[0]), int(rd[1]), int(rd[2])
+        jS, jC, ent = rd[3:67], rd[67:131], rd[131:131 + min(npr, 3072)]
+        tl = np.full(M, -1.0)
+        lastb = -1.0
+        for j in range(min(njS + njF, 64)):
+            u = U[j]
+            if (u <= 0).any():
+                tl[:] = np.nan   # an unstamped B unit: this replay's per-token values are not usable
+                break
+            tj = (u.max() - t0) / 1000.0
+            lastb = max(lastb, tj)
+            for k in range(int(jS[j]), int(jS[j] + jC[j])):
+                tok = int(ent[k]) >> 3
+                if 0 <= tok < M:
+                    tl[tok] = max(tl[tok], tj)
+        out[r, :M] = np.where(tl >= 0, tl, np.nan)
+        out[r, M] = (cta[:, 4].max() - t0) / 1000.0 if (cta[:, 4] > 0).all() else np.nan
+        out[r, M + 1] = (cta[:, 5].max() - t0) / 1000.0 if (cta[:, 5] > 0).all() else np.nan
+        out[r, M + 2] = lastb if lastb >= 0 else np.nan
+    return out
+
+
+def d3_summary(d3, M):
+    import numpy as np
+    tl = d3[:, :M]
+    ok = np.isfinite(tl).any(axis=1)
+    if not ok.any():
+        return {"replays_ok": 0}
+    tl = tl[ok]
+    med = lambda v: round(float(np.nanmedian(v)), 3)  # noqa: E731
+    tmax, tmin = np.nanmax(tl, axis=1), np.nanmin(tl, axis=1)
+    pas, ext = d3[ok, M], d3[ok, M + 1]
+    return {"replays_ok": int(ok.sum()), "tokens_with_local_pairs": int(np.isfinite(tl[0]).sum()),
+            "lastB_max_over_tokens": med(tmax), "lastB_min_over_tokens": med(tmin), "lastB_median_token": med(np.nanmedian(tl, axis=1)),
+            "barrier_pass": med(pas), "exit_max": med(ext), "pass_minus_lastB_max": med(pas - tmax),
+            "early_combine_bound_us": med(pas - tmax - D3_FLAG), "token_spread": med(tmax - tmin)}
 
 
 # ------------------------------------------------------------------------------------------------ analysis (numpy)
@@ -415,6 +514,41 @@ def decide():
                  + (f"; missing {miss2}" if miss2 else "") + (f"; REF FAIL {ref2}" if ref2 else "") + (f"; stamps {st2}" if st2 else ""))
     lines.append("IDEA2_INFO " + json.dumps({f"bs{b}": per.get(b, []) for b in (8, 16)}))
     lines.append("IDEA2_TG_TODAY V1t-V1n " + json.dumps({f"bs{b}": [pdv(r, b, "V1t-V1n") for r in rs] for b in (8, 16)}))
+    # ---------------- RELDIET (Sonnet idea 2)
+    rd = {}
+    for i, (r, z) in enumerate(zip(rs, npz)):
+        for bs in (1, 8, 16):
+            if f"V1s_bs{bs}" in z.files and f"V1rs_bs{bs}" in z.files:
+                cs, cr = _cols(z[f"V1s_bs{bs}"]), _cols(z[f"V1rs_bs{bs}"])
+                cl = lambda c: float(np.nanmedian(np.nanmedian(c[17] - c[2], axis=1)))  # noqa: E731
+                arr = lambda c: float(np.nanmedian(np.nanmedian(c[16] - c[3], axis=1)))  # noqa: E731
+                bar = lambda c: float(np.nanmedian(np.nanmax(c[4], axis=1) - np.nanmax(c[16], axis=1)))  # noqa: E731
+                sp1 = lambda c: float(np.nanmedian(np.nanmedian(c[11] - c[10], axis=1)))  # noqa: E731
+                dv = pdv(r, bs, "V1r-V1n")
+                rd.setdefault(bs, []).append({"dcl": round(cl(cs) - cl(cr), 3), "cl_V1s": round(cl(cs), 3), "cl_V1rs": round(cl(cr), 3),
+                                              "dV": None if dv is None else round(-dv, 3), "arrive_gap": [round(arr(cs), 3), round(arr(cr), 3)],
+                                              "barrier": [round(bar(cs), 3), round(bar(cr), 3)], "spin_first": [round(sp1(cs), 3), round(sp1(cr), 3)]})
+    refr = [x for x in reff if " V1r:" in x or " V1rs:" in x]
+    have_r = n_ok and all(len(rd.get(bs, [])) == len(rs) for bs in (8, 16))
+    go_r = (have_r and all(e["dcl"] >= RD_CL_GO and e["dV"] is not None and e["dV"] >= RD_DV_GO for bs in (8, 16) for e in rd[bs])
+            and not refr and clk_ok)
+    fail_r = have_r and all(e["dcl"] < RD_CL_FAIL for bs in (8, 16) for e in rd[bs])
+    vr = "GO" if go_r else "FAIL" if fail_r else "INCONCLUSIVE"
+    if vr != "FAIL" and refr:
+        vr = "INVALID"
+    lines.append(f"RELDIET {vr} (rule: dcl >= {RD_CL_GO} and dV >= {RD_DV_GO} us at bs8 and bs16 in every process = GO; "
+                 f"dcl < {RD_CL_FAIL} at both in every process = FAIL) " + json.dumps({f"bs{b}": rd.get(b, []) for b in (1, 8, 16)})
+                 + (f"; REF FAIL {refr}" if refr else "") + ("" if have_r else "; missing data"))
+    ab = {bs: [{"cut_E123": None if pdv(r, bs, "V1a3-V1n") is None else round(-pdv(r, bs, "V1a3-V1n"), 3),
+                "E1": pdv(r, bs, "V1a1-V1n"), "E2": pdv(r, bs, "V1a2-V1a1"), "E3": pdv(r, bs, "V1a3-V1a2")} for r in rs] for bs in (8, 16)}
+    have_a = n_ok and all(e["cut_E123"] is not None for bs in (8, 16) for e in ab[bs])
+    go_a = have_a and all(e["cut_E123"] >= AB_GO16 for e in ab[16]) and all(e["cut_E123"] >= AB_GO8 for e in ab[8]) and clk_ok
+    fail_a = have_a and any(e["cut_E123"] < AB_FAIL16 for e in ab[16])
+    va = "GO" if go_a else "FAIL" if fail_a else "INCONCLUSIVE"
+    lines.append(f"ABLATION {va} (TIMING ONLY, never shippable; rule: V1n - V1a3 >= {AB_GO16} us at bs16 and >= {AB_GO8} at bs8 in every "
+                 f"process = GO; < {AB_FAIL16} at bs16 in any = FAIL) " + json.dumps({f"bs{b}": ab[b] for b in (8, 16)})
+                 + ("" if have_a else "; missing data"))
+    lines.append("D3 " + json.dumps({f"bs{bs}": [r["cases"].get(f"bs{bs}", {}).get("d3") for r in rs] for bs in (1, 8, 16)}))
     ncu_f = os.path.join(OUT, "ncu3_summary.json")
     lines.append("NCU " + (open(ncu_f).read().replace("\n", " ") if os.path.exists(ncu_f) else "missing (jobs_r3.sh ncu not run yet)"))
     for l in lines:
@@ -424,7 +558,23 @@ def decide():
     return 0
 
 
+def build_only():
+    """compile every arm module for SHAPES (PRMT suffix as prepare picks it for the reference weights) without weights or
+    kernel launches: the local sm_120 compile step before the timed run (keeps each gpurun job under its cap)"""
+    import concurrent.futures
+    mod = C.load(PROBE, "r3p")
+    sfx = ("-DOKC_PRMTSC=1",)
+    builds = all_builds(mod, sfx, SHAPES)
+    log(f"R3_BUILD_ONLY {len(builds)} modules shapes={SHAPES}")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2 if C.LOCAL else 4) as ex:
+        list(ex.map(mod._ext, builds))
+    log("R3_BUILD_ONLY_DONE")
+    return 0
+
+
 if __name__ == "__main__":
+    if "--build-only" in sys.argv:
+        sys.exit(build_only())
     if "--decide" in sys.argv:
         sys.exit(decide())
     if len(sys.argv) > 1 and sys.argv[1] == "arms":

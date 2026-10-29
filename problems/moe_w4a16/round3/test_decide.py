@@ -19,7 +19,7 @@ G, ROUNDS = 132, 40
 RNG = np.random.default_rng(7)
 
 
-def stamps(nA, nB, n0A, n0B, sw, ready_spin, b_start_extra, tg, cad=1.2, a_extra=0.0):
+def stamps(nA, nB, n0A, n0B, sw, ready_spin, b_start_extra, tg, cad=1.2, a_extra=0.0, credit=1.0):
     """one arm's synthetic per-CTA stamps (ROUNDS x G x K) in r3_run's CTA_T / CTA_D layout"""
     a = np.full((ROUNDS, G, len(R.CTA_T) + len(R.CTA_D)), np.nan, np.float32)
     T = {s: i for i, s in enumerate(R.CTA_T)}
@@ -38,7 +38,7 @@ def stamps(nA, nB, n0A, n0B, sw, ready_spin, b_start_extra, tg, cad=1.2, a_extra
         pas = arr.max() + 0.6
         ex = np.full(G, pas + 0.6)
         vals = {0: np.zeros(G), 1: np.full(G, 2.4), 2: ad, 3: bd, 4: np.full(G, pas), 5: ex, 8: fa, 9: la, 10: s10, 11: s11,
-                12: fb, 13: lb, 16: arr, 17: ad + 1.0, 18: lb, 27: fa + n0A * cad}
+                12: fb, 13: lb, 16: arr, 17: ad + credit, 18: lb, 27: fa + n0A * cad}
         if tg:
             vals.update({21: fa + (n0A - 1) * cad, 22: fa + (n0A + 1) * cad + sw, 23: fb + (n0B - 1) * cad, 24: fb + (n0B + 1) * cad + sw})
         for s, v in vals.items():
@@ -56,7 +56,7 @@ def stamps(nA, nB, n0A, n0B, sw, ready_spin, b_start_extra, tg, cad=1.2, a_extra
     return a
 
 
-def write_case(out, d16, d18, sw, clock=True, ref_fail=(), tg_spin=0.55, a_extra=0.0):
+def write_case(out, d16, d18, sw, clock=True, ref_fail=(), tg_spin=0.55, a_extra=0.0, dcl=0.4, dv=0.3, cut16=2.0, cut8=0.7):
     os.makedirs(out, exist_ok=True)
     t0 = 1.0e9
     for k in (1, 2):
@@ -67,12 +67,17 @@ def write_case(out, d16, d18, sw, clock=True, ref_fail=(), tg_spin=0.55, a_extra
             win = [t0 + 10 * k + b, t0 + 10 * k + b + 2.0]
             pd = {"V1w-V1n": [d16 if b == 16 else d18, 0, 0], "V1z-V1n": [0.1, 0, 0], "V1w-V1z": [0.0, 0, 0],
                   "V1s-V1n": [1.0, 0, 0], "V1ws-V1w": [1.0, 0, 0]}
+            pd["V1r-V1n"] = [-dv, 0, 0]
             if b != 1:
                 pd["V1t-V1n"] = [1.5, 0, 0]
+                cut = cut16 if b == 16 else cut8
+                pd.update({"V1a1-V1n": [-0.3 * cut, 0, 0], "V1a2-V1a1": [-0.5 * cut, 0, 0], "V1a3-V1a2": [-0.2 * cut, 0, 0],
+                           "V1a3-V1n": [-cut, 0, 0]})
             res["cases"][f"bs{b}"] = {"paired_diff_us": pd, "timed_window_epoch": win, "median_us": {}}
             nA, nB = {1: (12, 6), 8: (19, 10), 16: (58, 29)}[b]
             cta[f"V1s_bs{b}"] = stamps(nA, nB, nA // 2, nB // 2, 0.0, 0.55, 0.0 if b == 1 else 1.8, b == 1)
             cta[f"V1ws_bs{b}"] = stamps(nA, nB, nA // 2, nB // 2, 0.0, 0.55, 0.0, False, cad=1.12)
+            cta[f"V1rs_bs{b}"] = stamps(nA, nB, nA // 2, nB // 2, 0.0, 0.55, 0.0 if b == 1 else 1.8, b == 1, credit=1.0 - dcl)
             if b != 1:
                 cta[f"V1ts_bs{b}"] = stamps(nA, nB, nA // 2, nB // 2, sw, tg_spin, 0.0, True, a_extra=a_extra)
         json.dump(res, open(os.path.join(out, f"r3_h200_p{k}.json"), "w"))
@@ -91,7 +96,7 @@ def run(out):
         R.decide()
     txt = buf.getvalue()
     get = lambda k: next((l.split()[1] for l in txt.splitlines() if l.startswith(k + " ")), None)  # noqa: E731
-    return get("IDEA1"), get("IDEA2"), get("IDEA3_TRIGGER"), txt
+    return get("IDEA1"), get("IDEA2"), get("IDEA3_TRIGGER"), txt, get("RELDIET"), get("ABLATION")
 
 
 def main():
@@ -108,10 +113,25 @@ def main():
     for name, d16, d18, sw, clock, rf, tsp, aex, e1, e2 in cases:
         with tempfile.TemporaryDirectory() as td:
             write_case(td, d16, d18, sw, clock, rf, tsp, aex)
-            v1, v2, trig, txt = run(td)
-        ok = v1 == e1 and v2 == e2
+            v1, v2, trig, txt, vr, va = run(td)
+        want3b = "GO" if clock else "INCONCLUSIVE"   # no clock samples -> no GO anywhere
+        ok = v1 == e1 and v2 == e2 and vr == want3b and va == want3b
         bad += not ok
-        print(f"{'OK  ' if ok else 'FAIL'} {name:10s} IDEA1 {v1} (want {e1})  IDEA2 {v2} (want {e2})  IDEA3_TRIGGER {trig}")
+        print(f"{'OK  ' if ok else 'FAIL'} {name:10s} IDEA1 {v1} (want {e1})  IDEA2 {v2} (want {e2})  IDEA3_TRIGGER {trig}  RELDIET {vr}  ABLATION {va}")
+        if not ok:
+            print(txt)
+    cases3b = [  # name, dcl, dV, cut16, cut8 -> expected RELDIET, ABLATION
+        ("rd_fail_ab_fail", 0.05, 0.0, 0.3, 0.1, "FAIL", "FAIL"),
+        ("rd_inc_ab_inc", 0.3, 0.05, 1.0, 0.7, "INCONCLUSIVE", "INCONCLUSIVE"),
+        ("rd_go_ab_bs8", 0.4, 0.3, 2.0, 0.2, "GO", "INCONCLUSIVE"),
+    ]
+    for name, dcl, dv, c16, c8, er, ea in cases3b:
+        with tempfile.TemporaryDirectory() as td:
+            write_case(td, -2.5, -0.2, 0.8, True, (), 0.55, 0.0, dcl, dv, c16, c8)
+            v1, v2, trig, txt, vr, va = run(td)
+        ok = vr == er and va == ea
+        bad += not ok
+        print(f"{'OK  ' if ok else 'FAIL'} {name:15s} RELDIET {vr} (want {er})  ABLATION {va} (want {ea})")
         if not ok:
             print(txt)
     print("TEST_DECIDE " + ("OK" if not bad else f"{bad} FAILED"))
