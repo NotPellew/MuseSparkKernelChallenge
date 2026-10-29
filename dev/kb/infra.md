@@ -379,3 +379,7 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
   - Test lesson: my own first load called `torch.sum(x, out=s)` without `dim`, which is not a valid overload. The local fake-docker test caught it before the box did.
   - Tested locally (RTX 5070 Ti via a fake docker wrapper): UNREADABLE, load-never-ready, no container, --warn-only, a real loaded readback (2827-2835 MHz under load vs ~400 idle), the PASS branch, the up-body FAIL → re-lock → WARN path and the busy-lock skip. The box path is not tested yet: the next `up` is its first run.
 - **Jobs can't read the gate file:** ~/okc_dev is not mounted in okc_dev. A job that needs clock evidence samples nvidia-smi inside the container itself, UNDER load.
+- **Batch release is now one reusable script:** `bash h200/release_batch.sh h200/batches/<name>.spec [--check]` (spec = NAME, GRP groups, RDIRS, optional WARM).
+  - It is release_long_2026-10-29.sh's proven steps, plus a validation that runs BEFORE anything starts: every label #HOLD exactly once, no duplicate label, no other pending queue line, dirs under h200/results/, WARM files present.
+  - It also stops the VM if devbox_ensure fails after the VM came up.
+  - `--check` tested 2026-10-29 (good + bad spec; no side effects). The release path is untested until the next window.
