@@ -15,7 +15,7 @@ Results go to `h200/results/round3_opus/`. Every timed replay sits behind a **re
 | r3_run.py | `arms` (the probe) and `--decide` (the verdicts). Rules in its docstring |
 | jobs_r3.sh | box modes `arms`, `ncu`, `decide`; SM clock sampled every 200 ms (no lock) |
 | warm_r3.py | judge-image localwarm list: 20 modules (WGS main + the arms); mode `res` prints REG / STACK / LOCAL |
-| test_decide.py | CPU test of `--decide` on synthetic data (7 cases: GO / STOP / INCONCLUSIVE / no clock / ref fail) |
+| test_decide.py | CPU test of `--decide` on synthetic data: 23 cases over all five sections (IDEA1, IDEA2, RELDIET, ABLATION, D3), incl. 11 "bad data + would-be STOP / FAIL -> INVALID" cases |
 | pf/ | local preflight logs, localwarm log, judge-image res-usage, local sm_120 run |
 
 ## Arms (bs 1 / 8 / 16, judge seeds, 2 processes x 150 rounds, rotating order every round)
@@ -33,7 +33,7 @@ Results go to `h200/results/round3_opus/`. Every timed replay sits behind a **re
 ## Rules (registered 2026-10-29 ~21:30Z, before any data)
 
 - **IDEA1 (NW = 16).** GO: paired median (V1w − V1n) ≤ −2.0 µs at bs16 and ≤ +0.3 µs at bs1 and bs8, in both processes.
-  STOP: > −0.5 µs at bs16 in either process. INCONCLUSIVE otherwise. INVALID (no GO): a V1w / V1ws reference failure,
+  STOP: > −0.5 µs at bs16 in either process. INCONCLUSIVE otherwise. INVALID (overrides every verdict, see the fix below): a V1w / V1ws reference failure,
   V1w spilling more than V1n, or an unsteady clock. IDEA3_TRIGGER (info): not GO, but V1ws's A cadence is ≥ 0.04 µs per
   unit below V1s's at bs16 in both processes.
 - **IDEA2 (TG + staged switches, first read).** Per CTA from the V1ts stamps: the A / B segment-switch costs
@@ -45,7 +45,7 @@ Results go to `h200/results/round3_opus/`. Every timed replay sits behind a **re
   - Amended before data vs Opus.md: the spin bound was 0.3 µs, which a ready job cannot meet (0.576 µs MEASURED at bs1);
     the "switch cost ≥ 0.8 µs" condition is reported, not gated (the replay gain already uses the measured costs).
 - **Clock.** No lock (the box holds ~1830 MHz under load). Steady = samples inside the timed windows have median ≥ 1700 MHz
-  and min ≥ median − 60 MHz. Missing samples -> no GO.
+  and min ≥ median − 60 MHz. Unsteady or missing samples -> INVALID (was "no GO"; tightened before data, see the fix below).
 - **ncu line.** Warp-state stall breakdown (stall reasons per issued instruction, issue-active fraction, regs, smem) of c1b
   and r3_nw16 at bs16 and bs8: information for the INCONCLUSIVE reading and idea 3, not gated.
 
@@ -73,7 +73,7 @@ Results go to `h200/results/round3_opus/`. Every timed replay sits behind a **re
   - `--decide` ran end to end on the local stamps (verdicts INCONCLUSIVE as expected: 1 process, no clock samples);
   - GPU memory: the first attempt reached 13.6 GB (the full 256-expert reference weights stayed alive) and was stopped;
     `r3_run.py` now frees them in local mode (6.8 GB in total afterwards).
-- **test_decide.py**: 7 / 7 synthetic cases give the expected IDEA1 / IDEA2 verdicts.
+- **test_decide.py**: superseded, see the fix below (23 / 23).
 
 ## Round 3b (2026-10-29 ~21:30-22:30Z, orchestrator: more ideas in the same box run; KernelLab zzf reviewed 3a)
 
@@ -89,7 +89,7 @@ file; preflight) and four more arm kinds in the same `arms` job:
 Rules (registered before data; `r3_run.py` docstring):
 - **RELDIET** (as Sonnet.md registered it): dcl = credit_lag(V1s) − credit_lag(V1rs) (helper credit stamp − A done, median
   CTA), dV = paired (V1n − V1r). GO: dcl ≥ 0.25 µs and dV ≥ 0.15 µs at bs8 and bs16 in both processes. FAIL: dcl < 0.10 µs at
-  both shapes in both processes. INCONCLUSIVE otherwise; INVALID on a V1r / V1rs reference failure. dV guards against the
+  both shapes in both processes. INCONCLUSIVE otherwise; INVALID (overriding FAIL too) on a V1r / V1rs reference failure. dV guards against the
   credit stamp moving only because the fence moved.
 - **ABLATION**: cut = paired (V1n − V1a3). GO: ≥ 1.5 µs at bs16 and ≥ 0.5 µs at bs8 in both processes. FAIL: < 0.5 µs at bs16
   in either. Increments E1 / E2 / E3 reported. Read against round 2c's H-HMIO INCONCLUSIVE (helper LDS +0.6 µs at bs16).
@@ -109,10 +109,50 @@ PC gates for 3b (MEASURED, judge nvcc 13.0 / judge image):
 - judge-image builds: 35 / 35 modules, every one STACK 0 / LOCAL 0 (`pf/warm_res3b.txt`). Ablation SASS (MID, MEASURED):
   E1 removes the 2 STG.E.U16 `inter` stores (2 opaque sink STGs added, never executed; MUFU unchanged = SiLU kept),
   E2 removes 8 `ybuf` STGs, E3 removes the 4 float atomics and 24 SHFLs.
-- test_decide.py: 10 / 10 synthetic cases (IDEA1 / IDEA2 / RELDIET / ABLATION).
+- test_decide.py: superseded, see the fix below (23 / 23).
 - local sm_120 run of the full 3b harness (`pf/local_build3b.log`, `pf/local_arms3b.log`; 1-slot ring, 6 rounds, timings
   NOT meaningful): all 34 local modules built; every CHECKED arm (V1n / s / w / ws / z / t / ts / r / rs / d) passed
   `reference.check_implementation` at bs 1 / 8 / 16, including the release diet; stamps complete; D3 decoded the per-token
   last-B times for 1 / 8 / 13 tokens with local pairs; `--decide` ran every section (INCONCLUSIVE as expected locally).
 - jobs_r3.sh: per-process timeout 1500 s (the 30-min queue cap is the outer bound; with the warm push each process takes
   ~2 min, without it process 1 compiles ~35 modules, ~18 min).
+
+## Fix after Kimi's review (2026-10-29 ~22:10Z, still before any data)
+
+Review: `dev/research/review_morning_builds_kimi_2026-10-29.md`. No device-side blocker; the release-diet synchronization was
+judged cumulative. One SHOULD-FIX in `r3_run.py --decide`, now done:
+- **INVALID takes precedence over every other verdict, in every section** (IDEA1, IDEA2, RELDIET, ABLATION, D3). Before the fix
+  a reference / stamp failure could still print STOP or FAIL. Order now: INVALID > missing data (INCONCLUSIVE) > GO > STOP /
+  FAIL > INCONCLUSIVE (`_verdict()`).
+- INVALID means any of:
+  - a reference failure of the baseline V1n, or of an output-checked arm the section uses;
+  - missing stamps of a stamped arm it uses;
+  - a failed unit validation:
+    - IDEA1: res-usage missing or V1w spills;
+    - IDEA2: TG segment windows in < 50 % of the CTAs, or a non-finite a0 / gain;
+    - RELDIET: credit stamps missing;
+    - D3: < 90 % of the replays decoded;
+  - an unsteady or missing clock record. This was "no GO" before; it now also blocks STOP / FAIL.
+- D3 now prints an explicit `D3 VALID / INVALID / INCONCLUSIVE` status.
+- test_decide.py: 23 / 23 synthetic cases. 11 of them are bad data plus a would-be STOP / FAIL:
+  - ref, stamp and window failures per section;
+  - a baseline V1n failure that invalidates all five sections;
+  - a missing clock;
+  - D3 decode / ref failures.
+- Local check: `--decide` on the local 3b data prints INVALID everywhere. That is correct: no clock samples locally.
+- Device files unchanged (r3_c1b / r3_nw16 / r3_tg / r3_rel): the 35 warm modules stay valid.
+
+MD5 after the fix:
+
+| file | md5 |
+|---|---|
+| r3_c1b.py | 60c0f715 |
+| r3_nw16.py | 275ca5ec |
+| r3_tg.py | 8ced9e9b |
+| r3_rel.py | 6c80a760 |
+| make_r3.py | 9b738884 |
+| r3_run.py | 4da71a36 |
+| jobs_r3.sh | 4add1525 |
+| warm_r3.py | fdfffc0c |
+| test_decide.py | f12c600e |
+| README.md | this file |

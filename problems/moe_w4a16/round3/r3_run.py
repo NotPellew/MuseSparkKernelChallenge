@@ -68,7 +68,14 @@ see the IDEA 2 note):
          the median over replays of max / min over tokens, the barrier pass, the last exit, and the early-combine bound
          pass - max_t last_B(t) - 0.5 us (flag latency, ESTIMATE).
   CLOCK  steady = SM clock samples inside the timed windows (jobs_r3.sh: nvidia-smi every 200 ms): median >= 1700 MHz
-         and min >= median - 60 MHz (the box holds ~1830 MHz under load; 1980 is not required). Missing samples -> no GO.
+         and min >= median - 60 MHz (the box holds ~1830 MHz under load; 1980 is not required).
+  PRECEDENCE (round 3b fix after Kimi's review, 2026-10-29 ~22:10Z, still before any data): in EVERY section (IDEA1,
+         IDEA2, RELDIET, ABLATION, D3) INVALID overrides GO / STOP / FAIL / INCONCLUSIVE. INVALID = a reference failure of
+         the baseline V1n or of an output-checked arm the section uses, missing stamps of a stamped arm it uses, a failed
+         unit validation (IDEA1: res-usage missing or V1w spills; IDEA2: TG segment windows in < 50 % of the CTAs or a
+         non-finite a0 / gain; RELDIET: credit stamps missing; D3: < 90 % of the replays decoded), or an unsteady or missing
+         clock record (earlier "no GO"; now INVALID). Then missing data (< 2 processes, absent values) = INCONCLUSIVE.
+         Only then GO, then STOP / FAIL. test_decide.py covers each section with bad data + a would-be STOP / FAIL.
 
   box:   R3_PROC=k python3 -u problems/moe_w4a16/round3/r3_run.py arms      (jobs_r3.sh arms)
   local: dev/gpurun timeout 2700 .venv-judge/bin/python problems/moe_w4a16/round3/r3_run.py arms --local
@@ -435,6 +442,19 @@ def clock_check(rs):
                 f"(steady: median >= {CLK_MIN_MED}, min >= median - {CLK_SPREAD}); throttle reasons seen {sorted(thr)}")
 
 
+def _verdict(go, stop, invalid, missing, stop_label="STOP"):
+    """round 3b fix (Kimi review, before data): INVALID > missing data (INCONCLUSIVE) > GO > STOP / FAIL > INCONCLUSIVE"""
+    if invalid:
+        return "INVALID"
+    if missing:
+        return "INCONCLUSIVE"
+    if go:
+        return "GO"
+    if stop:
+        return stop_label
+    return "INCONCLUSIVE"
+
+
 def decide():
     import numpy as np
     fs = sorted(glob.glob(os.path.join(OUT, "r3_h200_p[0-9].json")))
@@ -447,28 +467,35 @@ def decide():
     lines.append(f"CLOCK {'STEADY' if clk_ok else 'NOT_STEADY_OR_MISSING'}: {clk_msg}")
     n_ok = len(rs) >= 2
     pdv = lambda r, bs, k: r["cases"].get(f"bs{bs}", {}).get("paired_diff_us", {}).get(k, [None])[0]  # noqa: E731
-    reff = [x for r in rs for x in r.get("ref_fail", [])]
-    stmiss = [x for r in rs for x in r.get("stamp_missing", [])]
+    arm_of = lambda x: x.split(":")[0].split()[-1]  # noqa: E731  ("bs16 V1w: msg" -> "V1w")
+    ref_arms = {arm_of(x) for r in rs for x in r.get("ref_fail", [])}
+    st_arms = {arm_of(x) for r in rs for x in r.get("stamp_missing", [])}
+    proc_missing = [] if n_ok else [f"processes {len(rs)} < 2"]
+
+    def invalid(arms, timing=True):
+        """data-validity failures of the arms a section uses (V1n, the timing baseline, is in every section)"""
+        out = [f"{a} reference check failed" for a in sorted(ref_arms & set(arms) | ref_arms & {"V1n"})]
+        out += [f"{a} stamps missing" for a in sorted(st_arms & set(arms))]
+        if timing and not clk_ok:
+            out.append("clock not steady / missing")
+        return out
     # ---------------- IDEA 1
     d = {bs: [pdv(r, bs, "V1w-V1n") for r in rs] for bs in (1, 8, 16)}
-    miss1 = [f"bs{b}" for b in d if any(v is None for v in d[b])]
-    ref1 = [x for x in reff if " V1w:" in x or " V1ws:" in x]
-    spill = []
+    miss1 = proc_missing + [f"bs{b}" for b in d if any(v is None for v in d[b])]
+    inv1 = invalid(("V1n", "V1w", "V1ws", "V1s"))
     for r in rs:
         ru = r.get("res_usage") or {}
         for bs in (1, 8, 16):
             b0, b1 = ru.get(f"bs{bs}_V1n"), ru.get(f"bs{bs}_V1w")
             if not b0 or not b1:
-                spill.append(f"bs{bs} res_usage missing")
+                inv1.append(f"bs{bs} res_usage missing (spill check impossible)")
             elif b1.get("LOCAL", 0) > b0.get("LOCAL", 0) or b1.get("STACK", 0) > b0.get("STACK", 0):
-                spill.append(f"bs{bs} V1w spills ({b0} -> {b1})")
-    spill = sorted(set(spill))
-    go1 = (n_ok and not miss1 and all(v <= I1_GO16 for v in d[16]) and all(v <= I1_MAX18 for v in d[1] + d[8])
-           and not ref1 and not spill and clk_ok)
-    stop1 = n_ok and any(v is not None and v > I1_STOP16 for v in d[16])
-    v1 = "GO" if go1 else "STOP" if stop1 else "INCONCLUSIVE"
-    if v1 != "STOP" and (ref1 or any("spills" in s for s in spill)):
-        v1 = "INVALID"
+                inv1.append(f"bs{bs} V1w spills ({b0} -> {b1})")
+    inv1 = sorted(set(inv1))
+    ok1 = not miss1
+    go1 = ok1 and all(v <= I1_GO16 for v in d[16]) and all(v <= I1_MAX18 for v in d[1] + d[8])
+    stop1 = ok1 and any(v > I1_STOP16 for v in d[16])
+    v1 = _verdict(go1, stop1, inv1, miss1)
     cad = {}
     for i, z in enumerate(npz):
         for bs in (1, 8, 16):
@@ -476,46 +503,54 @@ def decide():
                 cs, cw = _cols(z[f"V1s_bs{bs}"]), _cols(z[f"V1ws_bs{bs}"])
                 cad.setdefault(bs, []).append({ph: [round(float(np.nanmedian(cadence(cs, ph))), 4),
                                                     round(float(np.nanmedian(cadence(cw, ph))), 4)] for ph in ("A", "B")})
-    trig = v1 != "GO" and bool(cad.get(16)) and len(cad[16]) >= 2 and all(c["A"][1] <= c["A"][0] - I3_CAD for c in cad[16])
+    trig = (v1 not in ("GO", "INVALID") and bool(cad.get(16)) and len(cad[16]) >= 2
+            and all(c["A"][1] <= c["A"][0] - I3_CAD for c in cad[16]))
     info1 = {f"bs{bs}": {k: [pdv(r, bs, k) for r in rs] for k in ("V1w-V1n", "V1z-V1n", "V1w-V1z", "V1ws-V1w", "V1s-V1n")}
              for bs in (1, 8, 16)}
     lines.append(f"IDEA1 {v1} (rule: V1w-V1n bs16 <= {I1_GO16} and bs1/bs8 <= +{I1_MAX18} in every process = GO; "
-                 f"bs16 > {I1_STOP16} in any = STOP) values {json.dumps({f'bs{b}': d[b] for b in d})}"
-                 + (f"; missing {miss1}" if miss1 else "") + (f"; REF FAIL {ref1}" if ref1 else "")
-                 + (f"; spill/res {spill}" if spill else "") + ("" if n_ok else f"; processes {len(rs)} < 2"))
+                 f"bs16 > {I1_STOP16} in any = STOP; INVALID first) values {json.dumps({f'bs{b}': d[b] for b in d})}"
+                 + (f"; INVALID: {inv1}" if inv1 else "") + (f"; missing: {miss1}" if miss1 else ""))
     lines.append("IDEA1_INFO " + json.dumps(info1))
     lines.append("IDEA1_CADENCE us/unit [V1s, V1ws] " + json.dumps({f"bs{b}": v for b, v in cad.items()}))
-    lines.append(f"IDEA3_TRIGGER {'yes' if trig else 'no'} (V1ws A cadence <= V1s - {I3_CAD} us/unit at bs16 in every process, IDEA1 != GO)")
+    lines.append(f"IDEA3_TRIGGER {'yes' if trig else 'no'} (V1ws A cadence <= V1s - {I3_CAD} us/unit at bs16 in every process, IDEA1 neither GO nor INVALID)")
     # ---------------- IDEA 2
-    per, miss2 = {}, []
+    per, miss2, inv2 = {}, list(proc_missing), invalid(("V1n", "V1s", "V1t", "V1ts"))
     for i, (r, z) in enumerate(zip(rs, npz)):
+        G = r.get("grid", 132)
         if "V1s_bs1" not in z.files:
             miss2.append(f"p{i + 1}: V1s bs1 stamps (a0)")
             continue
         c1 = _cols(z["V1s_bs1"])
         a0 = float(np.nanmedian(np.nanmedian(c1[11] - c1[10], axis=1)))
+        if not np.isfinite(a0):
+            inv2.append(f"p{i + 1}: a0 (bs1 V1s first-entry spin) not finite")
+            continue
         for bs in (8, 16):
             if f"V1ts_bs{bs}" not in z.files or f"V1s_bs{bs}" not in z.files:
                 miss2.append(f"p{i + 1}: bs{bs} stamps")
                 continue
-            per.setdefault(bs, []).append(tg_replay(_cols(z[f"V1s_bs{bs}"]), _cols(z[f"V1ts_bs{bs}"]), a0))
-    ref2 = [x for x in reff if " V1t:" in x or " V1ts:" in x or " V1s:" in x]
-    st2 = [x for x in stmiss if "V1ts" in x or "V1s" in x]
-    have = n_ok and all(len(per.get(bs, [])) == len(rs) for bs in (8, 16))
+            p = tg_replay(_cols(z[f"V1s_bs{bs}"]), _cols(z[f"V1ts_bs{bs}"]), a0)
+            if p["ctas_with_A_window"] < 0.5 * G or p["ctas_with_B_window"] < 0.5 * G:   # unit validation of the TG windows
+                inv2.append(f"p{i + 1} bs{bs}: TG segment windows in {p['ctas_with_A_window']} / {p['ctas_with_B_window']} of {G} CTAs")
+            if not np.isfinite(p["gain_us"]):
+                inv2.append(f"p{i + 1} bs{bs}: replay gain not finite")
+            per.setdefault(bs, []).append(p)
+    inv2 = sorted(set(inv2))
+    ok2 = not miss2 and all(len(per.get(bs, [])) == len(rs) for bs in (8, 16))
+    if not ok2 and not miss2:
+        miss2.append("replay rows missing")
     spin_ok = lambda p: p["spin1"] is not None and p["spin1"] <= max(I2_SPIN_GO, p["a0"] + I2_SPIN_A0)  # noqa: E731
-    go2 = have and all(p["gain_us"] >= I2_GO and spin_ok(p) for bs in (8, 16) for p in per[bs]) and not ref2 and not st2 and clk_ok and not miss2
-    stop2 = any(p["gain_us"] < I2_STOP or (p["spin1"] is not None and p["spin1"] > I2_SPIN_STOP) for bs in per for p in per[bs])
-    v2 = "GO" if go2 else "STOP" if stop2 else "INCONCLUSIVE"
-    if v2 != "STOP" and (ref2 or st2):
-        v2 = "INVALID"
+    go2 = ok2 and all(p["gain_us"] >= I2_GO and spin_ok(p) for bs in (8, 16) for p in per[bs])
+    stop2 = ok2 and any(p["gain_us"] < I2_STOP or (p["spin1"] is not None and p["spin1"] > I2_SPIN_STOP) for bs in (8, 16) for p in per[bs])
+    v2 = _verdict(go2, stop2, inv2, miss2)
     lines.append(f"IDEA2 {v2} (rule: replay gain at d={I2_D} >= {I2_GO} us at bs8 and bs16 AND V1ts first-entry spin <= "
                  f"max({I2_SPIN_GO}, a0 + {I2_SPIN_A0}) in every process = GO; gain < {I2_STOP} or spin > {I2_SPIN_STOP} "
-                 f"in any = STOP) " + json.dumps({f"bs{b}": [{k: p[k] for k in ('gain_us', 'spin1', 'a0')} for p in per.get(b, [])] for b in (8, 16)})
-                 + (f"; missing {miss2}" if miss2 else "") + (f"; REF FAIL {ref2}" if ref2 else "") + (f"; stamps {st2}" if st2 else ""))
+                 f"in any = STOP; INVALID first) " + json.dumps({f"bs{b}": [{k: p[k] for k in ('gain_us', 'spin1', 'a0')} for p in per.get(b, [])] for b in (8, 16)})
+                 + (f"; INVALID: {inv2}" if inv2 else "") + (f"; missing: {miss2}" if miss2 else ""))
     lines.append("IDEA2_INFO " + json.dumps({f"bs{b}": per.get(b, []) for b in (8, 16)}))
     lines.append("IDEA2_TG_TODAY V1t-V1n " + json.dumps({f"bs{b}": [pdv(r, b, "V1t-V1n") for r in rs] for b in (8, 16)}))
     # ---------------- RELDIET (Sonnet idea 2)
-    rd = {}
+    rd, invr, missr = {}, invalid(("V1n", "V1s", "V1r", "V1rs")), list(proc_missing)
     for i, (r, z) in enumerate(zip(rs, npz)):
         for bs in (1, 8, 16):
             if f"V1s_bs{bs}" in z.files and f"V1rs_bs{bs}" in z.files:
@@ -525,30 +560,51 @@ def decide():
                 bar = lambda c: float(np.nanmedian(np.nanmax(c[4], axis=1) - np.nanmax(c[16], axis=1)))  # noqa: E731
                 sp1 = lambda c: float(np.nanmedian(np.nanmedian(c[11] - c[10], axis=1)))  # noqa: E731
                 dv = pdv(r, bs, "V1r-V1n")
-                rd.setdefault(bs, []).append({"dcl": round(cl(cs) - cl(cr), 3), "cl_V1s": round(cl(cs), 3), "cl_V1rs": round(cl(cr), 3),
-                                              "dV": None if dv is None else round(-dv, 3), "arrive_gap": [round(arr(cs), 3), round(arr(cr), 3)],
-                                              "barrier": [round(bar(cs), 3), round(bar(cr), 3)], "spin_first": [round(sp1(cs), 3), round(sp1(cr), 3)]})
-    refr = [x for x in reff if " V1r:" in x or " V1rs:" in x]
-    have_r = n_ok and all(len(rd.get(bs, [])) == len(rs) for bs in (8, 16))
-    go_r = (have_r and all(e["dcl"] >= RD_CL_GO and e["dV"] is not None and e["dV"] >= RD_DV_GO for bs in (8, 16) for e in rd[bs])
-            and not refr and clk_ok)
-    fail_r = have_r and all(e["dcl"] < RD_CL_FAIL for bs in (8, 16) for e in rd[bs])
-    vr = "GO" if go_r else "FAIL" if fail_r else "INCONCLUSIVE"
-    if vr != "FAIL" and refr:
-        vr = "INVALID"
+                e = {"dcl": round(cl(cs) - cl(cr), 3), "cl_V1s": round(cl(cs), 3), "cl_V1rs": round(cl(cr), 3),
+                     "dV": None if dv is None else round(-dv, 3), "arrive_gap": [round(arr(cs), 3), round(arr(cr), 3)],
+                     "barrier": [round(bar(cs), 3), round(bar(cr), 3)], "spin_first": [round(sp1(cs), 3), round(sp1(cr), 3)]}
+                if bs in (8, 16) and not (np.isfinite(e["cl_V1s"]) and np.isfinite(e["cl_V1rs"])):   # unit validation: credit stamps
+                    invr.append(f"p{i + 1} bs{bs}: credit stamps missing (credit_lag not finite)")
+                if bs in (8, 16) and e["dV"] is None:
+                    missr.append(f"p{i + 1} bs{bs}: V1r-V1n")
+                rd.setdefault(bs, []).append(e)
+    invr = sorted(set(invr))
+    okr = not missr and all(len(rd.get(bs, [])) == len(rs) for bs in (8, 16))
+    if not okr and not missr:
+        missr.append("V1s / V1rs stamps missing in the npz")
+    go_r = okr and all(e["dcl"] >= RD_CL_GO and e["dV"] >= RD_DV_GO for bs in (8, 16) for e in rd[bs])
+    fail_r = okr and all(e["dcl"] < RD_CL_FAIL for bs in (8, 16) for e in rd[bs])
+    vr = _verdict(go_r, fail_r, invr, missr, "FAIL")
     lines.append(f"RELDIET {vr} (rule: dcl >= {RD_CL_GO} and dV >= {RD_DV_GO} us at bs8 and bs16 in every process = GO; "
-                 f"dcl < {RD_CL_FAIL} at both in every process = FAIL) " + json.dumps({f"bs{b}": rd.get(b, []) for b in (1, 8, 16)})
-                 + (f"; REF FAIL {refr}" if refr else "") + ("" if have_r else "; missing data"))
+                 f"dcl < {RD_CL_FAIL} at both in every process = FAIL; INVALID first) " + json.dumps({f"bs{b}": rd.get(b, []) for b in (1, 8, 16)})
+                 + (f"; INVALID: {invr}" if invr else "") + (f"; missing: {missr}" if missr else ""))
+    # ---------------- ABLATION ladder (Sonnet idea 3, timing only; the ablation arms are never output-checked by design)
     ab = {bs: [{"cut_E123": None if pdv(r, bs, "V1a3-V1n") is None else round(-pdv(r, bs, "V1a3-V1n"), 3),
                 "E1": pdv(r, bs, "V1a1-V1n"), "E2": pdv(r, bs, "V1a2-V1a1"), "E3": pdv(r, bs, "V1a3-V1a2")} for r in rs] for bs in (8, 16)}
-    have_a = n_ok and all(e["cut_E123"] is not None for bs in (8, 16) for e in ab[bs])
-    go_a = have_a and all(e["cut_E123"] >= AB_GO16 for e in ab[16]) and all(e["cut_E123"] >= AB_GO8 for e in ab[8]) and clk_ok
-    fail_a = have_a and any(e["cut_E123"] < AB_FAIL16 for e in ab[16])
-    va = "GO" if go_a else "FAIL" if fail_a else "INCONCLUSIVE"
+    inva = invalid(("V1n",))
+    missa = list(proc_missing) + [f"bs{bs}: V1a3-V1n" for bs in (8, 16) if any(e["cut_E123"] is None for e in ab[bs])]
+    oka = not missa
+    go_a = oka and all(e["cut_E123"] >= AB_GO16 for e in ab[16]) and all(e["cut_E123"] >= AB_GO8 for e in ab[8])
+    fail_a = oka and any(e["cut_E123"] < AB_FAIL16 for e in ab[16])
+    va = _verdict(go_a, fail_a, inva, missa, "FAIL")
     lines.append(f"ABLATION {va} (TIMING ONLY, never shippable; rule: V1n - V1a3 >= {AB_GO16} us at bs16 and >= {AB_GO8} at bs8 in every "
-                 f"process = GO; < {AB_FAIL16} at bs16 in any = FAIL) " + json.dumps({f"bs{b}": ab[b] for b in (8, 16)})
-                 + ("" if have_a else "; missing data"))
-    lines.append("D3 " + json.dumps({f"bs{bs}": [r["cases"].get(f"bs{bs}", {}).get("d3") for r in rs] for bs in (1, 8, 16)}))
+                 f"process = GO; < {AB_FAIL16} at bs16 in any = FAIL; INVALID first) " + json.dumps({f"bs{b}": ab[b] for b in (8, 16)})
+                 + (f"; INVALID: {inva}" if inva else "") + (f"; missing: {missa}" if missa else ""))
+    # ---------------- D3 rider (info only; same validity precedence)
+    d3 = {f"bs{bs}": [r["cases"].get(f"bs{bs}", {}).get("d3") for r in rs] for bs in (1, 8, 16)}
+    invd = invalid(("V1n", "V1d"))
+    for i, r in enumerate(rs):
+        need = 0.9 * r.get("rounds", ROUNDS)
+        for bs in (1, 8, 16):
+            s3 = r["cases"].get(f"bs{bs}", {}).get("d3")
+            if s3 is None:
+                invd.append(f"p{i + 1} bs{bs}: no D3 summary")
+            elif s3.get("replays_ok", 0) < need:   # unit validation: per-B-unit stamps / job table decoded
+                invd.append(f"p{i + 1} bs{bs}: D3 decoded {s3.get('replays_ok', 0)} replays < 90 %")
+    invd = sorted(set(invd))
+    vd = "INVALID" if invd else ("INCONCLUSIVE" if proc_missing else "VALID")
+    lines.append(f"D3 {vd} (info only; INVALID first) " + json.dumps(d3) + (f"; INVALID: {invd}" if invd else "")
+                 + (f"; missing: {proc_missing}" if proc_missing else ""))
     ncu_f = os.path.join(OUT, "ncu3_summary.json")
     lines.append("NCU " + (open(ncu_f).read().replace("\n", " ") if os.path.exists(ncu_f) else "missing (jobs_r3.sh ncu not run yet)"))
     for l in lines:
