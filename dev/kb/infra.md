@@ -345,3 +345,12 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
 - batch_watch.sh takes INDEPENDENT groups separated by `--` (2026-10-29, after Opus #1 spotted that a failure cancelled every later job, unrelated ones included). Fail-stop applies within a group only.
   - Stub-sandbox test: group 1 A done / B failed / C queued -> C cancelled; group 2 D, E still waited; all logs fetched; rc 1.
   - Use one group per '+' chain in the queue.
+
+### CORRECTION (2026-10-29 17:5x UTC): job 0636 did NOT fail; the watcher's own call did
+- `remote_dev.sh wait|log|cancel okc-h200p ID` (host given positionally) failed with "unexpected argument". looks_host() only knew the old alias okc-h200, so okc-h200p was taken as the job id and the command died with exit 1.
+- So the fp29 watcher's "0636 rc=1" was that parse error. 0636 actually ended rc=0 (FP_RC:0, 14:33:17Z; log saved as h200/results/feed_probe_2026-10-29/joblog_0636.txt). The empty joblog_*.txt files had the same cause.
+- **fp_warm.py on the box was fine.** The earlier "fp_warm.py is PC-only" lesson above is WRONG; ignore it.
+- Fixed:
+  - looks_host() accepts okc-h<digits><letters> (okc-h200 / okc-h200p / okc-h100);
+  - batch_watch.sh uses the --host form everywhere.
+  - Verified live: positional wait rc 0, log 64 lines, job_state done.

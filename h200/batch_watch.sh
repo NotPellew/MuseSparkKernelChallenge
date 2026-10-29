@@ -26,13 +26,13 @@ IDS=(); for a in "${ARGS[@]}"; do [[ "$a" == -- ]] || IDS+=("$a"); done   # ever
 (( ${#IDS[@]} )) || { echo "usage: no job ids"; exit 2; }
 now() { date -u +%Y-%m-%dT%H:%M:%S+00:00; }
 job_state() {  # $1 id or unique prefix -> queued / running / done / failed / cancelled, or "" when the box can't be asked
-  timeout 120 bash h200/remote_dev.sh jobs "$H" --all 2>/dev/null | awk -v id="$1" 'index($1, id) == 1 {print $2; exit}'
+  timeout 120 bash h200/remote_dev.sh jobs --host "$H" --all 2>/dev/null | awk -v id="$1" 'index($1, id) == 1 {print $2; exit}'
 }
 JRC=0
 wait_job() {  # $1 id -> JRC = the job's own exit code (130 when cancelled, 1 when its state can't be learned)
   local id=$1 rc st tmo=0 blip=0
   while :; do
-    bash h200/remote_dev.sh wait "$H" "$id" --timeout 3600 >/dev/null 2>&1; rc=$?
+    bash h200/remote_dev.sh wait "$id" --host "$H" --timeout 3600 >/dev/null 2>&1; rc=$?
     st=$(job_state "$id")
     case "$st" in
       done) JRC=0; return ;;
@@ -43,8 +43,8 @@ wait_job() {  # $1 id -> JRC = the job's own exit code (130 when cancelled, 1 wh
           tmo=$((tmo + 1))
           if (( tmo >= 2 )); then
             echo "$(now) job $id still $st after 2 wait timeouts: cancel --force"
-            bash h200/remote_dev.sh cancel "$H" "$id" --force >/dev/null 2>&1
-            bash h200/remote_dev.sh wait "$H" "$id" --timeout 600 >/dev/null 2>&1
+            bash h200/remote_dev.sh cancel "$id" --host "$H" --force >/dev/null 2>&1
+            bash h200/remote_dev.sh wait "$id" --host "$H" --timeout 600 >/dev/null 2>&1
             JRC=124; return
           fi
         else
@@ -67,7 +67,7 @@ run_group() {  # fail-stop within one group of job ids
     if [[ $rc != 0 ]]; then
       fail=1; failed_at="$failed_at${failed_at:+,}$id"
       for later in "${G[@]:$((i + 1))}"; do
-        bash h200/remote_dev.sh cancel "$H" "$later" >/dev/null 2>&1 && echo "$(now) cancelled $later (if still queued)"
+        bash h200/remote_dev.sh cancel "$later" --host "$H" >/dev/null 2>&1 && echo "$(now) cancelled $later (if still queued)"
       done
       for later in "${G[@]:$((i + 1))}"; do   # a job that had already started runs to its end
         wait_job "$later"; echo "$(now) job $later ended rc=$JRC"
@@ -86,7 +86,7 @@ for try in 1 2 3; do
   logs_ok=1; missing=()
   for id in "${IDS[@]}"; do
     # 29zl: fetch into a .tmp and keep it only if non-empty, so a retry's ssh blip never overwrites a good log
-    timeout 120 bash h200/remote_dev.sh log "$H" "$id" --tail 0 >"$R/joblog_$id.txt.tmp" 2>/dev/null
+    timeout 120 bash h200/remote_dev.sh log "$id" --host "$H" --tail 0 >"$R/joblog_$id.txt.tmp" 2>/dev/null
     if [[ -s "$R/joblog_$id.txt.tmp" ]]; then mv -f "$R/joblog_$id.txt.tmp" "$R/joblog_$id.txt"; else rm -f "$R/joblog_$id.txt.tmp"; fi
     [[ -s "$R/joblog_$id.txt" ]] || { logs_ok=0; missing+=("$id"); }
   done

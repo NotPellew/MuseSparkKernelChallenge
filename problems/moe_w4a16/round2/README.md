@@ -18,12 +18,29 @@ Results go to h200/results/round2_opus1/. Every timed replay sits behind a **rea
 
 ## Pre-registered reading
 
-**Stamp probe -> gate_c1.txt (C1 runs only on GO).**
-- At each shape bs, BIG(bs) holds when both:
-  - the V1s readiness wait is >= 1.5 us (per CTA, summed over its B-job entries, median CTA);
-  - and it is >= every other measured piece: the V1s B-end spread, the V1s grid barrier, and the prologue V2fs - V3s.
-- A shape counts only where the stamp A/A |V1s - V1n| is <= 0.5 us.
-- GO needs BIG at >= 2 of bs 1 / 8 / 16 in BOTH processes. Otherwise SKIP: a disagreement is a SKIP and is flagged.
+**Stamp probe -> gate_c1.txt (C1 runs only on GO).** Tightened 2026-10-29 ~16:40Z, then KernelLab 29zn F1-F3 (~16:45Z).
+Per shape bs in {1, 8, 16}, three conditions on V1s (c1b + stamps), medians over CTAs then over replays:
+- **BIG:** the readiness wait (per CTA, summed over ALL its B-job entries; warp 0's spin, including the doneA credit
+  lag) is >= 1.5 us and >= every other measured piece: the B-end spread, the grid barrier, and the prologue V2fs - V3s.
+- **AA:** the stamp A/A |V1s - V1n| is <= 0.5 us.
+- **IDLE:** the idle-HBM time during the CTA's FIRST-B wait only (stricter than BIG, which sums every B entry) is
+  >= 1.0 us. It is counted from where C1 would issue: `idle_c1`, over [max(spin entry, helper credit), spin exit].
+  - The idle fraction at time t is 1 - min(1, demand(t) / 35).
+  - demand(t) = the CTAs whose consumers have not finished phase A (slot 2), so it includes their ring's B refills,
+    plus the CTAs already streaming B (B-start <= t < last B landed; B-start = spin exit, else first B landed).
+  - 35 (ESTIMATE) = CTAs that saturate HBM: 3.8 TB/s / ~110 GB/s per CTA (Little's law: 3 x 36 KB in flight at
+    ~1 us).
+  - The A-only value (`idle_c1_Aonly`) and the 54-CTA sensitivity are reported, not gated.
+  - IDLE is false at a shape if any CTA of any replay lacks the helper-credit stamp (`no_credit` > 0): no silent
+    fallback to the spin start.
+- **A shape passes** only if BIG, AA and IDLE all hold at that shape.
+- **GO** needs >= 2 passing shapes, in BOTH processes. Otherwise SKIP; a disagreement is a SKIP and is flagged.
+- **Per-CTA stamps** of V1s / V2fs / V3s are saved as stp_cta_h200_p<k>.npz.
+  - Layout: ROUNDS x G x 19 float32 (us). A missing time is NaN; a missing duration (slots 14 / 15 / 19 / 20) is 0.
+  - Slots 0 1 2 3 4 5 8 9 10 11 12 13 16 17 18 are times from the replay's earliest start. Slots 14 (spin sum, us),
+    15 (count), 19 / 20 (weight-wait A / B, us) are durations.
+- **Also per shape:** the CTAs still streaming A during the median CTA's wait (slot 9, last A unit not landed) and the
+  same count for A demand (slot 2).
 - **Also reported** (design_opus1 section 4: the reconciliation with Kimi; not part of the gate):
   - own A end -> first B landed;
   - first B after the last A (Kimi's quantity);
@@ -31,8 +48,9 @@ Results go to h200/results/round2_opus1/. Every timed replay sits behind a **rea
   - the helper's doneA credit lag;
   - the consumer A / B tails;
   - weight-wait fractions `mw / span` (>= 0.7 = stream-bound).
-- **K1 reading:** credit lag + A tail >= ~1 us at bs8 / 16, or a weight-wait fraction < ~0.5, means the
-  consumer / helper path is exposed, and K1 (4 compute + 4 epilogue warps) is worth a build.
+- **K1 reading:** `a_exposed` (per CTA: helper credit - last A unit landed = A tail + credit lag) >= ~1 us at
+  bs8 / 16, or a weight-wait fraction < ~0.5, means the consumer / helper path is exposed, and K1 (4 compute + 4
+  epilogue warps) is worth a build.
 
 **A/B (vj_ab, abstat v2.1).**
 - Seeds: judge + 4242+bs + 2 extra seeds at each WGS shape. 8 blocks x 40 reps + A/A (c1b -> c1bxa_).

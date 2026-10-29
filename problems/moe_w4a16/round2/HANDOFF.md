@@ -17,12 +17,26 @@
     a2b20307). Watch: `bash h200/batch_watch.sh h200/results/round2_opus1 <warm> <stp> <c1smoke> <c1ab> -- <k2smoke> <k2ab>`.
   - The #HOLD lines are now at queue lines 275-280.
   KernelLab review request: dev/research/mailbox/to_kernellab/20261029-1720_moe_round2_batch_review.md.
-- localwarm of the batch's modules (warm_r2.py all, ~/okc_torch_ext): partly built. Re-run before the release (it
+- localwarm of the batch's modules (warm_r2.py all, ~/okc_torch_ext): all 32 built (R2_WARM_OK 16:18Z). Re-run before the release (it
   skips what is built), then push with LOCALWARM_NOPUSH=0 once the VM is RUNNING.
 
+- 2026-10-29 ~16:40Z: stp_run.py saves per-CTA stamps (stp_cta_h200_p<k>.npz) and computes per CTA:
+  - the CTAs in phase A during each wait;
+  - idle-HBM time (`idle_c1`, NSAT 35 ESTIMATE);
+  - `a_exposed` = A tail + credit lag.
+  The C1 gate is tightened (README); KernelLab 29zn F1-F3 taken at ~16:45Z:
+  - idle demand = A not done + B streaming;
+  - BIG, AA and IDLE must hold at the SAME shape, for >= 2 of 3 shapes;
+  - a missing helper-credit stamp makes that shape's IDLE false;
+  - idle_c1_Aonly is reported beside it. stp_c1b.py unchanged (bd1ed7c1); the
+  #HOLD commands are unchanged; the queue header md5s are updated.
+  - Desk model behind it: dev/research/moe_round2/hbm_idle_0564.py, design section 4.6. HBM is 34-93 % busy during the
+    wait; C1 <= +0.36..+1.04 % MoE.
+
 ## After the box run (results h200/results/round2_opus1/)
-1. **stp_h200_p1 / p2.json + gate_c1.txt:**
-   - fill section 1's ESTIMATE rows (prologue, remainder) and section 4's per-CTA quantities;
+1. **stp_h200_p1 / p2.json + gate_c1.txt (+ stp_cta_h200_p*.npz for offline re-analysis):**
+   - fill section 1's ESTIMATE rows (prologue, remainder), section 4's per-CTA quantities, and section 4.6's MEASURED
+     idle-HBM numbers (replace the 0564 model);
    - K1 reading: credit lag + A tail >= ~1 us, or weight-wait fraction < ~0.5 -> propose a K1 build.
 2. **ab_c1pf / ab_c1pf_off.json (if GO):**
    - ON - OFF = the prefetch; OFF - c1b = the reschedule;

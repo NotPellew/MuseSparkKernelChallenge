@@ -46,6 +46,15 @@ ARMS = ["V1n", "V1s", "V2f", "V2fs", "V3", "V3s"]
 STAMPED = {"V1s": "V1n", "V2fs": "V2f", "V3s": "V3"}
 # pre-registered gate (README.md): C1 runs only if the readiness wait is the big piece
 GATE_MIN_US, GATE_AA_US, GATE_SHAPES = 1.5, 0.5, 2
+# tightened 2026-10-29 (orchestrator, KernelLab 29zm / 29zn): a shape passes only if BIG, the stamp A/A AND IDLE hold
+# there; IDLE = the median CTA's idle-HBM time during its first-B wait, from where C1 would issue (max(spin entry, helper
+# credit)), with A demand + B streaming counted, >= 1.0 us, and no missing helper-credit stamp. GO = >= 2 passing shapes
+GATE_IDLE_US = 1.0
+# ESTIMATE: CTAs still streaming that saturate HBM (peak 3.8 TB/s, V3 MEASURED 0637 / ~110 GB/s per CTA: Little's law,
+# 3 x 36 KB in flight at ~1 us unloaded latency); 54 (~70 GB/s per CTA) is reported as the sensitivity
+NSAT, NSAT_HI, NPTS = 35, 54, 128
+CTA_SLOTS = (0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 16, 17, 18)   # times (us from the replay's earliest start)
+CTA_DUR = (14, 15, 19, 20)                                        # spin sum (us), spin count, weight-wait A / B (us)
 T0 = time.time()
 
 
@@ -81,6 +90,71 @@ def med(v):
 def mx(v):
     v = [x for x in v if x is not None]
     return max(v) if v else None
+
+
+def overlap_metrics(rows):
+    """KernelLab 29zm, per CTA c that reaches a first B job (spin window [s10, s11], s11 >= s10; a ready job gives a zero
+    window): the CTAs still in phase A during it, and how idle HBM is.
+      streamA(t) = CTAs whose last A unit has not landed (slot 9: still streaming A weights)
+      demandA(t) = CTAs whose consumers have not finished A (slot 2: still issuing; includes their ring's B refills)
+      streamB(t) = CTAs already streaming B: B-start <= t < last B landed (s13), B-start = s11 if > 0 else s12 (KernelLab 29zn F1)
+      idle(t) = 1 - min(1, (demandA(t) + streamB(t)) / NSAT)   (ESTIMATE NSAT, see the constants)
+    idle_wait = integral of idle over [s10, s11]; idle_c1 = the same from max(s10, s17) (helper credit = where C1 issues);
+    idle_c1_Aonly = idle_c1 with demandA only (the size of the F1 correction). ov_no_credit = CTAs with a wait window but no
+    helper-credit stamp (their idle_c1 window falls back to the spin start: the gate then treats the shape as not idle, F3)."""
+    import numpy as np
+    a = np.asarray(rows, dtype=np.float64)
+    sel = (a[:, 10] > 0) & (a[:, 11] >= a[:, 10])
+    if not sel.any():
+        return {}
+    la, ad = np.sort(a[a[:, 9] > 0, 9]), np.sort(a[a[:, 2] > 0, 2])
+    w0, w1 = a[sel, 10], a[sel, 11]
+    u0 = np.minimum(np.where(a[sel, 17] > 0, np.maximum(w0, a[sel, 17]), w0), w1)
+    fr = (np.arange(NPTS) + 0.5) / NPTS
+    bst = np.where(a[:, 11] > 0, a[:, 11], a[:, 12])
+    okb = (bst > 0) & (a[:, 13] > 0)
+    b0, b1 = np.sort(bst[okb]), np.sort(a[okb, 13])
+
+    def pts(lo, hi):
+        return lo[:, None] + (hi - lo)[:, None] * fr[None, :]
+
+    def cnt(arr, lo, hi):  # per CTA x sample point: how many stamps of arr lie after t
+        return arr.size - np.searchsorted(arr, pts(lo, hi), side="right")
+
+    def cnt_b(lo, hi):  # per CTA x sample point: CTAs streaming B (B-start <= t < s13)
+        tt = pts(lo, hi)
+        return np.searchsorted(b0, tt, side="right") - np.searchsorted(b1, tt, side="right")
+
+    def idle(lo, hi, sat, with_b=True):
+        dem = cnt(ad, lo, hi) + (cnt_b(lo, hi) if with_b else 0)
+        return (1.0 - np.minimum(1.0, dem / sat)).mean(axis=1) * (hi - lo) / 1000.0
+    nA, nD, nB = cnt(la, w0, w1).mean(axis=1), cnt(ad, w0, w1).mean(axis=1), cnt_b(w0, w1).mean(axis=1)
+    m = {"ov_wait": float(np.median((w1 - w0) / 1000.0)), "ov_n_streamA": float(np.median(nA)),
+         "ov_n_demandA": float(np.median(nD)), "ov_n_streamB": float(np.median(nB)),
+         "ov_frac_streamA": float(np.median(nA)) / a.shape[0],
+         "idle_wait": float(np.median(idle(w0, w1, NSAT))), "idle_c1": float(np.median(idle(u0, w1, NSAT))),
+         "idle_c1_Aonly": float(np.median(idle(u0, w1, NSAT, with_b=False))),
+         "idle_c1_nsat54": float(np.median(idle(u0, w1, NSAT_HI))), "ov_ctas": int(sel.sum()),
+         "ov_no_credit": int((a[sel, 17] <= 0).sum())}
+    ok = (a[:, 17] > 0) & (a[:, 9] > 0)
+    if ok.any():
+        m["a_exposed"] = float(np.median((a[ok, 17] - a[ok, 9]) / 1000.0))  # helper credit - last A landed = A tail + credit lag
+    return m
+
+
+def cta_dump(h):
+    """h: ROUNDS x G x 32 int64 stamps -> ROUNDS x G x (len(CTA_SLOTS) + len(CTA_DUR)) float32. Times (CTA_SLOTS, us from
+    the replay's earliest start): NaN = missing. Durations (CTA_DUR: spin sum us, spin count, weight-wait A / B us): 0 when
+    missing (not NaN)."""
+    import numpy as np
+    h = h.astype(np.float64)
+    st = h[:, :, 0]
+    t0 = np.where(st > 0, st, np.inf).min(axis=1)
+    tm = h[:, :, list(CTA_SLOTS)]
+    tm = np.where(tm > 0, (tm - t0[:, None, None]) / 1000.0, np.nan)
+    du = h[:, :, list(CTA_DUR)].copy()
+    du[:, :, [0, 2, 3]] /= 1000.0
+    return np.concatenate([tm, du], axis=2).astype(np.float32)
 
 
 def replay_metrics(rows, kind):
@@ -121,6 +195,7 @@ def replay_metrics(rows, kind):
         m["final_exit"] = None if m["exit_max"] is None or m["pass"] is None else m["exit_max"] - m["pass"]
         m["a_stream_bound"] = None if not m["a_span"] or m["mw_a"] is None else m["mw_a"] / m["a_span"]
         m["b_stream_bound"] = None if not m["b_span"] or m["mw_b"] is None else m["mw_b"] / (m["b_span"])
+        m.update(overlap_metrics(rows))
     else:
         f, la, ll, ex = col(8), col(9), col(13), col(5)
         m.update({"start_skew": mx(col(0)), "first_a": med(f), "first_a_max": mx(f), "last_a": med(la), "last_a_max": mx(la),
@@ -135,6 +210,8 @@ def summarize(per):
     for k in keys:
         v = [p[k] for p in per if p and p.get(k) is not None]
         out[k] = round(statistics.median(v), 3) if v else None
+    if any(p and "ov_no_credit" in p for p in per):
+        out["ov_no_credit"] = max(p.get("ov_no_credit", 0) for p in per if p)  # max over replays (F3)
     return out
 
 
@@ -188,6 +265,7 @@ def main():
     flush = torch.ones(64 * 1024, 1024, device=dev)   # 256 MB, READ by torch.sum (vj_ab.py's flush; no dirty lines)
     fsink = torch.empty(1024, device=dev)
     os.makedirs(OUT, exist_ok=True)
+    cta = {}  # per-CTA stamps of the stamped arms (stp_cta_<tag>.npz: ROUNDS x G x slots, see CTA_SLOTS / CTA_DUR)
     res = {"clocks": clk, "grid": G, "rounds": ROUNDS, "local": C.LOCAL, "tag": TAG, "stp_c1b_md5": md5,
            "stp_stream_md5": C.md5(stp_stream.__file__), "flush": "read-only torch.sum 256 MB", "cases": {}}
     wt = {"wAu": state["w"][10], "wBu": state["w"][11], "wAf": state["w"][8], "wBf": state["w"][9]}
@@ -277,6 +355,7 @@ def main():
             dd = [x_ - y_ for x_, y_ in zip(times[a], times[b])]
             row["paired_diff_us"][k] = [round(statistics.median(dd), 3), round(q(dd, 0), 3), round(q(dd, 2), 3)]
         for a in STAMPED:
+            cta[f"{a}_bs{bs}"] = cta_dump(hist[a].view(ROUNDS, G, W).cpu().numpy())
             h = hist[a].view(ROUNDS, G, W).cpu().tolist()
             per = [replay_metrics(h[r], "stream" if a == "V3s" else "c1b") for r in range(ROUNDS)]
             row[a] = summarize(per)
@@ -297,6 +376,12 @@ def main():
             "V1s_a_tail": s1.get("a_tail"), "V1s_b_tail": s1.get("b_tail"), "V2fs_a_tail": s2.get("a_tail"),
             "V1s_a_stream_bound": s1.get("a_stream_bound"), "V1s_b_stream_bound": s1.get("b_stream_bound"),
             "V2fs_a_stream_bound": s2.get("a_stream_bound"),
+            "V1s_ov_wait": s1.get("ov_wait"), "V1s_n_streamA": s1.get("ov_n_streamA"), "V1s_n_demandA": s1.get("ov_n_demandA"),
+            "V1s_frac_streamA": s1.get("ov_frac_streamA"), "V1s_idle_wait": s1.get("idle_wait"),
+            "V1s_idle_c1": s1.get("idle_c1"), "V1s_idle_c1_nsat54": s1.get("idle_c1_nsat54"),
+            "V1s_idle_c1_Aonly": s1.get("idle_c1_Aonly"), "V1s_n_streamB": s1.get("ov_n_streamB"),
+            "V1s_no_credit": s1.get("ov_no_credit"),
+            "V1s_a_exposed": s1.get("a_exposed"), "V2fs_idle_c1": s2.get("idle_c1"),
         }
         res["cases"][f"bs{bs}"] = row
         log(f"STP_CASE bs{bs}: " + json.dumps({k: row[k] for k in ("median_us", "iqr_us", "paired_diff_us", "split")}))
@@ -306,39 +391,54 @@ def main():
         res["gate"] = gate(res)
         res["elapsed_s"] = round(time.time() - T0, 1)
         json.dump(res, open(os.path.join(OUT, f"stp_{TAG}.json"), "w"), indent=1)
+        import numpy as np
+        np.savez_compressed(os.path.join(OUT, f"stp_cta_{TAG}.npz"), slots=np.array(CTA_SLOTS + CTA_DUR), **cta)
     table(res)
     log(f"STP_DONE {OUT} ({'LOCAL sm_120: iteration only' if C.LOCAL else 'H200'})")
 
 
 def gate(res):
-    """pre-registered (README.md): BIG(bs) = V1s readiness wait (median CTA, summed over its B-job entries) >= 1.5 us and
-    >= every other measured piece (V1s B-end spread, V1s barrier, prologue V2fs - V3s); counted only where the stamp A/A
-    |V1s - V1n| <= 0.5 us. GO if BIG at >= 2 of bs 1 / 8 / 16."""
+    """pre-registered (README.md), per shape bs of 1 / 8 / 16:
+    BIG = V1s readiness wait (median CTA, summed over ALL its B-job entries) >= 1.5 us and >= every other measured piece
+          (V1s B-end spread, V1s barrier, prologue V2fs - V3s);
+    AA  = stamp A/A |V1s - V1n| <= 0.5 us;
+    IDLE = V1s median CTA idle-HBM time during its FIRST-B wait from C1's issue point (idle_c1: demand = CTAs not done
+          with A + CTAs streaming B, NSAT 35) >= 1.0 us, and no CTA of any replay lacks the helper-credit stamp.
+    GO if BIG and AA and IDLE hold at the SAME shape for >= 2 of the 3 shapes (KernelLab 29zn F1-F3)."""
     per = {}
     for k, r in res["cases"].items():
         sp = r["split"]
         w = sp["V1s_wait"]
         others = [v for v in (sp["V1s_b_end_spread"], sp["V1s_barrier"], sp["prologue_V2fs-V3s"]) if v is not None]
         aa = r["paired_diff_us"]["V1s-V1n"][0]
+        idle, nocred = sp.get("V1s_idle_c1"), sp.get("V1s_no_credit")
         per[k] = {"wait": w, "max_other": max(others) if others else None, "aa": aa,
                   "aa_ok": abs(aa) <= GATE_AA_US,
-                  "big": w is not None and w >= GATE_MIN_US and (not others or w >= max(others))}
-    n = sum(1 for v in per.values() if v["big"] and v["aa_ok"])
-    return {"per_shape": per, "n_big": n, "decision": "GO" if n >= GATE_SHAPES else "SKIP"}
+                  "big": w is not None and w >= GATE_MIN_US and (not others or w >= max(others)),
+                  "idle_c1": idle, "idle_c1_Aonly": sp.get("V1s_idle_c1_Aonly"), "no_credit": nocred,
+                  "idle_ok": idle is not None and idle >= GATE_IDLE_US and nocred == 0}
+        per[k]["pass"] = per[k]["big"] and per[k]["aa_ok"] and per[k]["idle_ok"]
+    n = sum(1 for v in per.values() if v["pass"])
+    return {"per_shape": per, "n_pass": n, "decision": "GO" if n >= GATE_SHAPES else "SKIP"}
 
 
 def table(res):
     print("\n| bs | V1n | V1s-V1n | V2fs-V2f | V3s-V3 | V2f-V3 | V1s wait (sum) | first spin | B-end spread | barrier | "
           "prologue V2fs-V3s | V2fs wait | V3s B-end spread | big | own A->B | B after last A | A spread | credit lag | "
-          "A tail | B tail | A wait-on-weights frac | B frac |", flush=True)
-    print("|---" * 22 + "|", flush=True)
+          "A tail | B tail | A wait-on-weights frac | B frac | CTAs streaming A in wait | idle HBM in wait | idle from C1 issue "
+          "(gate, A+B) | idle A only | idle NSAT54 | CTAs streaming B in wait | no-credit CTAs | A exposed (tail + credit) | "
+          "idle ok | shape passes |", flush=True)
+    print("|---" * 32 + "|", flush=True)
     for k, r in res["cases"].items():
         p, sp, g = r["paired_diff_us"], r["split"], res["gate"]["per_shape"][k]
         print(f"| {k} | {r['median_us']['V1n']} | {p['V1s-V1n'][0]} | {p['V2fs-V2f'][0]} | {p['V3s-V3'][0]} | {p['V2f-V3'][0]} | "
               f"{sp['V1s_wait']} | {r['V1s'].get('spin_first')} | {sp['V1s_b_end_spread']} | {sp['V1s_barrier']} | "
               f"{sp['prologue_V2fs-V3s']} | {sp['V2fs_wait']} | {sp['V3s_b_end_spread']} | {g['big'] and g['aa_ok']} | "
               f"{sp['V1s_own_a_to_b']} | {sp['V1s_b_after_last_a']} | {sp['V1s_a_end_spread']} | {sp['V1s_credit_lag']} | "
-              f"{sp['V1s_a_tail']} | {sp['V1s_b_tail']} | {sp['V1s_a_stream_bound']} | {sp['V1s_b_stream_bound']} |", flush=True)
+              f"{sp['V1s_a_tail']} | {sp['V1s_b_tail']} | {sp['V1s_a_stream_bound']} | {sp['V1s_b_stream_bound']} | "
+              f"{sp['V1s_n_streamA']} | {sp['V1s_idle_wait']} | {sp['V1s_idle_c1']} | {sp['V1s_idle_c1_Aonly']} | "
+              f"{sp['V1s_idle_c1_nsat54']} | {sp['V1s_n_streamB']} | {sp['V1s_no_credit']} | {sp['V1s_a_exposed']} | "
+              f"{g['idle_ok']} | {g['pass']} |", flush=True)
     print("STP_GATE " + json.dumps(res["gate"]), flush=True)
 
 
@@ -360,8 +460,8 @@ def agree():
                if not (c["stats"].get("V1n_ref_ok") and c["stats"].get("V1s_ref_ok") and c["stats"].get("trace_ref_ok"))]
     if bad_ref:
         final, why = "SKIP", f"reference check failed at {sorted(set(bad_ref))}"
-    line = f"GATE_C1 {final} ({why}; waits " + json.dumps(
-        [{k: v["wait"] for k, v in r["gate"]["per_shape"].items()} for r in complete]) + ")"
+    line = f"GATE_C1 {final} ({why}; wait / idle_c1 / shape pass per shape " + json.dumps(
+        [{k: [v["wait"], v.get("idle_c1"), v.get("pass")] for k, v in r["gate"]["per_shape"].items()} for r in complete]) + ")"
     print(line, flush=True)
     open(os.path.join(OUT, "gate_c1.txt"), "w").write(line + "\n")
     return 0 if not bad_ref and len(complete) >= (1 if C.LOCAL else 2) else 1

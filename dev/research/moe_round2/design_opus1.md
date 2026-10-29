@@ -284,3 +284,8 @@ The final (V2-V2f = 0.5 / 0.8 / 1.1 us) and the math (V1-V2 = 0.8 / 1.2 / 0) are
   - The fix would be a smaller K, or a prefetch issued only once most CTAs are done: a later A/B, not this batch.
 - **Measuring it on the box:** the per-CTA overlap could be measured directly if stp_run.py saved its per-CTA stamp
   arrays. Today it saves only summaries; adding that would be a 2-line change and a new md5: the orchestrator's call.
+- **Update ~16:40Z (orchestrator GO):** stp_run.py now saves per-CTA stamps and measures this directly on the box.
+  - Per CTA: the CTAs still streaming A / demanding A during its wait, and its idle-HBM time from C1's issue point
+    (`idle_c1`).
+  - The C1 gate is tightened: GO also needs idle_c1 >= 1.0 us at >= 2 of bs 1 / 8 / 16 (README).
+  - The kernels are unchanged: stp_c1b.py stays bd1ed7c1.

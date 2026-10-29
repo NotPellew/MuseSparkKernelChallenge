@@ -30,13 +30,18 @@ try:  # pricing policy: SCHEDULING_STATE_ALLOWED means the current spot price is
         iid = conf.get("VMCTL_INSTANCE_ID", "").strip().strip('"')
         inst = json.loads(subprocess.run([N, "--profile", "okc-vm-control", "compute", "instance", "get", "--id", iid, "--format", "json"],
                                          capture_output=True, text=True, timeout=60).stdout)
-        pid = inst["spec"]["spot_pricing_policy"]["id"]
+        follows = inst["spec"].get("follows_spot_price") is not None   # an empty {} marks "follow the spot price"
+        pid = (inst["spec"].get("spot_pricing_policy") or {}).get("id")
     except Exception:
-        pid = None
+        follows, pid = False, None
+    if follows and not pid:   # Yannic 2026-10-29 ~17:45Z: VM set to follow the spot price (no max): always schedulable
+        raise StopIteration
     pol = [x for x in pp.get("items", []) if (x["metadata"]["id"] == pid if pid else x["metadata"]["name"] == "okc-h200-dev")]
     sched = pol[0]["status"].get("scheduling_state", "?") if pol else "?"
     if pol and sched != "SCHEDULING_STATE_ALLOWED": ok = False
     seen.append(f"pricing={sched.replace('SCHEDULING_STATE_','')} max={pol[0]['spec']['pricing']['max_price_v1']['max_price'] if pol else '?'}")
+except StopIteration:
+    seen.append("pricing=FOLLOWS_SPOT max=none")
 except Exception as e:
     seen.append(f"pricing=? ({e})")
 print("capacity eu-north1 h200 1gpu preemptible:", " ".join(seen) or "no entry", "->", "OK" if ok else "LOW")

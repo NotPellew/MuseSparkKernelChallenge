@@ -239,7 +239,7 @@ RSH_STR="ssh ${SSHO[*]}"
 EXCLUDES=(--exclude .venv --exclude .venv-judge --exclude __pycache__ --exclude 'h200/results/*')
 
 looks_host() {  # "okc-h200" / user@host / IPv4 / localhost; anything else is a repo path (e.g. submission.py)
-  [[ "$1" == *@* || "$1" == localhost || "$1" == "okc-h200" || "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+  [[ "$1" == *@* || "$1" == localhost || "$1" =~ ^okc-h[0-9]+[a-z]*$ || "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]   # okc-h200 / okc-h200p / okc-h100 (2026-10-29)
 }
 
 gpu_spec_check() {  # $1 command name, $2 spec (local, syntactic only: the VM checks the lane count)
