@@ -5,6 +5,16 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
 
 ## Open questions
 
+### 19:44 UTC 10-29: top-50 push, prep lanes running; box OFF. No decision needed yet
+- **Goal:** about +1.5-1.8 % on decode (2.1229 -> ~2.155-2.16). The submit rule is unchanged.
+- **Running (all desk / local):**
+  - Kimi: attention inside decode. This is the lead lane, the only one that could close the gap alone (+0.4-0.8 % realistic).
+  - Opus large-T: lever A stamps (spread the routing over CTAs, +0.28-0.52 %) and the L1 stamps.
+  - Opus #1: the H-HMIO falsifier, with a control arm (at most ~+0.4 %; a cheap rider only).
+- **Closed:** B7, a stronger lossless weight code (dev/research/b7_decode_estimate.md). Realistic -1.1 %, best +0.3 %: the 12-bit decode chain is already on the critical path at these shapes.
+- **Box tooling:** a clock-lock readback gate now runs in every `up` (KernelLab wrote it, I reviewed it and wired it in; commit 1ad393c5). The 10-27 logs show that a working lock idles at 1830 MHz, so the earlier "the lock did not take" worry is unproven. The next `up` settles it.
+- **Next:** once the lanes report, ONE combined box window. KernelLab reviews the job list, then I ask you for the GO with a question.
+
 ### 19:20 UTC 10-29: long batch done; stack8d v2 submitted (2.1171x, board row unchanged). No decision needed
 - **The box batch ran ~26 min** (~$2.40): 9 jobs, all clean; the VM is stopped.
 - **stack8d v2 beat the board file v2bw4 on the box:** 1.24 % faster, CI low end +1.12 %. The okc check gave 2.1373, so it went in under your standing rule. The **run drew 2.1171**, below the board row 2.1229 (v2bw4's lucky draw), and the board keeps the best run, so our row is unchanged (rank 98).
