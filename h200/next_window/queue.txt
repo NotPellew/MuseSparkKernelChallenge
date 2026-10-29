@@ -313,3 +313,7 @@
 # in probe_flags.py: PROBE_INVALID_AA / GO / FLAG_ONLY / NO_GO). Lab only, never submitted. #HOLD. md5 probe_flags.py 192ccc99, warm_flags.py 9df97f2d (T3).
 # Release: LOCALWARM_NOPUSH=0 bash dev/tools/localwarm.sh problems/decode_layer/attn_full/warm_flags.py all (5 af_* builds in ~/okc_torch_ext, built ~19:55Z).
 #QUEUED 0659-nw-kimi-attn-flags 20:06Z kimi-attn-flags|20m|x|problems/decode_layer/attn_full|python3 problems/decode_layer/attn_full/probe_flags.py --reps 24; rc=$?; mkdir -p h200/results/attn_flags; cp -f problems/decode_layer/attn_full/probe_flags.json h200/results/attn_flags/ 2>/dev/null; exit $rc   # verify-16/32 full: base, base2 (A/A), pk2, now0, both
+# --- 2026-10-29 20:16Z T3: STAMP rerun (KernelLab zzb approved the stability-rule rev: drv 181a38d2, sum 3eb1fb1b, jobs d851f471, MD5SUMS d0b384ad, device d1488c3f). #HOLD.
+#HOLD t3-s8d-warm|15m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh smoke def   # warm-up: cold-prepare rule
+#HOLD opus-stamp-clock|5m|x|problems/decode_layer/stack/stamp|bash problems/decode_layer/stack/stamp/stamp_jobs.sh clock   # steady-clock rule (>= 1800, min >= median - 15, no throttle bits, spin within 2 %)
+#HOLD +opus-stamp-run|20m|x|-|bash problems/decode_layer/stack/stamp/stamp_jobs.sh run   # lever A + L1, raw-us GO / NO-GO
