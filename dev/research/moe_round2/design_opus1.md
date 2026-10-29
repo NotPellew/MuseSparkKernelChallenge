@@ -289,3 +289,167 @@ The final (V2-V2f = 0.5 / 0.8 / 1.1 us) and the math (V1-V2 = 0.8 / 1.2 / 0) are
     (`idle_c1`).
   - The C1 gate is tightened: GO also needs idle_c1 >= 1.0 us at >= 2 of bs 1 / 8 / 16 (README).
   - The kernels are unchanged: stp_c1b.py stays bd1ed7c1.
+
+## 5. K1 plan from the round-2 stamps (desk, 2026-10-29 ~18:05Z; box 0640 data, no build)
+
+Labels as before. Data:
+- **MEASURED:** h200/results/round2_opus1/stp_h200_p1/p2.json + stp_cta_*.npz (per CTA, 150 replays x 2 processes,
+  read-only flush, judge seeds).
+- **SOURCE / SASS:** c1b's judge-nvcc preflight dumps (TINY / TINY2 / MID, the per-unit HMMA loop windows and the WS
+  helper loop).
+
+### 5.1 Where the consumer time per unit goes
+Per CTA, per unit, medians over CTAs and replays; both processes agree to 0.01 us:
+
+| us per unit | bs1 | bs8 | bs16 | label |
+|---|---|---|---|---|
+| pure stream V3: A-unit landing cadence | 1.071 | 1.081 | 1.055 | MEASURED |
+| no-math V2fs: landing cadence | 1.047 | 1.067-1.081 | 1.060 | MEASURED (= the stream) |
+| V2fs consumer busy (span - weight wait) | 0.57 | 0.51 | 0.50 | MEASURED |
+| c1b + stamps V1s: landing cadence | 1.210 | 1.209 | 1.186 | MEASURED |
+| V1s consumer busy | 1.12 | 1.10 | 1.09 | MEASURED |
+| V1s weight wait per unit | 0.08 | 0.09 | 0.09 | MEASURED |
+| stamp cost per unit (V1s - V1n end to end / units) | 0.06 | 0.05 | 0.045 | MEASURED / DERIVED |
+
+**The stream is not the limit; the consumer is.**
+- c1b's per-unit cadence is ~1.15 us without the stamps, vs the stream's 1.06-1.08: consumer-bound by ~8 %.
+- That is the math exposure V1n - V2f - final ~ 0 / ~1.1 / ~6.2 us at bs1 / 8 / 16 (MEASURED V1n - V2f 0.54 / 1.9-2.1 /
+  7.35, minus the final 0.5 / 0.8 / 1.1). bs16 has 87 units per CTA, so 0.08 us per unit adds up there.
+
+**Per unit, per compute warp (SASS: the HMMA loop windows):** 727-794 instructions.
+- 32 HMMA, 32-33 LDS (codes + scales).
+- Dequant / scale bit ops (LOP3 / SHF / PRMT / LEA) ~290.
+- 128 HMUL2 (the bf16 scale multiply).
+- IMAD / IADD / ISETP / SEL 130-210; moves 13-54; sync / branch 19-34.
+- Per 32-bit code word that is KB M-DQ9's "9 dequant + 2 scale + 4 HMUL2 + ~5 overhead". **L13 is the searched
+  family's floor (M-DQ9: 0 layouts under 9 ops); dequant + scale is ~75 % of the issue slots.**
+
+**Issue load per sub-partition (SOURCE + SASS, ESTIMATE):**
+- 9 warps, round-robin over the 4 SMSPs. SMSP 0 holds compute warps 0 and 4, the WS helper (warp 8), and tid 0's
+  per-unit TMA refill (ws_issue).
+- The helper's loop body is 362-489 static instructions (both branches), so ~200-300 issued per unit.
+- SMSP 0: ~2 x 760 + ~250 ~ 1750 issue slots per unit, vs ~1520 on SMSPs 1-3 (+~15 %).
+- 1750 slots at 1.83 GHz = 0.96 us of pure issue; the measured busy is 1.09-1.12 (IPC ~0.87 on that SMSP). Every unit
+  ends in the WSB CTA_SYNC, so the slowest SMSP sets the cadence.
+- **Hypothesis H-SMSP0:** the +~12 % cadence over the stream is SMSP 0's extra helper + refill issue. Consistent with:
+  - the measured excess (+12 % cadence vs +15 % issue);
+  - the stamp cost: 2 globaltimer reads on warp 0 per unit cost 0.045-0.06 us per unit end to end, so warp 0 is on
+    the critical path.
+  - Not proven.
+
+**What the rest is:** V2fs's 0.5 us per unit is the no-math consumer's pace. That is the helper's per-unit epilogue
+time throttling it through the 4-buffer red handshake (ESTIMATE). It is NOT the binding path in V1, where the consumer
+needs 1.1.
+
+### 5.2 What a consumer-path change can recover (upper bounds)
+- **Steady state:** cadence 1.15 -> 1.07 (the stream) saves at most the math exposure ~0 / ~1.1-1.3 / ~6.2 us
+  (bs1 / 8 / 16).
+- **Tails:** the A tail 1.06-1.12 and B tail 1.18-1.31 us shrink in proportion to the per-unit time (~0.1 each).
+- **What it cannot touch:**
+  - the doneA credit lag 0.9-1.4 us (helper epilogue + __threadfence before the atomic);
+  - the barrier 0.42;
+  - the A-finish spread;
+  - V2f - V3's no-math structure (6.0 / 8.3 / 9.4), apart from the tails.
+
+### 5.3 K1 (Kimi: 4 compute + 4 epilogue warps) vs K1L (8 compute + 4 helpers)
+- **K1** keeps the issue work per SMSP (4 warps x ~1520 = 8 x ~760). It balances the helper load (~1560 per SMSP), but
+  leaves ONE compute warp per SMSP.
+  - It loses the second warp's latency hiding (today IPC ~0.87 with 2-3 warps).
+  - It doubles `x0` (NCH 16: +64 registers, Kimi's 206-208).
+  - It needs new scale-word indexing in the skinny loop: the code assumes 8 chunks per warp, or the NW = 16 special case.
+  - ESTIMATE: anywhere from a loss (single-warp IPC ~0.75 -> ~2080 cycles per unit, slower than today) to K1L's gain.
+- **K1L keeps c1b's compute layout** (NW = 8, NCH 8, 142 registers, WSB CTA_SYNC: K2 showed async release loses).
+  - It adds 3 helper warps (12 warps, 384 threads: register cap 168 > 142). Helper h runs units q = h (mod 4), which
+    is exactly the red buffer bb = q % NRB it already owns (NRB = 4), so the handshake per buffer is unchanged.
+  - SMSP load becomes ~1520 + ~65 per SMSP: the same balance as K1 with both compute warps kept.
+  - New protocol piece (also needed by K1): the A-segment doneA credit. With 4 helpers, the one finishing a segment's
+    last epilogue credits, after a per-segment shared counter. Each helper does `__threadfence()` then a shared
+    atomicAdd; the last one reads, fences, then does the global credit. TG (TINY) has 2 segments.
+  - The skinny loop's text is unchanged, but ptxas reorders it on any edit (section 4.5): the A/B needs its own
+    control (below).
+
+| ESTIMATE (if H-SMSP0 holds) | bs1 | bs8 | bs16 | MoE | decode |
+|---|---|---|---|---|---|
+| K1L realistic (half the gap) | -0.1 | -0.5 | -3.0 | +0.70 % | +0.36 % |
+| K1L / K1 best (stream-bound) | -0.3 | -1.2 | -6.2 | +1.57 % | +0.78 % |
+| K1 plausible loss (IPC) | +0.5 | +1.0 | +4.0 | -1.2 % | -0.6 % |
+
+Decode uses %/us: d1 + v1 run TINY, d16 runs MID. If H-SMSP0 is false (the extra cadence is latency, not issue),
+K1L ~0.
+
+**KB check:**
+- Unlike FAST1 = 3 / route1 (the prologue / route), NACC (accumulators), UWARP, TG / tiny readiness, M-RINGNS, K2
+  (release protocol, REAL LOSS) and NW 16 -> 8 (Oct 26, adopted), K1L touches only the epilogue distribution.
+- No row tests extra helper warps. FINSS0 / FINC are the WGS final: unrelated.
+
+### 5.4 Risks
+- **Registers:** K1L 142 (cap 168 at 384 threads): OK. K1 206-208 (cap 255 at 256 threads): OK on paper; ptxas decides.
+- **WGS / fallback:** untouched (OKC_WS skinny builds only): gate byte-identical.
+- **war:** the per-buffer red handshake is unchanged. The new credit counter adds shared atomics and fences, not new
+  async-proxy releases. Gate: war <= c1b's 2 / 9 / 10.
+- **Codegen (section 4.5):** any edit reorders the skinny HMMA loops.
+  - K1L's control: the same file with the 3 extra helpers disabled at run time (`p.zero`: the extra helpers exit, and
+    helper 0 runs every q).
+  - That twin differs in launch shape, so pair it with the plain c1b A/B.
+- **Correctness:** a new cross-warp credit protocol. TG has 2 segments, MID SPLIT jobs, WSBL's last units stay with the
+  compute warps.
+  - Gates: local_check (TINY / TINY2 / MID + edge routings); its KB infra blind spot (it checks only the 3rd
+    launch), so add a back-to-back changing-input soak; compute-sanitizer racecheck / synccheck (the s8d san job pattern).
+- **Cooperative launch:** 12 warps x 1 CTA / SM, smem unchanged: still 132 co-resident (check in preflight).
+
+### 5.5 Effort and gates
+- **K1L:** ~half a day.
+  - Code: the helper loop stride + the credit counter + NTL 288 -> 384.
+  - Gates: preflight (0 spills, regs <= 168, war <= base, WGS / fallback identical), local_check + soak + san, two
+    different-vendor reviews, then a box smoke + A/B vs c1b (+ A/A, + its p.zero twin).
+- **K1:** ~1-1.5 days. NW = 4 support in the skinny loop (scales for 16 chunks, x0), the same credit protocol, the
+  same gates, plus a register / IPC risk.
+- **Recommendation:** falsify H-SMSP0 first; build K1L only on a pass; K1 only if K1L passes and per-warp issue is
+  still the limit.
+
+### 5.6 Cheapest falsifier (one ~5 min box job, no candidate build)
+1. **ncu on c1b's skinny moe_fused** at bs8 / bs16 (judge seeds): `smsp__inst_executed` .max / .avg / .min and
+   `smsp__issue_active` .max / .avg.
+   - Pre-registered: H-SMSP0 holds if inst max / avg >= 1.08 AND issue_active max / avg >= 1.08 at both shapes.
+2. **A "helper-lite" timing arm** in the stamp harness: stp_c1b + OKC_HLITE (the helper keeps every handshake, credit
+   and the B-phase ss atomics, but skips the SILU / norm math and the y / inter stores). Measurement only; wrong
+   output.
+   - Pre-registered: GO for K1L if the V1 per-unit cadence drops >= 0.05 us (end to end >= 3 us at bs16) vs V1n.
+   - If it doesn't move, the helper's issue load is not on the critical path, and K1 / K1L close.
+- Cost: one make_stp-style generator flag (~10 lines) + an ncu line on the existing h200/ncu.sh path; ~5 min of box.
+
+### 5.7 Round 2b: the falsifier as built (2026-10-29 ~18:32Z; orchestrator + KernelLab 29zo)
+- **Files:** round2/make_hl.py -> hl_c1b.py, with OKC_HLITE (helper-lite) and OKC_HHEAVY (helper-heavy, optional arm);
+  round2/r2b_run.py (modes hl / wgs / --decide); round2/jobs_r2b.sh (hl / ncu / wgs).
+- **Helper-lite as compiled:** sm_90a SASS, MEASURED from the local judge-image build. Per kernel: -176 static
+  instructions (TINY2: LDS -9, MUFU -4, FADD -46, SHFL -12); STG / RED / HMMA unchanged; regs 145 / 149 / 153 =
+  base; 0 spills.
+  - That is ~25-30 % of the helper's executed work per unit (the index math, handshakes, stores and atomics stay by
+    design, so the doneA fences keep their cost).
+  - Under H-SMSP0 that predicts only ~2-3 us at bs16 and ~0.7-1 at bs8: **the -3.0 us bar may give a false FAIL.**
+- **Helper-heavy (`R2B_HEAVY=1`):** OKC_HHEAVY=12, +8 x 12 xorshift-multiply steps per unit (static +260-300, IMAD
+  +120-135); regs unchanged, 0 spills; output correct.
+  - Under H-SMSP0 its +~240 issue slots per unit on SMSP 0 should cost ~+0.1-0.2 us per unit (bs16 +9-17 us).
+  - If the helper is off the critical path, ~0. Part of the re-registered rule (below).
+- **Rule, RE-REGISTERED 2026-10-29 ~18:35Z (orchestrator) BEFORE any data** (KernelLab reviews it with the batch).
+  It replaces the -3.0 us helper-lite bar, a likely false FAIL. Per hl process (>= 2), bs8 values = bs16 x 29 / 87
+  units per CTA:
+  - (a) ncu smsp__issue_active max / avg >= 1.08 at bs8 AND bs16 (smsp__inst_executed and warps per sub-partition
+    reported alongside);
+  - (b) helper-heavy (V1hh, now ON by default) ADDS: V1hh - V1n >= +4.5 us at bs16 (half the 9-17 us predicted lower
+    bound) and >= +1.5 us at bs8;
+  - (c) helper-lite CUTS: V1h - V1n <= -1.0 us at bs16 and <= -0.35 us at bs8.
+  - **PASS** = (a), (b) and (c) in every process: build K1L.
+  - **FAIL** = (a) fails, or the helper-heavy add is < +1.5 us at bs16 in every process (the helper is off the critical
+    path): K1 and K1L close.
+  - **INCONCLUSIVE** = anything else, including missing data: no build; report.
+  - Implemented in round2/r2b_run.py decide(). Tested on synthetic inputs: PASS / FAIL (a) / FAIL (heavy) /
+    INCONCLUSIVE.
+- **ncu:** `--cache-control none --clock-control none` (KernelLab 29zo), eager kernel_fn via h200/profile_one.py
+  (scored index 3 = bs8, 1 = bs16).
+  - Also reports smsp__warps_launched max / avg: 3 / 2.25 confirms the 9 warps -> 3 on one sub-partition.
+  - The ncu kernel duration is cross-checked against the hl job's event-timed V1n medians; > 15 % is flagged, not gated.
+- **WGS rider:** my own harness (r2b_run.py wgs) on KernelLab's committed fp_c1b.py 75e58aaf / fp_stream.py 97e6ea4a,
+  md5-asserted; no fp_run.py.
+  - V1 c1b, V2, V2f, V3 at bs32 / 128 / 256, read-only flush, 2 processes x 120 rounds.
+  - Not runnable locally (WGS is sm_90a-only); its builds are localwarmed.

@@ -167,3 +167,18 @@
 ### Closed this round
 - Lever 1 (_boundary2 fold): NO-GO (0615, T8 tail 8.9-14.5 us). Lever 4 (T=32 fused pooler + router) and the MoE final fast
   path port: CLOSED by the orchestrator / KernelLab (KB D-T32-ROUTE-DESK, D-FFPI-PORT). No further micro levers queued.
+
+## 2026-10-29 18:23Z: DECODE group staged as #HOLD for the long window (queue end, 12 lines)
+- D1 `opus-s8d2-def-ab` reruns 0635 (stack8d def vs v2bw4).
+- D3 `opus-s8d-ncu`: ncu_proj/run_ncu.sh (README there).
+- D2 stack8e, three sub-chains:
+  - smoke -> +on gate/judge/b2bv1f/san;
+  - off gate -> +judge/+san;
+  - def gate -> +A/B vs stack8d.
+- Preflight of stack8e re-run: PASS. All builds warm.
+- Lever 5: desk estimate +0.11 % central (< 0.2 %), not built (NEXT_LEVERS.md).
+- 18:34Z rev (KernelLab 29zo):
+  - +`opus-s8d-nsys` (ncu_proj/run_nsys.sh: L2 gap rule at T128/256 plus sk2 durations at T1/8/16).
+  - ncu now runs with --cache-control none plus a cold reference, and a > 15 % nsys cross-check.
+  - L1 (K7/K8 stamps) was SKIPPED: estimated 2-3 h of prep. The K7 tail is identical to v2bw4's. The K8 PDL block differs only by 4 new __shared__ declarations, so stamp stack8d.
+  - Existing hooks a future build can reuse: moe OKC_DEBUG + scratch[3] dbg (8 slots per CTA); sk2 SK2_DIAG dg&32 (per CTA smid / start / end at dbg[8192+3cta]).

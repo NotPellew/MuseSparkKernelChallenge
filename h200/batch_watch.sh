@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Watch one released box batch to the end, then park the box. Batch mode (Yannic 2026-10-29): run only what was
 # approved, stop the VM right after it, never wait for the idle shutdown.
-#   bash h200/batch_watch.sh RESULTS_RELDIR JOB_ID [JOB_ID ...] [-- JOB_ID ...]
+#   bash h200/batch_watch.sh RESULTS_RELDIR[,RELDIR2,...] JOB_ID [JOB_ID ...] [-- JOB_ID ...]
+#   (a comma-separated list fetches several result dirs; job logs + LOGS_MISSING go into the FIRST one)
 # e.g. bash h200/batch_watch.sh h200/results/feed_probe_2026-10-29 0636 0637 0638
 #      bash h200/batch_watch.sh h200/results/moe_round2 0640 0641 0642 0643 -- 0644 0645
 # "--" separates INDEPENDENT groups: fail-stop (cancel the rest) applies within a group only, so a failure in one
@@ -21,7 +22,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 [[ $# -ge 2 ]] || { echo "usage: $0 RESULTS_RELDIR JOB_ID [JOB_ID ...] [-- JOB_ID ...]"; exit 2; }
-R=$1; shift; ARGS=("$@"); H=okc-h200p
+RL=$1; shift; ARGS=("$@"); H=okc-h200p
+IFS=, read -r -a RDIRS <<<"$RL"; R=${RDIRS[0]}   # R = the first dir: job logs + LOGS_MISSING
 IDS=(); for a in "${ARGS[@]}"; do [[ "$a" == -- ]] || IDS+=("$a"); done   # every job id, for the fetch
 (( ${#IDS[@]} )) || { echo "usage: no job ids"; exit 2; }
 now() { date -u +%Y-%m-%dT%H:%M:%S+00:00; }
@@ -56,7 +58,7 @@ wait_job() {  # $1 id -> JRC = the job's own exit code (130 when cancelled, 1 wh
     esac
   done
 }
-mkdir -p "$R"
+for d in "${RDIRS[@]}"; do mkdir -p "$d"; done
 fail=0; failed_at=""
 run_group() {  # fail-stop within one group of job ids
   local G=("$@") i id rc later
@@ -82,7 +84,10 @@ for a in "${ARGS[@]}" --; do   # the trailing -- flushes the last group
 done
 logs_ok=1; missing=()
 for try in 1 2 3; do
-  timeout 600 rsync -a "$H:/home/okc/MuseSparkKernelChallenge/$R/" "$R/" >/dev/null 2>&1; rs=$?
+  rs=0
+  for d in "${RDIRS[@]}"; do
+    timeout 600 rsync -a "$H:/home/okc/MuseSparkKernelChallenge/$d/" "$d/" >/dev/null 2>&1 || rs=$?
+  done
   logs_ok=1; missing=()
   for id in "${IDS[@]}"; do
     # 29zl: fetch into a .tmp and keep it only if non-empty, so a retry's ssh blip never overwrites a good log

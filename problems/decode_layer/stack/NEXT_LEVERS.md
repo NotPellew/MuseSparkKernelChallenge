@@ -74,3 +74,15 @@ Last-CTA-done tail (one CTA: slot sums, s2 on 1024 columns, hidden for 8192 x T)
 | 8 | 512 / 1024 | 14.46 / 8.93 us | 24.74 / 13.47 us |
 Go criterion was a T8 tail < 1.5 us; today's _boundary2 incr is 4.7-4.9 us. Even T1's tail (3.7 us) eats the whole saving:
 one CTA cannot move T x 8192 outputs fast enough, and a polled grid wait is ruled out (b1px). Lever 1 CLOSED.
+
+## 2026-10-29 18:20 UTC: lever 5 (d16 routing spread) desk estimate: SKIP (below the +0.2 % bar)
+- MEASURED (KB D-RF-NP2RR2B): v2bw4's pr at T16 is 19.5 us vs 16.3 us without routing work, so +3.2 us.
+- MEASURED (same row, v2b8 at d16 with RR off): the router-first stage order alone costs ~+1.8 us of pr.
+  - Spreading the routing over more CTAs does not touch that part.
+  - The share a spread can address is therefore ~1.4 us (DERIVED). That is the tail of the top CTA's routing warps, 4 tokens each.
+- Score per us (table above): d16 sliding 0.089 % + d16 full 0.019 % = 0.108 %/us.
+  - Ceiling, if the whole 1.4 us goes away: +0.15 %.
+  - Central ESTIMATE: ~1.0 us recovered (the polling of the second-level router counter and the per-launch epoch cost ~0.2-0.4 us), so ~+0.11 %.
+  - Range +0.05..+0.15 %.
+- Build: a cross-CTA epoch poll in the routing warps plus gates in both states (T 9..16 and the O1 states). The ESTIMATE is > 2 h.
+- Both criteria fail (central < +0.2 %, build > 2 h): lever 5 is not built. REVISIT only if the router-first cost is removed first, which would move the bar.

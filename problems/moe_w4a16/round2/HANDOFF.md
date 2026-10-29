@@ -33,6 +33,15 @@
   - Desk model behind it: dev/research/moe_round2/hbm_idle_0564.py, design section 4.6. HBM is 34-93 % busy during the
     wait; C1 <= +0.36..+1.04 % MoE.
 
+## Round 2b (staged #HOLD ~18:33Z for Yannic's long window; design section 5.6-5.7)
+- jobs_r2b.sh: hl (helper-lite + helper-heavy: R2B_HEAVY=1 is the default since ~18:35Z), ncu (+ --decide ->
+  k1l_falsifier.txt: PASS / FAIL / INCONCLUSIVE under the re-registered rule, design 5.7), wgs (read-only-flush
+  structure at bs32 / 128 / 256). Results h200/results/round2b_opus1/.
+- The batch was built in ~/okc_torch_ext (warm_r2b.py all, PC only); push at release.
+- If PASS: build K1L (section 5.3-5.5).
+- If FAIL: K1 and K1L close.
+- If INCONCLUSIVE: report, no build. (Helper-lite strips only ~30 % of the helper, hence the heavy arm.)
+
 ## After the box run (results h200/results/round2_opus1/)
 1. **stp_h200_p1 / p2.json + gate_c1.txt (+ stp_cta_h200_p*.npz for offline re-analysis):**
    - fill section 1's ESTIMATE rows (prologue, remainder), section 4's per-CTA quantities, and section 4.6's MEASURED
