@@ -43,6 +43,15 @@
 - If FAIL: K1 and K1L close.
 - If INCONCLUSIVE: report, no build. (Helper-lite strips only ~30 % of the helper, hence the heavy arm.)
 
+## Round 2b result (box 0651-0653) and round 2c (staged #HOLD ~19:45Z)
+- 2b: K1L_FALSIFIER FAIL. H-SMSP0 (issue contention) refuted; the helper-lite cut is real (-2.7 us bs16) but per-unit,
+  not the credit chain -> H-HMIO (design section 6.3). WGS read-flush numbers: design 6.5, KB M-R2B-*.
+- 2c: jobs_r2c.sh mio / ncu (H-HMIO falsifier with KernelLab's matched FFMA control; results h200/results/round2c_opus1/,
+  verdict h_hmio.txt). 12 r2m builds in ~/okc_torch_ext (warm_r2c.py).
+  - If PASS: build K1L (sections 5.3 / 5.5).
+  - The pre-paired in-place variant was retracted by desk count (6.6).
+  - If FAIL: K1 / K1L closed for good.
+
 ## After the box run (results h200/results/round2_opus1/)
 1. **stp_h200_p1 / p2.json + gate_c1.txt (+ stp_cta_h200_p*.npz for offline re-analysis):**
    - fill section 1's ESTIMATE rows (prologue, remainder), section 4's per-CTA quantities, and section 4.6's MEASURED

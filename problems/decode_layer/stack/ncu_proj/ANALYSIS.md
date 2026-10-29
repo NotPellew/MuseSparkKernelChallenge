@@ -5,19 +5,27 @@ Candidate: cand_stack8d.py 1c738817 (stamp.txt in both result dirs).
 - Kernels: qkv / o / pr (fused pooler+router, sk2f) / un (unpooler), sliding layers, T = 1 / 8 / 16.
 - Labels: MEASURED, DERIVED (arithmetic on measured values), ESTIMATE.
 
-## 0. Caveat first: the box clock was NOT locked during this window (DERIVED)
-- `gpc__cycles_elapsed.max / gpu__time_duration` gives **1.75-1.80 GHz** for all 36 profiled launches, not 1.98 GHz.
-- stamp.txt: idle SM clock 1830 MHz. With `-lgc 1980,1980` applied it would read 1980.
-- So the `nvidia-smi -lgc` step of `remote_dev.sh up` probably did not take effect on the 18:48Z start.
-- Absolute times below are therefore at ~1.78 GHz. ALU-bound parts would be up to ~10 % faster at 1.98 GHz; DRAM-bound parts barely change.
-- A/B ratios (0645, 0650) are unaffected in kind: both arms ran at the same clock.
-- The judge's own numbers (okc check 2.1373) are unaffected.
-- Check the lock in the next window's setup log before trusting absolute spans.
+## 0. Clock during the ncu job: UNRESOLVED (orchestrator correction, 2026-10-29 ~19:40Z)
+- MEASURED: `gpc__cycles_elapsed.max / gpu__time_duration` = **1.75-1.80 GHz** for all 36 profiled launches. That is not 1.98 GHz, and the cause is unexplained.
+- An earlier version of this section concluded "the lock did not take". That is withdrawn. Counter-evidence (MEASURED, 10-27 rental, h200/results/rental_mirror/20261027_083818/):
+  - setup_host.log shows the lock applied ("GPU clocks set to (gpuClkMin 1980, gpuClkMax 1980)");
+  - the same rental's env_container.json read 1830 MHz at idle (P0, reasons 0x1 GpuIdle).
+  - So an idle 1830 read (stamp.txt) is consistent with a WORKING lock.
+- Candidate explanations, all CLAIMED and unverified:
+  - ncu's replay gaps leave the GPU at its idle clock;
+  - the gpc__cycles_elapsed and gpu__time_duration windows don't match on short kernels.
+- What stands:
+  - A/B ratios (0645, 0650) are unaffected in kind, since both arms ran under the same conditions.
+  - The judge's numbers (okc check 2.1373) are unaffected.
+  - The stall mix and the ratios below don't depend on the absolute clock.
+- No absolute-µs conclusion here rests on a "+10 % at 1.98 GHz" assumption. The SM-active µs values use ncu's own cycles / elapsed ratio (see §1), and the nsys durations are taken as measured.
+- From now on, probes read the clock UNDER load: nvidia-smi sampled during a warm loop, plus a cycle-counted spin (stamp/stamp_drv.py). h200/clock_gate.sh now gates `remote_dev.sh up`.
 
 ## 1. ncu vs nsys cross-check (MEASURED / DERIVED)
 - The raw xcheck flags 5/12 rows (met) and 6/12 (metcold), all on the short kernels: qkv x3, un T1/T8, plus o T16 in metcold.
 - Cause: ncu's `gpu__time_duration` = SM-active window + a **fixed 1.92-2.10 us** in EVERY one of the 12 kernels.
   - SM-active window = `sm__cycles_active.max` / clock; the extra is launch + drain inside ncu's measurement.
+  - Clock-free form: the extra = gpu__time_duration x (1 - sm__cycles_active.max / gpc__cycles_elapsed.max), i.e. the share of ncu's elapsed cycles in which even the busiest SM was idle. It does not need the absolute clock.
   - A fixed ~2 us is > 15 % of a 4-10 us kernel and < 15 % of a 20 us one. That fully explains the flagged set.
 - With that offset removed, ncu's SM-active time matches the nsys graph duration within 15 % on all 12 rows.
   - Examples: qkv 9.37 vs 9.76, pr 18.09 vs 18.78, un 4.19 vs 4.74, o 6.79 vs 7.86 raw (5.22 exposed).
@@ -50,7 +58,7 @@ Per kernel:
 - **qkv (+2.3-2.7 us). Nothing new; it confirms the closed rows.**
   - The busy-SM tail is only 0.8-1.0 us. The 36 idle SMs are the grid (96 CTAs), and D-RF-QKSK showed 132 CTAs give no gain.
   - Stall load is light: 4.4 cycles per issue, issue 40 %, top stall `wait` (fixed-latency dependency = the 12-bit dequant chain).
-  - In-kernel time 9.4 us at 1.78 GHz sits next to R1's pure-stream 96-CTA proxy (END0 8.35 us).
+  - In-kernel time (SM-active 9.4 us; nsys 9.76 us) sits next to R1's pure-stream 96-CTA proxy (END0 8.35 us).
   - So the ~2.3 us is the fixed cost D-RF-QKSW / QKSK / RSWG describe. D-QKV-READY-R1 closed stream-K / split-K.
 - **o (+2.2-2.3 us at T <= 8, +1.0 at T16): latency-bound small stream** (12 MB, DRAM 30 %, occupancy 18 %).
   - long_scoreboard + barrier + imc_miss (constant-cache misses on the params).

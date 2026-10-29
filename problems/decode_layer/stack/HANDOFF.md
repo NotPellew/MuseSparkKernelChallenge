@@ -186,4 +186,15 @@
   - stack8d def A/B 0645 REAL WIN 0.9876, okc 2.1373, submitted 5b8607ef (orchestrator).
   - stack8e 0650 NOISE: parked, its soak lines dropped.
   - Prologue fold CLOSED. Lever 5 revised to +0.28 % realistic, pending a per-CTA stamp step.
-  - The ncu clock was 1.78 GHz: the box clock lock was missing in that window.
+  - ncu's cycles / duration read 1.75-1.80 GHz. The cause is UNRESOLVED; the 10-27 logs show the lock working with an idle 1830 read. Probes now read the clock under load.
+
+## 2026-10-29 19:45Z: STAMP PROBE staged (#HOLD, queue end: opus-stamp-clock -> +opus-stamp-run), lab copy only
+- Files (problems/decode_layer/stack/stamp/, README there):
+  - cand_s8d_stamp.py d1488c3f (make_stamp.py c78e423f from cand_stack8d.py 1c738817);
+  - stamp_drv.py 228b82de, stamp_sum.py 470751e7, stamp_jobs.sh 7f724b70, MD5SUMS 007486ba.
+- Builds: stm2_ bfp (-DSK2_STAMP=1) + 2 MoE tiny okc_debug1. Warm locally; staged in stamp/ext_cache.
+- Preflight vs stack8d: WARN (qkv regs 71 -> 75, theoretical CTAs/SM 3 -> 2; harmless at 96 CTAs; 0 new spills).
+  - The first version used SK2_DIAG=1, which spilled the fused instance and dropped CTAs/SM. Replaced by SK2_STAMP.
+- Pre-registered: LEVER_A_DECISION GO if routing CTA last >= 80 % and D >= 1.5 us at T8 and T16 -> build stack9 (stack8d + lever A).
+  - Also L1_R1 / R2 (across replays) / R3 as in 29zd. The clock is checked UNDER load (nvidia-smi during a warm loop + spin); exit 4 below 1950 MHz.
+- ncu_proj/ANALYSIS.md §0 reworded: the clock cause is UNRESOLVED (orchestrator: the 10-27 logs show the lock working with an idle 1830 read).

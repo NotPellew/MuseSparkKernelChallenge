@@ -1,0 +1,75 @@
+{
+ "clocks_start": "NVIDIA GeForce RTX 5070 Ti, 802 MHz, 3090 MHz, 405 MHz",
+ "grid": 70,
+ "rounds": 6,
+ "mio_c1b_md5": "b19d3920ed6eb2793e5d7db02df1a700",
+ "flush": "read-only torch.sum 256 MB",
+ "n_mio": 16,
+ "n_fma": 48,
+ "res_usage": {
+  "bs16_V1n": {
+   "REG": 130,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs16_V1m": {
+   "REG": 130,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs16_V1f": {
+   "REG": 130,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs16_V1h": {
+   "REG": 130,
+   "STACK": 0,
+   "LOCAL": 0
+  }
+ },
+ "cases": {
+  "bs16": {
+   "stats": {
+    "bs": 16,
+    "build": "-DOKC_NW=8 -DOKC_TINY=1 -DOKC_SPLIT=1 -DOKC_CPF=0 -DOKC_EPI4=0 -DOKC_FAST1=1 -DOKC_NACC=4 -DOKC_UWARP=0 -DOKC_WS=1 -DOKC_WSB=1 -DOKC_WSBL=2 -DOKC_WSBLK=2 -DOKC_FINPF=1 -DOKC_NS=1 -DOKC_NSF=1 -DOKC_FT_T=16 -DOKC_PRMTSC=1",
+    "V1n_ref_ok": true,
+    "V1m_ref_ok": true,
+    "V1f_ref_ok": true
+   },
+   "median_us": {
+    "V1n": 511.856,
+    "V1m": 512.0,
+    "V1f": 512.0,
+    "V1h": 510.976
+   },
+   "paired_diff_us": {
+    "V1m-V1n": [
+     -0.144,
+     -4.352,
+     2.264
+    ],
+    "V1f-V1n": [
+     -0.88,
+     -3.84,
+     1.824
+    ],
+    "V1m-V1f": [
+     0.0,
+     -2.68,
+     3.584
+    ],
+    "V1h-V1n": [
+     -0.016,
+     -4.352,
+     0.728
+    ]
+   },
+   "inject_cycles_per_unit": {
+    "V1m": 192.0,
+    "V1f": 210.8
+   },
+   "clocks_end": "NVIDIA GeForce RTX 5070 Ti, 2782 MHz, 3090 MHz, 13801 MHz"
+  }
+ }
+}

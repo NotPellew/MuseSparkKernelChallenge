@@ -560,3 +560,46 @@ ncu stall reasons.
 - Next is the exposed math, 14-16 us at bs256: PIPE4 territory, KB M-B256-PIPE4, ESTIMATE <= +0.15 % on the scored
   shapes.
 - No new WGS candidate from this. The numbers replace 0637's WGS absolutes for any WGS sizing (judge-like flush).
+
+### 6.6 Round 2c: the H-HMIO falsifier as built (desk + local, 2026-10-29 ~19:45Z; orchestrator + KernelLab 29zt)
+- **Files:** round2/make_mio.py -> mio_c1b.py (from hl_c1b.py 48d2dbad; prefix okc_moe_w4a16_r2m_), r2c_run.py
+  (mio / --decide), jobs_r2c.sh (mio / ncu), warm_r2c.py (PC-only localwarm).
+- **Arms** (bs 1 / 8 / 16, read-only flush, judge seeds, 2 processes x 120 rounds):
+  - V1n (= c1b);
+  - V1m: OKC_HMIO=16, +16 LDS.128 per unit on the helper, from its own partial buffer, before it frees the buffer;
+  - V1f: OKC_HFMA=48, the matched-latency NON-MIO control, a dependent FFMA chain seeded by the clock so it cannot be
+    hoisted;
+  - V1h: helper-lite replication.
+- **Build checks (sm_90a SASS, MEASURED):**
+  - V1m +16 LDS.128; V1f +48 FFMA; V1h -8 LDS.128. Registers 145 / 149 / 153 in every arm; 0 STACK / LOCAL.
+  - Two fixes on the way, both verified in SASS:
+    - a plain `ld.shared` of the same slots was CSE'd by ptxas against the helper's own reads, hence
+      `ld.volatile.shared`;
+    - the unseeded FFMA chain was hoisted above the first clock read (1-4 cycles measured).
+- **Latency match:** both arms log the helper's cycles inside the block per unit. Local sm_120: HMIO 189-192 vs FMA
+  210.8 cycles, so the control is ~10 % LONGER (conservative for PASS). On the box, the HMIO in-run value also
+  carries the MIO contention itself.
+- **SM clock:** the job tries `nvidia-smi -lgc 1980,1980`, prints the result, clocks and throttle reasons, and logs
+  min / median / max SM MHz sampled every 0.5 s.
+- **Rule, PRE-REGISTERED ~19:35Z (orchestrator + KernelLab 29zt) before any data:**
+  - **PASS** needs all of:
+    - V1m - V1f >= +1.0 us at bs16 AND >= +0.33 us at bs8 (29 / 87), in every process (>= 2);
+    - the ncu stall imbalance at bs16 >= 1.2. That is max over {mio_throttle, short_scoreboard} of
+      (smsp__warps_issue_stalled_<r> max / avg) / (sm__inst_executed max / avg), intra-SM as in round 2b's (a);
+    - V1m / V1f do not spill more than V1n.
+  - **FAIL:** V1m - V1f < +0.5 us at bs16 in every process. K1 / K1L stay closed.
+  - **INCONCLUSIVE:** otherwise, including missing data.
+  - Tested on synthetic inputs: PASS / FAIL / INCONCLUSIVE (stall 1.1) / INCONCLUSIVE (spill).
+- **Section 6.4's in-place variant ("the helper reads pre-paired sums"): DESK COUNT -> RETRACTED (KernelLab 29zt asked
+  for this count).**
+  - **Added:** each odd compute warp (SMSPs 1 / 3), after the per-unit CTA_SYNC, does 1 LDS.128 (its partner's
+    partial, ~30 cycles of latency), 4 FADD, 1 STS.128, a __syncwarp and an mbarrier arrive (the helper then waits on
+    4 arrivals).
+    - That is ~60-70 cycles on those warps' per-unit path. The next CTA_SYNC waits for them: ESTIMATE +0.033-0.038 us
+      per unit.
+  - **Removed:** 4 of the helper's 8 LDS.128 from SMSP 0, ~16 of its ~42 MIO-cycles (LDS.128 4, SHFL 1, MUFU ~1 each),
+    so ~38 % of helper-lite's -0.032 us per unit = ~ -0.012 us per unit (ESTIMATE, IF H-HMIO holds).
+  - **Net:** ~ +0.02 us per unit, a LOSS (bs16 ~ +1.8 us). Any pre-reduction on the compute warps lands on the per-unit
+    critical path.
+  - **If H-HMIO passes, the first build is K1L** (sections 5.3 / 5.5): extra helper warps add no compute-warp work.
+    Desk design only; no compile yet (~half a day of build + gates).
