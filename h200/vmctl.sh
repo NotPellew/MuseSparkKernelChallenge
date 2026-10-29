@@ -56,6 +56,9 @@ case "${1:-status}" in
     if [[ "${2:-}" != "--force" ]] && python3 -c "import sys; sys.exit(0 if float('$h') >= float('$CAP_H') else 1)"; then
       echo "vmctl: today's ${h} h already reach the ${CAP_H} h cap; ask Yannic (or --force with his OK)"; exit 3; fi
     [[ "$s" == RUNNING ]] && { echo "vmctl: already RUNNING"; exit 0; }
+    # Yannic 2026-10-29 04:33 Berlin: no auto-start; start only for a reviewed BATCH. h200/HOLD_START blocks every caller
+    # (keeper, ensure, fillers, agents); the orchestrator removes it when the batch is listed in to_kernellab/ and price <= cap.
+    [[ -e "$HERE/HOLD_START" ]] && { echo "vmctl: start HELD by h200/HOLD_START (batch mode, Yannic 10-29): append work to h200/next_window/queue.txt; the orchestrator starts the box for a batch"; exit 7; }
     [[ "$s" == STARTING ]] && { echo "vmctl: a start is already in progress (STARTING); not issuing another"; exit 6; }
     # Yannic 2026-10-28: "try once every hour or so to restart the VM. If you get an error wait." -> one attempt per 60 min, for every caller
     LA="$HERE/results/.last_start_attempt"

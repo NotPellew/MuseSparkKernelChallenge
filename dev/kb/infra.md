@@ -244,3 +244,19 @@ The judge image is pulled locally (81.5 GB; repo digest sha256:8cfc5a72…, the 
   - **dev/tools/abstat.py = v2.1:** order-stratified per-shape B/A vs the same shape's A/A when the order is recorded (default); `--test paired` pairs by block idx; with no order it falls back to v2 Welch. The aggregate verdict is unchanged.
   - **Simulated power** (KernelLab): 1.2 % b1 win found 4/30 at 6+6 blocks, 19/30 at 10+10; plain Welch under the new harness: 0/30. **Use an EVEN block count, and ~10 blocks when a b1 shape matters.**
   - **Rollout:** 0488 (Opus #2) straddled the switch, so it was cancelled and requeued as 0494; its mixed data is at box:/tmp/ab_h_mixed.
+
+- **2026-10-29 vj_ab order-fix smoke (box job 0512): PASS.** Blocks alternate AB/BA, `_meta` (idx, order) is present on both the ab and aa blocks, and abstat v2.1 takes the order-stratified path. A/A geo 0.9998, band ±0.44% (4 blocks × 6 reps). The default pair (base vs hard5) gave 1.0140 [1.0086, 1.0193], in line with the known hardening cost of hard5 (job 0271: 1.0115). MoE A/Bs from batch 1 onward can be believed.
+- **2026-10-29 box output persistence:** job outputs written outside `h200/results/` (e.g. `problems/.../results/` inside the box repo) do NOT persist / come back reliably: the repo tree is re-rsynced by `up`. Opus recovered the 0527 probe numbers from the job log. Rule: box jobs write results under `h200/results/<lane>/` and print the key table to the log.
+- **2026-10-29 vj_ab fixed seeds:** vj_ab uses routing seed `4242 + bs`. At bs128/256 those draws contain no expert with > 64 tokens, so changes that only act on split experts (L2R) are invisible to it. A seed knob is being added (opt-in AB_SEEDS; default unchanged).
+- **2026-10-29 04:33 UTC, vj_ab seed knob (Opus #1; md5 7b41ca1e → 1b5f45a7):**
+  - **AB_SEED_BASE=B:** seed B + bs for the 6 scored shapes.
+  - **AB_SEEDS="judge,256:123,…":** only the listed MoE shapes run.
+    - `judge` = the judge's case seeds from run 5c409ff9 (`JUDGE_SEEDS`).
+    - A shape with one seed keeps the key bsN; with several, the keys are bsN.j and bsN.sSEED.
+  - Both knobs record `_meta.seeds` and print `AB_SEED` lines.
+  - Unset, the plan is exactly bsN at seed 4242 + bs and `_meta` is unchanged, so outputs are byte-identical and every earlier result stays comparable. Locally smoke-tested: plan parsing and error paths.
+  - **The routing for a seed depends on the GPU.** torch's CUDA RNG launch geometry follows the SM count, so seed 4498 at bs256 gives 28 experts with no split on the H200 (probe 0527) but 27 experts with 1 split chunk on the local RTX 5070 Ti.
+  - So the judge's case seeds reproduce the judge's routing only on an H200 with the judge image; the box qualifies. The judge's 100 timed calls use fresh inputs (their per-call seed derivation is not visible), so a case seed is one draw of the judge's distribution, not all of them.
+  - Find split-expert seeds ON THE BOX: problems/moe_w4a16/bs256/find_split_seeds.py.
+- **2026-10-29 vj_ab seed trap: MEASURED, important.** The default seed (4242 + bs) is NOT representative for routing-sensitive changes. c1's bs16 -> WGS switch (MID_MAX_M 15) won on the default seed (0514 0.9878, 0534 0.9794) but LOST on the judge's own case seeds (0549, AB_SEEDS=judge: bs16 B/A 1.063-1.071 in 8/8 blocks). That matches the judge: hard4 1a097aaf bs16 1.845x and c1 77a118a3 1.876x vs MID 1.949-1.990x. The earlier "driver difference" explanation (rebase/HANDOFF.md:7) is superseded: it was the routing draw. **Rule: every MoE A/B runs AB_SEEDS=judge plus the default seeds (and extra seeds for path/dispatch changes) before promotion; a dispatch/path switch needs a win on the judge seeds.**
+- vj_ab with AB_A_PATH=hard5 needs AB_AA_OLD="okc_moe_w4a16_v216h5_" (+ any AB_AA_NEW) or the A/A blocks die on the rename anchor and no --out JSON is written (0549 ran AB only).

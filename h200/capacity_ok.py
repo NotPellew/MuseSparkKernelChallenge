@@ -3,7 +3,7 @@
 eu-north1 (availability HIGH or MEDIUM with available >= 1), else exit 1. Prints the levels. Read-only API call.
 Note (Nebius docs): preemptible availability assumes "follow spot price"; if our pricing policy's max is below the
 current spot price the start can still fail."""
-import json, subprocess, sys, os
+import json, os, subprocess, sys
 N = os.path.expanduser("~/.nebius/bin/nebius")
 TENANT = "tenant-e00jxy01ws43wevdvc"
 try:
@@ -24,7 +24,16 @@ for it in items:
 try:  # pricing policy: SCHEDULING_STATE_ALLOWED means the current spot price is within our max price
     pp = json.loads(subprocess.run([N, "--profile", "okc-vm-control", "billing", "pricing-policy", "list", "--parent-id",
                                     "project-e00pe1p1pr0086casabjam", "--format", "json"], capture_output=True, text=True, timeout=60).stdout)
-    pol = [x for x in pp.get("items", []) if x["metadata"]["name"] == "okc-h200-dev"]
+    # use the policy the VM is actually attached to (Yannic switched it to "High" $3.10 on 2026-10-29); fall back to the old name
+    try:
+        conf = dict(l.strip().split("=", 1) for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vmctl.conf")) if "=" in l and not l.lstrip().startswith("#"))
+        iid = conf.get("VMCTL_INSTANCE_ID", "").strip().strip('"')
+        inst = json.loads(subprocess.run([N, "--profile", "okc-vm-control", "compute", "instance", "get", "--id", iid, "--format", "json"],
+                                         capture_output=True, text=True, timeout=60).stdout)
+        pid = inst["spec"]["spot_pricing_policy"]["id"]
+    except Exception:
+        pid = None
+    pol = [x for x in pp.get("items", []) if (x["metadata"]["id"] == pid if pid else x["metadata"]["name"] == "okc-h200-dev")]
     sched = pol[0]["status"].get("scheduling_state", "?") if pol else "?"
     if pol and sched != "SCHEDULING_STATE_ALLOWED": ok = False
     seen.append(f"pricing={sched.replace('SCHEDULING_STATE_','')} max={pol[0]['spec']['pricing']['max_price_v1']['max_price'] if pol else '?'}")

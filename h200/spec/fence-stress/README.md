@@ -44,18 +44,19 @@ one producer thread, TMA bulk g2s of 16 KiB per stage, `full`/`empty` mbarrier p
 arrive on `empty` (the shipped `MOE_ALLLANE_RELEASE=1` form), phase parity per ring wrap.
 
 Per iteration: `wait full[s]` → `BATCH` reads → **fence** → `arrive empty[s]` → compare the registers.
+The `consume` variants drop the fence and instead make the arrive's operand depend on every loaded word.
 
 ## Variants
 
 | axis | values |
 |---|---|
-| `FENCE` | `0` none · `1` `fence.proxy.async.shared::cta` (what we ship) · `2` PTX 9.4 read-only `sync_restrict…read.cluster` (nvcc ≥ 13.4 lowers it to **nothing** on sm_90a; nvcc 13.0 cannot assemble it → empty asm) · `3` one `bar.warp.sync` instead of the fence (cycle-sensitivity control) |
+| `FENCE` | `0` none · `1` `fence.proxy.async.shared::cta` (what we ship) · `2` PTX 9.4 read-only `sync_restrict…read.cluster` (lowers to **nothing** on nvcc 13.4 sm_90a and on the judge's 13.0) · `3` one `bar.warp.sync` instead of the fence (cycle-sensitivity control) · `4` *consume*: no fence, but the arrive address depends on one destination register of every load through a runtime-zero mask, so the arrive cannot issue until all loads have returned · `5` `fence.acq_rel.cta` (MEMBAR only, no proxy part) |
 | `READER` | `lds.asm` volatile `ld.shared.v4.b32` · `ldmatrix` `ldmatrix.sync.aligned.m8n8.x4.shared.b16` · `lds.cpp` plain `*reinterpret_cast<const uint4*>` (what the real rings use) |
 | `CLOBBER` | `1` arrive asm with `::: "memory"` · `0` without |
 | `NWG` | 1, 2, 4 consumer warpgroups (+1 producer warp) |
 | `BATCH` | 2, 8, 16 loads/thread/iteration |
 | `CONF` | 128 (32-way bank conflict), 32 (8-way), 16 (conflict-free) |
-| `NS` | 4, 8 ring stages |
+| `NS` | 2, 4, 8 ring stages |
 | `PWAIT` | `0` `test_wait` spin · `1` `try_wait` (our rings) |
 | `POSCTRL` | deliberately wrong order: `wait full` → **arrive** → delay → read → compare. Must report refill data; proves the detector is alive. |
 
@@ -76,6 +77,24 @@ variant: iterations/CTA, ms, Gword/s, and `n_new` / `n_unk` / `n_stale` for both
 
 Grid = one CTA per SM (132 on H200). 16 KiB × NS stages + barriers of dynamic shared memory.
 
+## Result on H200 (2026-10-28, jobs `0393-nw-notpellew-fence-stres`, `0437`)
+
+H200, sm_90, 132 SMs, SM clock locked at 1980 MHz, nvcc 13.0. Two full passes, eager and under CUDA-graph replay;
+0.3–2.4×10^12 checked words per cell.
+
+* **No fence, 32-way-conflicted reads: DIRTY in every cell** — `lds.asm`, `ldmatrix`, `lds.cpp`, clobber 0/1,
+  BATCH 2/8/16, NS 2/4/8, `try_wait`, 1/2/4 warpgroups. Every logged record is `dist = ring depth`: the read
+  returned the refill that the producer issued *after* the release.
+* **`fence.proxy.async.shared::cta`: 0** in all 16 cells (0.3–0.9×10^12 words each).
+* **consume-before-arrive, no fence: 0** in all 12 cells (round 2), 1.3–2.1×10^12 words each.
+* **`fence.acq_rel.cta` (MEMBAR only): 0** in 3/3.
+* **Read-only PTX fence: DIRTY** — it lowers to a NOP on both 13.0 and 13.4. **`bar.warp.sync`: DIRTY** too.
+* **Conflict-free stride 16: 0** (~10^13 words); 8-way stride 32 is dirty at ~5.5×10^6 / 2.2×10^12. The depth of the
+  read queue at the release is what decides, not the fence alone.
+* POSCTRL: 97–99.99 % of words read refill data, so the detector is alive.
+
+Per-variant table, SASS evidence and the caveats: `dev/research/FENCE_STRESS_2026-10-28.md`.
+
 ## Two gates that decide whether a number means anything
 
 1. **SASS gate** (`sass_check.py`): per instantiation it reports whether `MEMBAR.ALL.CTA` + `FENCE.VIEW.ASYNC.S`
@@ -94,14 +113,16 @@ A zero mismatch count means: *on this GPU, this driver, this toolchain, with thi
 schedules, and with this many checked reads, no read was observed to return refill data.* It is empirical evidence
 of safety for the tested configuration, **not a proof** that the hardware orders generic reads before a subsequent
 async-proxy write. It also does not cover: other stage sizes, other load shapes, other architectures or drivers,
-other utilizations, or a different instruction schedule — and the sm_120 dev GPU shows a single extra
-warp-instruction in the same loop changes nothing, while the *read-only* PTX 9.4 fence lowering changes the schedule
-enough to hide the effect there (its SASS `NOP` carries a "wait on scoreboard" control word). Results are therefore
-reported per variant with the achieved SASS shape, never aggregated into one verdict.
+other utilizations, or a different instruction schedule. The H200 matrix shows that dependence directly: the same
+no-fence kernel is zero at stride 16 and dirty at stride 32 and 128 with the SASS load/arrive window unchanged.
+On the sm_120 dev GPU the picture differs again (a bare `bar.warp.sync` does not help there, and the read-only
+fence's `NOP`, which carries a scoreboard control word, was clean once) — which is why results are reported per
+variant with the achieved SASS shape, never aggregated into one verdict.
 
 ## Files
 
 * `stress.cu` — kernel + variant table + driver (JSON out).
 * `sass_check.py` — SASS gate (fence present? loads still before the arrive?).
 * `run.sh` — build + SASS gate + run + verdict.
+* `h200_run.sh`, `h200_run2.sh` — the two VM-side drivers (round 1: full matrix; round 2: `consume` / `fence.acq_rel`).
 * `out/` — created by `run.sh`: `stress.cubin`, `sass.txt`, `results*.json|txt`.

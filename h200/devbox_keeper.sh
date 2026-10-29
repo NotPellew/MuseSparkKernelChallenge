@@ -16,9 +16,11 @@ if [[ "$st" == RUNNING ]]; then
   exit 0
 fi
 [[ "$st" == STOPPED ]] || exit 0
+[[ -e h200/HOLD_START ]] && exit 0   # batch mode (Yannic 2026-10-29): no auto-start while held
 pending=0; [[ -f "$LQ" ]] && pending=$(awk '{print $1}' "$LQ")
 want=0; [[ -e h200/WANT_BOX ]] && (( $(date +%s) - $(stat -c %Y h200/WANT_BOX) < 7200 )) && want=1
-(( pending > 0 || want == 1 )) || exit 0
+# batch mode (Yannic 2026-10-29): once a batch has drained (stopped with an empty queue), re-arm the start hold
+(( pending > 0 || want == 1 )) || { [[ -e h200/HOLD_START ]] || { printf 'auto re-armed by keeper %s: batch drained (VM stopped, queue empty)\n' "$(date -u +%FT%TZ)" > h200/HOLD_START; echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) keeper: batch drained, HOLD_START re-armed" >> "$LOG"; }; exit 0; }
 # Yannic 2026-10-28: "try once every hour or so to restart the VM. If you get an error wait." -> at most 1 attempt / 60 min
 recent=$(awk -v t="$(date -u -d '-60 min' +%Y-%m-%dT%H:%M:%S)" '$1 >= t && /START (by keeper|attempt by keeper)/' "$LOG" 2>/dev/null | wc -l)
 (( recent < 1 )) || exit 0

@@ -1,0 +1,37 @@
+extract  cand_sw_wgs_gs1.py
+extract  cand_vj_hard5.py
+compile  6 unique device TUs, jobs=3
+  ok    moe_tiny2            77.9s  2 kernels
+  ok    moe_mid              77.9s  2 kernels
+  ok    moe_main_fallback    12.3s  2 kernels
+  ok    moe_main_wgs         15.5s  2 kernels
+  ok    moe_main_wgs         17.8s  2 kernels
+  ok    moe_tiny            115.0s  2 kernels
+PASS  cand_sw_wgs_gs1.py vs cand_vj_hard5.py  115.7s
+
+static
+  PASS  size  227346 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_vj_hard5.py
+  base PASS  size  227226 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             2 kernels   115.0s    167 KiB source
+  PASS  moe_tiny2            2 kernels    77.9s    167 KiB source
+  PASS  moe_mid              2 kernels    77.9s    167 KiB source
+  PASS  moe_main_wgs         2 kernels    15.5s    167 KiB source
+  PASS  moe_main_fallback    2 kernels    12.3s    167 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  23631 MBAR 113 FENCE  21 BAR  61 ARR  66 HG 512 LDS  602 LDG  269 STG 405 SMAX  0 cta  1 lda  64 war  24
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  23631 MBAR 113 FENCE  21 BAR  61 ARR  66 HG 512 LDS  602 LDG  269 STG 405 SMAX  0 cta  1 lda  64 war  24
+  (8 kernels identical to base, 2 shown)
+
+diffs
+  note  moe_main_wgs  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 23568->23631
+  note  moe_main_wgs  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 23568->23631
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/push/sweep/cand_sw_wgs_gs1.preflight.json

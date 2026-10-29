@@ -55,5 +55,78 @@
 # --- 2026-10-28 NotPellew: vj_ab AB_B_PATH reruns (fixed tool). Six constant arms under results/rerun/ (tinyready uses cand_const_tinyfix.py) plus hard5 vs h5_nofence. Then the fence-stress matrix.
 #HUNG-CANCELLED 0392 (route1 hang, 16:40Z; requeued without route1 as 0409, moved behind Opus 0410/0411 as 0412) #QUEUED 0392-nw-notpellew-moe-rerun 13:33Z notpellew-moe-rerun|150m|x|dev/tools/vj_ab.py problems/moe_w4a16|bash problems/moe_w4a16/constant/run_rerun_ab.sh
 #QUEUED 0393-nw-notpellew-fence-stres 13:33Z notpellew-fence-stress|20m|x|h200/spec/fence-stress|bash h200/spec/fence-stress/h200_run.sh
-nw-vjab-order-smoke|25m|x|dev/tools/vj_ab.py dev/research/vjab_smoke/job.sh|bash dev/research/vjab_smoke/job.sh
-nw-kernelmap|90m|x|dev/research/kernelmap|bash dev/research/kernelmap/job.sh
+#QUEUED 0512-nw-nw-vjab-order-smoke 04:11Z nw-vjab-order-smoke|25m|x|dev/tools/vj_ab.py dev/research/vjab_smoke/job.sh|bash dev/research/vjab_smoke/job.sh
+
+# 2026-10-29 MoE push MP1 (Kimi): hard5 + bs16 WGS + bs17-32 NS4/FT32/GS1. Preflight and serial localwarm PASS.
+#QUEUED 0513-nw-kimi-mp1-gate 04:11Z kimi-mp1-gate|20m|s|problems/moe_w4a16/push problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/push/run_mp1_gate.sh
+#QUEUED 0514-nw-kimi-mp1-ab 04:11Z kimi-mp1-ab|20m|x|problems/moe_w4a16/push problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/push/run_mp1_ab.sh
+# --- 2026-10-29 grok MoE idea 4: per-shape config screen, bs8/bs16/bs32, 8 paired reps, outputs checked. Four variants (NS=2, FAST1=1, WSBLK=1). WGS arms stayed off the queue (spill or new war). No okc check.
+#QUEUED 0515-nw-grok-moe-sw-screen 04:11Z grok-moe-sw-screen|20m|x|problems/moe_w4a16/push/sweep|python3 problems/moe_w4a16/push/sweep/screen.py
+
+# --- 2026-10-29 03:40Z Opus #1 MoE push idea 2: unitready TG (two-group phase order in the WS builds, bs 1-16). problems/moe_w4a16/unitready/DESIGN.md.
+# Preflight PASS vs hard5 (war 9/9/10 -> 2/2/2, producer expect_tx only), local sm_120 correctness OK. Lab only; no okc check. warm = cpu-lane fallback if localwarm could not push.
+#QUEUED 0516-nw-opus-ur-warm 04:11Z opus-ur-warm|20m|cpu|problems/moe_w4a16/unitready problems/moe_w4a16/rebase|python3 problems/moe_w4a16/unitready/warm_ur.py problems/moe_w4a16/unitready/cand_ur_tg.py && python3 problems/moe_w4a16/unitready/warm_ur.py problems/moe_w4a16/unitready/cand_ur_tg.py debug && python3 problems/moe_w4a16/unitready/warm_ur.py problems/moe_w4a16/unitready/cand_ur_basedbg.py debug
+#QUEUED 0517-nw-opus-ur-smoke 04:11Z opus-ur-smoke|20m|s|problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/unitready/jobs.sh smoke
+#QUEUED 0518-nw-opus-ur-phase 04:11Z opus-ur-phase|20m|x|problems/moe_w4a16/unitready|bash problems/moe_w4a16/unitready/jobs.sh phase
+#QUEUED 0519-nw-opus-ur-ab 04:11Z opus-ur-ab|25m|x|problems/moe_w4a16/unitready problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/unitready/jobs.sh ab
+
+# --- 2026-10-29 03:53Z Opus #1 bs256 compute-path lane: L2R (EVICT_LAST weight loads for the non-last chunks of a split > 64-token WGS expert, so the next chunk's re-read hits L2; ncu over-read 1.06x at bs256). problems/moe_w4a16/bs256/HANDOFF.md.
+# cand_l2r.py md5 9a8639b1 (updated 04:03Z), on hard5 b5569bc7, independent of TG. Preflight PASS (8/10 kernels identical; WGS war 3->2: hard5's 2 consumer sites, its producer site removed by a p.zero data dependency); localwarm OK. Lab only; no okc check.
+#QUEUED 0520-nw-opus-b256-warm 04:11Z opus-b256-warm|20m|cpu|problems/moe_w4a16/bs256 problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/bs256/jobs.sh warm
+#QUEUED 0521-nw-opus-b256-smoke 04:11Z opus-b256-smoke|20m|s|problems/moe_w4a16/bs256 problems/moe_w4a16/rebase|bash problems/moe_w4a16/bs256/jobs.sh smoke
+#QUEUED 0522-nw-opus-b256-ab 04:11Z opus-b256-ab|25m|x|problems/moe_w4a16/bs256 problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/bs256/jobs.sh ab
+
+# --- 2026-10-29 04:03Z Opus #1 bs256 lane: L2R+ES = L2R + the WGS weight producer starts at the stage ranges (barrier 8 from the x producer) instead of the CTA join after the x gather. cand_l2r_es.py md5 302764f7.
+# Preflight WARN only for MEMBAR 113->114 (the deliberate fence.cta before the barrier-8 handoff); war 2 (hard5 3); localwarm OK. A/B vs hard5; ES alone = (l2r_es vs hard5) - (l2r vs hard5).
+#QUEUED 0523-nw-opus-b256es-warm 04:11Z opus-b256es-warm|20m|cpu|problems/moe_w4a16/bs256 problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/bs256/jobs.sh warm problems/moe_w4a16/bs256/cand_l2r_es.py
+#QUEUED 0524-nw-opus-b256es-smoke 04:12Z opus-b256es-smoke|20m|s|problems/moe_w4a16/bs256 problems/moe_w4a16/rebase|bash problems/moe_w4a16/bs256/jobs.sh smoke problems/moe_w4a16/bs256/cand_l2r_es.py
+#QUEUED 0525-nw-opus-b256es-ab 04:12Z opus-b256es-ab|25m|x|problems/moe_w4a16/bs256 problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/bs256/jobs.sh ab problems/moe_w4a16/bs256/cand_l2r_es.py
+# --- 2026-10-29 04:15Z Opus #1 bs256 tensor-issue PROBE (measurement only; probe copy problems/moe_w4a16/bs256/probe/probe_h5.py md5 0d9f606a, default build device-identical to hard5; 5 WGS arms localwarm-pushed).
+# The batch had already been flushed (04:11Z), so these were queued directly with remote_dev (after 0526 kernelmap; the orchestrator may reorder).
+#QUEUED 0527-opus-b256-probe 04:15Z opus-b256-probe|25m|x|problems/moe_w4a16/bs256/probe|bash problems/moe_w4a16/bs256/probe/probe_jobs.sh run
+#QUEUED 0528-opus-b256-probe-ncu 04:15Z opus-b256-probe-ncu|20m|x|problems/moe_w4a16/bs256/probe|bash problems/moe_w4a16/bs256/probe/probe_jobs.sh ncu
+# 2026-10-29 Kimi MP6: hard5 with designated phase-A finisher only on WGS M=17..64 (option 3, standalone bs32 split geometry R2=90.3%). Base dispatch 10/10 kernels identical; alternate WGS preflight PASS (96 regs, 0 spills, war 3 = hard5, fences unchanged); five-module localwarm OK.
+#QUEUED 0537-nw-kimi-mp6-smoke 04:52Z kimi-mp6-smoke|20m|s|problems/moe_w4a16/push problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/push/run_mp6_smoke.sh
+#QUEUED 0538-nw-kimi-mp6-ab 04:52Z kimi-mp6-ab|20m|x|problems/moe_w4a16/push problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/push/run_mp6_ab.sh
+#QUEUED 0526-nw-nw-kernelmap 04:12Z nw-kernelmap|90m|x|dev/research/kernelmap|bash dev/research/kernelmap/job.sh
+
+# --- 2026-10-29 grok gluefold: K8 last-arriver proxy of K9. Preflight PASS (war 0, spills 0, T<=8 CTA/SM stays 2). Smoke PASS. localwarm pushed gff_ and gfrm_. Lab only; no okc check.
+#QUEUED 0529-nw-grok-gff-spans 04:19Z grok-gff-spans|20m|x|problems/decode_layer/gluefold problems/decode_layer/gemm_largeT/cand_gld_hw2.py problems/decode_layer/reference.py problems/decode_layer/checks.py problems/decode_layer/nvfp4.py|bash problems/decode_layer/gluefold/job.sh
+#QUEUED 0530-nw-opus-p4-stamps 04:27Z opus-p4-stamps|20m|x|problems/decode_layer/np2rr_p4|bash problems/decode_layer/np2rr_p4/p4_job.sh   # np2rr Problem 4: sk2f / _route_split / MoE per-CTA %globaltimer stamps, np2w vs v2a at T 1/8/16 + re-read of 0493/0504 dur/gap (lab only, builds shipped in np2rr_p4/ext_cache)
+#QUEUED 0531-nw-nw-kernelmap 04:27Z nw-kernelmap|90m|x|dev/research/kernelmap|bash dev/research/kernelmap/job.sh
+
+# --- 2026-10-29 04:25Z Opus #1 MoE push c1 (orchestrator): hard5 + TG gated to TINY (OKC_UR, bs1 0519 win) + MID_MAX_M 15 (MP1's bs16->WGS piece; not its bs17-32 hunks). No L2R.
+# cand_push_c1.py md5 91fa031c (make_c1.py 9f4dba46). Preflight PASS: TINY SASS = TG's, TINY2/MID/WGS/fallback = hard5's; war <= hard5; 0 spills. localwarm OK (built locally; the box was STARTING at 04:25Z). Lab only; no okc check.
+#QUEUED 0532-nw-opus-c1-warm 04:27Z opus-c1-warm|20m|cpu|problems/moe_w4a16/unitready problems/moe_w4a16/rebase|python3 problems/moe_w4a16/unitready/warm_ur.py problems/moe_w4a16/unitready/cand_push_c1.py
+#QUEUED 0533-nw-opus-c1-smoke 04:27Z opus-c1-smoke|20m|s|problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/unitready/jobs.sh smoke problems/moe_w4a16/unitready/cand_push_c1.py
+#QUEUED 0534-nw-opus-c1-ab 04:27Z opus-c1-ab|25m|x|problems/moe_w4a16/unitready problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/unitready/jobs.sh ab problems/moe_w4a16/unitready/cand_push_c1.py
+
+# --- 2026-10-29 grok gluefold retry. 0529 died rc 96 at 9s (worker restart, no spans). Same job.
+#QUEUED 0535-nw-grok-gff-spans2 04:27Z grok-gff-spans2|20m|x|problems/decode_layer/gluefold problems/decode_layer/gemm_largeT/cand_gld_hw2.py problems/decode_layer/reference.py problems/decode_layer/checks.py problems/decode_layer/nvfp4.py|bash problems/decode_layer/gluefold/job.sh
+#QUEUED 0536-nw-nw-kernelmap 04:31Z nw-kernelmap|90m|x|dev/research/kernelmap|bash dev/research/kernelmap/job.sh
+
+# --- 2026-10-29 04:34Z Opus #1 bs256: multi-seed L2R A/B (vj_ab seed knob, md5 1b5f45a7): AB_SEEDS=judge + 2 split-expert seeds each at bs128 / 256 found on the box (find_split_seeds.py). 6 blocks + A/A vs hard5. JSON under h200/results/opus_b256.
+#QUEUED 0539-nw-opus-b256-l2r-seeds 04:52Z opus-b256-l2r-seeds|30m|x|problems/moe_w4a16/bs256 problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/bs256/jobs.sh abseeds problems/moe_w4a16/bs256/cand_l2r.py
+
+# --- 2026-10-29 04:49Z Opus #1 bs256: FINC (WGS final pass keeps the pass-1 values of a token's first 2 local routes for pass 2; bit-identical). cand_finc.py md5 a65f927c on hard5 b5569bc7 (stacks with c1).
+# Preflight PASS (WGS 96 regs, 0 spills, war 3 = hard5's sites); localwarm built (push in progress). FIN2 (2 tokens at once) was rejected at preflight (spills). Lab only; no okc check.
+#QUEUED 0540-nw-opus-b256-finc-warm 04:52Z opus-b256-finc-warm|20m|cpu|problems/moe_w4a16/bs256 problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/bs256/jobs.sh warm problems/moe_w4a16/bs256/cand_finc.py
+#QUEUED 0541-nw-opus-b256-finc-smoke 04:52Z opus-b256-finc-smoke|20m|s|problems/moe_w4a16/bs256 problems/moe_w4a16/rebase|bash problems/moe_w4a16/bs256/jobs.sh smoke problems/moe_w4a16/bs256/cand_finc.py
+#QUEUED 0542-nw-opus-b256-finc-ab 04:52Z opus-b256-finc-ab|25m|x|problems/moe_w4a16/bs256 problems/moe_w4a16/rebase dev/tools|bash problems/moe_w4a16/bs256/jobs.sh ab problems/moe_w4a16/bs256/cand_finc.py
+# --- 2026-10-29 orchestrator: c1 (91fa031c) REAL WIN 0534 (0.9924, A/A +/-0.12%) -> promotion gate: changing-input soak, M=385, synccheck, memcheck
+#QUEUED 0543-nw-opus-c1-gate 04:52Z opus-c1-gate|30m|x|problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/unitready/jobs.sh gate problems/moe_w4a16/unitready/cand_push_c1.py
+#QUEUED 0544-nw-nw-kernelmap2 04:53Z nw-kernelmap2|30m|x|dev/research/kernelmap|bash dev/research/kernelmap/job.sh
+#QUEUED 0545-nw-nw-kernelmap2 04:53Z nw-kernelmap2|30m|x|dev/research/kernelmap|bash dev/research/kernelmap/job.sh
+
+# --- 2026-10-29 04:55Z Opus #1 MoE FIXED COST: wait-point inventory (measurement only). Stamp probe copy of push c1 (problems/moe_w4a16/fixedcost/stx_c1.py md5 5ae4248e; OKC_DEBUG+OKC_STX only), 6 shapes x {judge seed, 4242+bs}, 5 cold replays. Output h200/results/opus_fixedcost/.
+#QUEUED 0546-nw-opus-fc-stx-warm 04:59Z opus-fc-stx-warm|20m|cpu|problems/moe_w4a16/fixedcost problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/fixedcost/jobs.sh warm
+#QUEUED 0547-nw-opus-fc-stx 04:59Z opus-fc-stx|20m|x|problems/moe_w4a16/fixedcost problems/moe_w4a16/unitready|bash problems/moe_w4a16/fixedcost/jobs.sh stx
+#QUEUED 0548-nw-opus-att-sp-calib 05:01Z opus-att-sp-calib|10m|x|problems/attention_decode/single_phase|python3 -u problems/attention_decode/single_phase/calib_b1.py 40   # attention SP-b1 calibration (29g lever 2): sd1/sv1 per-extra-tile chain cost (plain 16/8 splits) + existing cluster epilogue cs 4/8/16 baseline; frozen hard3, plan overrides only, no build
+# --- 2026-10-29 orchestrator: c1 vs hard5 on the judge case seeds (AB_SEEDS=judge), 8 blocks + A/A, after okc check 77a118a3 did not confirm
+#QUEUED 0549-nw-nw-c1-judgeseeds 05:04Z nw-c1-judgeseeds|30m|x|dev/research/c1_confirm problems/moe_w4a16/unitready problems/moe_w4a16/rebase dev/tools|bash dev/research/c1_confirm/job.sh
+# --- 2026-10-29 orchestrator: c1b (832a2eae = hard5 + TG in TINY only, MID_MAX_M 16; preflight PASS, 8/10 kernels = hard5) smoke + 8-block A/B on judge + default + extra seeds, A/A with the hard5 anchor
+#QUEUED 0550-nw-nw-c1b-smoke 05:12Z nw-c1b-smoke|20m|s|problems/moe_w4a16/unitready problems/moe_w4a16/rebase|bash problems/moe_w4a16/unitready/jobs.sh smoke problems/moe_w4a16/unitready/cand_push_c1b.py
+#QUEUED 0551-nw-nw-c1b-ab 05:12Z nw-c1b-ab|30m|x|dev/research/c1b problems/moe_w4a16/unitready problems/moe_w4a16/rebase dev/tools|bash dev/research/c1b/job.sh
+
+# --- 2026-10-29 grok gluefold gff2. 0535 +50 us/token was tid 0 serially loading every CTA slot. Corrected finisher is one full CTA, float4, tokens across warps. Extension gff2_ (the box already has gff_). Smoke PASS, preflight PASS, T<=8 stays 2 CTA/SM. Lab only.
+#QUEUED 0552-nw-grok-gff2-spans 05:15Z grok-gff2-spans|20m|x|problems/decode_layer/gluefold problems/decode_layer/gemm_largeT/cand_gld_hw2.py problems/decode_layer/reference.py problems/decode_layer/checks.py problems/decode_layer/nvfp4.py|bash problems/decode_layer/gluefold/job.sh

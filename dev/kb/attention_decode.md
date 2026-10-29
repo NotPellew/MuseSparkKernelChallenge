@@ -133,6 +133,12 @@ Grouped by architectural theme.
    - **Trigger condition**: New formal or vendor memory-model evidence satisfying Astra's conditions (`dev/research/ASTRA_wv9_fence.md:122-135`).
    - **Cheapest next measurement**: Specification review first; only then a paired H200 A/B. Keep the conservative fence until that evidence exists. [audit 10-27: was "absolute do-not-retry, proven race, 0% win"; source `dev/research/ASTRA_wv9_fence.md:5-7,122-135`]
 
+7. **Sliding: a single-tile compute chain well under 0.5 µs** (added 2026-10-29, single_phase lane):
+   - **Why promising**: job 0548 (MEASURED) shows each extra pipelined 64-key tile per CTA costs ~1 µs at sd1 / sv1, and phase 0276 puts one tile's compute at 0.5–1.0 µs. The b1 sliding time is set by that chain (plus the ~2 µs dependency chain), which is why hard3 runs one tile per CTA and pays a global merge. Merge-free / cluster / deeper-ring variants all lose (A-SP-B1, 0310).
+   - **Expected gain**: sd1 / sv1 are worth 2.0 / 1.4 % attention per µs (KernelLab 29g); halving the single-tile chain is ESTIMATED at 0.3–0.5 µs per sliding shape, more at q8.
+   - **Trigger condition**: a concrete new tile pipeline (fewer dependent steps between TMA landing, QK, softmax, PV), not a merge or split-count change. q8 ping-pong (KernelLab) only pays together with it.
+   - **Cheapest next measurement**: per-step stamps inside one tile (TMA wait, QK issue/wait, max/sum reductions, PV) on hard3 at sd1 / sv1 to see which step dominates.
+
 ---
 
 ## 5. Lessons & Rules Learned
@@ -195,3 +201,10 @@ Phase 0 (H200 job 0341, MEASURED): the kernel is producer/memory-bound. The load
 | A-LP-STAGE | 5th / 6th pipeline stage (5-stage layout fits: 115,712 B/CTA) | spans / A/B | flat | REJECTED | — |
 | A-LP-ALT | larger grids, half-swaps, SEGK, yielding, last-CTA finalize, extra workspace copies, TMA gathers; dynamic scheduling (spills at preflight) | H200 arms, reference-checked | all lose or no robust win | REJECTED | — |
 | A-LP-BUDGET | where verify-16/32 full time goes | phase timing | exposed compute 6.24 / 6.67 µs; **merge/finalize 8.18 / 8.30 µs**; B32 slowest-CTA tail ~10 µs; Q staging 0.77 µs | MEASURED | remaining (non-additive) ceilings: v16 full merge 8.3 % / tail 8.2 % / LDG 9.7 %; v32 full 4.6 / 5.5 / 7.1 % of the shape. Only a materially new scheduler + merge design would reach them |
+
+## TRIED addition (04:59 UTC 2026-10-29): single-phase sliding lane (Opus, problems/attention_decode/single_phase/)
+| id | idea | evidence | result | verdict | revisit-if |
+|---|---|---|---|---|---|
+| A-SP-PREM | KernelLab lever 3 "single-phase sliding kernel" (merge-free, cluster DSMEM per request) | code reading: hard3 _plan + cluster_finish | the merge-free cluster mode (cs per request, ncl 1, DSMEM reduce) already exists in hard3 and vjeux measured it slower on every scored sliding shape (b1 q1 6.6 vs 6.5, b1 q8 13.0 vs 10.2, b16/b32 q8 19.0/22.0 vs 17.2/21.1, b32 q1 14.4 vs 13.1); fewer-CTA deep rings lost too (0310) | premise corrected (with KernelLab 29g) | — |
+| A-SP-B1 | SP-b1: cs 8 per request + mbarrier st.async push to rank 0 (no cluster barriers) | ESTIMATED from the per-tile chain (0276 first tile 0.5–1.0 us; q8 softmax ~0.45 us/tile) and vjeux's cluster deltas | sd1 ~4.4–5.1 (central 4.75) vs kill line 4.6; sv1 ~8.5–9.5 vs 6.6 | KILLED by job 0548 (MEASURED, frozen hard3, 40 cold replays): sd1 default 5.25 / plain 2 tiles per CTA 6.43 / 4 tiles 7.78 / cluster cs16 7.78 / cs8 8.80; sv1 7.17 / 9.66 / 10.34 / 10.99 / 11.90. ~1 us per extra pipelined tile; the cluster epilogue costs +1.35 us more than the global merge at equal tiles. Kill line (sd1 4.6, sv1 6.6) missed by > 2 us even with a free epilogue. Lane closed | a single-tile compute chain well under 0.5 us (a new tile pipeline, not a merge change) |
+| A-SP-RTREE | Astra survey #1: scheduled reduction tree + tail scheduler for full q8 b16/b32 (replace the grid drain) | loadpath 0438 (8.2/8.3 us no-fin delta = mostly grid wait behind a 10 us slowest-CTA tail; final work 1.35 us), tried list (last-CTA, copies, splits, SEGK, yield, dynamic scheduler, ready) | ESTIMATED save 0.5–1.7 (v16) / 1–4 (v32) us; even the survey's 3–5 us = +0.6–1.0 % attention, +0.07–0.11 % decode | NOT BUILT (gate +5 % attention / +1 % decode) | a way to cut the 10 us slowest-CTA imbalance without the dynamic scheduler's register cost |

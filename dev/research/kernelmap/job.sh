@@ -4,7 +4,7 @@
 # median per kernel. MoE: best candidate hard5 at the 6 scored shapes. Decode: gld_hw2 at T = 1 / 16 / 32 (scored,
 # sliding + full) + T = 33 (ad hoc, sliding + full).
 set -uo pipefail
-O=dev/research/kernelmap; mkdir -p $O
+O=h200/results/kernelmap; mkdir -p $O   # under h200/results: the box repo tree is re-rsynced on restarts (0536 outputs were lost)
 MOE=problems/moe_w4a16/rebase/cand_vj_hard5.py
 DEC=problems/decode_layer/gemm_largeT/cand_gld_hw2.py
 echo "== md5 $(md5sum $MOE | cut -c1-8) $(md5sum $DEC | cut -c1-8)"
@@ -18,5 +18,6 @@ for r in 1 2 3; do
     --json $O/dec_r$r.json > $O/dec_r$r.log 2>&1
   echo "decode run $r rc=$?"
 done
-python3 $O/to_csv.py $O
+python3 dev/research/kernelmap/to_csv.py $O
+for f in $O/kernels_*.csv; do echo "=== CSV $f"; cat "$f"; done
 echo "KERNELMAP JOB DONE"

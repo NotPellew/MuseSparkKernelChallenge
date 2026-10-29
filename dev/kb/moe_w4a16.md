@@ -305,3 +305,41 @@ Next (Opus #1): a deeper phase-B ring in the tiny / tiny2 / mid builds. The non-
 they never use, so OKC_NS 4–5 fits. That streams 1–2 more W2 units per CTA during the bubble, with no extra DRAM bytes.
 
 | M-RINGNS | deeper phase-B ring in decode's small MoE builds (tiny / tiny2 / mid, OKC_NS 3 -> 4 / 5; fits because the fat-path reservation dominates their smem) so more W2 streams during the A->B bubble | decode lab/make_ns.py -> v_ns4 / v_ns5 on np2w; preflight PASS (NS 5 war equal to base; NS 4 tiny war 8 -> 9); 0470 nsys spans, outputs OK | MoE incr SLOWER at every T <= 16 shape: decode 1 30.67 -> 31.34 / 32.59, decode 16 sl 71.12 -> 73.44 / 74.80, verify 1 sl 49.47 -> 50.24 / 51.84, verify 1 full 42.78 -> 44.80 / 46.30 µs; weighted −0.56 / −1.16 % | REJECTED: a deeper ring is not the bubble's fix (OKC_NS also deepens phase A's ring; more in flight per CTA lengthens the A tail) |
+
+## 2026-10-29 — MoE push idea 2: phase-A → B readiness (unitready, Opus #1)
+
+| id | idea | evidence | result | verdict |
+|---|---|---|---|---|
+| M-UNITREADY-TG | two-group phase order in the WS builds (bs 1–16): every CTA runs A(G0), A(G1), B(G0), B(G1), with G0 = the first ceil(J/2) jobs; doneA credited per segment. G0 is ready mid-phase-A, so B(G0) starts at the CTA's own A end and hides G1's spread + handoff (problems/moe_w4a16/unitready, cand_ur_tg.py md5 e585a210) | preflight PASS vs hard5 (war 9/9/10 → 2/2/2, producer expect_tx only; WGS / fallback identical); local sm_120 correctness 30/30 OK; localwarm OK; box jobs queued (smoke, phase, ab) | box 0519 A/B: bs1 0.9672 REAL WIN, bs8 1.0176 / bs16 1.0216 REAL LOSS, WGS NOISE; phase 0518: bs1 B-end −1.3…−3.1 µs, bs16 phase A +2 µs | gated to TINY only in push c1 (cand_push_c1.py md5 91fa031c) |
+| M-TAIL-RULING | static vs dynamic tail for the WGS B-end / A-end spread (2026-10-29) | KernelLab 29c (GROKBOT_answer_2026-10-29c_moe_uid_map_variance.md, md5 92240600): re-implemented WGS cut; bs32 job 0353 phase A spread ~90 % explained by split position (52 CTAs with a 7–13-stage leading + ≥9 trailing partial: 90.4 vs 83.3 us), within-group spread below noise. This SUPERSEDES the SM-placement reading in unitready/DESIGN.md (corr(assigned cost, finish) ≈ 0 because the cost table lacks split/finisher terms). Ruling approved by Yannic 05:01 CET | STATIC fix ordered (Kimi lane), after re-checking 0415 + Kimi stamps with the 29c rule; dynamic ticket tail NOT built (coarse ticket lost −14 %) | — |
+
+Design notes (MEASURED / source):
+- **Per-unit publication alone cannot pay in the skinny builds.** A phase-B unit needs its job's whole K, and the A ranges are contiguous per CTA, so every K slice is ready only at its owners' phase-A end (same mechanism as M-CHUNK).
+- **WGS is already per-stage ready.** Re-analysis of decode 0415's per-CTA stamps:
+  - Starting B at each CTA's own A end would save only 0.1–1.8 % per shape.
+  - The B-end spread that sets the grid barrier is mostly SYSTEMATIC per CTA (sd 1.0–2.1 µs vs 0.4–0.9 random), and so is the T128 / T256 A-end spread (sd 2.2–3.9 vs 0.7–0.9).
+  - That points at a static rebalance (idea 3), not readiness.
+
+## 2026-10-29 — bs256 compute path (Opus #1, problems/moe_w4a16/bs256)
+
+| id | idea | evidence | result | verdict |
+|---|---|---|---|---|
+| M-B256-L2R | WGS weight stages of a split (> 64-token) expert's non-last chunk load EVICT_LAST (hard5: every stage EVICT_FIRST), so the next chunk's re-read can hit L2 (cand_l2r.py md5 9a8639b1) | preflight PASS (war 3 → 2); smoke 0521 OK, bit-identical; A/B 0522 | **multi-seed A/B 0539 (judge seeds + 4 split seeds found on the box): REAL LOSS 1.0026**; on split routings bs128.s135001 1.0084, bs128.s135005 1.0108, bs256.s263005 1.0102 REAL LOSS; judge seeds NOISE | **REJECTED**: EVICT_LAST on a split expert's weights costs more than the re-read it saves |
+| M-B256-ES | on L2R: the WGS weight producer starts at the stage ranges (barrier 8 from the x producer + fence.cta) instead of the CTA join after the x gather (cand_l2r_es.py md5 302764f7) | preflight WARN only MEMBAR +1; smoke 0524 OK; A/B 0525 | NOISE (aggregate 0.9991; bs32 0.9950 raw only) | not adopted |
+| M-B256-PROBE | measurement: per-stage WGS cost vs tokens per job N = 8 / 16 / 32 / 64 (24 experts) + judge-like bs128 / 256; arms base / stream / alu / mma / skip; ncu at N = 8 / 64 (probe/probe_h5.py md5 0d9f606a) | box 0527 / 0528 (MEASURED) | judge-like bs256: base − stream 11.9 µs (alu 10.0, mma 5.5, overlap 0.66); bs128 7.0. Super-additive only at N ≥ 32 (N64: 76.6 vs alu 7.6 + mma 39.4). Skip arm 19.4 µs at bs256; stream-only 3.87 TB/s | the bs256 gap is fixed part + stream rate + dequant + split re-reads, not mainly MMA. PIPE4 ≤ +0.15 % (nearby-shape safety only). Re-test L2R on split routings (vj_ab seed 4242 + bs has no split experts) |
+| M-PUSH-C1 | hard5 + TG gated to TINY (OKC_UR; bs ≤ 4) + MID_MAX_M 15 (MP1's bs16 → WGS only) (unitready/cand_push_c1.py md5 91fa031c) | preflight PASS: TINY SASS = TG's, TINY2 / MID / WGS / fallback = hard5's; smoke 0533 OK; A/B 0534 (6 blocks + A/A ±0.12 %) | **REAL WIN 0.9924 [0.9906, 0.9942]**: bs1 0.9737, bs16 0.9794 REAL WIN; bs8 / 32 / 128 / 256 NOISE | candidate for the push (orchestrator decides check / freeze) |
+| M-B256-FIN2 | WGS final pass: a CTA's two tokens (tk, tk + G) together (cand_fin2.py md5 bcbb77f3) | preflight WARN: WGS new spills 0 → 4, war 3 → 4 (two tokens × 8 predicated route slots × 2 float4 of loads do not fit 96 regs) | not run | REJECTED at preflight |
+| M-B256-FINC | WGS final pass: keep the pass-1 values of a token's first two local routes in registers for pass 2 (most tokens have ≤ 2 local routes: one dependent L2 round trip fewer); bit-identical (cand_finc.py md5 a65f927c) | preflight PASS (WGS 96 regs, 0 spills, war 3 = hard5's three sites at the same addresses) | smoke 0541 OK (bit-identical); **A/B 0542 REAL LOSS 1.0053**: bs32 1.0180, bs128 1.0122, bs256 1.0103 REAL LOSS; bs1 / 8 / 16 NOISE | **REJECTED** (holding 16 more registers in the final pass slows every WGS shape) |
+| M-B256-PIPE4 | GS = 1 + 4 af register buffers + wgmma.wait_group 3 in the WGS consumer (bs256/HANDOFF decision table) | probe 0527: the dequant + MMA interaction is super-additive only at ≥ 32 tokens per job (N64: 76.6 µs vs 7.6 + 39.4); judge-like bs256 ≈ 2 µs | NOT BUILT (orchestrator, 10-29) | nearby-shape protection only (skewed / hot experts, up to ~30 µs at N64); ≤ +0.15 % on the scored shapes |
+
+- Lesson (MEASURED, 4 preflights): a producer-only WGS edit moved a consumer weight-slot release's scheduling (war +1 with 2 stage loads in flight). The judge's 13.0 read-only fence emits nothing, so consumer-release WAR depends on ptxas scheduling. Re-run preflight war on every WGS edit.
+
+bs256 decomposition of the +41.8 µs over the stream line (details in bs256/HANDOFF.md):
+- **N-dependent stage cost ~27 µs** (ESTIMATED from the MEASURED cost tables): tensor work serialized with the stage, not overlapped. It needs pipeline / register work and is not buildable locally (no wgmma on sm_120).
+- **Split-expert re-stream ~8–10 µs** (MEASURED ncu over-read 1.06×): the L2R target.
+- **Final pass ~5.5 µs** and **B tail 5–7 µs** (MEASURED decode stamps).
+- **Route +1 µs.**
+
+
+| M-PUSH-C1-JUDGE | c1 (91fa031c) at the judge | okc check 77a118a3: 2.3033x [2.2688, 2.3379] vs best 2.3197; bs16 1.876x. Box 0549 on the judge seeds: bs16 1.065 LOSS (8/8 blocks), bs1 0.972 WIN (8/8), others ~1.00 | c1 NOT submitted. bs16 -> WGS dropped (= hard4's routing, judge-negative). Successor c1b = hard5 + TG in the M<=4 build only (unitready/cand_push_c1b.py) | — |
+| M-PUSH-C1B | c1b = hard5 + TG in the M<=4 build only (unitready/cand_push_c1b.py 832a2eae) | box 0551 (8 blocks + A/A, judge + default + extra seeds): REAL WIN 0.9927, bs1 0.966-0.977 on all 4 routings, rest NOISE; gates/reviews by sass-hash identity (TINY = c1's gated TINY, rest = hard5) | SUBMITTED 484c98915dbc4045 2026-10-29 05:15Z: **2.3226x [2.2877, 2.3574]**, 5/5, new MoE best (was 2.3197); bs1 3.076x (25.08 us), bs16 1.951x | — |

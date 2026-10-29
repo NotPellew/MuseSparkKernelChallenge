@@ -10,9 +10,10 @@ tracked clean at HEAD `6217d5b`, mtime 07:59
 **Sibling:** `problems/decode_layer/rebase/cand_vj_np1b.py` md5 `5e530be356b7a493b1953cf029dce453` (already reviewed by me)
 
 **Scope:** read-only. No `okc` submission, no edit to any candidate, no GPU execution of the candidate. Evidence
-produced here is CPU-side: AST + literal-hash diffs, extraction of the two CUDA strings and byte diffs, four `-arch=sm_90a`
-stub builds with local nvcc 13.4 (`V13.4.92`), `cuobjdump -sass`/`nvdisasm -g` opcode attribution, and the recorded judge
-and A/B artifacts in the repo. The only file written is this report.
+produced here is CPU-side: AST + literal-hash diffs, extraction of the two CUDA strings and byte diffs, stub builds for
+each candidate and module (`base`/`hard3`/`hard5`) at `-arch=sm_90a` with local nvcc 13.4 (`V13.4.92`),
+`cuobjdump -sass`/`nvdisasm -g` opcode attribution, and the recorded judge and A/B artifacts in the repo. The only file
+written is this report.
 
 ---
 
@@ -366,9 +367,12 @@ Nothing in the file reaches outside its own module, shells out, or reads the ref
 
 * **No sm_90a GPU here**: this box has an RTX 5070 Ti (sm_120), and the candidate cannot even be built for it — the WGS
   main module emits `wgmma` (sm_90a only), which ptxas rejects for `sm_120`, and `prepare()` builds that module
-  unconditionally, so `harness_local.py` dies at prepare with ptxas errors. An arch limitation, not a defect for the
-  judge, but it means this candidate has **no local numeric validation path**; the recorded check below is the only
-  runtime evidence, and I could not replay CUDA graphs or run `compute-sanitizer`. The runtime evidence is that check
+  unconditionally. I then tried the team's own `harness_local.py` with the WGS module patched out (read-only, from
+  `/tmp`) to at least exercise the TINY/TINY2/MID builds and the fallback skinny+fat build numerically; that run stopped
+  earlier still, in torch's own headers (`ATen/core/List_inl.h` template-body errors) because this container's only host
+  compiler is GCC 15.2 and the venv's torch is 2.11.0+cu128. Both are environment limits, not candidate defects, but the
+  net effect is that **this candidate has no local numeric validation path on this box**; the recorded check below is
+  the only runtime evidence, and I could not replay CUDA graphs or run `compute-sanitizer`. That evidence is the check
   plus the jobs cited in `NOTES.md`: job 0271 soak (`SOAK_ALL_OK`, including the M=385 last row) / `gate_m385`
   (`GATE_OK`) / synccheck (`SYNC_CLEAN`, ERROR SUMMARY 0). **Those raw logs are not in the repo**
   (`run_hard5_gate.sh` writes the synccheck output to `/tmp/moe_hard5_sync.log`, which no longer exists), so I could
@@ -390,3 +394,37 @@ every site where it is applied, with the write-direction fences untouched. Prefe
 `__CUDA_ARCH__` guard on the new macro (N2, one line, makes the file build on the dev box again), a `TORCH_CHECK(grid <
 WGS_SLOTS)` in `prepare` (N3, one line, converts a silent OOB on future hardware into a message), and a comment fix so
 the `#else` text matches what it is (N1). N5 belongs to the efficiency reviewer, not here.
+
+---
+
+## Appendix — reproducing the CPU-side evidence
+
+Everything below ran on this box (x86-64, nvcc 13.4, no sm_90a device); no `okc` command was used.
+
+```bash
+# 1. big-string extraction + byte diffs (any python3)
+python3 - <<'EOF'
+import re, hashlib
+for p, n in [("problems/moe_w4a16/rebase/cand_vj_hard5.py", "CUDA_SRC"),
+             ("problems/moe_w4a16/rebase/cand_vj_hard3.py", "CUDA_SRC"),
+             ("problems/moe_w4a16/rebase/cand_vj_base.py",  "CUDA_SRC")]:
+    src = open(p, encoding="utf-8").read()
+    s = re.search(r"^%s = r'''" % n, src, re.M).end(); e = src.index("'''", s)
+    b = src[s:e].encode(); print(p, len(b), b.count(b"\n") + 1, hashlib.sha256(b).hexdigest())
+EOF
+# np1b is MOE_CUDA_SRC = r""" ... """ at line 5377 of problems/decode_layer/rebase/cand_vj_np1b.py
+
+# 2. stub build of one module (the torch/ATen stubs live in /tmp/opencode/h5rev/inc)
+nvcc -O3 -std=c++17 -arch=sm_90a -lineinfo -cubin -o h5.main.cubin h5.main.cu \
+     -I/tmp/opencode/h5rev/inc -Xptxas -v          # defines: the candidate's own tuples
+cuobjdump -sass h5.main.cubin > c_h5.main.sass     # opcode counts per Function:
+nvdisasm -g h5.main.cubin | grep -A3 'Function :'  # per-line attribution for the K6 sites
+
+# 3. the 13.0-branch question: force the #else with "#if 0", and separately make the macro empty
+sed 's/#define NP_READ_PROXY_FENCE() asm volatile("" ::: "memory")/#define NP_READ_PROXY_FENCE() do {} while (0)/' \
+    h5else.main.cu > h5noclog.main.cu
+```
+
+The `#if 0` / empty-macro variants differ from the shipped build only in that one macro; their `cuobjdump -sass`
+histograms are compared in §6.
+

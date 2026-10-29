@@ -1,0 +1,94 @@
+{
+  "base": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/rebase/cand_vj_hard5.py",
+  "base_md5": "b5569bc70a0da5ef1d3fef82457d7996",
+  "variants": [
+    {
+      "name": "mid_ns2",
+      "file": "cand_sw_mid_ns2.py",
+      "bucket": "bs16",
+      "build": "MID",
+      "knob": "OKC_NS=2",
+      "why": "Host forces NS=3. NS 4 and 5 were slower at every T<=16 shape (M-RINGNS). NS=2 is the untried shallower ring on the wait-led MID build.",
+      "md5": "882e7ead2c453c77767b7aeab9733d12",
+      "screen": true,
+      "preflight": "pass"
+    },
+    {
+      "name": "mid_blk1",
+      "file": "cand_sw_mid_blk1.py",
+      "bucket": "bs16",
+      "build": "MID",
+      "knob": "OKC_WSBLK=1",
+      "why": "bs8's TINY2 build won with WSBLK=1. MID copied bs1's WSBLK=2. Split jobs are at most 8 tokens, so the bs8 tail width is the untried cross.",
+      "md5": "5f9ac13c38cd02e27ae637945ba0b7e4",
+      "screen": true,
+      "preflight": "pass"
+    },
+    {
+      "name": "t2_ns2",
+      "file": "cand_sw_t2_ns2.py",
+      "bucket": "bs8",
+      "build": "TINY2",
+      "knob": "OKC_NS=2",
+      "why": "Same untried shallower ring as mid_ns2, on the TINY2 build bs8 actually runs (WSBLK=1, CPF=0).",
+      "md5": "f32bec41f0da6f40617f64af2c847b36",
+      "screen": true,
+      "preflight": "pass"
+    },
+    {
+      "name": "t2_f1",
+      "file": "cand_sw_t2_f1.py",
+      "bucket": "bs8",
+      "build": "TINY2",
+      "knob": "OKC_FAST1=1",
+      "why": "FAST1=3 is a measured REAL LOSS (constant lane). FAST1=2 is current. FAST1=1 is the untried smaller preissue, and it still satisfies the WS requirement that FAST1 be on.",
+      "md5": "3754650dca3de8e76af6cec7e4880003",
+      "screen": true,
+      "preflight": "pass"
+    },
+    {
+      "name": "wgs_gs1",
+      "file": "cand_sw_wgs_gs1.py",
+      "bucket": "bs32",
+      "build": "WGS",
+      "knob": "OKC_WGSGS=1",
+      "why": "Commit group 4 serializes the N=16..32 wgmma variants at 96 registers (C7512). Group 2 shipped. Group 1 is the untried side and shrinks the af[] pipeline, so it should not spill.",
+      "md5": "db7dc00469d4e8d6c117ae9a11ee3d9d",
+      "screen": false,
+      "preflight": "drop"
+    },
+    {
+      "name": "wgs_gb16",
+      "file": "cand_sw_wgs_gb16.py",
+      "bucket": "bs32",
+      "build": "WGS",
+      "knob": "OKC_GATHB=16",
+      "why": "x gather sits on the bs32 first-weight wait. One row at a time was slower. 16 covers jobs above the average 8 tokens, which are the heavy ones. Drop if preflight spills or loses the CTA.",
+      "md5": "96c0a1108ea70d13508b380a16749d9a",
+      "screen": false,
+      "preflight": "drop"
+    },
+    {
+      "name": "wgs_nx2",
+      "file": "cand_sw_wgs_nx2.py",
+      "bucket": "bs32",
+      "build": "WGS",
+      "knob": "OKC_WGSNX=2",
+      "why": "x-ring depth is 3. A fourth slot does not fit (32 KB each, about 1 KB free under the smem cap). Depth 2 is the untried shallower x ring.",
+      "md5": "121bcb5207eb1aaff8f70cf467e74a83",
+      "screen": false,
+      "preflight": "drop"
+    },
+    {
+      "name": "wgs_re0",
+      "file": "cand_sw_wgs_re0.py",
+      "bucket": "bs32",
+      "build": "WGS",
+      "knob": "OKC_WGSREORD=0",
+      "why": "Phase A currently starts on the trailing partial unit (OKC_WGSREORD=1, no cited measurement). Off is the untried order. The commit-group, gather-batch, and x-ring alternatives moved the WAR count, so this is the bs32 knob aimed at the tail without touching the arrive window.",
+      "md5": "ff86d2232de06161816445abbf053b93",
+      "screen": false,
+      "preflight": "drop"
+    }
+  ]
+}

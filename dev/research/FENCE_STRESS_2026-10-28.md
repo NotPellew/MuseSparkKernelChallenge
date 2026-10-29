@@ -1,5 +1,15 @@
 # Fence stress on H200, 2026-10-28
 
+**Bottom line (MEASURED, this job).** A consumer that issues `LDS`/`ldmatrix` reads against a shared-memory stage
+and then arrives on the empty mbarrier *without* `fence.proxy.async.shared::cta`, while a TMA overwrites that stage
+immediately afterwards, **does read refill data**: every conflicted no-fence cell in the matrix is dirty, and every
+logged hit is the refill that came after the release (distance = ring depth). Adding the proxy fence makes all 16
+fenced cells zero. The two cheap substitutes behave differently: making the arrive *consume* every loaded word is
+zero in 12/12 cells and costs no fence, while the PTX 9.4 read-only fence and a bare `bar.warp.sync` are **both
+dirty** on this toolchain (the read-only form lowers to nothing). Conflict-free reads (stride 16) are zero, so the
+effect needs a deep read queue at the release, but real ring code with 32-way-conflicted `ldmatrix` is squarely in
+the dirty regime.
+
 Job `0393-nw-notpellew-fence-stres` finished rc 0 on `computeinstance-e00vwce8ptjwj23dad` (16:37:48Z–16:46:19Z). GPU: NVIDIA H200, sm_90, 132 SMs, 143771 MiB, SM clock locked at 1980 MHz. Toolchain: `cuda_13.0.r13.0/compiler.36424714_0`. Driver script: `h200/spec/fence-stress/h200_run.sh` (build sm_90a, SASS gate, then two full-matrix passes).
 
 - `out/results1.json`: `--target-ms 1200 --reps 2 --graph-reps 2`
@@ -87,5 +97,16 @@ A zero does not prove that the hardware orders a generic shared read before a la
 - **consume** (NO fence; the arrive address depends on one destination register of every load through a runtime-zero mask, so the arrive cannot issue before every load has returned): **12/12 variants clean in both passes**, 1.27–2.12 ×10^12 words each (lds.asm / ldmatrix / lds.cpp, 1/2/4 warpgroups, clobber 0/1, batch 8/16, ring 2/8, 32-way conflicts).
 - **fence.acq_rel.cta** (MEMBAR only, no proxy part): 3/3 clean.
 - Same-run controls: nofence ldmatrix nwg1 **DIRTY 6.94e9 + 6.97e9 of 274 G words (~2.5 %)**; its fence.full twin clean.
-- Reading: the measured failure is the load still in flight at the release. Waiting for the loads (consume, or MEMBAR) removes it. Consume is also sound without the measurement: once a dependent instruction has the loaded value, the read is complete and no later write can change it.
+- Reading: the measured failure is the load still in flight at the release. Waiting for the loads (consume, or MEMBAR) removes it. Consume is also sound without the measurement (CLAIMED — reasoning, not measured): once a dependent instruction has the loaded value, the read is complete and no later write can change it.
 - (0430 ran only variant 41: --only takes ONE index.)
+
+## Where the data is
+
+- Round 1 raw output: `h200/spec/fence-stress/out/{results1,results2}.{json,txt}` and `out/{sass.json,sass.txt,stress90.cubin}` (VM `okc-h200p`, job `0393-nw-notpellew-fence-stres`).
+- Round 2 raw output: `h200/spec/fence-stress/out2/r{1,2}_<idx>.json` (job `0437`), variants 41–57.
+- Rebuild/re-run: `h200_run.sh` (round 1) and `h200_run2.sh` (round 2); the latter loops `--only` because it takes one index.
+
+Reproduction note: the matrices run one CTA per SM with `--target-ms 1200`, so each cell is 10^11–10^12 checked words in
+both launch modes. A cell that is within a few units of zero but not exactly zero would be a detector artefact; every
+dirty cell here is 10^5–10^10, i.e. far outside any such noise, and every clean cell is exactly 0 in all four launch
+cells of a variant.

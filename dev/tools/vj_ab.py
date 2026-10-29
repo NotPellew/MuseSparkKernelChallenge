@@ -15,6 +15,14 @@ second base build in aa mode. abstat.py: REAL LOSS means B is slower.
 usage (repo root):
   python3 dev/tools/vj_ab.py run moe|attn|prefill [--blocks 5] [--reps 24] [--out path]
   python3 dev/tools/vj_ab.py block moe|attn|prefill ab|aa BLOCK_INDEX
+
+MoE input seeds (opt-in, 2026-10-29; unset = seed 4242 + bs for the 6 scored shapes, outputs unchanged):
+  AB_SEED_BASE=B   seed B + bs for the 6 scored shapes (keys stay bsN)
+  AB_SEEDS=list    comma list of entries, timed in scored-shape order; ONLY the listed shapes run:
+                     judge     the judge's own case seeds of the 6 scored shapes (run 5c409ff9, JUDGE_SEEDS)
+                     bs:seed   one routing of that shape, e.g. 256:123456
+                   a shape with one seed keeps the key bsN; with several, keys are bsN.j (judge) and bsN.sSEED
+  Either knob records {key: seed} in each block's _meta.seeds and prints AB_SEED lines.
 """
 from __future__ import annotations
 
@@ -45,6 +53,45 @@ FILES = {
         "okc_prefill_moeaa_",
     ),
 }
+
+
+# the judge's case seeds of the 6 scored MoE shapes (problems/moe_w4a16/rebase/profiles/
+# cand_vj_hard5.5c409ff9d51f4248.json, benchmarks[i].case.seed); same generator (reference.generate_input, CUDA)
+JUDGE_SEEDS = {1: 8498658049937637325, 16: 8498681131784361766, 32: 8498704213631086208, 8: 8498727295477810651,
+               128: 8498750377324535095, 256: 8498773459171259540}
+
+
+def _moe_seed_plan(shapes):
+    """[(key, bs, dist, seed)] and whether a seed knob is set. Default: bsN at 4242 + bs, every scored shape."""
+    seeds_env, base_env = os.environ.get("AB_SEEDS", "").strip(), os.environ.get("AB_SEED_BASE", "").strip()
+    if seeds_env and base_env:
+        raise SystemExit("set AB_SEEDS or AB_SEED_BASE, not both")
+    if base_env:
+        b = int(base_env)
+        return [(f"bs{bs}", bs, dist, b + bs) for bs, dist in shapes], True
+    if not seeds_env:
+        return [(f"bs{bs}", bs, dist, 4242 + bs) for bs, dist in shapes], False
+    want = {}
+    for tok in (x.strip() for x in seeds_env.split(",")):
+        if not tok:
+            continue
+        if tok.lower() == "judge":
+            for bs, sd in JUDGE_SEEDS.items():
+                want.setdefault(bs, []).append(("j", sd))
+        elif ":" in tok:
+            bs, sd = tok.split(":", 1)
+            want.setdefault(int(bs), []).append((f"s{int(sd)}", int(sd)))
+        else:
+            raise SystemExit(f"AB_SEEDS entry {tok!r}: use judge or bs:seed")
+    bad = sorted(set(want) - {bs for bs, _ in shapes})
+    if bad:
+        raise SystemExit(f"AB_SEEDS: no scored shape bs {bad}")
+    plan = []
+    for bs, dist in shapes:
+        lst = want.get(bs, [])
+        for tag, sd in lst:
+            plan.append((f"bs{bs}" if len(lst) == 1 else f"bs{bs}.{tag}", bs, dist, sd))
+    return plan, True
 
 
 def _load(path, name):
@@ -174,9 +221,13 @@ def block(problem, mode, index):
         state_a, state_b = states["A"], states["B"]
         torch.cuda.synchronize()
         shapes = [(1, "normal"), (8, "normal"), (16, "normal"), (32, "normal"), (128, "normal"), (256, "normal")]
+        plan, seeded = _moe_seed_plan(shapes)
+        if seeded:
+            for key, bs, dist, seed in plan:
+                print(f"AB_SEED {key} bs{bs} {seed}", flush=True)
 
-        def one(bs, dist, side):
-            data = reference.generate_input(bs, "ep8", seed=4242 + bs, dist=dist)
+        def one(bs, dist, side, seed):
+            data = reference.generate_input(bs, "ep8", seed=seed, dist=dist)
             mod, state = (mod_a, state_a) if side == "A" else (mod_b, state_b)
             graph, out = _capture(lambda: mod.kernel_fn(data, state))
             ok, msg = reference.check_implementation(data, out, weights)
@@ -186,9 +237,8 @@ def block(problem, mode, index):
             return graph, data, out
 
         out = {}
-        for bs, dist in shapes:
-            key = f"bs{bs}"
-            cap = {side: one(bs, dist, side) for side in order}
+        for key, bs, dist, seed in plan:
+            cap = {side: one(bs, dist, side, seed) for side in order}
             (ga, data_a, out_a), (gb, data_b, out_b) = cap["A"], cap["B"]
             times_a, times_b = _paired(timed, ga, gb, reps, b_first, overhead)
             ratio = statistics.median(b / a for a, b in zip(times_a, times_b))
@@ -312,6 +362,8 @@ def block(problem, mode, index):
         if not do_check:
             print("AB_CHECK skipped block>0", flush=True)
     out["_meta"] = {"idx": index, "order": "".join(order)}
+    if problem == "moe" and seeded:
+        out["_meta"]["seeds"] = {key: seed for key, _, _, seed in plan}
     print("AB_JSON " + json.dumps(out), flush=True)
 
 
