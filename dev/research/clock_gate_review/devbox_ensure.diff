@@ -1,0 +1,19 @@
+--- /tmp/devbox_ensure.before.sh	2026-10-29 20:42:06.062629072 +0100
++++ h200/devbox_ensure.sh	2026-10-29 20:42:06.068162919 +0100
+@@ -36,7 +36,14 @@
+   echo "devbox: (re)starting okc_dev + worker"
+   # files written by the root container block the full-repo rsync of `up` (2026-10-28): hand them back to okc first
+   ssh -o BatchMode=yes -o ConnectTimeout=10 okc-h200p "sudo -n chown -R okc:okc /home/okc/MuseSparkKernelChallenge" >/dev/null 2>&1 || true
+-  bash h200/remote_dev.sh up okc-h200p >/dev/null 2>&1 || { echo "devbox: remote_dev.sh up failed"; exit 5; }
++  # keep the whole `up` output (host checks, clock lock, clock gate): it went to /dev/null until 2026-10-29, so a lock
++  # that did not hold could not be told from the logs (ncu_proj/ANALYSIS.md section 0)
++  mkdir -p h200/results/up_logs; ulog="h200/results/up_logs/up_$(date -u +%Y%m%dT%H%M%SZ).log"
++  bash h200/remote_dev.sh up okc-h200p >"$ulog" 2>&1 || { echo "devbox: remote_dev.sh up failed (log $ulog)"; exit 5; }
++  g="$(grep -o 'CLOCK_GATE [A-Z]* .*' "$ulog" | tail -1 | cut -c1-400)"
++  echo "$(date -u +%Y-%m-%dT%H:%M:%S+00:00) up: ${g:-no CLOCK_GATE line} (log $ulog)" >> h200/results/vmctl.log
+ fi
+-bash h200/remote_dev.sh status okc-h200p 2>/dev/null | grep -E "^(container|job worker|queue):" | sed 's/^/devbox: /'
++st=$(bash h200/remote_dev.sh status okc-h200p 2>/dev/null)
++grep -E "^(container|job worker|queue):" <<<"$st" | sed 's/^/devbox: /'
++grep -E "^clock gate:" <<<"$st" | cut -c1-200 | sed 's/^/devbox: /'
+ echo "devbox: READY (okc-h200p)"

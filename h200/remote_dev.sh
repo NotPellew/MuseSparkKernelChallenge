@@ -12,7 +12,7 @@
 # single-GPU behaviour of RUNBOOK §10a, unchanged: one lock, no CUDA_VISIBLE_DEVICES.
 #
 # usage: bash h200/remote_dev.sh <command> [HOST] [...]      HOST defaults to okc-h200 (the h200/ssh_setup.sh alias)
-#   up       [HOST] [--no-privileged] [--force]         checks, clock lock, DCGM stop, rsync, start/reuse okc_dev + worker
+#   up       [HOST] [--no-privileged] [--force]         checks, clock lock, DCGM stop, rsync, start/reuse okc_dev, clock gate, worker
 #   sync     [HOST] [PATH...]                           fast rsync of repo-relative paths, or the whole repo
 #   run      [HOST] [--timeout S] [--shared|--cpu] [--env K=V] -- CMD...  docker exec now, under the GPU run lock
 #   queue    [HOST] [--timeout S] [--shared|--cpu] [--env K=V] [--label L] -- CMD...  FIFO job, prints its id
@@ -1077,9 +1077,38 @@ CLK="$(nvidia-smi --query-gpu=clocks.sm --format=csv,noheader 2>/dev/null | head
 MAX="$(nvidia-smi --query-gpu=clocks.max.sm --format=csv,noheader 2>/dev/null | head -1 | tr -dc '0-9.')"
 # the FIFO worker: started here so the first queued job never pays for it, stopped by `down`
 @@LIB@@
+# clock gate (h200/clock_gate.sh, KernelLab + T3 2026-10-29): read the lock back from the driver. A low idle read gets
+# a loaded readback inside $NAME, under the run lock so it never runs next to a timing job (a busy lock skips the
+# gate). A FAIL re-applies the lock once and reads again. First rollout: a FAIL is loud (here, $STATE/clock_gate,
+# `status`) but does not stop `up`: A/B ratios stay valid, absolute timings are then not judge-comparable.
+GATE="$REPO/h200/clock_gate.sh" GRC=""
+gate_run() {  # -> the gate's rc (0 PASS, 2 UNREADABLE, 3 FAIL), 75 when the run lock is busy
+  # </dev/null: this body is read by `bash -s` from stdin, so nothing it starts may read stdin
+  flock -x -n -E 75 "$LOCK" bash "$GATE" --state "$STATE" --container "$NAME" --docker "${DOCKER[*]}" </dev/null 2>&1 \
+    | sed 's/^/[clock_gate] /'
+  return "${PIPESTATUS[0]}"
+}
+if [[ ! -f "$GATE" ]]; then log "WARN $GATE is missing on the VM: clock lock not read back"
+elif (( GPUS != 1 )); then log "clock gate skipped: $GPUS GPU lanes (the loaded readback covers one GPU)"
+else
+  gate_run; GRC=$?
+  if [[ $GRC == 3 ]]; then
+    log "clock gate FAIL: re-applying -lgc 1980,1980 / -lmc 3201,3201 once, then reading back again"
+    "${SUDO[@]}" nvidia-smi -lgc 1980,1980 >>"$STATE/clock.log" 2>&1
+    "${SUDO[@]}" nvidia-smi -lmc 3201,3201 >>"$STATE/clock.log" 2>&1
+    gate_run; GRC=$?
+  fi
+  case $GRC in
+    0) ;;
+    75) log "clock gate skipped: a job holds the run lock (last: $(cat "$STATE/clock_gate" 2>/dev/null || echo none))" ;;
+    *) log "WARN clock gate rc=$GRC: $(cat "$STATE/clock_gate" 2>/dev/null || echo 'no verdict line') (absolute timings are not judge-comparable)" ;;
+  esac
+fi
+GATE_V="$(awk '{print $2}' "$STATE/clock_gate" 2>/dev/null)"
+[[ $GRC == 75 ]] && GATE_V="${GATE_V:-none}(skipped)"
 worker_start || true
-printf 'STATUS %s up on %s: container running (%s), GPU %s, SM clock %s / %s MHz, repo %s, caches %s; next: bash h200/remote_dev.sh run -- python3 h200/judge_replica.py FILE --problem P\n' \
-  "$NAME" "$(hostname)" "$IMAGE" "${GPU_IN:-?}" "${CLK:-?}" "${MAX:-?}" "$REPO" "$CACHE"
+printf 'STATUS %s up on %s: container running (%s), GPU %s, SM clock %s / %s MHz, clock gate %s, repo %s, caches %s; next: bash h200/remote_dev.sh run -- python3 h200/judge_replica.py FILE --problem P\n' \
+  "$NAME" "$(hostname)" "$IMAGE" "${GPU_IN:-?}" "${CLK:-?}" "${MAX:-?}" "${GATE_V:-?}" "$REPO" "$CACHE"
 EOS
 )"
     BODY="${BODY//@@LIB@@/$LIB_ESC}"
@@ -1331,6 +1360,8 @@ fi
 echo "gpu:        $(nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,clocks.sm,clocks.max.sm --format=csv,noheader 2>/dev/null | head -1)"
 if [[ -s "$STATE/clock_lock" ]]; then echo "clock lock: $(cat "$STATE/clock_lock")"
 else echo "clock lock: none recorded (bash h200/remote_dev.sh up; unlocked clocks drift between runs)"; fi
+if [[ -s "$STATE/clock_gate" ]]; then echo "clock gate: $(cat "$STATE/clock_gate")"
+else echo "clock gate: none recorded (h200/clock_gate.sh runs in 'up')"; fi
 if (( GPUS == 1 )); then
   echo "run lock:   $(gpu_lock_line 0) ($STATE/run.lock)"
   echo "lane:       $(lane_now)  (exclusive = timing / ncu / nsys, shared = correctness only, cpu = no GPU lock)"

@@ -360,3 +360,22 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
 - **Start box watchers DETACHED** (`setsid nohup ... &`). A T3 / Claude restart kills the agent's background tasks. The box-side worker keeps running, but an attached watcher dies, and then nobody fetches the results or stops the VM.
   - batch_watch.sh is idempotent: it only waits / fetches / stops. Restarting it with the right ids is safe.
   - The orchestrator's own monitor can stay attached: if it dies, the watcher still finishes.
+
+### Clock-lock readback gate in `up` (2026-10-29 19:4x UTC; KernelLab wrote it, T3 reviewed + wired)
+- **An idle H200 under a WORKING lock reads 1830 MHz, not 1980 (MEASURED 10-27).** rental_mirror/20261027_083818: setup_host.log shows `-lgc` applied ("gpuClkMin 1980, gpuClkMax 1980"), and env_container.json from the same rental reads clocks.sm 1830, P0, reasons 0x1 GpuIdle.
+  - So an idle read below 1980 is NOT proof that the lock failed. ncu_proj/ANALYSIS.md §0's "the lock did not take" is unproven.
+  - The ncu 1.75-1.80 GHz cycles/duration ratio is still UNRESOLVED (CLAIMED causes: ncu replay gaps leave the GPU at its idle clock, or the two counters' windows differ on short kernels).
+- **h200/clock_gate.sh runs in `remote_dev.sh up`,** after the container starts and before the worker:
+  - It takes idle reads first; a low idle read gets a loaded readback inside okc_dev. That load is a 1 GiB read-only `torch.sum(x, dim=0, out=s)` loop (the judge flush pattern).
+  - The load holds the run lock (`flock -x -n -E 75`); a busy lock skips the gate.
+  - A FAIL re-applies `-lgc` / `-lmc` once and reads again.
+  - First rollout: a FAIL is loud but does not stop `up` (A/B ratios stay valid; absolute µs are then not judge-comparable).
+  - Results: ~/okc_dev/clock_gate (+ .log), a "clock gate:" line in `status`, and an "up: CLOCK_GATE ..." line in vmctl.log.
+- **devbox_ensure.sh now keeps the whole `up` output** in h200/results/up_logs/up_<UTC>.log. It used to go to /dev/null, which is why the 18:48Z lock state could not be checked.
+- **T3 review fixes to KernelLab's first version** (dev/research/clock_gate_review/, gate_t3_fixes.diff):
+  - The loaded samples now wait for the load's "ready" line. The 0.8 s fixed delay could sample before torch import + CUDA init had finished.
+  - The memory-bound load replaces a sustained 8192^3 GEMM, which can trip SwPowerCap although the lock holds (CLAIMED).
+  - Zero parsed samples is a FAIL, never a PASS; an unparsable first read is UNREADABLE.
+  - Test lesson: my own first load called `torch.sum(x, out=s)` without `dim`, which is not a valid overload. The local fake-docker test caught it before the box did.
+  - Tested locally (RTX 5070 Ti via a fake docker wrapper): UNREADABLE, load-never-ready, no container, --warn-only, a real loaded readback (2827-2835 MHz under load vs ~400 idle), the PASS branch, the up-body FAIL → re-lock → WARN path and the busy-lock skip. The box path is not tested yet: the next `up` is its first run.
+- **Jobs can't read the gate file:** ~/okc_dev is not mounted in okc_dev. A job that needs clock evidence samples nvidia-smi inside the container itself, UNDER load.
