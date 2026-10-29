@@ -152,6 +152,10 @@ def block(problem, mode, index):
         b_path = hard
     reps = int(os.environ.get("AB_REPS", "40"))
     b_first = index % 2 == 1
+    # 2026-10-28 harness diag 0469 (dev/research/harness_diag/RESULT.md): the side prepared / captured SECOND runs
+    # ~1 % slower at small, latency-bound shapes. Prepare and capture now follow the block order (b_first), and each
+    # block records it in "_meta" for abstat v2.1's order-stratified / paired per-shape test.
+    order = ("B", "A") if b_first else ("A", "B")
     mod_a = _load(base, f"abA_{problem}")
     mod_b = _load(b_path, f"abB_{problem}_{mode}")
     flush = torch.ones(64 * 1024, 1024, device="cuda")
@@ -164,8 +168,10 @@ def block(problem, mode, index):
         import reference  # noqa: E402
 
         weights = reference.generate_weights(reference.WEIGHTS_SEED)
-        state_a = mod_a.prepare({k: v.clone() for k, v in weights.items()})
-        state_b = mod_b.prepare({k: v.clone() for k, v in weights.items()})
+        states = {}
+        for side in order:
+            states[side] = (mod_a if side == "A" else mod_b).prepare({k: v.clone() for k, v in weights.items()})
+        state_a, state_b = states["A"], states["B"]
         torch.cuda.synchronize()
         shapes = [(1, "normal"), (8, "normal"), (16, "normal"), (32, "normal"), (128, "normal"), (256, "normal")]
 
@@ -182,13 +188,13 @@ def block(problem, mode, index):
         out = {}
         for bs, dist in shapes:
             key = f"bs{bs}"
-            ga, data_a, out_a = one(bs, dist, "A")
-            gb, data_b, out_b = one(bs, dist, "B")
+            cap = {side: one(bs, dist, side) for side in order}
+            (ga, data_a, out_a), (gb, data_b, out_b) = cap["A"], cap["B"]
             times_a, times_b = _paired(timed, ga, gb, reps, b_first, overhead)
             ratio = statistics.median(b / a for a, b in zip(times_a, times_b))
             out[key] = {"A": times_a, "B": times_b}
             print(f"AB_SHAPE {key} n={len(times_a)} B/A {ratio:.4f}", flush=True)
-            del ga, gb, data_a, data_b, out_a, out_b
+            del ga, gb, data_a, data_b, out_a, out_b, cap
             torch.cuda.empty_cache()
     elif problem == "attn":
         sys.path.insert(0, os.path.join(ROOT, "problems/attention_decode"))
@@ -213,13 +219,13 @@ def block(problem, mode, index):
             shapes.extend(s for s in extra.split("||") if s)
         for shape in shapes:
             key = shape.replace(", ctx 80000, heads tp8", "").replace(", page 1", "").replace(", spread agentic", "")
-            ga, data_a, out_a = one(shape, "A")
-            gb, data_b, out_b = one(shape, "B")
+            cap = {side: one(shape, side) for side in order}
+            (ga, data_a, out_a), (gb, data_b, out_b) = cap["A"], cap["B"]
             times_a, times_b = _paired(timed, ga, gb, reps, b_first, overhead)
             ratio = statistics.median(b / a for a, b in zip(times_a, times_b))
             out[key] = {"A": times_a, "B": times_b}
             print(f"AB_SHAPE {key} n={len(times_a)} B/A {ratio:.4f}", flush=True)
-            del ga, gb, data_a, data_b, out_a, out_b
+            del ga, gb, data_a, data_b, out_a, out_b, cap
             torch.cuda.empty_cache()
     elif problem == "prefill":
         sys.path.insert(0, os.path.join(ROOT, "problems/prefill_layer"))
@@ -238,8 +244,10 @@ def block(problem, mode, index):
             ("b1_full_16384_c64", dict(batch=1, ctx=65536, layer="full", q_len=16384, page=1, dist="soft")),
         ]
         weights = reference.generate_weights(reference.WEIGHTS_SEED)
-        state_a = mod_a.prepare({k: v.clone() for k, v in weights.items()})
-        state_b = mod_b.prepare({k: v.clone() for k, v in weights.items()})
+        states = {}
+        for side in order:
+            states[side] = (mod_a if side == "A" else mod_b).prepare({k: v.clone() for k, v in weights.items()})
+        state_a, state_b = states["A"], states["B"]
         torch.cuda.synchronize()
         # A/A is two builds of the base. The numeric gate already checks base.
         # Later blocks time the same seed, so one graph check on the A/B block is enough.
@@ -293,16 +301,17 @@ def block(problem, mode, index):
 
         out = {}
         for key, case in shapes:
-            ga, data_a, out_a = one(case, "A")
-            gb, data_b, out_b = one(case, "B")
+            cap = {side: one(case, side) for side in order}
+            (ga, data_a, out_a), (gb, data_b, out_b) = cap["A"], cap["B"]
             times_a, times_b = _paired(timed, ga, gb, reps, b_first, overhead)
             ratio = statistics.median(b / a for a, b in zip(times_a, times_b))
             out[key] = {"A": times_a, "B": times_b}
             print(f"AB_SHAPE {key} n={len(times_a)} B/A {ratio:.4f}", flush=True)
-            del ga, gb, data_a, data_b, out_a, out_b
+            del ga, gb, data_a, data_b, out_a, out_b, cap
             torch.cuda.empty_cache()
         if not do_check:
             print("AB_CHECK skipped block>0", flush=True)
+    out["_meta"] = {"idx": index, "order": "".join(order)}
     print("AB_JSON " + json.dumps(out), flush=True)
 
 
