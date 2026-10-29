@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # One-off release of the 2026-10-29 long batch (Yannic: "After KernelLab's review"; KernelLab reviews the list
 # to_kernellab/20261029-1936_LONG_BATCH_review_request.md). From the repo root: bash h200/release_long_2026-10-29.sh
+# KernelLab 29zp split: stack8e runs only smoke + def-gate -> def-ab now; the ON soak tail (on-gate/judge/b2bv1f/san)
+# and the OFF chain stay #HOLD for a later window, only if def-ab wins (CI low > 0).
 # 1 lift HOLD_START + start (one attempt) -> 2 push the MoE r2b builds -> 3 unhold ONLY the labels below -> 4 flush
 # -> 5 map labels to job ids -> 6 batch_watch (independent groups; fetch every results dir; re-arm HOLD_START; stop).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 Q=h200/next_window/queue.txt
 GRP=( "opus-s8d2-def-ab" "opus-s8d-nsys" "opus-s8d-ncu"
-      "opus-s8e-smoke opus-s8e-on-gate opus-s8e-on-judge opus-s8e-on-b2bv1f opus-s8e-on-san"
-      "opus-s8e-off-gate opus-s8e-off-judge opus-s8e-off-san"
+      "opus-s8e-smoke"
       "opus-s8e-def-gate opus-s8e-def-ab"
       "opus-r2b-hl" "opus-r2b-ncu" "opus-r2b-wgs" )
-RDIRS="h200/results/long_2026-10-29,h200/results/s8d_def_ab,h200/results/s8d_nsys,h200/results/s8d_ncu,h200/results/s8e_on_gate,h200/results/s8e_off_gate,h200/results/s8e_def_gate,h200/results/s8e_def_ab,h200/results/round2b_opus1"
+RDIRS="h200/results/long_2026-10-29,h200/results/s8d_def_ab,h200/results/s8d_nsys,h200/results/s8d_ncu,h200/results/s8e_on_gate,h200/results/s8e_def_gate,h200/results/s8e_def_ab,h200/results/round2b_opus1"
 now() { date -u +%Y-%m-%dT%H:%M:%S+00:00; }
 echo "$(now) capacity: $(timeout 60 python3 h200/capacity_ok.py 2>&1 | tail -1)"
 rm -f h200/HOLD_START
