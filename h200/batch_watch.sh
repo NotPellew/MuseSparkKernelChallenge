@@ -3,11 +3,15 @@
 # approved, stop the VM right after it, never wait for the idle shutdown.
 #   bash h200/batch_watch.sh RESULTS_RELDIR JOB_ID [JOB_ID ...]
 # e.g. bash h200/batch_watch.sh h200/results/feed_probe_2026-10-29 0636 0637 0638
-# Order of work (the 2026-10-29 feed-probe lessons, KB infra.md):
-#  1. Wait for the jobs in order. On the first non-zero rc, cancel every later job that is still queued (+-chained
-#     jobs are cancelled by the worker anyway) and let a job that already started finish.
+# Order of work (the 2026-10-29 feed-probe lessons, KB infra.md; edge cases from KernelLab 29zk):
+#  1. Wait for the jobs in order. Only a job's real end state (done / failed / cancelled, read back from `jobs`)
+#     counts. A `wait` exit of 124 (its own timeout) or 255 (ssh) while the job is still queued / running is NOT a
+#     failure: keep waiting through ssh blips; after 2 wait timeouts (2 h) cancel the job (--force) and wait for it.
+#     On the first real failure, cancel every later job that is still queued (+-chained jobs are cancelled by the
+#     worker anyway) and let a job that already started finish.
 #  2. Fetch RESULTS_RELDIR and every job's full log (RESULTS_RELDIR/joblog_<id>.txt) BEFORE the stop. Logs must be
-#     non-empty: up to 3 tries.
+#     non-empty: up to 3 tries. If they still are not complete, the VM is stopped anyway (cost first), but loudly:
+#     RESULTS_RELDIR/LOGS_MISSING and a vmctl.log line name the job ids, so the next `up` fetches them first.
 #  3. Re-arm h200/HOLD_START, log it, stop the VM.
 # Exit 0 only if every job ended with rc 0 and every log came back. Never starts the VM.
 # EDIT ONLY BY WRITING A NEW FILE AND mv-ING IT.
@@ -16,11 +20,42 @@ cd "$(dirname "$0")/.."
 [[ $# -ge 2 ]] || { echo "usage: $0 RESULTS_RELDIR JOB_ID [JOB_ID ...]"; exit 2; }
 R=$1; shift; IDS=("$@"); H=okc-h200p
 now() { date -u +%Y-%m-%dT%H:%M:%S+00:00; }
+job_state() {  # $1 id or unique prefix -> queued / running / done / failed / cancelled, or "" when the box can't be asked
+  timeout 120 bash h200/remote_dev.sh jobs "$H" --all 2>/dev/null | awk -v id="$1" 'index($1, id) == 1 {print $2; exit}'
+}
+JRC=0
+wait_job() {  # $1 id -> JRC = the job's own exit code (130 when cancelled, 1 when its state can't be learned)
+  local id=$1 rc st tmo=0 blip=0
+  while :; do
+    bash h200/remote_dev.sh wait "$H" "$id" --timeout 3600 >/dev/null 2>&1; rc=$?
+    st=$(job_state "$id")
+    case "$st" in
+      done) JRC=0; return ;;
+      cancelled) JRC=130; return ;;
+      failed) [[ $rc == 0 || $rc == 255 ]] && JRC=1 || JRC=$rc; return ;;
+      queued|running)
+        if [[ $rc == 124 ]]; then
+          tmo=$((tmo + 1))
+          if (( tmo >= 2 )); then
+            echo "$(now) job $id still $st after 2 wait timeouts: cancel --force"
+            bash h200/remote_dev.sh cancel "$H" "$id" --force >/dev/null 2>&1
+            bash h200/remote_dev.sh wait "$H" "$id" --timeout 600 >/dev/null 2>&1
+            JRC=124; return
+          fi
+        else
+          sleep 30   # ssh blip (255) or an early return: ask again
+        fi ;;
+      *) blip=$((blip + 1)); echo "$(now) job $id: box not answering (wait rc=$rc), try $blip"
+         (( blip >= 20 )) && { JRC=1; return; }
+         sleep 30 ;;
+    esac
+  done
+}
 mkdir -p "$R"
 fail=0; failed_at=""
 for i in "${!IDS[@]}"; do
   id=${IDS[$i]}
-  bash h200/remote_dev.sh wait "$H" "$id" --timeout 7200 >/dev/null 2>&1; rc=$?
+  wait_job "$id"; rc=$JRC
   echo "$(now) job $id rc=$rc"
   if [[ $rc != 0 ]]; then
     fail=1; failed_at=$id
@@ -28,23 +63,29 @@ for i in "${!IDS[@]}"; do
       bash h200/remote_dev.sh cancel "$H" "$later" >/dev/null 2>&1 && echo "$(now) cancelled $later (if still queued)"
     done
     for later in "${IDS[@]:$((i + 1))}"; do   # a job that had already started runs to its end
-      bash h200/remote_dev.sh wait "$H" "$later" --timeout 3600 >/dev/null 2>&1; echo "$(now) job $later ended rc=$?"
+      wait_job "$later"; echo "$(now) job $later ended rc=$JRC"
     done
     break
   fi
 done
-logs_ok=1
+logs_ok=1; missing=()
 for try in 1 2 3; do
   timeout 600 rsync -a "$H:/home/okc/MuseSparkKernelChallenge/$R/" "$R/" >/dev/null 2>&1; rs=$?
-  logs_ok=1
+  logs_ok=1; missing=()
   for id in "${IDS[@]}"; do
     timeout 120 bash h200/remote_dev.sh log "$H" "$id" --tail 0 >"$R/joblog_$id.txt" 2>/dev/null
-    [[ -s "$R/joblog_$id.txt" ]] || logs_ok=0
+    [[ -s "$R/joblog_$id.txt" ]] || { logs_ok=0; missing+=("$id"); }
   done
-  echo "$(now) fetch try $try: rsync rc=$rs, logs $([[ $logs_ok == 1 ]] && echo complete || echo INCOMPLETE)"
+  echo "$(now) fetch try $try: rsync rc=$rs, logs $([[ $logs_ok == 1 ]] && echo complete || echo "MISSING ${missing[*]}")"
   [[ $rs == 0 && $logs_ok == 1 ]] && break
+  [[ $rs != 0 ]] && logs_ok=0
   sleep 15
 done
+if [[ $logs_ok != 1 ]]; then
+  printf '%s results / logs NOT fetched before the stop: rsync rc=%s, missing logs: %s. Fetch them first at the next up:\n  rsync -a %s:/home/okc/MuseSparkKernelChallenge/%s/ %s/; bash h200/remote_dev.sh log %s ID --tail 0\n' \
+    "$(now)" "$rs" "${missing[*]:-none}" "$H" "$R" "$R" "$H" >"$R/LOGS_MISSING"
+  echo "$(now) batch_watch: LOGS_MISSING for jobs ${missing[*]:-?} (rsync rc=$rs); fetch $R and the logs first at the next up" >>h200/results/vmctl.log
+fi
 touch h200/HOLD_START
 echo "$(now) batch_watch: batch ${IDS[*]} done (fail=$fail${failed_at:+ at $failed_at}, logs_ok=$logs_ok); HOLD_START re-armed, VM stop requested" >>h200/results/vmctl.log
 bash h200/vmctl.sh stop; echo "$(now) vmctl stop rc=$?"

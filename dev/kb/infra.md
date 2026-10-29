@@ -314,3 +314,7 @@ where "first occurrence" is the point, and subtract a stamp-only A/A (same build
   - next_window/queue.txt: a LABEL starting with "+" chains that line to the previous line's job.
   - h200/batch_watch.sh RESULTS_RELDIR ID...: wait in order; cancel the queued rest at the first failure; fetch results + non-empty job logs (3 tries) BEFORE re-arming HOLD_START and stopping the VM.
   - The box worker picks up the claim() change at the next `up`.
+- **Hardened per KernelLab 29zk (2026-10-29 ~15:15 UTC):**
+  - batch_watch only counts a job's real end state (read back from `jobs`). A wait exit of 124 / 255 while the job is still queued / running keeps waiting (ssh blips); after 2 wait timeouts the job is cancelled --force and waited for.
+  - A failed fetch writes RESULTS/LOGS_MISSING + a vmctl.log line before the stop.
+  - claim() cancels a job whose dependency prefix is ambiguous, or whose dependency is still queued at or after its own id (head-of-line guard, self-dependency included). Tested locally on a fake queue.
