@@ -1,0 +1,116 @@
+===== 0647-nw-opus-s8d-ncu lane=x gpu=all timeout=20m start 2026-10-29T19:01:49Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ problems/decode_layer/stack/ncu_proj/run_ncu.sh\ \ \ #\ stall\ attribution\ of\ qkv\ /\ o\ /\ pr\ \(sk2f\)\ /\ un\ at\ T\ 1\ /\ 8\ /\ 16\ on\ stack8d\,\ eager\ kernel_fn\,\ judge-like\ inputs\;\ --cache-control\ none\ \(+\ a\ cold-L2\ reference\ table\)\,\ --clock-control\ none\;\ flags\ ncu\ vs\ nsys\ duration\ \>\ 15\ %\;\ exit\ 3\ =\ counters\ blocked 
+RUN_NCU start 2026-10-29T19:01:49Z
+cand 1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+name, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], clocks_event_reasons.active
+NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz, 0x0000000000000001
+ncu /opt/nvidia/nsight-compute/2025.3.1/ncu (Version 2025.3.1.0 (build 36398880) (public-release))
+== list 19:01:49
+KERNEL T16     8.32 us  void (anonymous namespace)::attn_kernel<1, false, 1>((anonymous namespace)::Params)
+KERNEL T16     6.40 us  void sk2_kernel<1, 16, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_bfloat16, false, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*
+KERNEL T16     4.67 us  _boundary1
+KERNEL T16    21.34 us  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv_bfloat16, false, true>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*,
+KERNEL T16    66.43 us  void okc::moe_fused<false>(okc::Params)
+KERNEL T16    15.78 us  void sk2_kernel<1, 16, 4, 1, 4, 1, 5, true, false, 2, 1, __nv_bfloat16, false, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*
+KERNEL T16     5.06 us  _boundary2
+DRV OK
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the r
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9.
+[drv] cand_stack8d.py prepare 9.8 s
+KERNEL T1     9.86 us  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, true, false, 1, 1, __nv_bfloat16, true, false>(CUtensorMap_s
+KERNEL T1     7.42 us  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_bfloat16, true, false>(CUtensorMap_s
+KERNEL T1    18.91 us  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv_bfloat16, true, true>(CUtensorMap_s
+KERNEL T1     4.67 us  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, true, false, 2, 1, __nv_bfloat16, true, false>(CUtensorMap_s
+KERNEL T8    10.05 us  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, true, false, 1, 1, __nv_bfloat16, true, false>(CUtensorMap_s
+KERNEL T8     7.65 us  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_bfloat16, true, false>(CUtensorMap_s
+KERNEL T8    20.61 us  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv_bfloat16, false, true>(CUtensorMap_
+KERNEL T8     5.34 us  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, true, false, 2, 1, __nv_bfloat16, true, false>(CUtensorMap_s
+KERNEL T16    10.24 us  void sk2_kernel<1, 16, 3, 1, 4, 2, 5, true, false, 1, 1, __nv_bfloat16, false, false>(CUtensorMa
+KERNEL T16     6.40 us  void sk2_kernel<1, 16, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_bfloat16, false, false>(CUtensorMa
+KERNEL T16    21.34 us  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv_bfloat16, false, true>(CUtensorMap
+KERNEL T16    15.78 us  void sk2_kernel<1, 16, 4, 1, 4, 1, 5, true, false, 2, 1, __nv_bfloat16, false, false>(CUtensorMa
+== metrics met (--cache-control none) 19:02:03
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)3, (int)1, (int)4, (int)2, (int)5, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)8, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 15 passes
+[drv] T16 profiled 3 eager calls | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+DRV OK
+==PROF== Disconnected from process 3437
+==PROF== Report: /home/okc/MuseSparkKernelChallenge/h200/results/s8d_ncu/met.ncu-rep
+tag | kernel | n | grid | block | regs | dur_us | dram_rd_mb | dram_tbps | dram_pct | issue_pct | occ_pct | cyc_avg | cyc_max | cyc_min | imb_pct | tail_us | stall_sum | top_stalls | nsys_us | nsys_exp_us | ratio | xcheck
+T1 | qkv | 3 | 96 | 288 | 76 | 11.33 | 27.07 | 2.51 | 52.26 | 39.90 | 12.67 | 11115.29 | 16757.00 | 0.00 | 33.67 | 3.81 | 4.43 | wait:1.40 long_scoreboard:0.98 barrier:0.42 short_scoreboard:0.41 not_selected:0.26 | 9.76 | 9.76 | 1.16 | DIFF>15%
+T1 | o | 3 | 256 | 288 | 95 | 8.80 | 12.12 | 1.44 | 30.14 | 36.74 | 18.20 | 10712.26 | 12063.00 | 9301.00 | 11.20 | 0.99 | 9.21 | long_scoreboard:2.59 barrier:1.61 wait:1.61 imc_miss:0.72 not_selected:0.60 | 7.86 | 5.22 | 1.12 | ok
+T1 | pr | 3 | 128 | 544 | 88 | 20.06 | 56.21 | 2.94 | 61.21 | 32.92 | 23.30 | 28168.94 | 32607.00 | 0.00 | 13.61 | 2.73 | 11.29 | long_scoreboard:3.78 barrier:1.94 wait:1.55 short_scoreboard:1.08 not_selected:0.58 | 18.78 | 17.30 | 1.07 | ok
+T1 | un | 3 | 128 | 416 | 69 | 6.11 | 6.05 | 1.04 | 21.74 | 32.28 | 14.59 | 6500.47 | 7310.00 | 0.00 | 11.07 | 0.68 | 8.43 | barrier:2.28 wait:1.58 long_scoreboard:1.32 imc_miss:0.85 short_scoreboard:0.72 | 4.74 | 3.78 | 1.29 | DIFF>15%
+T8 | qkv | 3 | 96 | 288 | 76 | 11.52 | 27.18 | 2.47 | 51.48 | 39.69 | 12.52 | 11224.17 | 16814.00 | 0.00 | 33.25 | 3.83 | 4.43 | wait:1.40 long_scoreboard:0.98 barrier:0.42 short_scoreboard:0.40 not_selected:0.26 | 9.92 | 9.92 | 1.16 | DIFF>15%
+T8 | o | 3 | 256 | 288 | 95 | 8.83 | 12.35 | 1.47 | 30.66 | 35.41 | 18.21 | 11002.69 | 12082.00 | 9499.00 | 8.93 | 0.79 | 9.27 | long_scoreboard:2.71 wait:1.63 barrier:1.53 imc_miss:0.68 not_selected:0.61 | 9.07 | 5.34 | 0.97 | ok
+T8 | pr | 3 | 128 | 544 | 90 | 22.05 | 56.69 | 2.70 | 56.12 | 33.62 | 23.98 | 27768.11 | 35805.00 | 0.00 | 22.45 | 4.95 | 11.15 | long_scoreboard:3.86 barrier:1.61 wait:1.61 short_scoreboard:1.06 not_selected:0.67 | 20.99 | 19.33 | 1.05 | ok
+T8 | un | 3 | 128 | 416 | 69 | 6.30 | 6.10 | 1.01 | 21.13 | 30.08 | 14.62 | 7028.56 | 7694.00 | 0.00 | 8.65 | 0.55 | 9.17 | barrier:2.27 long_scoreboard:2.13 wait:1.57 imc_miss:0.85 short_scoreboard:0.69 | 4.86 | 3.74 | 1.30 | DIFF>15%
+T16 | qkv | 3 | 96 | 288 | 71 | 11.87 | 27.31 | 2.41 | 50.36 | 36.67 | 12.60 | 11518.43 | 17540.00 | 0.00 | 34.33 | 4.08 | 4.91 | wait:1.46 long_scoreboard:1.29 barrier:0.43 short_scoreboard:0.42 branch_resolving:0.26 | 10.24 | 10.24 | 1.16 | DIFF>15%
+T16 | o | 3 | 256 | 288 | 80 | 7.62 | 12.09 | 1.66 | 34.83 | 35.23 | 21.81 | 8948.47 | 10025.00 | 7889.00 | 10.74 | 0.82 | 10.36 | long_scoreboard:3.51 barrier:1.71 wait:1.49 imc_miss:0.73 not_selected:0.62 | 6.62 | 4.03 | 1.15 | ok
+T16 | pr | 3 | 128 | 544 | 90 | 22.40 | 56.32 | 2.64 | 54.83 | 28.49 | 22.63 | 28708.20 | 36258.00 | 0.00 | 20.82 | 4.66 | 11.74 | long_scoreboard:3.49 barrier:3.13 wait:1.57 short_scoreboard:0.74 not_selected:0.57 | 21.68 | 19.01 | 1.03 | ok
+T16 | un | 3 | 256 | 288 | 84 | 16.16 | 48.09 | 3.12 | 64.94 | 38.50 | 25.36 | 23170.03 | 25220.00 | 20496.00 | 8.13 | 1.31 | 9.89 | long_scoreboard:4.76 wait:1.59 not_selected:0.59 barrier:0.53 branch_resolving:0.51 | 15.12 | 13.65 | 1.07 | ok
+XCHECK 7/12 rows within 15 % of nsys; flagged: T1.qkv T1.un T8.qkv T8.un T16.qkv
+NCU_SUM OK 9 calls, 12 shape x kernel rows
+== metrics metcold (--cache-control all) 19:02:43
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)3, (int)1, (int)4, (int)2, (int)5, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)8, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 15 passes
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 15 passes
+[drv] T16 profiled 3 eager calls | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+DRV OK
+==PROF== Disconnected from process 4229
+==PROF== Report: /home/okc/MuseSparkKernelChallenge/h200/results/s8d_ncu/metcold.ncu-rep
+tag | kernel | n | grid | block | regs | dur_us | dram_rd_mb | dram_tbps | dram_pct | issue_pct | occ_pct | cyc_avg | cyc_max | cyc_min | imb_pct | tail_us | stall_sum | top_stalls | nsys_us | nsys_exp_us | ratio | xcheck
+T1 | qkv | 3 | 96 | 288 | 76 | 11.58 | 27.07 | 2.45 | 51.33 | 37.63 | 13.32 | 11177.41 | 16636.00 | 0.00 | 32.81 | 3.80 | 4.90 | wait:1.40 long_scoreboard:0.93 barrier:0.50 short_scoreboard:0.43 no_instruction:0.40 | 9.76 | 9.76 | 1.19 | DIFF>15%
+T1 | o | 3 | 256 | 288 | 95 | 8.77 | 12.12 | 1.45 | 30.21 | 29.59 | 20.79 | 10718.05 | 11628.00 | 9677.00 | 7.83 | 0.69 | 11.43 | long_scoreboard:3.38 barrier:2.01 wait:1.59 imc_miss:1.13 no_instruction:0.86 | 7.86 | 5.22 | 1.12 | ok
+T1 | pr | 3 | 128 | 544 | 88 | 21.34 | 56.34 | 2.77 | 59.75 | 31.67 | 23.44 | 28794.89 | 34579.00 | 0.00 | 16.73 | 3.57 | 11.82 | long_scoreboard:4.10 barrier:2.09 wait:1.56 short_scoreboard:1.08 not_selected:0.61 | 18.78 | 17.30 | 1.14 | ok
+T1 | un | 3 | 128 | 416 | 69 | 6.30 | 6.05 | 1.01 | 21.01 | 23.99 | 18.08 | 6740.83 | 7316.00 | 0.00 | 7.86 | 0.50 | 12.06 | long_scoreboard:2.85 barrier:2.76 imc_miss:1.73 wait:1.57 no_instruction:0.92 | 4.74 | 3.78 | 1.33 | DIFF>15%
+T8 | qkv | 3 | 96 | 288 | 76 | 11.58 | 27.18 | 2.46 | 51.49 | 37.38 | 13.27 | 11291.31 | 16663.00 | 0.00 | 32.24 | 3.73 | 4.83 | wait:1.40 long_scoreboard:0.94 barrier:0.50 short_scoreboard:0.48 no_instruction:0.28 | 9.92 | 9.92 | 1.17 | DIFF>15%
+T8 | o | 3 | 256 | 288 | 95 | 8.93 | 12.35 | 1.45 | 30.21 | 29.40 | 21.28 | 10934.77 | 12147.00 | 9643.00 | 9.98 | 0.89 | 11.23 | long_scoreboard:3.38 barrier:1.93 wait:1.62 imc_miss:1.05 no_instruction:0.80 | 9.07 | 5.34 | 0.98 | ok
+T8 | pr | 3 | 128 | 544 | 90 | 23.01 | 56.80 | 2.59 | 55.83 | 31.65 | 23.70 | 29494.39 | 37521.00 | 0.00 | 21.39 | 4.92 | 11.54 | long_scoreboard:4.15 barrier:1.84 wait:1.60 short_scoreboard:0.99 not_selected:0.64 | 20.99 | 19.33 | 1.10 | ok
+T8 | un | 3 | 128 | 416 | 69 | 6.46 | 6.10 | 0.99 | 20.73 | 22.97 | 18.94 | 6883.27 | 7561.00 | 0.00 | 8.96 | 0.58 | 11.75 | long_scoreboard:2.86 barrier:2.71 imc_miss:1.60 wait:1.57 no_instruction:0.78 | 4.86 | 3.74 | 1.33 | DIFF>15%
+T16 | qkv | 3 | 96 | 288 | 71 | 12.54 | 27.31 | 2.28 | 47.97 | 34.57 | 13.27 | 11536.61 | 18259.00 | 0.00 | 36.82 | 4.62 | 5.28 | wait:1.46 long_scoreboard:1.26 barrier:0.50 short_scoreboard:0.42 imc_miss:0.30 | 10.24 | 10.24 | 1.23 | DIFF>15%
+T16 | o | 3 | 256 | 288 | 80 | 7.74 | 12.09 | 1.64 | 34.12 | 29.38 | 25.34 | 8892.95 | 9970.00 | 7817.00 | 10.80 | 0.84 | 12.33 | long_scoreboard:4.01 barrier:2.09 wait:1.49 imc_miss:1.08 no_instruction:0.79 | 6.62 | 4.03 | 1.17 | DIFF>15%
+T16 | pr | 3 | 128 | 544 | 90 | 22.50 | 56.38 | 2.63 | 56.74 | 29.08 | 21.60 | 30554.87 | 35976.00 | 0.00 | 15.07 | 3.39 | 12.17 | long_scoreboard:3.67 barrier:3.26 wait:1.58 short_scoreboard:0.75 not_selected:0.57 | 21.68 | 19.01 | 1.04 | ok
+T16 | un | 3 | 256 | 288 | 84 | 16.99 | 48.21 | 2.98 | 64.61 | 36.89 | 24.98 | 24393.52 | 26573.00 | 21457.00 | 8.20 | 1.39 | 10.34 | long_scoreboard:4.70 wait:1.59 barrier:0.65 not_selected:0.59 branch_resolving:0.50 | 15.12 | 13.65 | 1.12 | ok
+XCHECK 6/12 rows within 15 % of nsys; flagged: T1.qkv T1.un T8.qkv T8.un T16.qkv T16.o
+NCU_SUM OK 9 calls, 12 shape x kernel rows
+== sections 19:03:21
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 21 passes
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)8, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 21 passes
+==PROF== Profiling "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *, const float *, const __nv_bfloat16 *, const __nv_bfloat16 *, __nv_bfloat16 *, float *, float *, const __nv_bfloat16 *)": 0%....50%....100% - 21 passes
+[drv] T16 profiled 1 eager calls | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+DRV OK
+==PROF== Disconnected from process 5021
+==WARNING== No source files were imported. Check that the target application was compiled with -lineinfo.
+==PROF== Report: /home/okc/MuseSparkKernelChallenge/h200/results/s8d_ncu/sec.ncu-rep
+sections: 12 sk2 results in sec.details.txt
+== prepare path lines per process (must agree: O1 on at T <= 8)
+list: [o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules) [path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue r
+met: [o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules) [path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue r
+metcold: [o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules) [path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue r
+sec: [o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules) [path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue r
+drwxrwxr-x 45 1001 1001     4096 Oct 29 19:01 ..
+-rw-r--r--  1 root root     5387 Oct 29 19:02 list.log
+-rw-r--r--  1 root root   133813 Oct 29 19:03 metcold.csv
+-rw-r--r--  1 root root    24467 Oct 29 19:03 metcold.log
+-rw-r--r--  1 root root  3287552 Oct 29 19:03 metcold.ncu-rep
+-rw-r--r--  1 root root      992 Oct 29 19:03 metcold.order.json
+-rw-r--r--  1 root root   133329 Oct 29 19:02 met.csv
+-rw-r--r--  1 root root    24558 Oct 29 19:02 met.log
+-rw-r--r--  1 root root  3287545 Oct 29 19:02 met.ncu-rep
+-rw-r--r--  1 root root      992 Oct 29 19:02 met.order.json
+-rw-r--r--  1 root root   139617 Oct 29 19:03 sec.details.txt
+-rw-r--r--  1 root root     9673 Oct 29 19:03 sec.log
+-rw-r--r--  1 root root  9241822 Oct 29 19:03 sec.ncu-rep
+-rw-r--r--  1 root root      332 Oct 29 19:03 sec.order.json
+-rw-r--r--  1 root root 20103228 Oct 29 19:04 sec.sass.csv
+-rw-r--r--  1 root root      353 Oct 29 19:01 stamp.txt
+-rw-r--r--  1 root root     3302 Oct 29 19:03 table_metcold.csv
+-rw-r--r--  1 root root     3241 Oct 29 19:03 table_metcold.txt
+-rw-r--r--  1 root root     3283 Oct 29 19:02 table_met.csv
+-rw-r--r--  1 root root     3229 Oct 29 19:02 table_met.txt
+RUN_NCU DONE 2026-10-29T19:04:06Z fail=0
+===== 0647-nw-opus-s8d-ncu end 2026-10-29T19:04:06Z rc=0

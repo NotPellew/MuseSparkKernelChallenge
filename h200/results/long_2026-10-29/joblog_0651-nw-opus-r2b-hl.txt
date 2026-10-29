@@ -1,0 +1,39 @@
+===== 0651-nw-opus-r2b-hl lane=x gpu=all timeout=20m start 2026-10-29T19:10:33Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc R2B_HEAVY=1\ bash\ problems/moe_w4a16/round2/jobs_r2b.sh\ hl\ \ \ #\ helper-lite\ +\ helper-heavy\ vs\ c1b\,\ bs\ 1/8/16\,\ 2\ processes\ x\ 120\ rounds\,\ read-only\ flush\ \(heavy\ arm\ ON:\ part\ of\ the\ K1L\ rule\) 
+Thu Oct 29 07:10:33 PM UTC 2026
+R2B_JOB hl md5: 48d2dbad 05df7af7 032ca508 2fecea3a cef550bf 832a2eae 75e58aaf 97e6ea4a e092e926
+[    0.0s] R2B_HL_START local=False NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz rounds=120 hl_c1b 48d2dbad
+prepare_s=55.752
+[   56.1s] R2B_HL_BUILT 15 builds grid=132 sfx=('-DOKC_PRMTSC=1',)
+[   56.1s] R2B_HL_RESUSAGE {"bs1_V1n": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1h": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1s": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs1_V1hs": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs1_V1hh": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs8_V1n": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1h": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1s": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1hs": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1hh": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs16_V1n": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1h": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1s": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs16_V1hs": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs16_V1hh": {"REG": 153, "STACK": 0, "LOCAL": 0}}
+[   57.4s] R2B_HL_CASE bs1: {"median_us": {"V1n": 31.104, "V1h": 30.816, "V1s": 32.224, "V1hs": 31.808, "V1hh": 31.04}, "paired_diff_us": {"V1h-V1n": [-0.32, -0.8, 0.248], "V1hs-V1s": [-0.384, -0.928, 0.064], "V1s-V1n": [1.056, 0.584, 1.6], "V1hh-V1n": [-0.032, -0.616, 0.536]}, "span_diff_us": {"a_span": -0.416, "b_span": -0.128, "a_tail": -0.032, "credit_lag": 0.072, "a_done": -0.432, "exit_max": -0.352}}
+[   58.3s] R2B_HL_CASE bs8: {"median_us": {"V1n": 46.928, "V1h": 46.112, "V1s": 48.176, "V1hs": 47.248, "V1hh": 46.8}, "paired_diff_us": {"V1h-V1n": [-0.944, -1.912, 0.464], "V1hs-V1s": [-0.976, -1.728, -0.224], "V1s-V1n": [1.392, 0.752, 1.92], "V1hh-V1n": [0.08, -1.168, 0.952]}, "span_diff_us": {"a_span": -1.072, "b_span": -0.352, "a_tail": 0.0, "credit_lag": 0.096, "a_done": -0.912, "exit_max": -1.088}}
+[   59.3s] R2B_HL_CASE bs16: {"median_us": {"V1n": 114.928, "V1h": 112.128, "V1s": 118.784, "V1hs": 115.728, "V1hh": 115.248}, "paired_diff_us": {"V1h-V1n": [-2.8, -3.384, -2.248], "V1hs-V1s": [-3.136, -3.64, -2.312], "V1s-V1n": [3.872, 3.272, 4.536], "V1hh-V1n": [0.528, -0.152, 1.056]}, "span_diff_us": {"a_span": -1.888, "b_span": -0.584, "a_tail": -0.016, "credit_lag": 0.0, "a_done": -1.816, "exit_max": -3.04}}
+
+| bs | V1n | V1h - V1n (helper-lite) | V1s - V1n (stamps) | A span: V1s -> V1hs | B span | credit lag | weight-wait A frac: V1s -> V1hs |
+|---|---|---|---|---|---|---|---|
+| bs1 | 31.104 | [-0.32, -0.8, 0.248] | 1.056 | 14.496 -> 14.08 | 7.36 -> 7.232 | 1.248 -> 1.32 | 0.065 -> 0.063 |
+| bs8 | 46.928 | [-0.944, -1.912, 0.464] | 1.392 | 22.512 -> 21.44 | 11.744 -> 11.392 | 0.96 -> 1.056 | 0.077 -> 0.066 |
+| bs16 | 114.928 | [-2.8, -3.384, -2.248] | 3.872 | 68.432 -> 66.544 | 35.2 -> 34.616 | 0.864 -> 0.864 | 0.077 -> 0.071 |
+R2B_HL_RESUSAGE {"bs1_V1n": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1h": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1s": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs1_V1hs": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs1_V1hh": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs8_V1n": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1h": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1s": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1hs": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1hh": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs16_V1n": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1h": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1s": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs16_V1hs": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs16_V1hh": {"REG": 153, "STACK": 0, "LOCAL": 0}}
+[   59.3s] R2B_HL_DONE /home/okc/MuseSparkKernelChallenge/h200/results/round2b_opus1
+R2B_RC_hl_P1:0
+[    0.0s] R2B_HL_START local=False NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz rounds=120 hl_c1b 48d2dbad
+prepare_s=0.442
+[    0.8s] R2B_HL_BUILT 15 builds grid=132 sfx=('-DOKC_PRMTSC=1',)
+[    0.8s] R2B_HL_RESUSAGE {"bs1_V1n": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1h": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1s": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs1_V1hs": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs1_V1hh": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs8_V1n": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1h": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1s": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1hs": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1hh": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs16_V1n": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1h": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1s": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs16_V1hs": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs16_V1hh": {"REG": 153, "STACK": 0, "LOCAL": 0}}
+[    2.1s] R2B_HL_CASE bs1: {"median_us": {"V1n": 31.104, "V1h": 30.848, "V1s": 32.288, "V1hs": 31.84, "V1hh": 31.136}, "paired_diff_us": {"V1h-V1n": [-0.224, -0.696, 0.184], "V1hs-V1s": [-0.416, -0.96, -0.008], "V1s-V1n": [1.152, 0.872, 1.552], "V1hh-V1n": [-0.048, -0.384, 0.576]}, "span_diff_us": {"a_span": -0.384, "b_span": -0.144, "a_tail": -0.032, "credit_lag": 0.096, "a_done": -0.416, "exit_max": -0.416}}
+[    3.0s] R2B_HL_CASE bs8: {"median_us": {"V1n": 46.8, "V1h": 46.032, "V1s": 48.128, "V1hs": 47.216, "V1hh": 46.768}, "paired_diff_us": {"V1h-V1n": [-0.64, -1.76, 0.44], "V1hs-V1s": [-1.072, -1.752, -0.168], "V1s-V1n": [1.424, 0.776, 2.072], "V1hh-V1n": [0.032, -1.072, 1.08]}, "span_diff_us": {"a_span": -0.992, "b_span": -0.368, "a_tail": 0.0, "credit_lag": 0.096, "a_done": -0.824, "exit_max": -0.96}}
+[    4.0s] R2B_HL_CASE bs16: {"median_us": {"V1n": 115.376, "V1h": 112.72, "V1s": 119.456, "V1hs": 116.24, "V1hh": 115.952}, "paired_diff_us": {"V1h-V1n": [-2.704, -3.232, -2.056], "V1hs-V1s": [-3.232, -3.992, -2.496], "V1s-V1n": [4.016, 3.528, 4.632], "V1hh-V1n": [0.432, -0.184, 1.112]}, "span_diff_us": {"a_span": -2.032, "b_span": -0.56, "a_tail": 0.0, "credit_lag": 0.032, "a_done": -2.0, "exit_max": -3.248}}
+
+| bs | V1n | V1h - V1n (helper-lite) | V1s - V1n (stamps) | A span: V1s -> V1hs | B span | credit lag | weight-wait A frac: V1s -> V1hs |
+|---|---|---|---|---|---|---|---|
+| bs1 | 31.104 | [-0.224, -0.696, 0.184] | 1.152 | 14.528 -> 14.144 | 7.376 -> 7.232 | 1.216 -> 1.312 | 0.064 -> 0.063 |
+| bs8 | 46.8 | [-0.64, -1.76, 0.44] | 1.424 | 22.448 -> 21.456 | 11.728 -> 11.36 | 0.96 -> 1.056 | 0.077 -> 0.066 |
+| bs16 | 115.376 | [-2.704, -3.232, -2.056] | 4.016 | 68.784 -> 66.752 | 35.44 -> 34.88 | 0.864 -> 0.896 | 0.077 -> 0.066 |
+R2B_HL_RESUSAGE {"bs1_V1n": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1h": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1s": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs1_V1hs": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs1_V1hh": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs8_V1n": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1h": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1s": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1hs": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1hh": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs16_V1n": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1h": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1s": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs16_V1hs": {"REG": 154, "STACK": 0, "LOCAL": 0}, "bs16_V1hh": {"REG": 153, "STACK": 0, "LOCAL": 0}}
+[    4.0s] R2B_HL_DONE /home/okc/MuseSparkKernelChallenge/h200/results/round2b_opus1
+R2B_RC_hl_P2:0
+R2B_RC hl:0
+Thu Oct 29 07:11:40 PM UTC 2026
+===== 0651-nw-opus-r2b-hl end 2026-10-29T19:11:40Z rc=0

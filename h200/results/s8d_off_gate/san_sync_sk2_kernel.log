@@ -1,0 +1,41 @@
+========= COMPUTE-SANITIZER
+SAN loaded 0s
+[np1b] t=   0.3s builds
+[np1b] t=   5.7s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   5.9s moe coop sweep
+[np1b] t=  12.6s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=  12.7s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.24e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=  15.7s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=  15.9s np2rr RR check
+[o1] check T=1 ls=96 sc=30.0: rel out 0.00e+00 (< 2.0e-2), update 6.46e-01 (< 2.5e-2), weights 2.9e-05 (< 2e-3): O1 off
+[np1b] t=  16.3s o1 check
+[o1] LAB force: O1 OFF (after the check)
+[path] T <= 8: O1 OFF, RR ON, router epilogue v2bw4 (consumers); T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=  16.3s warm-up
+[np1b] prepare 16.3s att_ok True ma_ok True bfp True bank True moe_bad []
+SAN prepared 17s np_rr_ok True
+PASS rr=True [18s] batch 1, ctx 8000, layer sliding, page 1, dist soft: update relative L2 error 7.921e-03 (worst row 7.921e-03) [bound 0.150]; attention input relative L2 
+PASS rr=True [18s] batch 2, ctx 8000, layer full, page 1, spread agentic: update relative L2 error 7.621e-03 (worst row 7.843e-03) [bound 0.150]; attention input relative L2 
+PASS rr=True [18s] batch 3, ctx 8000, layer sliding, page 1, spread agentic: update relative L2 error 7.540e-03 (worst row 9.653e-03) [bound 0.150]; attention input relative L2 
+PASS rr=True [18s] batch 5, ctx 8000, layer full, page 1, spread agentic, dist soft: update relative L2 error 7.347e-03 (worst row 1.008e-02) [bound 0.120]; attention input relative L2 
+PASS rr=True [18s] batch 1, ctx 8000, layer full, page 1, q_len 8, dist soft: update relative L2 error 5.458e-02 (worst row 6.152e-02) [bound 0.134]; attention input relative L2 
+PASS rr=True [19s] batch 12, ctx 8000, layer sliding, page 1, spread agentic: update relative L2 error 7.564e-03 (worst row 9.327e-03) [bound 0.150]; attention input relative L2 
+PASS rr=True [19s] batch 16, ctx 8000, layer full, page 1, spread agentic, dist soft: update relative L2 error 7.680e-03 (worst row 9.991e-03) [bound 0.133]; attention input relative L2 
+SAN DONE 19s
+========= ERROR SUMMARY: 0 errors

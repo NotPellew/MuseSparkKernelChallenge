@@ -1,0 +1,40 @@
+===== 0646-nw-opus-s8d-nsys lane=x gpu=all timeout=10m start 2026-10-29T18:59:54Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ problems/decode_layer/stack/ncu_proj/run_nsys.sh\ \ \ #\ KernelLab\ L2:\ nsys-only\ graph\ timeline\ of\ stack8d\ \(no\ new\ kernel\ code\)\,\ T\ 128\ /\ 256\ \(L2_DECISION:\ \(top-8\ end\ -\>\ moe_fused\ start\)\ +\ \(moe_fused\ end\ -\>\ next\ start\)\ visible\ \>=\ 1.5\ us\ at\ both\ =\ GO\,\ \<\ 1\ at\ either\ =\ CLOSE\)\ +\ T\ 1\ /\ 8\ /\ 16\ \(sk2\ durations\ for\ the\ ncu\ cross-check\)\;\ 10\ cold\ replays\ each 
+RUN_NSYS start 2026-10-29T18:59:54Z
+cand 1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+== T128 18:59:54 | batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the r
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9.
+== T256 19:00:18 | batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the r
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9.
+== T1 19:00:40 | batch 1, ctx 80000, layer sliding, page 1, dist soft
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the r
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9.
+== T8 19:01:03 | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the r
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9.
+== T16 19:01:25 | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the r
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9.
+== T128: 10 replays x 9 kernels (medians, us)
+pos | kernel | grid | dur | gap | exposed | start_rel
+T128 span first start -> last end: 240.88 us
+L2 T128: A (_route end -> moe_fused start) +0.43 us, B (moe_fused end -> nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT start) +0.78 us, visible 1.22 us
+== T256: 10 replays x 9 kernels (medians, us)
+pos | kernel | grid | dur | gap | exposed | start_rel
+T256 span first start -> last end: 331.47 us
+L2 T256: A (_route end -> moe_fused start) +0.45 us, B (moe_fused end -> nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coopA_NNN start) +0.77 us, visible 1.22 us
+== T1: 10 replays x 7 kernels (medians, us)
+pos | kernel | grid | dur | gap | exposed | start_rel
+T1 span first start -> last end: 67.97 us
+== T8: 10 replays x 7 kernels (medians, us)
+pos | kernel | grid | dur | gap | exposed | start_rel
+T8 span first start -> last end: 100.90 us
+== T16: 10 replays x 8 kernels (medians, us)
+pos | kernel | grid | dur | gap | exposed | start_rel
+T16 span first start -> last end: 129.42 us
+L2_DECISION GRAY (visible T128 1.22 us, T256 1.22 us; GO >= 1.5 at both, CLOSE < 1 at either)
+NSYS_SUM OK
+RUN_NSYS DONE 2026-10-29T19:01:48Z fail=0
+===== 0646-nw-opus-s8d-nsys end 2026-10-29T19:01:48Z rc=0

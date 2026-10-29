@@ -1,0 +1,65 @@
+[np1b] t=   0.1s builds
+[np1b] t=   1.1s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.1s moe coop sweep
+[np1b] t=   7.7s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.7s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.34e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   9.4s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   9.5s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   9.6s o1 check
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   9.6s warm-up
+[np1b] prepare 9.6s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 9.7s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[drv] cand_stack8d.py prepare 9.8 s
+USDT:2026-10-29 19:02:01 3326:3326 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-29 19:02:01 3326:3326 SyncActivityProfilerHandler.cpp:46] profiler_stop
+SHAPE T1 | batch 1, ctx 80000, layer sliding, page 1, dist soft
+KERNEL T1     9.86 us  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, true, false, 1, 1, __nv_bfloat16, true, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*, 
+KERNEL T1     5.06 us  void (anonymous namespace)::attn_kernel<1, false, 13>((anonymous namespace)::Params)
+KERNEL T1     7.42 us  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_bfloat16, true, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*, 
+KERNEL T1    18.91 us  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv_bfloat16, true, true>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*, 
+KERNEL T1    23.11 us  void okc::moe_fused<false>(okc::Params)
+KERNEL T1     4.67 us  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, true, false, 2, 1, __nv_bfloat16, true, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*, 
+KERNEL T1     4.80 us  _boundary2
+USDT:2026-10-29 19:02:01 3326:3326 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-29 19:02:01 3326:3326 SyncActivityProfilerHandler.cpp:46] profiler_stop
+SHAPE T8 | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+KERNEL T8    10.05 us  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, true, false, 1, 1, __nv_bfloat16, true, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*, 
+KERNEL T8     7.39 us  void (anonymous namespace)::attn_kernel<8, false, 15>((anonymous namespace)::Params)
+KERNEL T8     7.65 us  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_bfloat16, true, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*, 
+KERNEL T8    20.61 us  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv_bfloat16, false, true>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*,
+KERNEL T8    50.78 us  void okc::moe_fused<false>(okc::Params)
+KERNEL T8     5.34 us  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, true, false, 2, 1, __nv_bfloat16, true, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*, 
+KERNEL T8     4.96 us  _boundary2
+USDT:2026-10-29 19:02:01 3326:3326 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-29 19:02:01 3326:3326 SyncActivityProfilerHandler.cpp:46] profiler_stop
+SHAPE T16 | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+KERNEL T16    10.24 us  void sk2_kernel<1, 16, 3, 1, 4, 2, 5, true, false, 1, 1, __nv_bfloat16, false, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*
+KERNEL T16     8.32 us  void (anonymous namespace)::attn_kernel<1, false, 1>((anonymous namespace)::Params)
+KERNEL T16     6.40 us  void sk2_kernel<1, 16, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_bfloat16, false, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*
+KERNEL T16     4.67 us  _boundary1
+KERNEL T16    21.34 us  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv_bfloat16, false, true>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*,
+KERNEL T16    66.43 us  void okc::moe_fused<false>(okc::Params)
+KERNEL T16    15.78 us  void sk2_kernel<1, 16, 4, 1, 4, 1, 5, true, false, 2, 1, __nv_bfloat16, false, false>(CUtensorMap_st, unsigned char const*, __nv_bfloat16 const*, __nv_bfloat16*
+KERNEL T16     5.06 us  _boundary2
+DRV OK

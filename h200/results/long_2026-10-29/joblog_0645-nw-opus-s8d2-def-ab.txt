@@ -1,0 +1,72 @@
+===== 0645-nw-opus-s8d2-def-ab lane=x gpu=all timeout=35m start 2026-10-29T18:51:32Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ problems/decode_layer/stack/s8d_jobs.sh\ ab\ def\ \ \ #\ rerun\ of\ 0635\ as\ is:\ default\ stack8d\ vs\ v2bw4\ \(board\)\,\ A/A\ v_aa_v2bw4.py\,\ 6\ blocks\;\ promotion\ needs\ CI\ low\ \>\ 1\ % 
+1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+cec747ec3e415c6914d852b2a6f47198  problems/decode_layer/stack/repro/judge_soak.py
+prepare A cand_v2bw4.py 261.9s
+prepare B v_aa_v2bw4.py 1.1s
+prepare A cand_v2bw4.py 9.5s
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+prepare B cand_stack8d.py 1.1s
+prepare A cand_v2bw4.py 9.5s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+prepare B v_aa_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/aa/block_1.json
+prepare A cand_v2bw4.py 9.4s
+prepare B cand_stack8d.py 0.9s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/ab/block_1.json
+prepare B v_aa_v2bw4.py 9.5s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+prepare A cand_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/aa/block_2.json
+prepare B cand_stack8d.py 9.6s
+prepare A cand_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/ab/block_2.json
+prepare A cand_v2bw4.py 9.4s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+prepare B v_aa_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/aa/block_3.json
+prepare A cand_v2bw4.py 9.4s
+prepare B cand_stack8d.py 0.9s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/ab/block_3.json
+prepare B v_aa_v2bw4.py 9.4s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+prepare A cand_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/aa/block_4.json
+prepare B cand_stack8d.py 9.6s
+prepare A cand_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/ab/block_4.json
+prepare A cand_v2bw4.py 9.3s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+prepare B v_aa_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/aa/block_5.json
+prepare A cand_v2bw4.py 9.4s
+prepare B cand_stack8d.py 0.9s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/ab/block_5.json
+prepare B v_aa_v2bw4.py 9.5s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+prepare A cand_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/aa/block_6.json
+prepare B cand_stack8d.py 9.6s
+prepare A cand_v2bw4.py 0.8s
+BLOCK DONE problems/decode_layer/stack/results/ab_s8d_def/ab/block_6.json
+===== s8d def vs v2bw4
+blocks 6  geomean B/A 0.9876  95% CI [0.9863, 0.9888]  A/A band ±0.12% (A/A geo 1.0003, 6 blocks)
+VERDICT: REAL WIN
+(info) A/A-corrected aggregate 0.9873 [0.9860, 0.9887]  p=4.3e-09
+(info) PAIRED A/A-corrected aggregate 0.9873 [0.9856, 0.9890]  p=7.9e-06  (6 pairs)
+per shape: v2.1: B/A vs that shape's own A/A (order-stratified, meta idx+order) on log block medians, Holm over 12 shapes, family-wise 5 %  (raw = uncorrected 95 %, v1 = old aggregate-band rule)
+  batch 1, ctx 80000, layer full, page 1, dist soft B/A 0.9415  A/A 0.9988  corr 0.9426 [0.9402, 0.9450]  p=7.9e-09  REAL WIN
+  batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft B/A 0.9823  A/A 1.0001  corr 0.9822 [0.9787, 0.9858]  p=1.9e-05  REAL WIN
+  batch 1, ctx 80000, layer sliding, page 1, dist soft B/A 0.9425  A/A 1.0013  corr 0.9413 [0.9380, 0.9447]  p=3.3e-09  REAL WIN
+  batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft B/A 0.9805  A/A 1.0005  corr 0.9801 [0.9775, 0.9827]  p=4.1e-06  REAL WIN
+  batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft B/A 0.9983  A/A 0.9999  corr 0.9984 [0.9964, 1.0004]  p=0.1  NOISE
+  batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft B/A 1.0023  A/A 0.9999  corr 1.0024 [1.0004, 1.0045]  p=0.031  NOISE   (raw: REAL LOSS)
+  batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft B/A 0.9998  A/A 0.9996  corr 1.0002 [0.9985, 1.0018]  p=0.79  NOISE
+  batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft B/A 1.0028  A/A 0.9995  corr 1.0033 [0.9998, 1.0068]  p=0.062  NOISE
+  batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft B/A 0.9998  A/A 1.0004  corr 0.9993 [0.9982, 1.0005]  p=0.2  NOISE
+  batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft B/A 0.9997  A/A 1.0012  corr 0.9986 [0.9970, 1.0001]  p=0.069  NOISE
+  batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft B/A 0.9998  A/A 1.0003  corr 0.9994 [0.9976, 1.0013]  p=0.46  NOISE
+  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft B/A 1.0025  A/A 1.0008  corr 1.0018 [0.9989, 1.0046]  p=0.19  NOISE
+S8D JOB ab def DONE fail=0
+===== 0645-nw-opus-s8d2-def-ab end 2026-10-29T18:59:52Z rc=0

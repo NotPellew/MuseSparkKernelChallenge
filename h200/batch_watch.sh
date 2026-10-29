@@ -86,6 +86,10 @@ logs_ok=1; missing=()
 for try in 1 2 3; do
   rs=0
   for d in "${RDIRS[@]}"; do
+    # a dir no job wrote on the box (e.g. a local-only log dir) is skipped, not an rsync error (2026-10-29 false LOGS_MISSING)
+    timeout 60 ssh -o BatchMode=yes "$H" "test -d /home/okc/MuseSparkKernelChallenge/$d" 2>/dev/null; td=$?
+    if [[ $td == 1 ]]; then [[ $try == 1 ]] && echo "$(now) skip $d (not on the box)"; continue; fi   # absent: skip
+    [[ $td == 0 ]] || { rs=$td; continue; }                                                           # ssh failed: a fetch error
     timeout 600 rsync -a "$H:/home/okc/MuseSparkKernelChallenge/$d/" "$d/" >/dev/null 2>&1 || rs=$?
   done
   logs_ok=1; missing=()
