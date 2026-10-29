@@ -8,7 +8,12 @@
    (a) nvidia-smi clocks.sm / clocks.mem / event reasons sampled every ~0.1 s from a background thread while a warm
        timed loop of 1 GiB read-only sums (the judge flush pattern) runs for 3 s;
    (b) torch.cuda._sleep(N) spins N SM cycles, so N / elapsed = the SM clock (median of 5 after 3 warm-ups).
-   Exit 4 if the loaded nvidia-smi median or the spin clock is below 1950 MHz. Repeated (short) at the end of the run.
+   STABILITY RULE (the box cannot reach 1980: clock gate 2026-10-29 20:04Z read 1830 MHz under load after -lgc):
+   pass if, over the samples after a 0.5 s settle, n >= 5, median >= 1800 MHz, min >= median - 15 MHz, no power /
+   thermal event bit (mask 0xEC: SwPowerCap 0x4, HwSlowdown 0x8, SwThermal 0x20, HwThermal 0x40, PowerBrake 0x80)
+   and the spin agrees with the nvidia-smi median within 2 %. Else exit 4. Repeated (short) at the end of the run,
+   which must also stay within 15 MHz of the start median. The start spin clock is the run's recorded clock:
+   <out_dir>/clock.json and clock_mhz in every npz (stamp_sum.py prints raw us plus the at-1980 equivalent).
 2. One import + prepare. Per shape:
    - g0 = graph WITHOUT stamps (sk2 unarmed, no MoE scratch[3]);
    - g1 = graph WITH stamps (sk2_set_stamp armed only around the capture: 4 sk2 launches = slots qkv / o / pr / un;
@@ -40,7 +45,10 @@ SHAPES = [
     ("T16", "batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft"),
 ]
 SLOT = 16384
-MIN_GHZ = 1.95
+MIN_MHZ = 1800        # floor (the box sits at 1830 under load; 1980 is not reachable)
+STEADY_MHZ = 15       # min >= median - 15 over the settled samples; end median within 15 of the start median
+THROTTLE_MASK = 0xEC  # SwPowerCap | HwSlowdown | SwThermalSlowdown | HwThermalSlowdown | HwPowerBrakeSlowdown
+SETTLE_S = 0.5
 
 
 def sm_clock_ghz(torch):
@@ -67,6 +75,7 @@ def loaded_clock(torch, secs=3.0):
         torch.sum(buf, dim=0, out=sink)
     torch.cuda.synchronize()
     samples, stop = [], threading.Event()
+    t_settle = time.time() + SETTLE_S
 
     def poll():
         while not stop.is_set():
@@ -74,14 +83,15 @@ def loaded_clock(torch, secs=3.0):
                 r = subprocess.run(["nvidia-smi", "--query-gpu=clocks.sm,clocks.mem,clocks_event_reasons.active",
                                     "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10)
                 f = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")]
-                samples.append((int(f[0]), int(f[1]), f[2]))
+                if time.time() >= t_settle:   # ramp-up samples (the first reads after the loop starts) are not used
+                    samples.append((int(f[0]), int(f[1]), f[2]))
             except Exception as e:   # noqa: BLE001  (a missing nvidia-smi = no samples = fail below)
                 print(f"[clock] nvidia-smi sample failed: {e}", flush=True)
                 stop.wait(1.0)
             stop.wait(0.1)
     th = threading.Thread(target=poll, daemon=True)
     th.start()
-    t_end = time.time() + secs
+    t_end = time.time() + SETTLE_S + secs
     while time.time() < t_end:
         for _ in range(20):
             torch.sum(buf, dim=0, out=sink)
@@ -95,13 +105,36 @@ def loaded_clock(torch, secs=3.0):
     return statistics.median(sm), sm[0], statistics.median(x[1] for x in samples), {x[2] for x in samples}, len(samples)
 
 
-def clock_ok(torch, tag, secs=3.0):
+def clock_ok(torch, tag, secs=3.0, ref_mhz=None):
+    """Stability rule (module docstring). Returns (ok, info)."""
     med, lo, mem, reasons, n = loaded_clock(torch, secs)
-    spin = sm_clock_ghz(torch)
-    print(f"[clock] {tag} under load: nvidia-smi clocks.sm median {med} MHz (min {lo}, {n} samples), clocks.mem {mem} MHz, "
-          f"event reasons {sorted(reasons)}; cycle-counted spin {spin * 1e3:.0f} MHz; required >= {MIN_GHZ * 1e3:.0f}",
-          flush=True)
-    return med is not None and med >= MIN_GHZ * 1e3 and spin >= MIN_GHZ
+    spin = sm_clock_ghz(torch) * 1e3
+    bits = 0
+    for r in reasons:
+        try:
+            bits |= int(r, 16)
+        except ValueError:
+            bits |= THROTTLE_MASK   # unreadable reasons count as a throttle bit (fail loudly)
+    why = []
+    if med is None or n < 5:
+        why.append(f"only {n} nvidia-smi samples")
+    else:
+        if med < MIN_MHZ:
+            why.append(f"median {med} < {MIN_MHZ} MHz")
+        if lo < med - STEADY_MHZ:
+            why.append(f"min {lo} < median - {STEADY_MHZ}")
+        if abs(spin - med) > 0.02 * med:
+            why.append(f"spin {spin:.0f} vs nvidia-smi {med} MHz differ > 2 %")
+        if ref_mhz is not None and abs(med - ref_mhz) > STEADY_MHZ:
+            why.append(f"median moved {med - ref_mhz:+.0f} MHz since the start")
+    if bits & THROTTLE_MASK:
+        why.append(f"power / thermal event bits 0x{bits & THROTTLE_MASK:x}")
+    info = {"tag": tag, "smi_median_mhz": med, "smi_min_mhz": lo, "mem_mhz": mem, "reasons": sorted(reasons),
+            "samples": n, "spin_mhz": round(spin, 1), "ok": not why, "why": why}
+    print(f"[clock] {tag} under load: nvidia-smi clocks.sm median {med} MHz (min {lo}, {n} samples after {SETTLE_S} s), "
+          f"clocks.mem {mem} MHz, event reasons {sorted(reasons)}; cycle-counted spin {spin:.0f} MHz -> "
+          f"{'STEADY' if not why else 'NOT OK: ' + '; '.join(why)}", flush=True)
+    return not why, info
 
 
 def find_key(obj, key, depth=0):
@@ -136,8 +169,9 @@ def flat(out):
 def main():
     import numpy as np
     import torch
-    if not clock_ok(torch, "start"):
-        print("CLOCK BELOW 1950 MHz UNDER LOAD: check `remote_dev.sh status` (clock gate) / re-lock on the host, rerun", flush=True)
+    ok0, clk0 = clock_ok(torch, "start")
+    if not ok0:
+        print("CLOCK NOT STEADY / BELOW 1800 MHz UNDER LOAD: check `remote_dev.sh status` (clock gate), rerun", flush=True)
         sys.exit(4)
     if "--clock-only" in sys.argv:
         print("CLOCK OK", flush=True)
@@ -147,6 +181,9 @@ def main():
     pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] != "--reps")]
     cand, out_dir = Path(pos[0]).resolve(), Path(pos[1])
     out_dir.mkdir(parents=True, exist_ok=True)
+    import json
+    clock_mhz = clk0["spin_mhz"]
+    (out_dir / "clock.json").write_text(json.dumps({"start": clk0}, indent=1))
 
     import replica_core as rc
     env = rc.gpu_env()
@@ -228,12 +265,14 @@ def main():
                   f"{ok}: {msg[:160]}", flush=True)
             fail = 1
         np.savez_compressed(out_dir / f"stamps_{tag}.npz", sk2=np.stack(sk), moe=np.stack(mo),
-                            t_nostamp=np.array(t0s), t_stamp=np.array(t1s))
+                            t_nostamp=np.array(t0s), t_stamp=np.array(t1s), clock_mhz=np.array(clock_mhz))
         print(f"[drv] {tag}: {reps} rounds; graph us/replay no-stamp {statistics.median(t0s):.2f}, stamp "
               f"{statistics.median(t1s):.2f} (delta {statistics.median(t1s) - statistics.median(t0s):+.2f}); "
               f"stamped vs unstamped rel {r10:.1e} (noise {r00:.1e}); reference check {'OK' if ok else 'FAIL'} | {text}", flush=True)
-    if not clock_ok(torch, "end", secs=1.5):
-        print("CLOCK DROPPED below the lock during the run", flush=True)
+    ok1, clk1 = clock_ok(torch, "end", secs=1.5, ref_mhz=clk0["smi_median_mhz"])
+    (out_dir / "clock.json").write_text(json.dumps({"start": clk0, "end": clk1}, indent=1))
+    if not ok1:
+        print("CLOCK NOT STEADY at the end of the run (see the [clock] end line)", flush=True)
         fail = 1
     print("STAMP DRV OK" if not fail else "STAMP DRV FAILED", flush=True)
     sys.exit(fail)

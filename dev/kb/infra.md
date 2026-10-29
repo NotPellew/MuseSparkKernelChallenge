@@ -383,3 +383,8 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
   - It is release_long_2026-10-29.sh's proven steps, plus a validation that runs BEFORE anything starts: every label #HOLD exactly once, no duplicate label, no other pending queue line, dirs under h200/results/, WARM files present.
   - It also stops the VM if devbox_ensure fails after the VM came up.
   - `--check` tested 2026-10-29 (good + bad spec; no side effects). The release path is untested until the next window.
+- **MEASURED 2026-10-29 20:04Z, the clock gate's first real run: the dev box H200 runs at a flat 1830 MHz, idle AND under load.**
+  - This holds after `-lgc 1980,1980` (which reports success) and after a re-lock. No power / thermal event bits.
+  - Confirmed by the r2c jobs (n=120, min = max = 1830) and by the stamp clock job (exit 4).
+  - So EVERY past box timing ran at 1830 MHz. A/B ratios are valid, but absolute us are not 1980-equivalent. The judge's clock was never measured.
+  - Probes now use stability rules (median >= 1800, steady) instead of a 1950 floor.

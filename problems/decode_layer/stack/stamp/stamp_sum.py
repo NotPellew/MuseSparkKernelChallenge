@@ -16,6 +16,14 @@ LEVER A (pr = slot 2). Per replay:
 - D = routing CTA end - median CTA end;
 - S = routing CTA end - latest other CTA end (0 if the routing CTA is not last).
 Then per shape: median D, median S, and the fraction L of replays in which the routing CTA ends last.
+UNITS (pre-registered 2026-10-29 20:08Z, before any stamp data): the GO / NO-GO thresholds are judged on RAW us at
+the box clock, NOT on clock-scaled us. Reasons:
+  (1) the thresholds and the +0.28 / +0.52 % prior come from raw box measurements (nsys +2.03 / +1.71 us, the ncu tail)
+      taken at the same ~1830 MHz;
+  (2) the %-per-us table is built from box spans at that clock too, so scaling only the margin would mix units;
+  (3) the judge's SM clock was never measured (1980 was an assumption), and the routing tail is not pure ALU:
+      acq_rel atomics, __ldcg partials and the counter round trip do not scale with the SM clock.
+Every us margin is also printed as the at-1980 equivalent (raw x clock / 1980) for information only.
 - GO: L >= 0.8 AND median D >= 1.5 us at BOTH T8 and T16 -> build stack9 (stack8d + lever A).
   - Prior estimate +0.28 % realistic / +0.52 % best.
   - Refined from the stamps: best = S_T8 x 0.164 + S_T16 x 0.108 %, realistic = 0.55 x best.
@@ -118,6 +126,20 @@ def l1(sk, moe, tag):
 def main():
     d = Path(sys.argv[1])
     fail = 0
+    clk = None
+    try:
+        import json
+        c = json.loads((d / "clock.json").read_text())
+        clk = float(c["start"]["spin_mhz"])
+        e = c.get("end", {})
+        print(f"CLOCK start spin {clk:.0f} MHz (nvidia-smi median {c['start'].get('smi_median_mhz')}), end spin "
+              f"{e.get('spin_mhz')} MHz; decisions on RAW us, 'eq1980' = raw x clock / 1980 for information")
+    except (OSError, KeyError, ValueError):
+        print("CLOCK: no clock.json (eq1980 values use the npz clock_mhz if present)")
+
+    def eq(x, z):
+        c_ = clk if clk else (float(z["clock_mhz"]) if "clock_mhz" in z else None)
+        return f" (eq1980 {x * c_ / 1980:.2f})" if c_ else ""
     A = {}
     for tag in ("T1", "T2", "T4", "T8", "T16"):
         p = d / f"stamps_{tag}.npz"
@@ -135,15 +157,17 @@ def main():
         A[tag] = {k: float(np.median(a[k])) for k in ("D", "S", "rwork")}
         A[tag]["L"] = float(np.mean(a["last"]))
         A[tag]["nfin"] = float(np.median(a["nfin"]))
-        print(f"A {tag}: routing CTA end - median CTA end D {A[tag]['D']:.2f} us, over the next-latest S {A[tag]['S']:.2f} us, "
-              f"routing CTA last in {100 * A[tag]['L']:.0f} % of {len(a['D'])} replays, routing work {A[tag]['rwork']:.2f} us, "
+        print(f"A {tag}: routing CTA end - median CTA end D {A[tag]['D']:.2f} us{eq(A[tag]['D'], z)}, over the next-latest "
+              f"S {A[tag]['S']:.2f} us{eq(A[tag]['S'], z)}, routing CTA last in {100 * A[tag]['L']:.0f} % of {len(a['D'])} "
+              f"replays, routing work {A[tag]['rwork']:.2f} us{eq(A[tag]['rwork'], z)}, "
               f"tile finalizers {A[tag]['nfin']:.0f}; graph us no-stamp {np.median(z['t_nostamp']):.2f} / stamp "
               f"{np.median(z['t_stamp']):.2f}")
         if tag in ("T1", "T8"):
             r = l1(sk, moe, tag)
             rr = r["rel"]
-            print(f"L1 {tag}: K8 land spread {r['spread']:.2f} us; per replay K8 end - median wait {r['rfw_med']:.2f} +- "
-                  f"{r['rfw_sd']:.2f}, K8 end - median land {r['rfl_med']:.2f} +- {r['rfl_sd']:.2f} (sd over replays); per CTA "
+            print(f"L1 {tag}: K8 land spread {r['spread']:.2f} us{eq(r['spread'], z)}; per replay K8 end - median wait "
+                  f"{r['rfw_med']:.2f}{eq(r['rfw_med'], z)} +- "
+                  f"{r['rfw_sd']:.2f}, K8 end - median land {r['rfl_med']:.2f}{eq(r['rfl_med'], z)} +- {r['rfl_sd']:.2f} (sd over replays); per CTA "
                   f"finish-wait {r['fw_med']:.2f} +- {r['fw_sd']:.2f}, finish-land {r['fl_med']:.2f} +- {r['fl_sd']:.2f}; last "
                   f"finisher among the 28 latest landers {100 * r['r3']:.0f} %")
             if rr["k8_fin_max"] is not None:
@@ -170,9 +194,10 @@ def main():
         else:
             dec = "GRAY"
         best = a8["S"] * W["T8"] + a16["S"] * W["T16"]
-        print(f"LEVER_A_DECISION {dec} (T8: D {a8['D']:.2f} us, last {100 * a8['L']:.0f} %; T16: D {a16['D']:.2f} us, last "
-              f"{100 * a16['L']:.0f} %); stamp-refined estimate best +{best:.2f} %, realistic +{0.55 * best:.2f} % "
-              f"(prior +0.28 / +0.52 %)")
+        sc = f"; eq1980 D {a8['D'] * clk / 1980:.2f} / {a16['D'] * clk / 1980:.2f} us (information only)" if clk else ""
+        print(f"LEVER_A_DECISION {dec} on RAW us (T8: D {a8['D']:.2f} us, last {100 * a8['L']:.0f} %; T16: D "
+              f"{a16['D']:.2f} us, last {100 * a16['L']:.0f} %){sc}; stamp-refined estimate best +{best:.2f} %, realistic "
+              f"+{0.55 * best:.2f} % (prior +0.28 / +0.52 %)")
     print("STAMP_SUM OK" if not fail else "STAMP_SUM FAILED")
     sys.exit(fail)
 

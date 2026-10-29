@@ -1,0 +1,199 @@
+{
+ "clocks_start": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz",
+ "grid": 132,
+ "rounds": 120,
+ "mio_c1b_md5": "b19d3920ed6eb2793e5d7db02df1a700",
+ "flush": "read-only torch.sum 256 MB",
+ "n_mio": 16,
+ "n_fma": 48,
+ "res_usage": {
+  "bs1_V1n": {
+   "REG": 145,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs1_V1m": {
+   "REG": 145,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs1_V1f": {
+   "REG": 145,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs1_V1h": {
+   "REG": 145,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs8_V1n": {
+   "REG": 149,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs8_V1m": {
+   "REG": 149,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs8_V1f": {
+   "REG": 149,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs8_V1h": {
+   "REG": 149,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs16_V1n": {
+   "REG": 153,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs16_V1m": {
+   "REG": 153,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs16_V1f": {
+   "REG": 153,
+   "STACK": 0,
+   "LOCAL": 0
+  },
+  "bs16_V1h": {
+   "REG": 153,
+   "STACK": 0,
+   "LOCAL": 0
+  }
+ },
+ "cases": {
+  "bs1": {
+   "stats": {
+    "bs": 1,
+    "build": "-DOKC_NW=8 -DOKC_TINY=1 -DOKC_EPI4=0 -DOKC_FAST1=2 -DOKC_L2H=0 -DOKC_NACC=4 -DOKC_UWARP=0 -DOKC_WS=1 -DOKC_WSB=1 -DOKC_WSBL=2 -DOKC_WSBLK=2 -DOKC_FINPF=1 -DOKC_UR=1 -DOKC_PRMTSC=1",
+    "V1n_ref_ok": true,
+    "V1m_ref_ok": true,
+    "V1f_ref_ok": true
+   },
+   "median_us": {
+    "V1n": 31.136,
+    "V1m": 33.616,
+    "V1f": 33.728,
+    "V1h": 31.2
+   },
+   "paired_diff_us": {
+    "V1m-V1n": [
+     2.352,
+     1.536,
+     3.072
+    ],
+    "V1f-V1n": [
+     2.624,
+     1.616,
+     3.696
+    ],
+    "V1m-V1f": [
+     -0.144,
+     -1.28,
+     0.808
+    ],
+    "V1h-V1n": [
+     0.208,
+     -0.576,
+     0.888
+    ]
+   },
+   "inject_cycles_per_unit": {
+    "V1m": 501.8,
+    "V1f": 547.2
+   },
+   "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"
+  },
+  "bs8": {
+   "stats": {
+    "bs": 8,
+    "build": "-DOKC_NW=8 -DOKC_TINY=1 -DOKC_CPF=0 -DOKC_EPI4=0 -DOKC_FAST1=2 -DOKC_NACC=4 -DOKC_UWARP=0 -DOKC_WS=1 -DOKC_WSB=1 -DOKC_WSBL=2 -DOKC_WSBLK=1 -DOKC_FINPF=1 -DOKC_PRMTSC=1",
+    "V1n_ref_ok": true,
+    "V1m_ref_ok": true,
+    "V1f_ref_ok": true
+   },
+   "median_us": {
+    "V1n": 46.784,
+    "V1m": 50.432,
+    "V1f": 49.376,
+    "V1h": 46.144
+   },
+   "paired_diff_us": {
+    "V1m-V1n": [
+     3.552,
+     2.728,
+     4.416
+    ],
+    "V1f-V1n": [
+     2.528,
+     1.984,
+     3.176
+    ],
+    "V1m-V1f": [
+     1.056,
+     -0.04,
+     1.944
+    ],
+    "V1h-V1n": [
+     -0.496,
+     -1.536,
+     0.552
+    ]
+   },
+   "inject_cycles_per_unit": {
+    "V1m": 575.5,
+    "V1f": 627.1
+   },
+   "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"
+  },
+  "bs16": {
+   "stats": {
+    "bs": 16,
+    "build": "-DOKC_NW=8 -DOKC_TINY=1 -DOKC_SPLIT=1 -DOKC_CPF=0 -DOKC_EPI4=0 -DOKC_FAST1=2 -DOKC_NACC=4 -DOKC_UWARP=0 -DOKC_WS=1 -DOKC_WSB=1 -DOKC_WSBL=2 -DOKC_WSBLK=2 -DOKC_FINPF=1 -DOKC_PRMTSC=1",
+    "V1n_ref_ok": true,
+    "V1m_ref_ok": true,
+    "V1f_ref_ok": true
+   },
+   "median_us": {
+    "V1n": 114.448,
+    "V1m": 118.64,
+    "V1f": 118.24,
+    "V1h": 111.328
+   },
+   "paired_diff_us": {
+    "V1m-V1n": [
+     4.256,
+     3.712,
+     4.768
+    ],
+    "V1f-V1n": [
+     3.824,
+     3.08,
+     4.416
+    ],
+    "V1m-V1f": [
+     0.592,
+     -0.416,
+     1.28
+    ],
+    "V1h-V1n": [
+     -3.104,
+     -3.744,
+     -2.568
+    ]
+   },
+   "inject_cycles_per_unit": {
+    "V1m": 590.5,
+    "V1f": 599.7
+   },
+   "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"
+  }
+ }
+}

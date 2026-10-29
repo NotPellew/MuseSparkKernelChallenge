@@ -19,12 +19,30 @@ Lab copy of stack8d (1c738817) with per-CTA %globaltimer stamps: `cand_s8d_stamp
 - **Overhead A/A in-run:** each shape replays a stamp-free graph (g0) and the stamped graph (g1), interleaved, both after the 256 MB read-only flush.
 - **Correctness:** g1 matches g0 within g0's own replay-to-replay noise (bitwise if deterministic), and g1 passes the judge's check_implementation, at every shape.
 
-## Clock (per the orchestrator, ~19:40Z)
-Measured UNDER load at start and end of each job:
-- nvidia-smi sampled from a background thread during a warm 1 GiB read-only loop;
-- a cycle-counted spin (`torch.cuda._sleep`).
+## Clock (stability rule, rev 2026-10-29 20:08Z)
+The box cannot reach 1980 MHz. MEASURED by the clock gate at 20:04Z: 1830 MHz under load, also after a re-lock, with no event bits. Past box runs were at 1830.
 
-Exit 4 if either is below 1950 MHz. Locally (RTX 5070 Ti) the two agree: 2827 vs 2829 MHz. An idle nvidia-smi read is printed but not used.
+Measured UNDER load at the start and end of each job:
+- nvidia-smi is sampled from a background thread during a warm 1 GiB read-only loop; samples from the first 0.5 s are dropped (ramp-up);
+- a cycle-counted spin (`torch.cuda._sleep`) cross-checks it.
+
+**Pass if** all of these hold, else exit 4:
+- n >= 5 samples;
+- median >= 1800 MHz;
+- min >= median - 15 MHz;
+- no power / thermal event bit (mask 0xEC);
+- the spin agrees with nvidia-smi within 2 %;
+- at the end only: the median is within 15 MHz of the start median.
+
+Locally: 2827 MHz median, min 2827, spin 2821 -> STEADY.
+
+The start spin clock is recorded in `clock.json` and in every npz. stamp_sum.py prints every us margin raw plus "eq1980" (raw x clock / 1980).
+
+**Units, pre-registered before any data: lever A's GO / NO-GO is judged on RAW us.**
+- The thresholds, the prior estimate and the %-per-us table all come from box measurements at the same ~1830 MHz.
+- The judge's clock was never measured.
+- The routing tail is partly memory latency (atomics, L2 round trips), which does not scale with the SM clock.
+- eq1980 is printed for information only.
 
 ## Pre-registered rules (stamp_sum.py docstring has the exact definitions)
 **Lever A.** D = routing CTA end - median CTA end; L = share of 30 replays in which the routing CTA ends last.

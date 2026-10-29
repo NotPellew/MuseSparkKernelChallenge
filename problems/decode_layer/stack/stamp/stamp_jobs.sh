@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Stamp probe (lab only): lever A falsifier + KernelLab L1, on the stamp lab copy of stack8d. From the repo root:
-#   bash problems/decode_layer/stack/stamp/stamp_jobs.sh clock   # SM clock UNDER LOAD (nvidia-smi + spin), exit 4 if < 1950 MHz
+#   bash problems/decode_layer/stack/stamp/stamp_jobs.sh clock   # SM clock UNDER LOAD (nvidia-smi + spin): exit 4 unless steady >= 1800 MHz
 #   bash problems/decode_layer/stack/stamp/stamp_jobs.sh run     # stamps at T 1/2/4/8/16 + stamp_sum.py decisions
 # Fails loudly: exit 1 on an md5 mismatch, a non-zero step, a Traceback, STAMP DRV FAILED or STAMP_SUM FAILED;
-# exit 4 if the SM clock is not locked (the drivers measure it under load with a cycle-counted spin).
+# exit 4 if the SM clock under load is not steady (stamp_drv.py stability rule: >= 1800 MHz, min >= median - 15, no
+# power / thermal bits, spin within 2 % of nvidia-smi; the box sits at 1830, 1980 is not reachable).
 set -uo pipefail
 cd "$(dirname "$0")/../../../.."
 S=problems/decode_layer/stack/stamp
@@ -22,7 +23,7 @@ nvidia-smi --query-gpu=name,clocks.sm,clocks.max.sm,clocks.applications.graphics
 case $1 in
   clock)
     # the lock belongs to the host (remote_dev.sh up runs h200/clock_gate.sh); here only a loaded readback:
-    # nvidia-smi sampled during a warm 1 GiB read loop + a cycle-counted spin; exit 4 below 1950 MHz
+    # nvidia-smi sampled during a warm 1 GiB read loop + a cycle-counted spin; exit 4 unless the stability rule holds
     timeout 300 python3 $S/stamp_drv.py --clock-only 2>&1 | tee $OUT/clock.log
     rc=${PIPESTATUS[0]}
     [ $rc = 0 ] && grep -q "^CLOCK OK" $OUT/clock.log || { echo "CLOCK CHECK FAILED rc=$rc"; exit $(( rc == 4 ? 4 : 1 )); }

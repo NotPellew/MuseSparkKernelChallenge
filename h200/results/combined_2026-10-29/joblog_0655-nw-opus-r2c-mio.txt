@@ -1,0 +1,43 @@
+===== 0655-nw-opus-r2c-mio lane=x gpu=all timeout=20m start 2026-10-29T20:11:07Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ problems/moe_w4a16/round2/jobs_r2c.sh\ mio\ \ \ #\ V1n\ /\ V1m\ \(+16\ LDS.128\ per\ unit\ on\ the\ helper\)\ /\ V1f\ \(matched\ FFMA\ control\)\ /\ V1h\ \(lite\)\,\ bs\ 1/8/16\,\ 2\ processes\ x\ 120\ rounds\,\ read-only\ flush\,\ regs\ /\ spills\ +\ injected\ cycles\ +\ SM\ clock\ logged 
+Thu Oct 29 08:11:07 PM UTC 2026
+R2C_JOB mio md5: b19d3920 cb3828c3 05df7af7 032ca508 157689a4 832a2eae e092e926
+R2C_CLOCK_LOCK: All done.
+clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, clocks_event_reasons.active
+1830 MHz, 1980 MHz, 3201 MHz, 123.05 W, 32, 0x0000000000000001
+[    0.0s] R2C_MIO_START local=False NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz rounds=120 mio_c1b b19d3920
+prepare_s=54.126
+[   54.4s] R2C_MIO_BUILT 12 builds grid=132 sfx=('-DOKC_PRMTSC=1',)
+[   54.4s] R2C_MIO_RESUSAGE {"bs1_V1n": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1m": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1f": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1h": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs8_V1n": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1m": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1f": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1h": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs16_V1n": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1m": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1f": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1h": {"REG": 153, "STACK": 0, "LOCAL": 0}}
+[   54.9s] R2C_MIO_CASE bs1: {"median_us": {"V1n": 31.136, "V1m": 33.616, "V1f": 33.728, "V1h": 31.2}, "paired_diff_us": {"V1m-V1n": [2.352, 1.536, 3.072], "V1f-V1n": [2.624, 1.616, 3.696], "V1m-V1f": [-0.144, -1.28, 0.808], "V1h-V1n": [0.208, -0.576, 0.888]}, "inject_cycles_per_unit": {"V1m": 501.8, "V1f": 547.2}, "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"}
+[   55.1s] R2C_MIO_CASE bs8: {"median_us": {"V1n": 46.784, "V1m": 50.432, "V1f": 49.376, "V1h": 46.144}, "paired_diff_us": {"V1m-V1n": [3.552, 2.728, 4.416], "V1f-V1n": [2.528, 1.984, 3.176], "V1m-V1f": [1.056, -0.04, 1.944], "V1h-V1n": [-0.496, -1.536, 0.552]}, "inject_cycles_per_unit": {"V1m": 575.5, "V1f": 627.1}, "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"}
+[   55.2s] R2C_MIO_CASE bs16: {"median_us": {"V1n": 114.448, "V1m": 118.64, "V1f": 118.24, "V1h": 111.328}, "paired_diff_us": {"V1m-V1n": [4.256, 3.712, 4.768], "V1f-V1n": [3.824, 3.08, 4.416], "V1m-V1f": [0.592, -0.416, 1.28], "V1h-V1n": [-3.104, -3.744, -2.568]}, "inject_cycles_per_unit": {"V1m": 590.5, "V1f": 599.7}, "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"}
+
+| bs | V1n | V1m - V1n (HMIO) | V1f - V1n (FMA control) | V1m - V1f (gated) | V1h - V1n (lite) | cycles / unit HMIO, FMA |
+|---|---|---|---|---|---|---|
+| bs1 | 31.136 | [2.352, 1.536, 3.072] | [2.624, 1.616, 3.696] | [-0.144, -1.28, 0.808] | [0.208, -0.576, 0.888] | 501.8, 547.2 |
+| bs8 | 46.784 | [3.552, 2.728, 4.416] | [2.528, 1.984, 3.176] | [1.056, -0.04, 1.944] | [-0.496, -1.536, 0.552] | 575.5, 627.1 |
+| bs16 | 114.448 | [4.256, 3.712, 4.768] | [3.824, 3.08, 4.416] | [0.592, -0.416, 1.28] | [-3.104, -3.744, -2.568] | 590.5, 599.7 |
+R2C_MIO_RESUSAGE {"bs1_V1n": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1m": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1f": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1h": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs8_V1n": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1m": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1f": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1h": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs16_V1n": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1m": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1f": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1h": {"REG": 153, "STACK": 0, "LOCAL": 0}}
+[   55.2s] R2C_MIO_DONE /home/okc/MuseSparkKernelChallenge/h200/results/round2c_opus1
+R2C_RC_mio_P1:0
+[    0.0s] R2C_MIO_START local=False NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz rounds=120 mio_c1b b19d3920
+prepare_s=0.427
+[    0.7s] R2C_MIO_BUILT 12 builds grid=132 sfx=('-DOKC_PRMTSC=1',)
+[    0.7s] R2C_MIO_RESUSAGE {"bs1_V1n": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1m": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1f": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1h": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs8_V1n": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1m": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1f": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1h": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs16_V1n": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1m": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1f": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1h": {"REG": 153, "STACK": 0, "LOCAL": 0}}
+[    1.2s] R2C_MIO_CASE bs1: {"median_us": {"V1n": 31.152, "V1m": 33.696, "V1f": 33.824, "V1h": 30.752}, "paired_diff_us": {"V1m-V1n": [2.368, 1.704, 3.064], "V1f-V1n": [2.688, 1.608, 3.224], "V1m-V1f": [-0.064, -1.176, 0.928], "V1h-V1n": [-0.432, -0.736, 0.632]}, "inject_cycles_per_unit": {"V1m": 480.6, "V1f": 565.0}, "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"}
+[    1.3s] R2C_MIO_CASE bs8: {"median_us": {"V1n": 46.688, "V1m": 50.432, "V1f": 49.504, "V1h": 46.192}, "paired_diff_us": {"V1m-V1n": [3.392, 2.504, 4.384], "V1f-V1n": [2.768, 1.864, 3.488], "V1m-V1f": [0.88, 0.04, 1.688], "V1h-V1n": [-0.576, -1.528, 0.448]}, "inject_cycles_per_unit": {"V1m": 592.7, "V1f": 606.4}, "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"}
+[    1.5s] R2C_MIO_CASE bs16: {"median_us": {"V1n": 114.432, "V1m": 118.832, "V1f": 118.272, "V1h": 111.456}, "paired_diff_us": {"V1m-V1n": [4.48, 3.872, 5.184], "V1f-V1n": [3.936, 3.136, 4.544], "V1m-V1f": [0.608, -0.224, 1.272], "V1h-V1n": [-3.04, -3.448, -2.6]}, "inject_cycles_per_unit": {"V1m": 604.1, "V1f": 597.4}, "clocks_end": "NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz"}
+
+| bs | V1n | V1m - V1n (HMIO) | V1f - V1n (FMA control) | V1m - V1f (gated) | V1h - V1n (lite) | cycles / unit HMIO, FMA |
+|---|---|---|---|---|---|---|
+| bs1 | 31.152 | [2.368, 1.704, 3.064] | [2.688, 1.608, 3.224] | [-0.064, -1.176, 0.928] | [-0.432, -0.736, 0.632] | 480.6, 565.0 |
+| bs8 | 46.688 | [3.392, 2.504, 4.384] | [2.768, 1.864, 3.488] | [0.88, 0.04, 1.688] | [-0.576, -1.528, 0.448] | 592.7, 606.4 |
+| bs16 | 114.432 | [4.48, 3.872, 5.184] | [3.936, 3.136, 4.544] | [0.608, -0.224, 1.272] | [-3.04, -3.448, -2.6] | 604.1, 597.4 |
+R2C_MIO_RESUSAGE {"bs1_V1n": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1m": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1f": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs1_V1h": {"REG": 145, "STACK": 0, "LOCAL": 0}, "bs8_V1n": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1m": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1f": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs8_V1h": {"REG": 149, "STACK": 0, "LOCAL": 0}, "bs16_V1n": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1m": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1f": {"REG": 153, "STACK": 0, "LOCAL": 0}, "bs16_V1h": {"REG": 153, "STACK": 0, "LOCAL": 0}}
+[    1.5s] R2C_MIO_DONE /home/okc/MuseSparkKernelChallenge/h200/results/round2c_opus1
+R2C_RC_mio_P2:0
+R2C_CLOCKS SM MHz during the job: n=120 min=1830.0 median=1830.0 max=1830.0
+R2C_RC mio:0
+Thu Oct 29 08:12:07 PM UTC 2026
+===== 0655-nw-opus-r2c-mio end 2026-10-29T20:12:07Z rc=0
