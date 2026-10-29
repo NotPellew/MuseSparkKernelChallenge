@@ -465,3 +465,98 @@ K1L ~0.
   md5-asserted; no fp_run.py.
   - V1 c1b, V2, V2f, V3 at bs32 / 128 / 256, read-only flush, 2 processes x 120 rounds.
   - Not runnable locally (WGS is sm_90a-only); its builds are localwarmed.
+
+## 6. Round 2b results and the next hypothesis (desk, 2026-10-29 ~19:20Z; box jobs 0651-0653)
+Data:
+- **MEASURED:** h200/results/round2b_opus1/ (hl_h200_p1 / p2, ncu_summary, wgs_h200_p1 / p2, k1l_falsifier.txt).
+- **SASS:** the sm_90a builds of the same r2h modules (local judge image).
+
+### 6.1 Verdict under the registered rule: K1L_FALSIFIER FAIL ((b) failed)
+| | bs1 | bs8 | bs16 | label |
+|---|---|---|---|---|
+| (a) intra-SM issue excess (smsp issue max/avg / sm inst max/avg) | - | 1.142 | 1.143 | MEASURED (smsp 1.19 / 1.17, SM 1.04 / 1.02; warps per SMSP max 3, avg 2.25) |
+| (b) helper-heavy V1hh - V1n (+240 ALU issue slots / unit) | -0.03 / -0.05 | +0.08 / +0.03 | +0.53 / +0.43 | MEASURED p1 / p2, IQRs include 0 |
+| (c) helper-lite V1h - V1n | -0.32 / -0.22 | -0.94 / -0.64 | -2.80 / -2.70 | MEASURED p1 / p2; bs16 IQR entirely < 0 |
+| helper-lite with stamps V1hs - V1s | -0.38 / -0.42 | -0.98 / -1.07 | -3.14 / -3.23 | MEASURED (independent codegen pair) |
+| xcheck ncu vs events | | +7 % | -5 % | within 15 % |
+
+- Registers: 145 / 149 / 153 (stamps 154). STACK and LOCAL are 0 in every arm, so no spill artifact.
+- The sub-partition placement is confirmed (3 warps on one SMSP, +14 % issue there). But extra ALU issue on it barely
+  matters.
+- **H-SMSP0 (issue contention) is REFUTED;** K1L as motivated in section 5 is closed by the registered rule.
+
+### 6.2 What helper-lite actually shortens (stamps, per CTA, medians)
+- **The orchestrator's latency-chain reading is REFUTED by the stamps:**
+  - The doneA credit lag does not move: 0.864 -> 0.864 / 0.896 us at bs16; +0.07..+0.10 at bs1 / bs8.
+  - Neither does the consumer A tail (1.12 -> 1.10-1.12).
+- **The cut is in the per-unit cadence of both phases:**
+  - A span -1.89 / -2.03 us at bs16 (58 A units: -0.033 us/unit), -1.07 / -0.99 at bs8 (19: -0.054), -0.42 / -0.38
+    at bs1 (12: -0.033).
+  - B span -0.58 / -0.56 at bs16 (29 units: -0.02).
+  - So the effect scales with the units per CTA, as a throughput effect does.
+- **Codegen artifact?** Helper-lite and helper-heavy both reorder the skinny HMMA loops by about the same amount (same
+  lengths, opcode ratio 0.93-0.97 vs V1n; section 4.5's "any edit reorders").
+  - But helper-lite's cut replicates across two independent codegen pairs (V1h / V1n and V1hs / V1s).
+  - A third reordering (heavy) moved only +0.4-0.5 us.
+  - So codegen noise here is <= ~0.5 us at bs16, and the -2.7 us is real (MEASURED, both processes, IQR < 0).
+- **What separates the two arms is the TYPE of helper instruction, not the count:**
+  - Helper-lite removed ~60-75 executed instructions per unit: 8 LDS.128 (the 8 partials from S.red), 6 SHFL (B-phase
+    sum of squares), 4 MUFU (SiLU), ~40 FADD / FMUL.
+  - Helper-heavy added ~240 IMAD / LOP3 / SHF (ALU / FMA pipes only).
+  - FMA-pipe contention is ruled out too (heavy's IMADs are FMA-pipe).
+  - The candidates left are the MIO-class ops on SMSP 0: LDS / SHFL through the MIO queue, and MUFU (XU).
+- **Shared-memory bandwidth per SM is not the limit:** ~44 KB per unit (36 KB codes + 4 KB partials written + 4 KB
+  read by the helper) at 1.15 us = 38 GB/s, ~16 % of 234 GB/s. ESTIMATE.
+
+### 6.3 H-HMIO (hypothesis, not proven)
+- The WS helper's MIO-class instructions (LDS of the partials, SHFL, MUFU) share SMSP 0's MIO queue with compute warps
+  0 and 4.
+- They delay those warps' code-word LDS. The per-unit CTA_SYNC then makes every warp wait for them.
+- ESTIMATE of the mechanism's size: ~0.02-0.05 us per unit = helper-lite's cut.
+
+**Pre-registered falsifier (desk-ready; needs ~5 box minutes; nothing built yet).** Two dormant arms on hl_c1b +
+ncu stall reasons.
+- **HMIO arm:** +16 extra LDS.128 of S.red per unit on the helper, results into the opaque p.zero sink (same SMSP,
+  MIO only).
+- **ncu:** smsp__average_warp_latency_issue_stalled_{mio_throttle, short_scoreboard} max / avg, intra-SM excess as
+  in (a).
+- **H-HMIO holds** if HMIO adds >= +1.5 us at bs16 and >= +0.5 us at bs8 (both processes), AND the ncu mio_throttle +
+  short_scoreboard intra-SM excess is >= 1.2 at bs16.
+- **FAIL** if HMIO adds < +0.5 us at bs16: the helper's MIO ops are not the lever; K1 / K1L stay closed.
+
+### 6.4 If H-HMIO holds: K1L, re-motivated
+- K1L as in section 5.3: 8 compute warps + 4 helpers, helper h runs units q = h (mod 4).
+- It spreads the helper's MIO ops over the 4 SMSPs, so SMSP 0's share drops from 1 to 1/4.
+
+| ESTIMATE (from helper-lite, MEASURED, which removed ~all helper MIO ops) | bs1 | bs8 | bs16 | MoE | decode |
+|---|---|---|---|---|---|
+| K1L realistic (3/4 of helper-lite) | -0.20 | -0.59 | -2.06 | +0.63 % | +0.30 % |
+| K1L best (= helper-lite) | -0.27 | -0.79 | -2.75 | +0.84 % | +0.40 % |
+| 2-helper variant (1/2) | -0.14 | -0.40 | -1.38 | +0.42 % | +0.20 % |
+
+- **Risks unchanged from section 5.4:**
+  - the new per-segment doneA credit counter;
+  - 12 warps (registers 153 <= 168);
+  - codegen noise (<= ~0.5 us at bs16, MEASURED above).
+- **Cheaper alternative worth a desk look first:** make the helper's reduction MIO-lighter in place, e.g. read the
+  8 partials as 4 x LDS.128 of pre-paired sums: compute warps 2w / 2w+1 add pairwise through one smem round. That
+  moves MIO work onto the compute warps; ESTIMATE ~half of K1L's gain at a fraction of the effort.
+
+### 6.5 WGS rider: read-only-flush structure at bs32 / 128 / 256 (MEASURED, both processes agree within 0.3 us except bs256's noisy final)
+| | bs32 | bs128 | bs256 |
+|---|---|---|---|
+| V1 c1b / V3 pure stream (us) | 117.6-118.0 / 92.4-92.5 | 165.0-165.2 / 136.9-137.1 | 206.0-206.1 / 156.4-157.1 |
+| V3 effective stream (TB/s) | 4.28 | 4.34 | 4.33 |
+| math V1 - V2 | 9.8-9.9 | 10.2-10.5 | 14.3-16.4 |
+| final V2 - V2f | 4.0-4.2 | 3.8-4.2 | 7.5-9.6 (IQR wide) |
+| structure V2f - V3 | 11.4-11.5 | 13.1-13.2 | 23.4-24.8 |
+| total V1 - V3 | 25.1-25.4 | 27.7-27.8 | 49.1-49.2 |
+| same, write flush (0637) | 22.2 | 24.8 | 37.8 |
+
+- **The write flush hid ~3 / 3 / 11 us of c1b's gap at the WGS shapes.** Its dirty write-back slowed the pure stream
+  (V3 -12.7 / -14.7 / -13.4 us with the read-only flush) more than c1b (V1 -9.5 / -11.3 / -1.4).
+- The biggest piece at bs256 is structure, 23-25 us. KB (section 1): x-gated start, B spread, WGS pre-issue; the x path
+  is closed by the orchestrator, B rebalance closed.
+- Next is the exposed math, 14-16 us at bs256: PIPE4 territory, KB M-B256-PIPE4, ESTIMATE <= +0.15 % on the scored
+  shapes.
+- No new WGS candidate from this. The numbers replace 0637's WGS absolutes for any WGS sizing (judge-like flush).

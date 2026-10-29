@@ -5,6 +5,15 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
 
 ## Open questions
 
+### 19:20 UTC 10-29: long batch done; stack8d v2 submitted (2.1171x, board row unchanged). No decision needed
+- **The box batch ran ~26 min** (~$2.40): 9 jobs, all clean; the VM is stopped.
+- **stack8d v2 beat the board file v2bw4 on the box:** 1.24 % faster, CI low end +1.12 %. The okc check gave 2.1373, so it went in under your standing rule. The **run drew 2.1171**, below the board row 2.1229 (v2bw4's lucky draw), and the board keeps the best run, so our row is unchanged (rank 98).
+  - Averaged over two judge draws each: stack8d 2.1272 vs v2bw4 2.1091 (+0.9 %). The code really is faster; single judge draws scatter by ~1.3 %.
+  - No re-roll (banned, and the same code returns its cached result). I'm not withdrawing v2bw4: at rank ~98 the best row is probably our final position, and the organizers rerun only the top entries.
+- **Also closed:** stack8e (no measurable gain) and K1L (its overload idea was wrong).
+- **Still being analyzed:** the nsys gaps came out in between (1.22 us); the ncu projection-kernel profile; and a new MoE lead: the helper's epilogue latency cuts 2.7 us at bs16. Opus #1 is checking it's not a compiler artifact.
+
+
 ### 14:40 UTC 10-29: MoE feed probe RAN (box 14:31-14:34 UTC, ~3 min). Results below; KernelLab applies the rules and reports to you
 - **Unit order / layout of the expert weights costs ~0** (pure stream in c1b's order = contiguous). The repack lane is closed.
 - **The MoE spends 7-38 us per call above a pure stream of the same bytes** (bs1 7, bs8 10, bs16 10, bs32 22, bs128 25, bs256 37 us).
