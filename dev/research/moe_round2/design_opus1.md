@@ -445,6 +445,18 @@ K1L ~0.
   - **INCONCLUSIVE** = anything else, including missing data: no build; report.
   - Implemented in round2/r2b_run.py decide(). Tested on synthetic inputs: PASS / FAIL (a) / FAIL (heavy) /
     INCONCLUSIVE.
+- **AMENDMENT 2026-10-29 ~18:45Z (KernelLab 29zp), still BEFORE the first data:**
+  - (a) now gates on the INTRA-SM excess = (smsp__issue_active max / avg) / (sm__inst_executed max / avg) >= 1.08 at
+    bs8 AND bs16. The smsp max / avg rollups are GPU-wide over 528 sub-partitions, so an inter-SM imbalance would pass
+    them without any SMSP-0 hot spot, and a real hot spot could hide.
+    - The ncu line adds sm__inst_executed and sm__cycles_active (max / avg); it retries once without the optional
+      sm__cycles_active if a metric is rejected. A missing SM-level ratio -> INCONCLUSIVE.
+    - The raw smsp ratios, the SM-level ratios, intra_inst and warps per sub-partition are reported.
+  - (b) is INVALID (so not PASS) if V1hh's ptxas STACK / LOCAL exceed V1n's: a spill-driven slowdown must not pass.
+    Every arm's registers / stack / local are logged (cuobjdump -res-usage of the built module).
+  - (c) also reports whether each process's V1h - V1n IQR lies entirely below 0 (info, not gated).
+  - Re-tested on synthetic inputs: PASS; an inter-SM-only imbalance (smsp 1.12, SM 1.12) -> FAIL (a); heavy off -> FAIL;
+    in between -> INCONCLUSIVE; a spilling heavy arm -> INCONCLUSIVE ((b) INVALID).
 - **ncu:** `--cache-control none --clock-control none` (KernelLab 29zo), eager kernel_fn via h200/profile_one.py
   (scored index 3 = bs8, 1 = bs16).
   - Also reports smsp__warps_launched max / avg: 3 / 2.25 confirms the 9 warps -> 3 on one sub-partition.

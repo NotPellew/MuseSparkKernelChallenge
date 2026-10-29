@@ -2,18 +2,17 @@
 """MoE round 2b (Opus #1, 2026-10-29): two measurement-only probes, READ-ONLY 256 MB flush (torch.sum) before every timed
 CUDA-graph replay, rotating arm order, the judge's case seeds; outputs under h200/results/round2b_opus1/.
 
-  hl   K1L falsifier, part 2 (design_opus1.md 5.6): bs 1 / 8 / 16, hl_c1b.py (make_hl.py) arms
+  hl   K1L falsifier, timing part (design_opus1.md 5.6-5.7): bs 1 / 8 / 16, hl_c1b.py (make_hl.py) arms
          V1n  OKC_HLITE=0 (device code = c1b)         V1h  OKC_HLITE=1 (the WS helper without its arithmetic)
          V1s  V1n + OKC_STP=1 (write-only stamps)     V1hs V1h + OKC_STP=1
-       paired V1h - V1n (pre-registered: <= -3.0 us at bs16 = the helper's issue load is on the critical path), plus the
-       stamp spans (A / B phase per CTA, weight-wait fractions) V1hs vs V1s. V1h output is wrong by design (not checked).
+         V1hh OKC_HHEAVY=12 (+~240 helper issue slots per unit; ON by default, R2B_HEAVY=0 drops it)
+       paired V1hh - V1n and V1h - V1n, the stamp spans V1hs vs V1s, and every arm's ptxas registers / stack / local
+       (cuobjdump -res-usage of the built module). V1h output is wrong by design (not checked).
   wgs  rider: the feed probe's structure split with a read-only flush at the WGS shapes bs 32 / 128 / 256 (the 0637
        absolutes there are write-flush only, KernelLab 29zj / 29zo): V1 = c1b kernel_fn, V2 / V2f = fp_c1b.py (KernelLab,
-       used unedited) no-math / no-math + no final, V3 = fp_stream.py's pure stream of c1b's traced per-CTA units.
-  --decide  reads hl + the ncu summary (jobs_r2b.sh ncu) and prints K1L_FALSIFIER PASS / FAIL (design_opus1.md 5.6 +
-       KernelLab 29zo: issue max/avg >= 1.08 at bs8 AND bs16, AND V1h - V1n <= -3.0 us at bs16 AND <= -1.0 us at bs8, both
-       processes); flags ncu durations > 15 % off the event timing. The helper-heavy arm (V1hh) is ON by default
-       (R2B_HEAVY=0 drops it); the rule (re-registered ~18:35Z) is in decide().
+       committed, md5-asserted) no-math / no-math + no final, V3 = fp_stream.py's pure stream of c1b's traced units.
+  --decide  K1L_FALSIFIER PASS / FAIL / INCONCLUSIVE under the rule re-registered ~18:35Z and amended ~18:45Z (KernelLab
+       29zp: (a) on the INTRA-SM excess), see decide(). Flags ncu durations > 15 % off the event timing.
 
   box:   python3 -u problems/moe_w4a16/round2/r2b_run.py hl|wgs     (R2B_PROC=k tags the outputs _p<k>)
   local: OKC_MEM=12G dev/gpurun timeout 3000 .venv-judge/bin/python problems/moe_w4a16/round2/r2b_run.py hl --local
@@ -71,6 +70,24 @@ def paired(times, a, b):
     return [round(statistics.median(d), 3), round(S.q(d, 0), 3), round(S.q(d, 2), 3)]
 
 
+def res_usage(ext):
+    """ptxas resources of moe_fused<false> in a built module: cuobjdump -res-usage on its .so (None if unavailable)"""
+    import re
+    import shutil
+    import subprocess
+    cu = shutil.which("cuobjdump") or os.path.join(os.environ.get("CUDA_HOME", "/usr/local/cuda"), "bin", "cuobjdump")
+    try:
+        txt = subprocess.run([cu, "-res-usage", ext.__file__], capture_output=True, text=True, timeout=120).stdout
+    except Exception:  # noqa: BLE001
+        return None
+    lines = txt.splitlines()
+    for i, l in enumerate(lines):
+        if "moe_fusedILb0" in l and i + 1 < len(lines):
+            m = {k: int(v) for k, v in re.findall(r"(REG|STACK|LOCAL):(\d+)", lines[i + 1])}
+            return m or None
+    return None
+
+
 def env_info():
     import subprocess
     try:
@@ -108,13 +125,19 @@ def run_hl():
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
         list(ex.map(mod._ext, builds))
     log(f"R2B_HL_BUILT {len(builds)} builds grid={G} sfx={sfx}")
+    res_use = {}
+    for M in shapes:
+        for a_, d_ in defs(M).items():
+            res_use[f"bs{M}_{a_}"] = res_usage(mod._ext(d_))
+    log("R2B_HL_RESUSAGE " + json.dumps(res_use))
     scr_h = mod._make_scratch(dev)          # the helper-lite arms write garbage: their own scratch
     W = S.W
     dbg = {a: torch.zeros(G * W, dtype=torch.int64, device=dev) for a in ("V1s", "V1hs")}
     flush = torch.ones(64 * 1024, 1024, device=dev)
     fsink = torch.empty(1024, device=dev)
     os.makedirs(OUT, exist_ok=True)
-    res = {"clocks": clk, "grid": G, "rounds": ROUNDS, "hl_c1b_md5": C.md5(HL), "flush": "read-only torch.sum 256 MB", "cases": {}}
+    res = {"clocks": clk, "grid": G, "rounds": ROUNDS, "hl_c1b_md5": C.md5(HL), "flush": "read-only torch.sum 256 MB", "cases": {},
+           "res_usage": res_use}
     arms = ["V1n", "V1h", "V1s", "V1hs"] + (["V1hh"] if HEAVY else [])
     res["heavy_arm"] = HEAVY
     for bs in shapes:
@@ -159,6 +182,7 @@ def run_hl():
         print(f"| {k} | {r['median_us']['V1n']} | {r['paired_diff_us']['V1h-V1n']} | {r['paired_diff_us']['V1s-V1n'][0]} | "
               f"{r['V1s']['a_span']} -> {r['V1hs']['a_span']} | {r['V1s']['b_span']} -> {r['V1hs']['b_span']} | "
               f"{r['V1s']['credit_lag']} -> {r['V1hs']['credit_lag']} | {r['V1s']['a_stream_bound']} -> {r['V1hs']['a_stream_bound']} |", flush=True)
+    print("R2B_HL_RESUSAGE " + json.dumps(res_use), flush=True)
     log(f"R2B_HL_DONE {OUT}")
 
 
@@ -241,9 +265,12 @@ def run_wgs():
 
 def decide():
     """K1L falsifier, re-registered 2026-10-29 ~18:35Z (orchestrator; KernelLab reviews it with the batch) BEFORE any data.
+    AMENDED ~18:45Z (KernelLab 29zp, still before any data): (a) gates on the INTRA-SM excess, because the smsp max / avg
+    rollups are GPU-wide (528 sub-partitions) and an inter-SM imbalance would pass them; (b) needs V1hh's ptxas stack /
+    local no larger than V1n's (a spill-driven slowdown must not pass); (c) also prints whether its IQR excludes 0.
     Per process k (>= 2 hl processes):
-      (a) ncu smsp__issue_active max / avg >= 1.08 at bs8 AND bs16 (one ncu run; smsp__inst_executed and warps per
-          sub-partition reported alongside);
+      (a) ncu INTRA-SM excess = (smsp__issue_active max / avg) / (sm__inst_executed max / avg) >= 1.08 at bs8 AND bs16
+          (one ncu run; the raw smsp ratios, the SM-level ratios and warps per sub-partition are reported alongside);
       (b) helper-heavy ADDS: V1hh - V1n >= +4.5 us at bs16 and >= +1.5 us at bs8;
       (c) helper-lite CUTS: V1h - V1n <= -1.0 us at bs16 and <= -0.35 us at bs8.
     PASS = (a) and (b) and (c) in every process.
@@ -267,17 +294,39 @@ def decide():
     if any(v is None for b in (8, 16) for v in heavy[b] + lite[b]):
         missing.append("a helper-heavy / helper-lite value is missing")
     b_ok = len(hl) >= 2 and all(v is not None and v >= HEAVY_ADD[b] for b in (8, 16) for v in heavy[b])
+    spill = []   # (b) guard: the heavy arm must not spill more than the base
+    for r in hl:
+        ru = r.get("res_usage") or {}
+        for b in (8, 16):
+            hh, base = ru.get(f"bs{b}_V1hh"), ru.get(f"bs{b}_V1n")
+            if not hh or not base:
+                spill.append(f"bs{b} res_usage missing")
+            elif hh.get("LOCAL", 0) > base.get("LOCAL", 0) or hh.get("STACK", 0) > base.get("STACK", 0):
+                spill.append(f"bs{b} V1hh spills (V1n {base} vs V1hh {hh})")
+    spill = sorted(set(spill))
+    if any("spills" in s for s in spill):
+        b_ok = False
+        why.append("(b) INVALID: " + "; ".join(spill))
+    elif spill:
+        why.append("(b) note: " + "; ".join(spill))
     c_ok = len(hl) >= 2 and all(v is not None and v <= -LITE_CUT[b] for b in (8, 16) for v in lite[b])
     heavy_off = len(hl) >= 2 and all(v is not None and v < HEAVY_FAIL_BS16 for v in heavy[16])
     why.append(f"(b) helper-heavy V1hh-V1n bs16 {heavy[16]} (need >= +{HEAVY_ADD[16]}), bs8 {heavy[8]} (need >= +{HEAVY_ADD[8]}): {b_ok}")
     why.append(f"(c) helper-lite V1h-V1n bs16 {lite[16]} (need <= -{LITE_CUT[16]}), bs8 {lite[8]} (need <= -{LITE_CUT[8]}): {c_ok}")
+    iqr = {f"bs{b}": [(lambda v: None if v is None else v[2] < 0)(r["cases"].get(f"bs{b}", {}).get("paired_diff_us", {}).get("V1h-V1n"))
+                      for r in hl] for b in (8, 16)}
+    why.append("(c) info: IQR of V1h-V1n entirely below 0 per process " + json.dumps(iqr))
     a_ok, a_fail = False, False
     if ncu and all(f"bs{b}" in ncu for b in (8, 16)):
-        iss = {b: ncu[f"bs{b}"].get("issue_max_over_avg") for b in (8, 16)}
-        a_ok = all(v is not None and v >= ISSUE_GATE for v in iss.values())
-        a_fail = not a_ok and all(v is not None for v in iss.values())
-        why.append("(a) ncu issue max/avg " + json.dumps(iss) + f" (need >= {ISSUE_GATE} at both): {a_ok}; info "
-                   + json.dumps({b: {m: ncu[f'bs{b}'].get(m) for m in ('inst_max_over_avg', 'warps_max', 'warps_avg')} for b in (8, 16)}))
+        intra = {b: ncu[f"bs{b}"].get("intra_issue") for b in (8, 16)}
+        a_ok = all(v is not None and v >= ISSUE_GATE for v in intra.values())
+        a_fail = not a_ok and all(v is not None for v in intra.values())
+        if any(v is None for v in intra.values()):
+            missing.append("ncu SM-level ratio (sm__inst_executed) missing: intra-SM excess not computable")
+        why.append("(a) ncu INTRA-SM excess (smsp issue max/avg / sm inst max/avg) " + json.dumps(intra)
+                   + f" (need >= {ISSUE_GATE} at both): {a_ok}; info " + json.dumps(
+                       {b: {m: ncu[f'bs{b}'].get(m) for m in ('issue_max_over_avg', 'inst_max_over_avg', 'sm_inst_max_over_avg',
+                                                             'sm_cycles_max_over_avg', 'intra_inst', 'warps_max', 'warps_avg')} for b in (8, 16)}))
         for b in (8, 16):   # cross-check (flag only): ncu kernel duration vs the event-timed graph replays of V1n
             dur = ncu[f"bs{b}"].get("duration_ns")
             ev = [r["cases"].get(f"bs{b}", {}).get("median_us", {}).get("V1n") for r in hl]
@@ -291,7 +340,7 @@ def decide():
         missing.append("ncu summary missing / incomplete")
     if a_fail or heavy_off:
         verdict = "FAIL"
-        why.append("FAIL reason: " + ("(a) issue balance < 1.08" if a_fail else "") + (" " if a_fail and heavy_off else "")
+        why.append("FAIL reason: " + ("(a) intra-SM issue excess < 1.08" if a_fail else "") + (" " if a_fail and heavy_off else "")
                    + (f"helper-heavy adds < +{HEAVY_FAIL_BS16} us at bs16 in every process" if heavy_off else ""))
     elif a_ok and b_ok and c_ok and not missing:
         verdict = "PASS"

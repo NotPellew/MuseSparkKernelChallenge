@@ -30,10 +30,13 @@ ARGS=(); first=1
 for g in "${GRP[@]}"; do
   (( first )) || ARGS+=(--); first=0
   for l in $g; do
-    id=$(awk -v L="$l" '$1 == "#QUEUED" { lab = $4; sub(/^[+]/, "", lab); sub(/\|.*/, "", lab); if (lab == L) { print $2; exit } }' "$Q")
+    # the NEWEST #QUEUED line for the label (2026-10-29: the first match picked an old 0635 for opus-s8d2-def-ab)
+    id=$(awk -v L="$l" '$1 == "#QUEUED" { lab = $4; sub(/^[+]/, "", lab); sub(/\|.*/, "", lab); if (lab == L) id = $2 } END { print id }' "$Q")
     [[ -n "$id" ]] || { echo "no #QUEUED id for $l: abort watch (jobs may be queued: check!)"; exit 1; }
     ARGS+=("$id")
   done
 done
 echo "$(now) watch: ${ARGS[*]}"
-exec bash h200/batch_watch.sh "$RDIRS" "${ARGS[@]}"
+# detached, so a T3 / Claude restart cannot kill the watcher (2026-10-29 18:5xZ): it still fetches and stops the VM
+setsid nohup bash h200/batch_watch.sh "$RDIRS" "${ARGS[@]}" > h200/results/long_2026-10-29/watch.log 2>&1 < /dev/null &
+echo "$(now) watcher detached (pid $!), log h200/results/long_2026-10-29/watch.log"

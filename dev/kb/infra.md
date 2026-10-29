@@ -354,3 +354,9 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
   - looks_host() accepts okc-h<digits><letters> (okc-h200 / okc-h200p / okc-h100);
   - batch_watch.sh uses the --host form everywhere.
   - Verified live: positional wait rc 0, log 64 lines, job_state done.
+
+### Long-batch release lessons (2026-10-29 18:5x UTC)
+- **Map labels to job ids by the NEWEST #QUEUED line.** A label can recur (opus-s8d2-def-ab was queued as 0635 at 11:31 and again as 0645 at 18:51). The first-match lookup made the watcher wait on the old 0635 (rc 96); its group held only that job, so nothing was cancelled. Fixed in h200/release_long_2026-10-29.sh (last match wins).
+- **Start box watchers DETACHED** (`setsid nohup ... &`). A T3 / Claude restart kills the agent's background tasks. The box-side worker keeps running, but an attached watcher dies, and then nobody fetches the results or stops the VM.
+  - batch_watch.sh is idempotent: it only waits / fetches / stops. Restarting it with the right ids is safe.
+  - The orchestrator's own monitor can stay attached: if it dies, the watcher still finishes.

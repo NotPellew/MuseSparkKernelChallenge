@@ -25,13 +25,20 @@ case $MODE in
            for c in /usr/local/cuda/bin/ncu /usr/local/cuda-*/bin/ncu /opt/nvidia/nsight-compute/*/ncu; do [[ -x "$c" ]] && { NCU=$c; break; }; done; fi
          [[ -n "$NCU" ]] || { echo "R2B_NCU: ncu not found"; exit 3; }
          echo "R2B_NCU $NCU ($("$NCU" --version 2>/dev/null | tail -1)); clocks: $(nvidia-smi --query-gpu=clocks.sm,clocks.max.sm --format=csv,noheader)"
-         MET=smsp__inst_executed.sum,smsp__inst_executed.max,smsp__inst_executed.avg,smsp__inst_executed.min,smsp__issue_active.max,smsp__issue_active.avg,smsp__issue_active.min,smsp__warps_launched.max,smsp__warps_launched.avg,smsp__cycles_active.avg,gpu__time_duration.sum
+         # SM-level rollups (KernelLab 29zp): the smsp max/avg ratios are GPU-wide over 528 sub-partitions, so an inter-SM
+         # imbalance would pass them; (a) gates on the INTRA-SM excess = smsp issue max/avg / sm inst max/avg
+         MET_CORE=smsp__inst_executed.sum,smsp__inst_executed.max,smsp__inst_executed.avg,smsp__inst_executed.min,smsp__issue_active.max,smsp__issue_active.avg,smsp__issue_active.min,smsp__warps_launched.max,smsp__warps_launched.avg,smsp__cycles_active.avg,gpu__time_duration.sum,sm__inst_executed.max,sm__inst_executed.avg
+         MET=$MET_CORE,sm__cycles_active.max,sm__cycles_active.avg
          C=problems/moe_w4a16/unitready/cand_push_c1b.py
          for ix in 3 1; do
-           timeout 600 "$NCU" --profile-from-start off --target-processes all --clock-control none --cache-control none \
-             --kernel-name-base demangled --kernel-name regex:moe_fused --launch-count 3 --metrics "$MET" -f -o $R/ncu_idx$ix \
-             python3 h200/profile_one.py $C --mode eager --index $ix --iters 3 > $R/ncu_idx$ix.log 2>&1
-           r=$?; echo "R2B_NCU_RC idx$ix:$r"
+           for met in "$MET" "$MET_CORE"; do   # retry once without the optional sm__cycles_active if a metric is rejected
+             timeout 600 "$NCU" --profile-from-start off --target-processes all --clock-control none --cache-control none \
+               --kernel-name-base demangled --kernel-name regex:moe_fused --launch-count 3 --metrics "$met" -f -o $R/ncu_idx$ix \
+               python3 h200/profile_one.py $C --mode eager --index $ix --iters 3 > $R/ncu_idx$ix.log 2>&1
+             r=$?; echo "R2B_NCU_RC idx$ix:$r ($( [[ $met == $MET ]] && echo full || echo core ) metrics)"
+             [[ $r == 0 && -f $R/ncu_idx$ix.ncu-rep ]] && break
+             grep -qi "metric" $R/ncu_idx$ix.log || break
+           done
            if grep -q "ERR_NVGPUCTRPERM\|resource was unavailable" $R/ncu_idx$ix.log; then echo "R2B_NCU: counters blocked"; tail -5 $R/ncu_idx$ix.log; exit 3; fi
            [[ $r == 0 && -f $R/ncu_idx$ix.ncu-rep ]] || { rc=1; tail -20 $R/ncu_idx$ix.log; continue; }
            "$NCU" --import $R/ncu_idx$ix.ncu-rep --csv --page raw --print-units base > $R/ncu_idx$ix.csv 2>/dev/null || rc=1
@@ -62,7 +69,17 @@ for ix, bs in ((3, 8), (1, 16)):
     def ratio_min(m):
         mn, av = col(f"{m}.min"), col(f"{m}.avg")
         return sorted(a / b for a, b in zip(mn, av) if b)[len(mn) // 2]
-    out[f"bs{bs}"] = {"launches": len(data), "inst_max_over_avg": round(ratio("smsp__inst_executed"), 4),
+    def opt_ratio(m):
+        try:
+            return round(ratio(m), 4)
+        except (ValueError, IndexError):
+            return None
+    sm_inst = opt_ratio("sm__inst_executed")
+    smsp_issue, smsp_inst = ratio("smsp__issue_active"), ratio("smsp__inst_executed")
+    out[f"bs{bs}"] = {"launches": len(data), "inst_max_over_avg": round(smsp_inst, 4),
+                      "sm_inst_max_over_avg": sm_inst, "sm_cycles_max_over_avg": opt_ratio("sm__cycles_active"),
+                      "intra_issue": None if not sm_inst else round(smsp_issue / sm_inst, 4),
+                      "intra_inst": None if not sm_inst else round(smsp_inst / sm_inst, 4),
                       "inst_min_over_avg": round(ratio_min("smsp__inst_executed"), 4),
                       "issue_max_over_avg": round(ratio("smsp__issue_active"), 4),
                       "issue_min_over_avg": round(ratio_min("smsp__issue_active"), 4),
