@@ -1,6 +1,6 @@
 """LAB ONLY: judge-like soak of a decode candidate (stack8d two-state gate, after the 29d5090c35d64521 failure).
 Per shape: K fresh inputs (activations, routing, caches; seeds unlike the gate's), ONE graph on static buffers, REPS reps in
-a random input order; each rep = copy input k into the static buffers -> 64 MB L2 flush -> graph replay -> copy the three
+a random input order; each rep = copy input k into the static buffers -> 256 MB L2-flush read -> graph replay -> copy the three
 outputs into that rep's slot of an output ring.
   mode sync: host sync and check after every rep;
   mode b2b : the whole loop is queued with NO host sync (as a timing loop: replays back to back, the flush between them);
@@ -34,8 +34,9 @@ state = mod.prepare({k: v.clone() for k, v in W.items()})
 torch.cuda.synchronize()
 print(f"prepare {time.time() - t0:.1f}s mode {MODE} reps {REPS} K {K} o1_ok {state.get('o1_ok')} np_rr_ok "
       f"{state.get('np_rr_ok')}", flush=True)
-flush = torch.ones(64 * 1024 * 1024 // 4, device="cuda")
-sink = torch.empty((), device="cuda")
+# the judge's cold L2: it READS a buffer larger than L2 before every timed replay (TASK.md); same read as ab_block.py
+flush = torch.ones(64 * 1024, 1024, device="cuda")   # 256 MB
+sink = torch.empty(1024, device="cuda")
 
 
 def rel(a, b):
@@ -73,6 +74,7 @@ for n, text in enumerate(SHAPES):
     g = torch.cuda.CUDAGraph()
     with torch.cuda.graph(g):
         gout = mod.kernel_fn(static, state)
+    cpath = state.get("np_last_path", "n/a")   # the epilogue the captured graph replays (recorded at capture)
     order = torch.randint(0, K, (REPS,), generator=torch.Generator().manual_seed(100 + n)).tolist()
     ring = [torch.empty((REPS,) + tuple(t.shape), dtype=t.dtype, device=t.device) for t in gout] if MODE == "b2b" else None
     rfail = ofail = idflip = 0
@@ -103,7 +105,7 @@ for n, text in enumerate(SHAPES):
         for kk, v in inputs[k].items():
             if torch.is_tensor(v):
                 static[kk].copy_(v, non_blocking=True)
-        torch.sum(flush, out=sink)
+        torch.sum(flush, dim=0, out=sink)   # stream-ordered read, no host sync
         g.replay()
         if MODE == "b2b":
             for i, t in enumerate(gout):
@@ -122,7 +124,7 @@ for n, text in enumerate(SHAPES):
     bad = rfail + ofail
     total_bad += bad > 0
     print(f"shape {n + 1}/{len(SHAPES)} {MODE} (loop {tq:.1f}s) routing-fails {rfail} output-fails {ofail} id-flips "
-          f"{idflip}/{REPS} worst rel {worst:.2e} {'OK' if bad == 0 else 'BAD first: ' + first} | {text}", flush=True)
+          f"{idflip}/{REPS} worst rel {worst:.2e} path [{cpath}] {'OK' if bad == 0 else 'BAD first: ' + first} | {text}", flush=True)
     del g, static, inputs, expect, ring
     torch.cuda.empty_cache()
 print(f"JUDGE SOAK {MODE} ALL OK" if total_bad == 0 else f"JUDGE SOAK {MODE} FAILURES {total_bad}", flush=True)

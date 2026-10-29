@@ -12,18 +12,23 @@ NEXT_LEVERS.md (Yannic's go, 10-29):
     row tt + o1aoff (pooler epilogue: escape corrections + k-warp sums; rw8 routing warps: router partials), so no
     register shuffle is needed. T 5..8 keep the 16-row layout and the 16-token instance.
 Also: a stray `#pragma unroll` in front of declarations (from o1c's edit) goes away with the rewritten epilogue.
-Extension name rw8d_ (bf16_proj); the MoE builds are stack8b's (_ur_s8b_). usage: python3 problems/decode_layer/stack/make_stack8c.py
+Extension name rw8d_ (on stack8b) / rw8f_ (on stack8d); MoE builds = the base's (_ur_s8b_).
+usage: python3 problems/decode_layer/stack/make_stack8c.py [s8b|s8d]
 """
 import hashlib
 import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-BASE = HERE / "cand_stack8b.py"
-s = BASE.read_text()
-if hashlib.md5(s.encode()).hexdigest() != "f26366b89f5a7f2e604d225025dbbff8":
-    sys.exit("cand_stack8b.py is not the base this generator was written for")
-OUT = HERE / "cand_stack8c.py"
+# base: s8b (stack8b f26366b8 -> cand_stack8c.py) or s8d (stack8d 3f6bb41c, rw8 only with O1 -> cand_stack8e.py)
+BV = sys.argv[1] if len(sys.argv) > 1 else "s8b"
+BASES = {"s8b": ("cand_stack8b.py", "f26366b89f5a7f2e604d225025dbbff8", "rw8c_", "rw8d_", "stack8b", "cand_stack8c.py", "stack8c"),
+         "s8d": ("cand_stack8d.py", "1c73881733467fb67222300e3d266b92", "rw8e_", "rw8f_", "stack8d", "cand_stack8e.py", "stack8e")}
+fn, md5, NAME_OLD, NAME_NEW, BNAME, OUTN, CNAME = BASES[BV]
+s = (HERE / fn).read_text()
+if hashlib.md5(s.encode()).hexdigest() != md5:
+    sys.exit(f"{fn} is not the base this generator was written for")
+OUT = HERE / OUTN
 
 
 def sub(old, new, count=1):
@@ -211,8 +216,20 @@ sub("""        x2 = torch.empty((8 + T, HIDDEN), device=dev, dtype=torch.bfloat1
                                   x2.data_ptr(), o1sl.data_ptr(), o1aoff)""")
 sub("""            P, S = bfp_fused_pooler_router(x2, state["bfp"], m=T, tokr=16), -1""",
     """            P, S = bfp_fused_pooler_router(x2, state["bfp"], m=T, tokr=8 if o1pk else 16), -1""")
-sub('name=f"rw8c_dl_okc_bf16proj_v86y4_{arch}"', 'name=f"rw8d_dl_okc_bf16proj_v86y4_{arch}"')
-sub("# Changes by team NotPellew (stack8b = ", "# Changes by team NotPellew (stack8c = stack8b + the o projection's stream-only O1 work before its PDL wait + "
-    "a packed 8-row O1 layout at T <= 4 (problems/decode_layer/stack/make_stack8c.py); stack8b = ")
+# (s8d base) Kimi F3: the FA3 fallback runs kernel_fn on a dict copy of the state; copy the path record back so the
+# caller's state shows the epilogue that actually ran (diagnostic only; no numerical change)
+if BV == "s8d":
+    sub("""def _kernel_fn_fa3(data, state):
+    st2 = dict(state)
+    st2["att_ok"] = False
+    return kernel_fn(data, st2)""", """def _kernel_fn_fa3(data, state):
+    st2 = dict(state)
+    st2["att_ok"] = False
+    out = kernel_fn(data, st2)
+    state["np_last_path"] = st2.get("np_last_path")   # NotPellew stack8e (Kimi F3): the fallback's path, back to the caller
+    return out""")
+sub(f'name=f"{NAME_OLD}dl_okc_bf16proj_v86y4_{{arch}}"', f'name=f"{NAME_NEW}dl_okc_bf16proj_v86y4_{{arch}}"')
+sub(f"# Changes by team NotPellew ({BNAME} = ", f"# Changes by team NotPellew ({CNAME} = {BNAME} + the o projection's stream-only O1 work before its "
+    f"PDL wait + a packed 8-row O1 layout at T <= 4 (problems/decode_layer/stack/make_stack8c.py {BV}); {BNAME} = ")
 OUT.write_text(s)
 print(f"wrote {OUT} {len(s.encode())} bytes md5 {hashlib.md5(s.encode()).hexdigest()}")

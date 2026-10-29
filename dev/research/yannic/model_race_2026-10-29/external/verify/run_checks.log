@@ -1,0 +1,56 @@
+### X1_g2_form_all
+(b) float64: max rel err 3.420e-16 over 3 draws -> EQUAL
+(c) bf16 (torch 2.15.0+cpu sim=fp32), worst of 3 draws, rel L2 vs fp64 truth (= lhs in fp64):
+      lhs 1.029e-07 PASS | rhs 6.813e-08 PASS | lhs vs rhs 9.771e-08 | tol 0.015
+      floor: rounding the exact answer to bf16 once gives 1.743e-03 (unit roundoff 2^-9 = 1.95e-03); nothing in bf16 can beat it. rhs/lhs = 0.66x the lhs error.
+VERDICT: OK, exact rewrite and bf16-safe
+JSON {"sympy": "PROVED (simplify(lhs - rhs) == 0, scalars assumed > 0, mean/sum/mm opaque)", "fp64": 3.419620294486742e-16, "lhs": 1.0294280667126818e-07, "rhs": 6.812868385550771e-08, "lhs_vs_rhs": 9.770619905906348e-08, "floor": 0.0017428089194446816, "tol": 0.015, "sim": "fp32", "ok": true}
+EXIT=0
+### X2_push_g_through_silu_wrong
+(b) float64: max rel err 1.263e-01 over 3 draws -> DIFFERENT
+(c) bf16 (torch 2.15.0+cpu sim=fp32), worst of 3 draws, rel L2 vs fp64 truth (= lhs in fp64):
+      lhs 1.029e-07 PASS | rhs 2.449e-01 FAIL | lhs vs rhs 2.449e-01 | tol 0.015
+      floor: rounding the exact answer to bf16 once gives 1.743e-03 (unit roundoff 2^-9 = 1.95e-03); nothing in bf16 can beat it. rhs/lhs = 2378991.58x the lhs error.
+VERDICT: NOT OK, see above
+JSON {"sympy": "not proved (inconclusive; check the numbers below)", "fp64": 0.1262647772621729, "lhs": 1.0294280667126818e-07, "rhs": 0.24490006986531757, "lhs_vs_rhs": 0.24490010565616283, "floor": 0.0017428089194446816, "tol": 0.015, "sim": "fp32", "ok": false}
+EXIT=1
+### X3_rmsnorm_negative_scale
+(b) float64: max rel err 3.389e-16 over 3 draws -> EQUAL
+(c) bf16 (torch 2.15.0+cpu sim=fp32), worst of 3 draws, rel L2 vs fp64 truth (= lhs in fp64):
+      lhs 6.980e-08 PASS | rhs 6.188e-08 PASS | lhs vs rhs 8.688e-08 | tol 0.015
+      floor: rounding the exact answer to bf16 once gives 1.685e-03 (unit roundoff 2^-9 = 1.95e-03); nothing in bf16 can beat it. rhs/lhs = 0.89x the lhs error.
+VERDICT: OK, exact rewrite and bf16-safe
+JSON {"sympy": "PROVED (simplify(lhs - rhs) == 0, scalars assumed > 0, mean/sum/mm opaque)", "fp64": 3.3885836379842117e-16, "lhs": 6.980394420746099e-08, "rhs": 6.188081354669236e-08, "lhs_vs_rhs": 8.687793464190374e-08, "floor": 0.0016852289609073311, "tol": 0.015, "sim": "fp32", "ok": true}
+EXIT=0
+### X4_fold_64_into_p
+(b) float64: max rel err 1.811e-16 over 3 draws -> EQUAL
+(c) bf16 (torch 2.15.0+cpu sim=fp32), worst of 3 draws, rel L2 vs fp64 truth (= lhs in fp64):
+      lhs 7.876e-08 PASS | rhs 9.436e-08 PASS | lhs vs rhs 5.391e-08 | tol 0.015
+      floor: rounding the exact answer to bf16 once gives 1.675e-03 (unit roundoff 2^-9 = 1.95e-03); nothing in bf16 can beat it. rhs/lhs = 1.20x the lhs error.
+VERDICT: OK, exact rewrite and bf16-safe
+JSON {"sympy": "not proved (inconclusive; check the numbers below)", "fp64": 1.8108124540719826e-16, "lhs": 7.875929386554653e-08, "rhs": 9.435899743759269e-08, "lhs_vs_rhs": 5.391075267818637e-08, "floor": 0.001675333358706979, "tol": 0.015, "sim": "fp32", "ok": true}
+EXIT=0
+### X5_claude_decode_mu_vanishes
+(b) float64: max rel err 3.833e-16 over 3 draws -> EQUAL
+(c) bf16 (torch 2.15.0+cpu sim=fp32), worst of 3 draws, rel L2 vs fp64 truth (= lhs in fp64):
+      lhs 7.110e-08 PASS | rhs 6.044e-08 PASS | lhs vs rhs 1.065e-07 | tol 0.015
+      floor: rounding the exact answer to bf16 once gives 1.691e-03 (unit roundoff 2^-9 = 1.95e-03); nothing in bf16 can beat it. rhs/lhs = 0.85x the lhs error.
+VERDICT: OK, exact rewrite and bf16-safe
+JSON {"sympy": "PROVED (simplify(lhs - rhs) == 0, scalars assumed > 0, mean/sum/mm opaque)", "fp64": 3.833446935210052e-16, "lhs": 7.109748349541154e-08, "rhs": 6.043898175183355e-08, "lhs_vs_rhs": 1.0653430758062968e-07, "floor": 0.0016910442766817546, "tol": 0.015, "sim": "fp32", "ok": true}
+EXIT=0
+### X6_gemini_6b_denominator_mean
+(b) float64: max rel err 4.909e-03 over 3 draws -> DIFFERENT
+(c) bf16 (torch 2.15.0+cpu sim=fp32), worst of 3 draws, rel L2 vs fp64 truth (= lhs in fp64):
+      lhs 6.592e-08 PASS | rhs 4.570e-03 PASS | lhs vs rhs 4.570e-03 | tol 0.015
+      floor: rounding the exact answer to bf16 once gives 1.683e-03 (unit roundoff 2^-9 = 1.95e-03); nothing in bf16 can beat it. rhs/lhs = 69314.41x the lhs error.
+VERDICT: NOT OK, see above
+JSON {"sympy": "not proved (inconclusive; check the numbers below)", "fp64": 0.004909483775817655, "lhs": 6.592493285991341e-08, "rhs": 0.0045695479082532705, "lhs_vs_rhs": 0.00456953170619406, "floor": 0.0016833393430212356, "tol": 0.015, "sim": "fp32", "ok": false}
+EXIT=1
+### X7_p6a_d_after_combine_2experts
+(b) float64: max rel err 2.789e-16 over 3 draws -> EQUAL
+(c) bf16 (torch 2.15.0+cpu sim=fp32), worst of 3 draws, rel L2 vs fp64 truth (= lhs in fp64):
+      lhs 7.417e-08 PASS | rhs 9.446e-08 PASS | lhs vs rhs 6.790e-08 | tol 0.015
+      floor: rounding the exact answer to bf16 once gives 1.666e-03 (unit roundoff 2^-9 = 1.95e-03); nothing in bf16 can beat it. rhs/lhs = 1.27x the lhs error.
+VERDICT: OK, exact rewrite and bf16-safe
+JSON {"sympy": "PROVED (simplify(lhs - rhs) == 0, scalars assumed > 0, mean/sum/mm opaque)", "fp64": 2.7889728349718556e-16, "lhs": 7.416992297136599e-08, "rhs": 9.445729522437597e-08, "lhs_vs_rhs": 6.789808121249335e-08, "floor": 0.001666099246168623, "tol": 0.015, "sim": "fp32", "ok": true}
+EXIT=0

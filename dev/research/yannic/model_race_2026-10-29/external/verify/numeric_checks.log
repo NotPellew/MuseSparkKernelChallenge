@@ -1,0 +1,64 @@
+
+=== B1 bf16 unit roundoff (RNE), measured
+max rel err 3.891051e-03 | 2^-8=3.906250e-03 2^-9=1.953125e-03 | RMS rel err 1.595e-03 (u/sqrt3 on [1,2) mantissa ~ 2.255e-03)
+bf16 eps (spacing at 1) = 0.0078125 -> u = eps/2 = 0.00390625
+fp32: max rel err of rounding fp64 to fp32: 0.0 (see eps) 5.960464477539063e-08 = 2^-24
+
+=== B2 c*s exact in bf16 (E2M1 code x E4M3 block scale)
+torch.bfloat16 products 4064 inexact 0
+torch.float16 products 4064 inexact 0
+
+=== B3 Claude exp2 fold: sigmoid(g*a) == 1/(1+exp2(a*kg)), kg=-g*log2e, fp32
+g=0.004992 rel L2 vs fp64: today 9.57e-08 | exp2-fold+g^2 9.72e-08
+g=0.3      rel L2 vs fp64: today 1.13e-07 | exp2-fold+g^2 7.02e-08
+g=1        rel L2 vs fp64: today 5.08e-08 | exp2-fold+g^2 4.83e-08
+g=2.7      rel L2 vs fp64: today 6.93e-08 | exp2-fold+g^2 8.21e-08
+g=17       rel L2 vs fp64: today 4.42e-08 | exp2-fold+g^2 3.55e-08
+
+=== B4 Astra/Sol eps-drop error sqrt(1+r)-1, r = N*eps/Q
+r=1e-12: measured rel 5.000655e-13, formula 5.000445e-13
+r=1e-06: measured rel 4.999999e-07, formula 4.999999e-07
+r=0.001: measured rel 4.998751e-04, formula 4.998751e-04
+r=0.1: measured rel 4.880885e-02, formula 4.880885e-02
+
+=== B5 fp32 range / eps-drop with real NVFP4 global scales (nvfp4.random_weights, decode gs*exp(randn))
+base global scale g = g2 = 3.855e-05
+z=+0.0 g*g2    lambda=1.49e-09  sum(u~^2)=1.86e+21 (fp32 max 3.4e38) eps'=1e-8/lam^2=4.53e+09  dropped-eps rel err (unit u) ~ 5.0e-09
+z=+0.0 g^2*g2  lambda=5.73e-14  sum(u~^2)=1.25e+30 (fp32 max 3.4e38) eps'=1e-8/lam^2=3.05e+18  dropped-eps rel err (unit u) ~ 5.0e-09
+z=-2.1 g*g2    lambda=2.23e-11  sum(u~^2)=8.25e+24 (fp32 max 3.4e38) eps'=1e-8/lam^2=2.01e+13  dropped-eps rel err (unit u) ~ 5.0e-09
+z=-2.1 g^2*g2  lambda=1.05e-16  sum(u~^2)=3.70e+35 (fp32 max 3.4e38) eps'=1e-8/lam^2=9.04e+23  dropped-eps rel err (unit u) ~ 5.0e-09
+z=-3.0 g*g2    lambda=3.68e-12  sum(u~^2)=3.02e+26 (fp32 max 3.4e38) eps'=1e-8/lam^2=7.37e+14  dropped-eps rel err (unit u) ~ 5.0e-09
+z=-3.0 g^2*g2  lambda=7.07e-18  sum(u~^2)=8.20e+37 (fp32 max 3.4e38) eps'=1e-8/lam^2=2.00e+26  dropped-eps rel err (unit u) ~ 5.0e-09
+z=+3.0 g*g2    lambda=5.99e-07  sum(u~^2)=1.14e+16 (fp32 max 3.4e38) eps'=1e-8/lam^2=2.78e+04  dropped-eps rel err (unit u) ~ 5.0e-09
+z=+3.0 g^2*g2  lambda=4.64e-10  sum(u~^2)=1.90e+22 (fp32 max 3.4e38) eps'=1e-8/lam^2=4.64e+10  dropped-eps rel err (unit u) ~ 5.0e-09
+
+=== B6 P6 Gemini 6b, outlier inputs (single dominant channel)
+normal           rel L2 1.760e-03
+1pct x10         rel L2 1.218e-02
+one channel x300 rel L2 2.874e-01
+
+=== B7 Claude P5 half-tile Q estimate error (n=2048 of 4096)
+rel err of Q: std 2.310e-02 (sqrt(2/n)=3.125e-02, with finite-pop corr sqrt(2/n)*sqrt(1/2)=2.210e-02) | in rsqrt: std 1.156e-02
+
+=== B8 E9 vs today: rounding class, independent experts vs cancelling experts
+independent          today 1.618e-03 | E9 1.679e-03 | ratio 1.04
+pairwise cancel 99%  today 1.710e-03 | E9 2.197e-01 | ratio 128.51
+
+=== B9 P8 on the decode_layer generator stream (E[s^2]=1.49), gates w=N(0,1)
+E[sigma(w)^2] = 0.2934   E[alpha^2] = 0.7066
+normal   0 | random n: kappa 1.0000..1.0451 r=1.44 -> energy bound ((r+1)/(r-1))^2=30.3 | worst n: kappa=9.67 kabs=9.67 r_at_worst=1.70 bound(r_at_worst)=14.8 | worst<=typ-bound? True
+normal   1 | random n: kappa 1.0000..1.0363 r=1.52 -> energy bound ((r+1)/(r-1))^2=23.4 | worst n: kappa=8.86 kabs=8.86 r_at_worst=1.75 bound(r_at_worst)=13.5 | worst<=typ-bound? True
+normal   2 | random n: kappa 1.0000..1.0274 r=1.90 -> energy bound ((r+1)/(r-1))^2=10.3 | worst n: kappa=5.94 kabs=5.94 r_at_worst=2.07 bound(r_at_worst)=8.3 | worst<=typ-bound? True
+outliers 0 | random n: kappa 1.0000..1.0195 r=2.75 -> energy bound ((r+1)/(r-1))^2=4.6 | worst n: kappa=3.45 kabs=3.45 r_at_worst=2.82 bound(r_at_worst)=4.4 | worst<=typ-bound? True
+outliers 1 | random n: kappa 1.0000..1.0235 r=3.02 -> energy bound ((r+1)/(r-1))^2=4.0 | worst n: kappa=3.13 kabs=3.13 r_at_worst=3.11 bound(r_at_worst)=3.8 | worst<=typ-bound? True
+outliers 2 | random n: kappa 1.0000..1.0284 r=2.70 -> energy bound ((r+1)/(r-1))^2=4.7 | worst n: kappa=3.72 kabs=3.72 r_at_worst=2.72 bound(r_at_worst)=4.7 | worst<=typ-bound? True
+constructed s=-(beta/alpha)n(1-1e-4): kappa = 3.999e+08 (no uniform cap)
+
+=== B10 gamma thresholds for 3%
+gamma_8196 = 4.8876e-04
+gamma_8194 = 4.8864e-04
+gamma_48 = 2.8610e-06
+gamma_18 = 1.0729e-06
+delta band for 3%: [-0.0574, +0.0628]; serial kappa threshold |dm|/g - 1 = 116.4 ; tree (gamma_14+1 levels ~ 14u) 64204
+
+=== B10b (corrected mapping rho=sqrt(1+delta)) delta band [-0.0591, +0.0609]; serial kappa thr = 119.9 ; tree (gamma_18) = 55084 ; Grok 0.0591/gamma = 120.9

@@ -98,3 +98,72 @@
 - s8d_jobs.sh 09a3a6d5: on / def guards also need the check's own "[o1] O1 on (" line. + line opus-s8d-off-b2bv1f
   (O1 OFF, verify 1 full, 3000 back-to-back reps). 10 #HOLD lines.
 - 0615 b2fold probe: lever 1 NO-GO (NEXT_LEVERS.md: T8 tail 8.9-14.5 us hot, T1 3.7 us).
+
+## 11:45 UTC 10-29 — 0616-0625 triage; stack8d v2 staged (#HOLD)
+- 0616 on-gate GATE ALL OK + SOAKS OK, but the check's own line FAILED: "[o1] check T=1 ls=96 sc=30.0: rel out 0.00e+00,
+  update 6.46e-01, weights 2.9e-05: O1 off" -> 0617-0619 skipped (KernelLab's guard worked). Cause (orchestrator + Kimi F1,
+  verified): carried = a2 s1 (mine) instead of the judge's a1 a2 stream (reference.py:653): with no local route the MoE
+  output is 0, so my update denominator was rounding only. Fixed to the judge's formula exactly.
+- Harness bug: judge_soak's torch.sum(flush, out=sink) (no dim) crashed 0621 / 0622 after prepare; s8d_jobs.sh only
+  echoed rc. Fixed: the judge's flush = a READ of a 256 MB buffer (torch.sum(flush, dim=0, out=sink), as ab_block.py; no
+  host sync); s8d_jobs.sh exits 1 on any non-zero rc / Traceback / missing OK marker; new "smoke" mode (2 b2b reps).
+  Local smoke (dummy torch candidate, 5070 Ti): sync all4, b2b v1f, b2b all4, and the output-fallback branch all run.
+- Valid from batch 1: 0620 off-gate (GATE ALL OK + SOAKS OK, [path] O1 OFF), 0623 off-san (7/7 PASS-with-RR, 0 errors).
+- Emulation (/tmp/o1sim/emu3.py, reference back half, every (T, ls, sc), same ids): check a1 / b1 / a2 = reference
+  residual_coefficients to 1e-7; worst e1 3.2e-03, e2 (judge carried) 2.8e-03, ew 1.5e-04 (thresholds 2e-2 / 2.5e-2 /
+  2e-3). Cases with 0 local routes give e1 = e2 = 0 there (both paths' MoE outputs are 0; hidden bitwise equal in bf16);
+  the old a2 s1 denominator is pure rounding in exactly those cases (the 0616 mechanism; not reproduced numerically here:
+  the synthetic draws on the 5070 Ti differ from the H200's and my per-path s1 came out bitwise equal).
+- Kimi F2 folded: _np_o1_static = the prepare-time predicate shared by _np_o1_use and the [path] line; the line names
+  the FA3 fallback; every call records state["np_last_path"]; judge_soak prints the captured path per shape.
+- md5s: cand_stack8d.py 1c738817 (device code IDENTICAL to 3f6bb41c, 94 kernels; 33-line Python diff), make_stack8d.py
+  56454abe, repro/s8d_o1on.py ad085631, repro/s8d_o1off.py fbfa60ce, repro/make_force.py cc44996d, repro/judge_soak.py
+  cec747ec, s8d_jobs.sh b8d1bf46. 10 #HOLD lines opus-s8d2-* (smoke first).
+- stack8e (make_stack8c.py s8d -> cand_stack8e.py 4dc9af7b, on the new stack8d): preflight PASS (58 identical, no spill,
+  war 0). Its #HOLD lines (gate per O1 state + A/B vs stack8d with an A/A copy of stack8d) follow after localwarm.
+
+## 12:00 UTC 10-29 — stack8e staged (#HOLD, not released)
+- stack8e = stack8d (1c738817) + lever 6 (o-epilogue stream-only O1 work before the PDL wait, o8h instance only) + lever 7
+  (packed 8-row O1 layout at T <= 4: x2 2T rows, the 8-token fused instance, a-part offset o1aoff) + Kimi F3 (the FA3
+  fallback copies np_last_path back): make_stack8c.py 17a17997 `s8d` -> cand_stack8e.py 1acd1667. Preflight vs stack8d
+  PASS (58 kernels identical, no spill, war 0; the F3 change is Python only).
+- A/A copy of stack8d: make_aa_s8d.py e886f03f -> v_aa_s8d.py 173c69a0 (all ext names aas8d_).
+- Force copies (make_force.py 4e02c3b2 `s8e`): s8e_o1on.py d7d4687a, s8e_o1off.py 9f444371 (the s8d copies regenerate
+  byte-identical: ad085631 / fbfa60ce).
+- localwarm: rw8f_ (stack8e bf16_proj) + 6 aas8d_ builds pushed; staged in stack/ext_cache.
+- s8e_jobs.sh a2110f3f: s8d_jobs.sh + candidate md5 stamped into gate.log and required by the guard (KernelLab), FAIL on
+  ^FAIL lines / < 7 PASS-with-RR in san (Kimi F4), on BAD lines / a crashed or BLOCK-DONE-less ab block (Kimi F5).
+- 10 #HOLD lines opus-s8e-*: smoke, on gate / judge 1000 / b2bv1f 3000 / san, off gate / judge / san, def gate / ab (vs stack8d).
+
+## 12:10 UTC 10-29 — FINAL STATE (box work STOPPED by Yannic: "no box access until new genuine leads"; HOLD_START re-armed)
+### stack8d v2 — PARKED (cand_stack8d.py 1c738817; device code identical to 3f6bb41c)
+- Files: make_stack8d.py 56454abe; repro/s8d_o1on.py ad085631; repro/s8d_o1off.py fbfa60ce; repro/make_force.py
+  4e02c3b2 (regenerates the s8d copies byte-identically; base-aware since 11:55, `s8e` writes new names);
+  repro/judge_soak.py cec747ec; s8d_jobs.sh b8d1bf46. Reviews of 1c738817: Grok CLEAN, DeepSeek CLEAN, Kimi F1/F2 fixed,
+  F3 diagnostic only (fixed in stack8e), F4/F5 harness (fixed in s8e_jobs.sh).
+- Jobs (all rc 0, MEASURED; box logs under h200/results/s8d_{on,off,def}_gate/):
+  - 0626 smoke: JUDGE SOAK b2b ALL OK (cold cache after the box restart: prepare 260 s, so the deadline-gated RR / O1
+    checks were skipped and it ran O1 OFF, RR OFF; a valid harness smoke).
+  - ON (O1 forced on; the check's own line passed too: "[o1] O1 on ..., worst rel 5.1e-03 (out < 2.0e-2, update <
+    2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens"):
+    0627 gate GATE ALL OK + SOAKS OK, [path] O1 ON at T 1..8; 0628 judge 1000 x 4 shapes sync + b2b: 0 routing / 0 output
+    fails, path [O1 + rw8 epilogue]; 0629 b2b v1 full 3000 reps: 0 / 0; 0630 synccheck sk2_kernel + moe_fused: 7 PASS-with-RR
+    and 0 FAIL each, ERROR SUMMARY 0 errors each.
+  - OFF (O1 forced off = v2bw4's consumer epilogue): 0631 gate GATE ALL OK + SOAKS OK, [path] O1 OFF; 0632 judge 1000 x 4
+    sync + b2b: 0 / 0, path [RR, consumer epilogue]; 0633 b2b v1 full 3000 reps (the board-failure path): 0 / 0; san = 0623
+    (same device code; preserved in h200/results/s8d_off_gate/keep_3f6bb41c_0623/).
+  - DEF: 0634 gate GATE ALL OK + SOAKS OK, [path] O1 ON at T 1..8 (the default file's own check passes).
+  - 0635 def A/B vs v2bw4: KILLED by the 11:45 preemption; no verdict. NOT requeued (orchestrator).
+- LEFT: 0635 = `bash problems/decode_layer/stack/s8d_jobs.sh ab def`, rerun as is (must clear 1 % at the CI low end vs
+  v2bw4); then the okc check of 1c738817 under the rule (beat the mean of v2bw4's judge draws).
+### stack8e — local prep done, NOT staged (no #HOLD lines; the staged ones were removed at 12:10)
+- cand_stack8e.py 1acd1667 (make_stack8c.py 17a17997 `s8d`): stack8d + lever 6 (o-epilogue stream-only O1 work before
+  the PDL wait) + lever 7 (packed 8-row O1 layout at T <= 4) + Kimi F3. Preflight vs stack8d PASS (58 kernels identical,
+  no spill, war 0). Force copies repro/s8e_o1on.py d7d4687a / s8e_o1off.py 9f444371. A/A copy of stack8d: v_aa_s8d.py
+  173c69a0 (make_aa_s8d.py e886f03f). s8e_jobs.sh a2110f3f (md5 stamp in gate.log, FAIL on ^FAIL / < 7 PASS-with-RR / BAD /
+  failed block). localwarm: rw8f_ + 6 aas8d_ builds pushed to the box cache; staged in stack/ext_cache.
+- LEFT: stack8e two-state gate (smoke; on gate / judge / b2bv1f / san; off gate / judge / san; def gate) + A/B vs stack8d
+  with the v_aa_s8d A/A, via s8e_jobs.sh (lines as in the removed block).
+### Closed this round
+- Lever 1 (_boundary2 fold): NO-GO (0615, T8 tail 8.9-14.5 us). Lever 4 (T=32 fused pooler + router) and the MoE final fast
+  path port: CLOSED by the orchestrator / KernelLab (KB D-T32-ROUTE-DESK, D-FFPI-PORT). No further micro levers queued.

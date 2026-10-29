@@ -277,3 +277,24 @@ pass 2's L2 re-read (FFPI, 0614) moved the end-to-end time by only ~0.1-0.3 us p
 Rule: for interval timing use plain `slot = gtimer()` stores (one slot per event, per CTA), keep the read-before-write form only
 where "first occurrence" is the point, and subtract a stamp-only A/A (same build, stamps vs no stamps) before sizing a lever.
 - **2026-10-29 local_check blind spot (DeepSeek, review_reread_kimi_deepseek.md):** `problems/moe_w4a16/unitready/local_check.py` compares only the 3rd launch on the same input, so a race that corrupts early launches, or that depends on changing inputs, can pass locally. Kimi's cand_rr had exactly such a MID race (doneA credited by logical band, stores by permuted unit). **Rule:** treat local_check as a smoke test only; correctness evidence for any scheduling / ordering change must come from the box changing-input soak (soak_change, every replay checked) plus synccheck.
+
+### Prepare-time self-checks must copy the judge's metric exactly (2026-10-29, stack8d)
+- stack8d's O1 check measured the "update" as s2 - a2*s1. The judge (decode reference.py:651-659) uses s2 - a1*a2*stream, with the INPUT stream, so its update includes the attention part.
+- At T=1, local_start 96 almost no routes are local, so our denominator was ~0. The check failed on the box (update 0.646) and would have switched O1 off on every judge run.
+- KernelLab's extra gate condition caught it: the check's own success line must be present, not just the lab force.
+- Rules:
+  - compute every prepare-time tolerance with reference.py's own formula (carried term, alphas from residual_coefficients);
+  - before box time, emulate EVERY metric of the check at every case it runs, not only the suspected one;
+  - forced-state lab copies must also require the check's own pass line.
+- Same batch: the new judge_soak.py crashed at `torch.sum(flush, out=sink)` (TypeError) in every mode. The jobs still showed rc 0 because the job script only echoed the rc.
+  - Job scripts must exit non-zero on any failed step or Traceback.
+  - A new harness gets a local smoke of its non-kernel paths, plus a 1-rep box smoke as the first line of its batch.
+
+### First job after a VM restart prepares cold (2026-10-29, box job 0626)
+- MEASURED: the first decode job after the 11:30 UTC restart prepared in 260 s. The "moe vs Marlin check" phase alone took 231 s, against 8.6-8.9 s for the whole prepare on a warm box.
+- That pushed prepare past the deadlines: v18 skipped at 260 s (deadline 150 s), RR check not run (np_rr_ok None), O1 off. The job ran the plain no-RR path and still printed OK.
+- The next job (0627) prepared warm and ran the full O1 + RR path.
+- Rule: after every VM restart, put a throwaway job first (the s8d `smoke` line does this). Check every gate's `[path]` line for the intended path, and never accept an OK printed on a skipped-check path.
+- The judge does NOT show this. In 4 judge logs (v2bw4 72eeacf8 / 98626206, stack8b 84a55bac / 29d5090c) the "moe vs Marlin check" takes ~4 s, builds ~55 s, the np1b prepare 96-99 s, total with v18 117-121 s. RR was on in all 4.
+  - So v2bw4's 1.3 % judge spread is NOT caused by skipped checks.
+  - The v18 deadline (150 s) leaves ~30 s of margin on the judge.

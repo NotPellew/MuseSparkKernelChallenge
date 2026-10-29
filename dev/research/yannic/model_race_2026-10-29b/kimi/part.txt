@@ -1,0 +1,22 @@
+## Puzzle S7
+
+FINAL S7a = 2.800
+FINAL S7b = 3.700
+FINAL S7c = 34.73
+FINAL S7d = 1.730
+FINAL S7e = 0.2595
+
+- K8’s post-K7 execution time is its full duration minus the overlapped portion:
+  \[
+  \text{d1: }4.53-1.73=2.80\ \text{µs},\qquad
+  \text{v1: }4.74-1.04=3.70\ \text{µs}.
+  \]
+- Without overlap at d1, K8 would end at \(30.2+4.53=34.73\ \text{µs}\).
+- With overlap, K8 starts at \(30.2-1.73=28.47\ \text{µs}\) and ends at \(28.47+4.53=33.00\ \text{µs}\). Thus the saving is \(34.73-33.00=1.73\ \text{µs}\).
+- Applying this saving to d1s only:
+  \[
+  \frac{100\times46}{372}\ln\!\left(\frac{83.3}{83.3-1.73}\right)
+  =0.2595167.
+  \]
+
+Uncertainty: the no-overlap comparison assumes K8’s 4.53 µs duration is unchanged; no measurement uncertainty intervals were supplied.

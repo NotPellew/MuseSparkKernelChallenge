@@ -14673,9 +14673,10 @@ def prepare(weights):
     if _np_left(NP_CHECK_S) > 0:
         _np_o1_check(st)    # NotPellew o1
         _np_ph("o1 check")
-    print(f"[path] T <= 8: O1 {'ON' if st.get('o1_ok') else 'OFF'}, RR {'ON' if st.get('np_rr_ok') else 'OFF'}, router epilogue "
-          f"{'rw8 (routing warps, with O1)' if st.get('o1_ok') else 'v2bw4 (consumers)'}; T 9..16: RR "
-          f"{'ON' if st.get('np_rr_ok') else 'OFF'}, router epilogue v2bw4 (consumers)", flush=True)   # NotPellew stack8d
+    o1t_ = [t for t in range(1, 9) if _np_o1_static(st, t)]   # NotPellew stack8d (Kimi F2): the same predicate as _np_o1_use
+    print(f"[path] T <= 8: O1 {'ON' if o1t_ else 'OFF'}{(' at T ' + str(o1t_)) if o1t_ else ''}, RR {'ON' if st.get('np_rr_ok') else 'OFF'}, "
+          f"router epilogue {'rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue' if o1t_ else 'v2bw4 (consumers)'}; "
+          f"T 9..16: RR {'ON' if st.get('np_rr_ok') else 'OFF'}, router epilogue v2bw4 (consumers)", flush=True)   # NotPellew stack8d
     if not NP_TUNE:
         _np_warm(st)        # NotPellew h1b B1
         _np_ph("warm-up")
@@ -15105,13 +15106,10 @@ NP_RR = True   # NotPellew np2rr: routing in the fused pooler + router kernel at
 NP_O1 = True   # NotPellew o1: _boundary1 deleted at T <= 8 (o projection epilogue + fused kernel; prepare's check may turn it off)
 
 
-def _np_o1_use(state, data, T, v2, gate):
-    """NotPellew o1 applies: T <= 8, RR on, the decode glue (no gluev2, o_in already normed), the o projection on sk2
-    (BF16 out), FP32 stream, BF16 gate / norm weights, prepare's check passed."""
-    if not NP_O1 or T > 8 or v2 or gate is not None or not state.get("o1_ok") or not _np_rr_use(state, T, v2):
-        return False
-    st_ = data["stream"]
-    if st_.dtype != torch.float32 or not st_.is_contiguous() or tuple(st_.shape) != (T, HIDDEN):
+def _np_o1_static(state, T):
+    """NotPellew stack8d: the prepare-time part of _np_o1_use (T <= 8, RR on, prepare's check passed, the o projection on
+    sk2); _np_o1_use adds the per-call part (decode glue, no FA3 fallback gate, FP32 stream)."""
+    if not NP_O1 or T > 8 or not state.get("o1_ok") or not _np_rr_use(state, T, False):
         return False
     mmp_ = state.get("mm_pick", {})
     if mmp_.get((T, "o"), mmp_.get((_bucket(T), "o"), False)) != "bfp" or T > BFP_MAX_T:
@@ -15119,6 +15117,15 @@ def _np_o1_use(state, data, T, v2, gate):
     b_ = state["bfp"]
     ch = b_.get("choice", {}).get(("o", T)) or bfp__nearby_choice("o", T, b_) or bfp__static_choice("o", T, b_)
     return ch[0] == "sk2" and "o8h_r88" in b_.get("sk2", {})
+
+
+def _np_o1_use(state, data, T, v2, gate):
+    """NotPellew o1 applies: _np_o1_static (prepare-time part) + the decode glue (no gluev2, o_in already normed: the FA3
+    fallback passes a gate and runs O1 off) + an FP32 contiguous stream."""
+    if v2 or gate is not None or not _np_o1_static(state, T):
+        return False
+    st_ = data["stream"]
+    return st_.dtype == torch.float32 and st_.is_contiguous() and tuple(st_.shape) == (T, HIDDEN)
 
 
 def _np_o1_route_ok(ids, bs, ls):
@@ -15171,7 +15178,7 @@ def _np_o1_check(st):
     wg = st["gate1"].double() / 0.3
     b1 = torch.sigmoid(wg)
     a1 = torch.sqrt(torch.clamp(torch.sigmoid(-wg) * (1.0 + b1), min=1e-3))
-    wg2 = st["gate2"].double() / 0.3   # (stack8d) the FFN residual gate: the carried part of s2 is a2 * s1
+    wg2 = st["gate2"].double() / 0.3   # (stack8d) the FFN residual gate: the judge's carried stream is a1 * a2 * s
     a2 = torch.sqrt(torch.clamp(torch.sigmoid(-wg2) * (1.0 + torch.sigmoid(wg2)), min=1e-3))
     worst, worst_w, used, chg, ntok = 0.0, 0.0, [], 0, 0
     try:
@@ -15208,7 +15215,7 @@ def _np_o1_check(st):
                     chg += int((new[2].long().sort(-1).values != bs.topk(8, -1).indices.sort(-1).values).any(-1).sum())
                     # (stack8d) tolerances from the judge's bounds (hidden >= 0.070, update >= 0.11 on every gate case)
                     e1 = float((new[0].float() - ref[0].float()).norm() / ref[0].float().norm())
-                    carried = (a2 * s1).float()
+                    carried = (a1 * a2 * data["stream"].double()).float()   # the judge's carried stream (reference.py:653)
                     e2 = float((new[1] - ref[1]).norm() / (ref[1] - carried).norm())   # the update, as the judge measures
                     sc_ = torch.sigmoid((h @ rw.T) * 0.1767766952966369).gather(1, new[2].long())
                     ew = float((nwts.double() - sc_ / (sc_.sum(-1, keepdim=True) + 1e-15)).abs().max())
@@ -15392,6 +15399,8 @@ def _after_attention(data, state, o_in, gate, T):
     xm = torch.empty((T, D_EXPERT), device=dev, dtype=torch.bfloat16)
     rr = rr and use_ma
     state["np_rr_last"] = rr
+    state["np_last_path"] = (f"T={T} " + ("O1 + rw8 epilogue" if o1 else ("RR, consumer epilogue" if rr else "no RR")) +
+                             (" (FA3 fallback)" if gate is not None else ""))   # NotPellew stack8d: the path this call took
     if rr:   # NotPellew np2rr: x' = pooled * (1 + norm weight) from the fused kernel; routing written there too
         xm = P[0]
     elif S == -1:  # pooler and router came from the bf16_proj kernels as two separate tensors

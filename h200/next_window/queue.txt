@@ -250,3 +250,14 @@
 #QUEUED 0623-nw-opus-s8d-off-san 11:08Z opus-s8d-off-san|20m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh san off   # synccheck sk2_kernel + moe_fused, T 1..16
 #QUEUED 0624-nw-opus-s8d-def-gate 11:08Z opus-s8d-def-gate|25m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh gate def   # the default file: its [path] line must say O1 ON
 #QUEUED 0625-nw-opus-s8d-def-ab 11:08Z opus-s8d-def-ab|35m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh ab def   # default stack8d vs v2bw4 (board), A/A v_aa_v2bw4.py, 6 blocks: CI low end must clear 1 %
+# --- 2026-10-29 Opus decode lane: stack8d batch v2 (carried = a1 a2 stream as the judge (Kimi F1), [path] from _np_o1_static (Kimi F2), judge_soak flush fixed, s8d_jobs.sh fails loudly). cand_stack8d.py 1c738817 (device code IDENTICAL to 3f6bb41c), s8d_o1on.py ad085631, s8d_o1off.py fbfa60ce, judge_soak.py cec747ec, s8d_jobs.sh b8d1bf46. OFF san 0623 stays valid (same device code)
+#QUEUED 0626-nw-opus-s8d2-smoke 11:31Z opus-s8d2-smoke|10m|x|problems/decode_layer/stack|bash problems/decode_layer/stack/s8d_jobs.sh smoke on   # harness smoke FIRST: 2 back-to-back reps at verify 1 full (a crash costs seconds)
+#QUEUED 0627-nw-opus-s8d2-on-gate 11:31Z opus-s8d2-on-gate|25m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh gate on   # O1 forced ON: gate_vj + soaks; the check's own "[o1] O1 on (" line must appear
+#QUEUED 0628-nw-opus-s8d2-on-judge 11:31Z opus-s8d2-on-judge|40m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh judge on 1000   # judge-like soak d1 s/f + v1 s/f, 1000 reps each, sync then back to back
+#QUEUED 0629-nw-opus-s8d2-on-b2bv1f 11:31Z opus-s8d2-on-b2bv1f|30m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh b2bv1f on 3000   # rw8 + O1 on, verify 1 full, 3000 back-to-back reps
+#QUEUED 0630-nw-opus-s8d2-on-san 11:31Z opus-s8d2-on-san|20m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh san on   # synccheck sk2_kernel + moe_fused, T 1..16
+#QUEUED 0631-nw-opus-s8d2-off-gate 11:31Z opus-s8d2-off-gate|25m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh gate off   # O1 forced OFF (quick re-gate: the guard of the soaks below)
+#QUEUED 0632-nw-opus-s8d2-off-judge 11:31Z opus-s8d2-off-judge|40m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh judge off 1000   # own ids every rep, sync then back to back
+#QUEUED 0633-nw-opus-s8d2-off-b2bv1f 11:31Z opus-s8d2-off-b2bv1f|30m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh b2bv1f off 3000   # the board-failure path: O1 OFF, verify 1 full, 3000 back-to-back reps
+#QUEUED 0634-nw-opus-s8d2-def-gate 11:31Z opus-s8d2-def-gate|25m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh gate def   # default file: [path] must say O1 ON and the check's own [o1] O1 on line
+#QUEUED 0635-nw-opus-s8d2-def-ab 11:31Z opus-s8d2-def-ab|35m|x|-|bash problems/decode_layer/stack/s8d_jobs.sh ab def   # default stack8d vs v2bw4 (board), A/A v_aa_v2bw4.py: CI low end must clear 1 %
