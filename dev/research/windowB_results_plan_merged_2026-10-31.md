@@ -45,3 +45,24 @@
 ## Frozen before any window-B table existed (2026-10-31 ~01:10 CET)
 - D4 reviewer prompt `dev/research/timing_table/agent_kit/PROMPT.md` **341e38fb**: rev 3, KernelLab 31g + 31i, "freeze OK".
 - P4 validity rule `dev/research/timing_table/P4_VALIDITY_RULE.md` d75243ad + `tools/p4_validity.py` **d6ec8217**: KernelLab 31h / 31i agree, incl. busy = util > 0.
+
+## After-fetch checklist (T3; grows during the run)
+1. **Integrity:**
+   - `watch_combined.log` (every job rc, LOGS_MISSING);
+   - the VM is STOPPED and HOLD_START re-armed;
+   - `midrun_fetch.log` windows → "fetch-overlap" flags;
+   - `windowB_2026-10-31/clock_gate.txt` + `windowB2_2026-10-31/clock_gate.txt`.
+2. **P4 validity** (pre-registered): `python3 dev/research/timing_table/tools/p4_validity.py h200/results/{floors_b,ft2,ft_phase,ft1,f1_spans,a1_attn_stamps,s10v_def_ab} --json h200/results/windowB_2026-10-31/p4_validity.json`. Every INVALID job → the "rerun in C" list.
+3. **FT-1 plan-name workaround** (KernelLab 31k, desk only):
+   - `for p in decode moe attn; do cp h200/results/ft1/$p/p3/plan_ncu_node.json h200/results/ft1/$p/p3/plan_node.json; done`
+   - re-run `python3 h200/spec/ft1/ft1_report.py <p> --res h200/results/ft1` for each p;
+   - ASSERT that the ncu mechanism column is non-empty per problem (count rows); a clean exit is not proof.
+4. **The FT-1 desk phase split + stamps** (D7 commands in `dev/research/timing_table/HANDOFF.md`). Read each `phase_split.md`'s Warnings and "Kernels WITHOUT phase data" first.
+5. **The floors:** `python3 dev/research/timing_table/tools/floors_to_tt.py --dir h200/results/floors_b` → wire `tt_stream.json` / `tt_noop.json` into the windowB configs.
+6. **build_table** on every windowB config, then D1 triage (KernelLab), then the submit page (D6) → Yannic.
+7. **Post-window code fixes** (no box cost): ft1_report `ncu_side` logs "PLAN MISSING" (new md5 next window); a test that `h200/results/s8d_ncu/sec.sass.csv` blocks == results after dedup.
+8. **Window C candidates:**
+   - the balanced d32-sliding-only s10 vs v2bw4 blocks (order × candidate effect);
+   - M1 `--replay-mode application` if "NO tensor-core loop found";
+   - every INVALID / killed job;
+   - the power arms sized by J2.
