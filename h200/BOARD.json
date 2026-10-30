@@ -1,6 +1,6 @@
 {
  "_doc": "The five files on the leaderboard (what the final review reruns on scored + nearby shapes). experiments/next_session.py reads this file at load time: every calibration / nearby / ncu entry of the 'next' plan that says '.board' follows it. When a board file changes: pin the new file byte-identically under h200/candidates/<track>/, put its path, sha256 and okc profile glob(s) here (first glob that exists wins: scored run first, then the exact-file check), run bash h200/preflight.sh. A sha256 mismatch makes the manifest refuse to load (preflight fails). Round-9 submit candidates (not on the board yet) are in h200/LEADS.json.",
- "_updated": "2026-10-27 (audit 10-27 refreshed bf16/attention/decode/prefill from live rows; moe re-pinned; previous version in h200/notes/BOARD_board1027_2026-10-27.json)",
+ "_updated": "2026-10-30T20:23Z decode -> v2bw4 (T3)",
  "bf16": {
   "file": "h200/candidates/bf16_proj/board1027b/r12a_cand_r12_a.py",
   "source": "dev/r12/cand_r12_a.py",
@@ -32,14 +32,19 @@
   "profile": "problems/moe_w4a16/profiles/cand_r19_fc.9578a411f18646a5.json;problems/moe_w4a16/profiles/cand_r19_fc.5b993804feaf4d88.json"
  },
  "decode": {
-  "file": "h200/candidates/decode_layer/board1027b/o11a_cand_o11a_cz_frozen.py",
-  "source": "problems/decode_layer/cand_o11a_cz_frozen.py",
-  "sha256": "4f808f7e8fde9c39d56003aff5a24d35f37a9ced3b242d04fd7d4934546e3281",
-  "label": "o11a",
-  "judge": 1.8253,
-  "scored_run": "3ae6567800da43a0",
-  "check": "9112c3e65e874d36",
-  "profile": "problems/decode_layer/profiles/cand_o11a_cz_frozen.3ae6567800da43a0.json;problems/decode_layer/profiles/cand_o11a_cz_frozen.9112c3e65e874d36.json"
+  "file": "problems/decode_layer/np2rr_v2b/cand_v2bw4.py",
+  "source": "problems/decode_layer/np2rr_v2b/cand_v2bw4.py",
+  "sha256": "199212228b8d6d947a1dafbce8274430432c91566aa439038fcf718b4c5881ab",
+  "label": "v2bw4",
+  "judge": 2.1229,
+  "scored_run": "72eeacf87bc548ee",
+  "profile": "problems/decode_layer/np2rr_v2b/profiles/cand_v2bw4.72eeacf87bc548ee.txt",
+  "note": "repointed 2026-10-30 (T3): the board has been v2bw4 since 10-29 (KB decode_layer.md line 11; leaderboard read 17:28Z shows 2.1229); the o11a pin below was stale",
+  "previous": {
+   "label": "o11a",
+   "judge": 1.8253,
+   "scored_run": "3ae6567800da43a0"
+  }
  },
  "prefill": {
   "file": "h200/candidates/prefill_layer/board1027b/r10f5_cand_r10_f5.py",
