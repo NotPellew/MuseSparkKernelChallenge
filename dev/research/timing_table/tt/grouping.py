@@ -7,6 +7,22 @@ from .table import FREE_TEXT
 
 GROUP_OPS = ("kernel", "group", "gap", "phase", "residual")
 PER_SHAPE = ("us", "floor_nom_us", "ratio_nom", "gain_nom_us")
+MAX_KERNEL_NAMES = 3
+
+
+def _sum(vals):
+    v = [x for x in vals if _num(x) is not None]
+    return sum(v) if v else ""
+
+
+def kernel_names(members, limit=MAX_KERNEL_NAMES):
+    """distinct kernel names of a group's members, in first-seen order (F1: the agent table must name the kernel)"""
+    names = []
+    for m in members:
+        k = m.get("kernel", "")
+        if k and k not in names:
+            names.append(k)
+    return " | ".join(names[:limit]) + (f" | (+{len(names) - limit} more)" if len(names) > limit else "")
 
 
 def _num(v):
@@ -17,7 +33,7 @@ def group_key(r):
     return (r["problem"], r["candidate"], r["op_type"], r["role"], r["phase"])
 
 
-def agent_table(rows, top_n=10):
+def agent_table(rows, top_n=10, basis="nominal"):
     """rows: numeric-table rows of ONE candidate (any order). -> (agent rows, shape label order)"""
     rows = [r for r in rows if r["op_type"] in GROUP_OPS]
     labels = []
@@ -37,17 +53,23 @@ def agent_table(rows, top_n=10):
         mode = max(set(binds), key=binds.count) if binds else None
         g = dict(row_kind="GROUP", problem=gk[0], candidate=gk[1], op_type=gk[2], role=gk[3], phase=gk[4], shape="(all shapes)",
                  n_shapes=len(members), own_row_reason="")
+        g["kernel"] = kernel_names(members)
         for lab in labels:
-            m = next((x for x in members if x["_label"] == lab), None)
-            g[f"us@{lab}"] = m["clean_us"] if m else ""
-            g[f"floor_nom_us@{lab}"] = m["floor_nominal_us"] if m else ""
-            g[f"ratio_nom@{lab}"] = m["excess_ratio_nominal"] if m else ""
-            g[f"gain_nom_us@{lab}"] = m["gain_nominal_us"] if m else ""
+            # a shape can hold several kernels of one role (e.g. the two glue kernels): the GROUP cell is their SUM, the kernels
+            # are told apart in the SHAPE rows' `kernel` column
+            ms = [x for x in members if x["_label"] == lab]
+            us, fl = _sum(m["clean_us"] for m in ms), _sum(m["floor_nominal_us"] for m in ms)
+            g[f"us@{lab}"] = us
+            g[f"floor_nom_us@{lab}"] = fl
+            g[f"ratio_nom@{lab}"] = (us / fl if _num(us) is not None and _num(fl) else "")
+            g[f"gain_nom_us@{lab}"] = _sum(m["gain_nominal_us"] for m in ms)
         gains = [_num(m["gain_nominal_us"]) for m in members if _num(m["gain_nominal_us"]) is not None]
         g["gain_nom_sum_us"] = sum(gains) if gains else ""
         g["ratio_nom_median"] = med if med is not None else ""
         g["binding_modes"] = ",".join(sorted(set(binds)))
-        g["time_moved_shapes"] = ",".join(m["_label"] for m in members if m["time_moved"] == "YES")
+        g["gain_ach_sum_us"] = _sum(m["gain_achievable_us"] for m in members) if members and "gain_achievable_us" in members[0] else ""
+        g["gain_nom_score_pct_sum"] = _sum(m.get("gain_nominal_score_pct", "") for m in members)
+        g["time_moved_shapes"] = ",".join(dict.fromkeys(m["_label"] for m in members if m["time_moved"] == "YES"))
         g["sources"] = " ; ".join(sorted({m["phase_split_source"] or m["clean_source"] for m in members}))
         g["unit_source_note"] = members[0]["clean_pass"] if len({m["clean_pass"] for m in members}) == 1 else "mixed (see numeric table)"
         for t in FREE_TEXT:
@@ -66,7 +88,7 @@ def agent_table(rows, top_n=10):
                 why.append("top-%d by µs to gain" % top_n)
             if why:
                 s = dict(row_kind="SHAPE", problem=gk[0], candidate=gk[1], op_type=gk[2], role=gk[3], phase=gk[4], shape=m["shape"],
-                         n_shapes=1, own_row_reason="; ".join(why))
+                         n_shapes=1, own_row_reason="; ".join(why), kernel=m.get("kernel", ""))
                 for lab in labels:
                     for c in PER_SHAPE:
                         s[f"{c}@{lab}"] = ""
@@ -75,16 +97,21 @@ def agent_table(rows, top_n=10):
                 s[f"ratio_nom@{m['_label']}"] = m["excess_ratio_nominal"]
                 s[f"gain_nom_us@{m['_label']}"] = m["gain_nominal_us"]
                 s["gain_nom_sum_us"] = m["gain_nominal_us"]
+                s["gain_ach_sum_us"] = m.get("gain_achievable_us", "")
+                s["gain_nom_score_pct_sum"] = m.get("gain_nominal_score_pct", "")
                 s["ratio_nom_median"] = med if med is not None else ""
                 s["binding_modes"] = m["binding_nominal"]
                 s["time_moved_shapes"] = m["_label"] if m["time_moved"] == "YES" else ""
+                s["moved_to_from"] = m.get("moved_to_from", "")
                 s["sources"] = m["phase_split_source"] or m["clean_source"]
                 s["unit_source_note"] = m["clean_pass"]
                 for t in FREE_TEXT:
                     s[t] = ""
                 out.append(s)
+    sumcol = {"nominal": "gain_nom_sum_us", "achievable": "gain_ach_sum_us"}[basis]
+
     def key(r):
-        g = r["gain_nom_sum_us"]
+        g = r[sumcol]
         return (0, -g) if isinstance(g, (int, float)) else (1, 0)
     # groups by summed gain; each GROUP row is followed by its SHAPE rows
     order = {}
@@ -96,7 +123,8 @@ def agent_table(rows, top_n=10):
 
 
 def agent_columns(labels):
-    cols = ["row_kind", "problem", "candidate", "op_type", "role", "phase", "shape", "n_shapes", "own_row_reason"]
+    cols = ["row_kind", "problem", "candidate", "op_type", "role", "phase", "kernel", "shape", "n_shapes", "own_row_reason"]
     for lab in labels:
         cols += [f"{c}@{lab}" for c in PER_SHAPE]
-    return cols + ["gain_nom_sum_us", "ratio_nom_median", "binding_modes", "time_moved_shapes", "sources", "unit_source_note"] + FREE_TEXT
+    return cols + ["gain_nom_sum_us", "gain_ach_sum_us", "gain_nom_score_pct_sum", "ratio_nom_median", "binding_modes", "time_moved_shapes",
+                   "moved_to_from", "sources", "unit_source_note"] + FREE_TEXT

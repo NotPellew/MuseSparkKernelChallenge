@@ -1,7 +1,7 @@
 # HANDOFF: dev/research/timing_table (Sonnet 5.5 builder, 2026-10-30 ~23:00 UTC; CPU only, no box/okc/git)
 
 ## State: DONE for the existing data, WAITING for window B inputs
-`build_table.py` + readers + 31 unit tests + README + sample outputs (`out/`) exist and pass (python3 and `.venv-judge/bin/python`;
+`build_table.py` + readers + 66 unit tests (31 original + 35 zz) + README + sample outputs (`out/`) exist and pass (python3 and `.venv-judge/bin/python`;
 `python3 -W error::ResourceWarning -m unittest discover -s tests`). Re-running `python3 build_table.py --sample --out out/` is
 deterministic (diffed twice). Nothing in `h200/spec/ft1|ft2|ft_phase/` was read or touched (they did not exist yet).
 
@@ -40,7 +40,11 @@ deterministic (diffed twice). Nothing in `h200/spec/ft1|ft2|ft_phase/` was read 
   those candidates need FT-1 P1 + P2. The prefill profile lists only the top kernels ("... N more hidden", noted per shape).
 - The time-moved flag is per row (|A − B| > 10 % and > 0.05 µs); it does not say WHICH neighbour received the time (derive from the
   adjacent rows' A/B if needed). Phase rows have no time-moved flag.
-- Weights of the judge loads (46/16) are not applied in the agent table; the per-group "Σ gain" is an unweighted sum over shapes.
+- The per-group "Σ gain" of the agent table is an unweighted sum over shapes; the weighted sum is the extra column `gain_nom_score_pct_sum` (zz-7).
+
+## Changes for zz (2026-10-30, Sonnet 5.5 builder; details in README "Changes for zz")
+Done: F1 kernel column, sort-basis switch (`achievable_source`), `floor_kind` + `latency_floor` (measured no-op only), actual-touched-experts (`routing_json`) with the implied count kept, explicit `router_folded_into_pooler` flag (+ per-shape overrides, build fails on a contradiction), unmapped-kernel test, `moved_to_from`, score-weighted columns (`score_weights`). New proposed file formats: `tt-stream-v1`, `tt-noop-v1`, `tt-routing-v1` (`tt/readers/measured.py`): window B's builders must write them (or a reader is added). Not yet exercised on real window-B data: stream-arm and no-op files and the routing files only exist as synthetic test fixtures; the router flags of the samples are set by me from the sample traces (verify against FT-1's kernel list).
+Closed open points above: sort key (switch), floors of latency-bound kernels (flag + measured no-op input), MoE actual routing, router assumption (flag), time-moved neighbour (column), weights (extra columns, per problem from the profile JSON). Still open: the "0.222 %/µs" reading (load factor vs per-shape, README zz-7); the GROUP cell of a role sums the kernels of one role per shape (changed from "first kernel only"); the CLI does not abort on an unmapped kernel (the test does).
 
 ## Do not
 Hand-edit any number in `out/`; add free text to the three agent columns here; use ncu dram bytes as a floor; give a share-only phase a gain.

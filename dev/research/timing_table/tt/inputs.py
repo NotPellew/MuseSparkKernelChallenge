@@ -10,12 +10,21 @@ window-B file format = one new function + one `register` line.  Kinds:
   stamps_r3z    {"paths": [...], "arm", "clean_arm"}         -> MoE c1b stamp phases (+ clean event kernel row)
   stamps_v3p    {"paths": [...], "arm", "clean_arm"}
   phases_json   {"path"}                                     -> tt-phases-v1 file (any problem)
+  routing_json  {"path"}                                     -> tt-routing-v1 file: ACTUAL touched experts per shape (zz change 3)
+
+Top-level config keys of the zz changes (all optional except the router flag of the layer problems):
+  router_folded_into_pooler  bool (REQUIRED for decode_layer / prefill_layer; explicit, never inferred) + optional
+                             router_folded_overrides [{"match": {case fields}, "value": bool}] for shapes that differ
+  achievable_source          "placeholder" (default, job-0245 curve) | {"kind":"stream_arm","path"} (tt-stream-v1: sort by achievable)
+  latency_floor              null | {"kind":"noop_launch","path"} (tt-noop-v1: the only source of a latency floor)
+  score_weights              null | {"path": okc profile JSON} (weights + times of the score-weighted columns)
 """
 import json
 import os
 
 from .model import KernelObs, PhaseObs, ShapeObs
-from .readers import event_timing, judge_profile, ncu_sass, nsys_trace, smi, stamps
+from . import score as score_mod
+from .readers import event_timing, judge_profile, measured, ncu_sass, nsys_trace, smi, stamps
 from .roles import case_from_judge, role_of, shape_id
 
 REGISTRY = {}
@@ -34,7 +43,19 @@ class Ctx:
         self.shapes = {}          # shape_id -> ShapeObs
         self.phases = {}          # shape_id -> [PhaseObs]
         self.judge_sol_ns = {}    # (batch, ctx, layer, q_len) or (bs,) or (m, layer) -> ns
+        self.routing = {}         # sol_key -> dict(touched, routes, source): ACTUAL routing of the traced run
+        self.curve = None         # measured stream arm (dict) or None = placeholder curve
+        self.latency = None       # measured no-op launch floor (LatencyFloor) or None
+        self.score = None         # ScoreModel or None
+        self.router_folded = None            # bool or None (not configured)
+        self.router_overrides = []
         self.log = []
+
+    def router_folded_for(self, case):
+        for o in self.router_overrides:
+            if all(case.get(k) == v for k, v in o["match"].items()):
+                return bool(o["value"])
+        return self.router_folded
 
     def p(self, path):
         return path if os.path.isabs(path) else os.path.join(self.root, path)
@@ -167,8 +188,35 @@ def _phases(ctx, spec):
         ctx.phases.setdefault(shape_id(p.case), []).append(p)
 
 
+@register("routing_json")
+def _routing(ctx, spec):
+    for r in measured.read_routing(ctx.p(spec["path"])):
+        ctx.routing[sol_key(r["case"])] = r
+
+
 def load_config(cfg, root):
     ctx = Ctx(root, cfg["problem"], cfg["candidate"])
+    if "router_folded_into_pooler" in cfg:
+        v = cfg["router_folded_into_pooler"]
+        if not isinstance(v, bool):
+            raise ValueError("router_folded_into_pooler must be true or false (an explicit per-candidate setting)")
+        ctx.router_folded = v
+    ctx.router_overrides = cfg.get("router_folded_overrides", [])
+    a = cfg.get("achievable_source", "placeholder")
+    if a != "placeholder":
+        if not isinstance(a, dict) or a.get("kind") != "stream_arm":
+            raise ValueError('achievable_source must be "placeholder" or {"kind": "stream_arm", "path": ...}')
+        ctx.curve = measured.read_stream_arm(ctx.p(a["path"]))
+        ctx.curve["path"] = rel(ctx, ctx.p(a["path"]))
+    lf = cfg.get("latency_floor")
+    if lf:
+        if lf.get("kind") != "noop_launch":
+            raise ValueError('latency_floor must be {"kind": "noop_launch", "path": ...} (a measured no-op launch file)')
+        ctx.latency = measured.read_noop(ctx.p(lf["path"]))
+        ctx.latency.source = rel(ctx, ctx.p(lf["path"])) + (f" ({ctx.latency.source})" if ctx.latency.source else "")
+    sw = cfg.get("score_weights")
+    if sw:
+        ctx.score = score_mod.read(ctx.p(sw["path"]), cfg["problem"], rel(ctx, ctx.p(sw["path"])))
     # judge SOL first (floors need it), from a profile that may belong to another candidate (the SOL is a property of the shape)
     for spec in cfg.get("inputs", []):
         if spec["kind"] == "judge_profile" and spec.get("sol_only"):

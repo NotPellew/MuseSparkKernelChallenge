@@ -31,9 +31,9 @@ def _cell(v, nd=2):
 
 
 NUM_MD = [("#", None), ("shape", "shape"), ("operation", "operation"), ("clean µs", "clean_us"), ("% shape", "pct_of_shape_total"),
-          ("floor nom µs", "floor_nominal_us"), ("bind", "binding_nominal"), ("floor ach µs", "floor_achievable_us"),
-          ("verdict (nominal)", "verdict_nominal"), ("gain nom µs", "gain_nominal_us"), ("gain ach µs", "gain_achievable_us"),
-          ("moved", "time_moved"), ("phase split source", "phase_split_pass"), ("source", "clean_source"), ("pass", "clean_pass")]
+          ("floor nom µs", "floor_nominal_us"), ("bind", "binding_nominal"), ("floor ach µs", "floor_achievable_us"), ("floor kind", "floor_kind"),
+          ("verdict (nominal)", "verdict_nominal"), ("gain nom µs", "gain_nominal_us"), ("gain ach µs", "gain_achievable_us"), ("Δscore % nom", "gain_nominal_score_pct"),
+          ("moved", "time_moved"), ("moved to/from", "moved_to_from"), ("phase split source", "phase_split_pass"), ("source", "clean_source"), ("pass", "clean_pass")]
 
 
 def write_md(path, title, preface, rows, cols=NUM_MD, limit=None, extra=""):
@@ -44,6 +44,6 @@ def write_md(path, title, preface, rows, cols=NUM_MD, limit=None, extra=""):
             cells = []
             for h, key in cols:
                 v = n if key is None else r.get(key, "")
-                cells.append(_cell(_short(v, 60) if key in ("operation", "phase_split_pass", "clean_source", "clean_pass", "verdict_nominal", "shape") else v))
+                cells.append(_cell(_short(v, 60) if key in ("operation", "phase_split_pass", "clean_source", "clean_pass", "verdict_nominal", "shape", "kernel", "moved_to_from") else v))
             fh.write("| " + " | ".join(cells) + " |\n")
         fh.write(extra)

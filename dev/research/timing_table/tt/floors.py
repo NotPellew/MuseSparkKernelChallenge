@@ -11,6 +11,7 @@ Components are the pieces of the reference formula; a kernel's floor is the sum 
 (then max(bytes/BW, flops/F)).  Per shape, sum_k bytes_k = the reference's byte total and sum_k flops_k = its FLOP total
 exactly (unit test), so max(sum_k byte_floor_k, sum_k flop_floor_k) == the shape's speed_of_light_ns.
 """
+import contextlib
 import math
 from dataclasses import dataclass, field
 
@@ -23,10 +24,30 @@ BW_CURVE_MB_TBPS = [(4.0, 2.45), (12.6, 3.37), (28.5, 3.79), (61.0, 4.10), (87.0
 BW_CURVE_CITE = "dev/kb/decode_layer.md D-RF-ROOF / job 0245 (ROOFLINE_np2b.md:25): 2.45/3.37/3.79/4.10/4.18/4.27 TB/s at 4/12.6/28.5/61/87/128 MB; 4.42-4.45 at >=520 MB"
 
 
-def achievable_bw(nbytes):
+# the curve make_floor uses: the job-0245 PLACEHOLDER until a measured stream-arm file is given (use_curve)
+_ACTIVE = dict(points=BW_CURVE_MB_TBPS, basis="PLACEHOLDER job 0245 curve", cite=BW_CURVE_CITE, measured=False)
+
+
+@contextlib.contextmanager
+def use_curve(points, basis, cite):
+    """Temporarily replace the achievable-bandwidth curve (window B's measured stream arm).  points = [(MB, TB/s)] sorted by MB."""
+    global _ACTIVE
+    old = _ACTIVE
+    _ACTIVE = dict(points=sorted((float(m), float(b)) for m, b in points), basis=basis, cite=cite, measured=True)
+    try:
+        yield
+    finally:
+        _ACTIVE = old
+
+
+def active_curve():
+    return dict(_ACTIVE)
+
+
+def achievable_bw(nbytes, points=None):
     """B/s a single kernel can stream `nbytes` at (log-linear interpolation of the measured curve, clamped)."""
     mb = nbytes / 1e6
-    pts = BW_CURVE_MB_TBPS
+    pts = points if points is not None else _ACTIVE["points"]
     if mb <= pts[0][0]:
         return pts[0][1] * 1e12
     if mb >= pts[-1][0]:
@@ -88,6 +109,16 @@ class ShapeFloors:
     assumptions: list = field(default_factory=list)
     router_distinct: float = 0.0           # passed to the reference (judge task.yml value, or implied from its SOL)
     router_load: float = 0.0
+    # MoE touched-expert bookkeeping (zz change 3): the floor components use the ACTUAL routing when a routing file gives it,
+    # else the IMPLIED (SOL-inverted) count; moe_implied keeps the implied-count component for the second column
+    moe_basis: str = ""
+    touched_used: float = None
+    touched_implied: float = None
+    touched_actual: float = None
+    routes_used: float = None
+    routes_implied: float = None
+    routes_actual: float = None
+    moe_implied: "Component" = None
 
     def total(self, names=None):
         names = names if names is not None else list(self.components)
@@ -143,7 +174,23 @@ def _router_floor_terms(r, case, tokens, per_expert):
     return float(touched0), float(tokens)
 
 
-def layer_floors(problem, case, judge_sol_ns=None):
+def _moe_choice(moe_implied, touched, routes, implied, routing, notes, make_moe):
+    """-> dict of the ShapeFloors MoE fields: ACTUAL routing (a routing file) wins, the IMPLIED (SOL-inverted) one is kept as a
+    second column.  `routing` = dict(touched, routes, source) or None."""
+    out = dict(moe_implied=moe_implied, touched_implied=touched, routes_implied=routes)
+    if routing is not None:
+        out.update(moe_used=make_moe(routing["touched"], routing["routes"]), touched_actual=float(routing["touched"]),
+                   routes_actual=float(routing["routes"]), touched_used=float(routing["touched"]), routes_used=float(routing["routes"]),
+                   moe_basis=f"ACTUAL routing ({routing['source']})")
+        notes.append(f"MoE byte floor from the ACTUAL touched experts {routing['touched']} / routes {routing['routes']} "
+                     f"({routing['source']}); the IMPLIED (SOL-inverted) count {touched:.3f} is kept in the implied columns")
+    else:
+        out.update(moe_used=moe_implied, touched_used=touched, routes_used=routes,
+                   moe_basis="IMPLIED (SOL-inverted)" if implied else "lower bound (no judge SOL, no routing file)")
+    return out
+
+
+def layer_floors(problem, case, judge_sol_ns=None, routing=None):
     """case keys: batch, ctx, layer, q_len, spread.  judge_sol_ns (profile JSON 'speed_of_light_ns') pins the router terms
     (task.yml router_load / router_distinct are hidden): the term that makes the reference formula reproduce the judge's
     bound is solved for and passed back into the reference function.  Without it the lower-bound values are used."""
@@ -178,14 +225,20 @@ def layer_floors(problem, case, judge_sol_ns=None):
             notes.append(f"routes {routes:.1f} IMPLIED by inverting the judge speed_of_light_ns {judge_sol_ns/1e3:.2f} us (FLOP branch)")
     else:
         notes.append("router terms at the reference's lower-bound values (no judge speed_of_light_ns given or equal to it)")
-    comps, _, _ = _layer_terms(r, case, touched, routes)
+    implied = judge_sol_ns is not None and judge_sol_ns > base * (1 + 1e-6)
+    comps_imp, _, _ = _layer_terms(r, case, touched, routes)
+    sf_extra = _moe_choice(comps_imp["moe"], touched, routes, implied, routing, notes,
+                           lambda t, rr: _layer_terms(r, case, t, rr)[0]["moe"])
+    comps = dict(comps_imp)
+    comps["moe"] = sf_extra.pop("moe_used")
     # the reference function is the oracle for the totals (the unit test compares the components against it)
     rk = dict(kw, router_distinct=distinct, router_load=load)
-    return ShapeFloors(problem, dict(case), comps, r.sol_ns(**rk), r.sol_bytes_ns(**rk), r.sol_flops_ns(**rk), notes, distinct, load)
+    return ShapeFloors(problem, dict(case), comps, r.sol_ns(**rk), r.sol_bytes_ns(**rk), r.sol_flops_ns(**rk), notes, distinct, load,
+                       **sf_extra)
 
 
 # ---------------------------------------------------------------------------------------------- single-kernel problems
-def moe_floors(case, judge_sol_ns=None):
+def moe_floors(case, judge_sol_ns=None, routing=None):
     """case: bs, sharding ('ep8')."""
     r = ref("moe_w4a16")
     C = r.const
@@ -208,11 +261,16 @@ def moe_floors(case, judge_sol_ns=None):
             notes.append(f"routes {routes:.1f} IMPLIED from the judge speed_of_light_ns (FLOP branch)")
     else:
         notes.append("touched experts at the lower bound 1 (no judge speed_of_light_ns for this shape or equal to it)")
-    wb = touched * per_expert * (0.5 + 1 / C("BLOCK"))
-    comps = {"moe": Component("moe", wb + case["bs"] * C("D_HIDDEN") * 2 * 2, 2.0 * routes * per_expert,
-                              f"touched {touched:.3f}, routes {routes:.1f}; weights {wb/1e6:.2f} MB + activations")}
+    def make_moe(t, rr):
+        wb = t * per_expert * (0.5 + 1 / C("BLOCK"))
+        return Component("moe", wb + case["bs"] * C("D_HIDDEN") * 2 * 2, 2.0 * rr * per_expert,
+                         f"touched {t:.3f}, routes {rr:.1f}; weights {wb/1e6:.2f} MB + activations")
+    implied = judge_sol_ns is not None and judge_sol_ns > base * (1 + 1e-6)
+    extra = _moe_choice(make_moe(touched, routes), touched, routes, implied, routing, notes, make_moe)
+    comps = {"moe": extra.pop("moe_used")}
     rk = dict(case, router_distinct=distinct, router_load=load)
-    return ShapeFloors("moe_w4a16", dict(case), comps, r.sol_ns(**rk), r.sol_bytes_ns(**rk), r.sol_flops_ns(**rk), notes, distinct, load)
+    return ShapeFloors("moe_w4a16", dict(case), comps, r.sol_ns(**rk), r.sol_bytes_ns(**rk), r.sol_flops_ns(**rk), notes, distinct, load,
+                       **extra)
 
 
 def attention_floors(case):
@@ -243,11 +301,11 @@ def bf16_floors(case):
                        r.sol_flops_ns(m=m, layer=layer), [])
 
 
-def shape_floors(problem, case, judge_sol_ns=None):
+def shape_floors(problem, case, judge_sol_ns=None, routing=None):
     if problem in LAYER_PROBLEMS:
-        return layer_floors(problem, case, judge_sol_ns)
+        return layer_floors(problem, case, judge_sol_ns, routing)
     if problem == "moe_w4a16":
-        return moe_floors(case, judge_sol_ns)
+        return moe_floors(case, judge_sol_ns, routing)
     if problem == "attention_decode":
         return attention_floors(case)
     if problem == "bf16_proj":
