@@ -13,6 +13,7 @@ def short(n):
     m = re.match(r'void sk2_kernel<\(int\)(\d+), \(int\)(\d+), \(int\)(\d+)', n)
     if m: return f'sk2<{m.group(1)},{m.group(2)},{m.group(3)}>'
     return n.split('(')[0][:22]
+TARGET_PCT = 5.2   # rank 50 needs +5.2 % on the decode board (2.1229x -> 2.2325x, read 2026-10-30 17:28Z)
 BW = 4.8          # TB/s = MB/us; the reference SOL's basis (nominal, NOT an achievable floor: C1 arm (a) gives that)
 MOE_FLOOR = {1: 11.4, 8: 37.3, 16: 52.5}   # moe_w4a16 TASK.md floors at bs 1/8/16 (APPROXIMATE for the in-layer routing)
 # kernel order in stack8d sliding (s8d_nsys); ncu table_met.csv names the four sk2 roles
@@ -42,7 +43,9 @@ for T in (1, 8, 16, 128, 256):
             ex2[i].append(((min(rp[i][1], rp[i+1][0]) if i + 1 < len(rp) else rp[i][1]) - rp[i][0]) / 1e3)
         for i, (s, e, n) in enumerate(rp):
             ex[i].append((e - (max(pe, s) if pe else s)) / 1e3); ov[i].append(max(0, (pe or s) - s) / 1e3); du[i].append((e - s) / 1e3); pe = max(pe or e, e)
-    print(f'\n== T{T}: {len(spans)} replays, span median {st.median(spans):.2f} us')
+    sp = st.median(spans)
+    print(f'\n== T{T}: {len(spans)} replays, span median {sp:.2f} us; +{TARGET_PCT} % on the board if every shape moves '
+          f'proportionally = {sp * (1 - 1 / (1 + TARGET_PCT / 100)):.2f} us off this span (box clock, ratio-valid)')
     print(f'{"kernel":18s} {"dur":>7s} {"exclA":>7s} {"exclB":>7s} {"ovl":>6s} {"floor":>7s} {"excessA":>8s} {"excessB":>8s}')
     role = ROLES.get(T)
     tot = {'A': {}, 'B': {}}
