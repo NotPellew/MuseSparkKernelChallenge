@@ -54,3 +54,11 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 3. Merge: all agree = confirmed; any disagreement → listed with each agent's reasoning + a causal test to settle it; **never a majority vote.**
 
 **T3 pushback on cost (proposed, for Yannic's call):** at full resolution the table has well over 1,000 rows (decode alone: 12 shapes × ~8 kernels × ~5 phases × 2 candidates). Four reasoning passes over every row would be very expensive and mostly repetitive, because the cause of a kernel phase is usually the same across shapes. Proposal: the NUMERIC table stays complete (script); the agents reason once per **kernel-phase across shapes** (per-shape numbers in columns), ~50-100 rows per problem, plus any shape whose numbers deviate (a different binding floor or a > 2× excess ratio) as its own row.
+
+## ADDENDUM 2 (T3, ~23:10 CET): KernelLab zw must-fixes, accepted
+1. **No per-phase time-to-gain from ncu PC-sample shares** (phases overlap, e.g. loads under MMA). Phase rows from shares are descriptive only ("n/a (share only)"); a phase's time-to-gain comes only from stamps or a causal arm.
+2. **Floors are computed by `build_table.py`**: nominal (4.8 TB/s, 989 TFLOP/s) + measured-achievable (the size-dependent streaming curve, D-RF-ROOF / 0245, until the C1 SOL arm exists). The per-kernel floor sum = the shape's speed_of_light_ns within 1 % (unit test). Builder started 23:0x (Sonnet high), tested NOW on window A / earlier raw data → `dev/research/timing_table/`.
+3. **ft_phase at 3 shapes per problem** (+ any shape with a different kernel mix), not every shape. T3 applies it to the builder's job when it lands. Estimate: phase pass ~40 → ~15-20 box-min.
+4. **FT-1: a clock unlock in a trap** (the base-clock subset; reset clocks on EXIT / TERM if the container is allowed to; FT-1 stays LAST either way). T3 applies it when the FT-1 build lands.
+- Agent grouping as agreed: one row per kernel-phase across shapes + its own row for a binding-floor change, > 2× excess ratio, a time-moved flag, or the top-10 by µs-to-gain. Agents see only the raw files + the numeric table + the sources.
+- **Updated estimate:** ≈ 150 + FT-2 ≈ 35 + phase ≈ 15-20 → **≈ 200-205 box-min (≈ 3.4 h); ≈ $15-16 at $4.49 / GPU-h (≈ $37 worst case)**. The +55-60 min / ~$4-5 for FT-2 + the phase pass is Yannic's call → **top line of the GO request.**
