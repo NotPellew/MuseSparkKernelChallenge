@@ -149,3 +149,6 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
 - Step ms, stock → ours (wgs): c1 31.47 → 22.75 (0.723), c4 33.52 → 25.70 (0.767), c16 52.64 → 34.45 (0.654), c32 88.72 → 54.02 (0.609). TTFT0 ratio 0.63-0.73. Accept unchanged (1.0046). Healthy after 259 s vs 429 s.
 - Traces work (rev 4 fix). Step split: MoE 57-68 % of ours (stock 60-81 %), target_gemm 14-24 %, attention 4-4.5 %. → **D6 MOE-FIRST**: the next serving lever is the MoE again.
 - Decisions: clock PASS, D1 GO, D2 PASS, D3 OK, D4 STOCK-NONDETERMINISTIC/OK-RELATIVE, D7 NOT-WORSE.
+- **Read the rehearsal with its two built-in deviations** (make_shard.py docstring; KernelLab 30-2158 flag):
+  1. Accept = 1.0046 in both arms, identical to 6 digits, **by construction**: the shard has random (well-formed) weights, so the DFlash drafter's acceptance is ~0 (1 token per verify step). Spec decode is ON (DFLASH, 8 draft tokens), so the rehearsal measures the per-step cost of the spec-decode pipeline, not acceptance or tokens per step.
+  2. Routing is top-8 of the 32 LOCAL experts: **8 local routes per token instead of ~1 under the judge's EP8**. The MoE share (57-68 %) and D6 MOE-FIRST are therefore inflated against real 8-GPU serving. The step ratio vs stock holds for this load, but don't size serving levers by the rehearsal's MoE share without correcting for EP8 routing.
