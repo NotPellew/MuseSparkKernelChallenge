@@ -2,7 +2,8 @@
 """D0 (desk, 0 box): per-kernel critical-path attribution from existing stack8d nsys traces.
 excl_i = end_i - max(end_{i-1}, start_i)  (sum over kernels = replay span; PDL overlap is credited to the predecessor).
 Pre-wait time a kernel spends inside its predecessor's window is reported as 'overlap_i' = max(0, end_{i-1} - start_i).
-Byte floors come from s8d_ncu table_met.csv (dram_rd_mb, cache-control none, ncu node replay = no predecessor L2 state).
+Byte floors: dense weights from reference.py's byte formula (REF_MB); the MoE from the moe_w4a16 TASK floors.
+(ncu table_met.csv is still read but only as a cross-check: its cache-control-none dram bytes undercount L2-resident weights.)
 Rule A credits PDL overlap to the predecessor, rule B to the successor; both sum to the span.
 Usage: d0_chain.py h200/results/s8d_nsys h200/results/s8d_ncu/table_met.csv"""
 import csv, sys, statistics as st, os, re
@@ -15,7 +16,13 @@ def short(n):
     return n.split('(')[0][:22]
 TARGET_PCT = 5.2   # rank 50 needs +5.2 % on the decode board (2.1229x -> 2.2325x, read 2026-10-30 17:28Z)
 BW = 4.8          # TB/s = MB/us; the reference SOL's basis (nominal, NOT an achievable floor: C1 arm (a) gives that)
-MOE_FLOOR = {1: 11.4, 8: 37.3, 16: 52.5}   # moe_w4a16 TASK.md floors at bs 1/8/16 (APPROXIMATE for the in-layer routing)
+MOE_FLOOR = {1: 11.4, 8: 37.3, 16: 52.5}
+# Dense weight bytes from reference.py's own speed_of_light byte formula (bf16; HIDDEN 8192, Q 1024, KV 128, D_EXPERT 4096;
+# the unpooler computes only UNPOOL_SLICE = HIDDEN/8 columns up to SLICED_MAX_TOKENS = 8 tokens). Fix 2026-10-30 (T3, after
+# KernelLab 30y's question): the first D0 took ncu dram bytes under --cache-control none, which UNDERCOUNT weights left in L2
+# between ncu replay passes (e.g. un 6.05 MB vs the 8.39 MB slice, 48 MB vs 67 MB at T16), so the floors were too low.
+REF_MB = {"qkv": 2304 * 8192 * 2 / 1e6, "o": 8192 * 1024 * 2 / 1e6, "pr": 4096 * 8192 * 2 / 1e6,
+          "un_sliced": 1024 * 4096 * 2 / 1e6, "un_full": 8192 * 4096 * 2 / 1e6}   # moe_w4a16 TASK.md floors at bs 1/8/16 (APPROXIMATE for the in-layer routing)
 # kernel order in stack8d sliding (s8d_nsys); ncu table_met.csv names the four sk2 roles
 ROLES = {1: ['qkv', 'attn', 'o', 'pr', 'moe', 'un', 'bnd'], 8: ['qkv', 'attn', 'o', 'pr', 'moe', 'un', 'bnd'],
          16: ['qkv', 'attn', 'o', 'bnd', 'pr', 'moe', 'un', 'bnd']}
@@ -54,7 +61,8 @@ for T in (1, 8, 16, 128, 256):
         fl = None
         if r == 'moe': fl = MOE_FLOOR[T]
         elif r == 'bnd': fl = 0.0
-        elif r and (f'T{T}', r) in mb: fl = mb[(f'T{T}', r)] / BW
+        elif r in ('qkv', 'o', 'pr'): fl = REF_MB[r] / BW
+        elif r == 'un': fl = REF_MB['un_sliced' if T <= 8 else 'un_full'] / BW
         a, b = st.median(ex[i]), st.median(ex2[i])
         xa = None if fl is None else a - fl; xb = None if fl is None else b - fl
         if xa is not None:

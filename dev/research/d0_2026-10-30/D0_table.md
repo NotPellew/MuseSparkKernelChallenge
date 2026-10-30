@@ -1,5 +1,18 @@
 # D0: critical-path excess over byte floor, stack8d sliding, desk only (2026-10-30)
 
+> **CORRECTION 2026-10-30 ~21:25 CET (T3, prompted by KernelLab 30y). The dense floors below are TOO LOW; use `d0_chain.py`'s output instead.** The table took the weight bytes from ncu `dram_rd_mb` under `--cache-control none`. Those **undercount** weights left in L2 between ncu replay passes. `d0_chain.py` now uses reference.py's own byte formula (bf16; the unpooler is 1/8-sliced up to 8 tokens: 8.39 MB, full above: 67.1 MB):
+>
+> | T | dense (rule A / B) | MoE (A / B) | boundary kernels (A / B) |
+> |---|---|---|---|
+> | 1 | **9.0 / 11.1** (was 14.9 / 17.0) | 10.7 / 9.9 | 4.4 / 5.1 |
+> | 8 | **11.2 / 14.3** (was 17.0 / 20.1) | 12.6 / 11.9 | 4.6 / 5.2 |
+> | 16 | **7.6 / 11.6** (was 17.0 / 20.9) | 13.1 / 12.1 | 9.0 / 7.6 |
+>
+> - Corrected reading: dense ≈ MoE at T1 / T8, and MoE > dense at T16. Not "dense ≥ MoE everywhere".
+> - **un at T16 runs AT its 67 MB DRAM floor** (rule A 13.65 µs < 13.98 µs floor; rule B +0.58 µs), so there is no unpooler room at T16.
+> - Per-kernel, rule A, µs: qkv 1.9 / 2.1 / 2.4, o 1.7 / 1.8 / 0.5, pr 3.3 / 5.4 / 5.0, un 2.0 / 2.0 / −0.3 at T1 / T8 / T16.
+
+
 Sources (MEASURED): exclusive critical-path µs from `h200/results/s8d_nsys` (job 0646, 10 graph replays, box at 1830 MHz, read flush), via `d0_chain.py` (excl_i = end_i − max(end_{i-1}, start_i), so the column sums to the replay span and PDL overlap is credited to the predecessor).
 Dense DRAM MB: `s8d_ncu/table_met.csv` (ncu node replay, cache-control none). MoE floor: moe_w4a16 TASK.md floor at the same bs (4.8 TB/s), **APPROXIMATE**: in-layer routing is the decode-layer one, not the MoE board's. Floors use 4.8 TB/s = the reference SOL's basis. attn floor not split out (KV bytes not in the table); boundary kernels have ≈0 bytes, so their whole time counts as excess.
 
