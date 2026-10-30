@@ -91,6 +91,34 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   - the FT nsys output is one combined trace, processed into `kernels_n.csv`.
   - A Sonnet (high) builder is adding the readers now. Its first deliverable is the gap list (fields the box jobs don't write); any box-side gap is fixed before the GO. A suspect: no window-B job writes tt-routing-v1 (the MoE actual-routing floor).
 
+## ADDENDUM 4 (T3, 2026-10-31 ~00:05 CET): Yannic picked OPTION 2 (t265u); KernelLab zzc F1-F3 applied
+- **Option 2 is the spec** (Yannic t265u; a spec choice, NOT the box GO):
+  - phase pass only for bf16 + prefill;
+  - decode / stack10 / MoE / attention phases at the desk from FT-1's P3 reports;
+  - d32f added to FT-1's P3 shapes (when FT-1 lands);
+  - the phase stamp jobs dropped (FT-1 P1s stamps stack10 + MoE).
+- **zzc F3 guard:** `t3-phase-attention / -moe / -decode / -stack10` now carry `PHASE_GUARD_FT1=1` and sit right after `t3-ft1-p0-b`.
+  - Each reads FT-1's `p0/capability.json`. It exits 0 at once when FT-1's P3 has `--set full` + source, or when the counters are blocked.
+  - It RUNS when the file is missing or unreadable, or when FT-1 falls back.
+  - Locally tested on 6 cases.
+- **zzc F1 time-weighted pick (`MIX=time`, the new default):**
+  - greedy by uncovered weight x excl_us of the kernel instantiations to >= 90 % (cap 14), plus a family fill;
+  - on the local bf16 table it reproduces KernelLab's numbers: 90.2 % at 14 shapes, then 16 shapes / 93.6 % with the fill.
+- **zzc F2:** every ncu done-marker stores its shape list and counts only on a match. A chunk's stale schedule is deleted before the chunk runs. Tested: fresh / resume / changed pick.
+- **md5s:**
+
+  | file | md5 |
+  |---|---|
+  | phase.sh | 1ca117a9 |
+  | phase_shapes.py | a0625bdd |
+  | test_phase_shapes.py | 5b6bf179 |
+  | README | cf8dff60 |
+  | h200/batches/windowB_2026-10-31.spec (DRAFT) | 20088e25 |
+  | release_batch.sh (0b order / '+' check) | 3646034e |
+
+  TEST_FTLIB OK.
+- **Estimate (CLAIMED):** Option 2 ≈ 212 box-min (≈ 3.5 h). Add ~32 if the guard fires. phase-bf16 ~5 (16 shapes now). Fresh price at the GO.
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.
@@ -99,5 +127,5 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   - (2) A possible false STOP if the query copy fails and static smem ≠ 0. **Moot by data:** moe_fused static smem = 0.000 MB in the s8d nsys trace (StcSMem column), so the profiler value = dynamic only.
   - (3) nvcc build flakes → exit 4, never a false pass.
 - **build_table.py: OK for window B** (KernelLab zz → zz fixes → G1 closed, zzb): 68 tests, floor-sum = the judge SOL on 41 sample shapes; the agent table carries floor_kind / floor_note.
-- **FT-2 + ft_phase: LANDED** (ADDENDUM 3); KernelLab review pending (note 2355). build_table FT readers + gap list: building (Sonnet high).
+- **FT-2 + ft_phase: LANDED** (ADDENDUM 3); KernelLab zzc review: cut OK, F1-F3 applied (ADDENDUM 4), re-check pending. build_table FT readers + gap list: building (Sonnet high).
 - Still building: FT-1 (Opus). Power research (b) still running.

@@ -6,11 +6,16 @@ T3 builder, 2026-10-30; NOT run yet. Also home of the code FT-2 shares (`ftlib.p
 Keys (one job each): `bf16` r13hybrid, `prefill` hard2b, `attention` hard3, `moe` c1b, `decode` v2bw4 (board file), `stack10`
 (`problems/decode_layer/stack/stack10/cand_stack10.py`, md5 1c7a451e, checked against `stack10/MD5SUMS`). Board files are sha256-checked against `h200/BOARD.json`.
 Shapes: the clean times (`times`) cover EVERY scored shape (bf16 30, prefill 8, attention 12, moe 6, decode 12, stack10 12). The ncu step runs only at
-the shapes `phase_shapes.py` selects (KernelLab zw must-fix 3, T3 2026-10-31): the smallest, the lower-median and the largest scored shape by the TASK
-floor, plus a greedy cover so every kernel FAMILY in `kernels_n.csv` (name before the template / argument list; `MIX=inst`: every instantiation) is
-profiled at >= 1 shape (tie-break: larger weight x span). The pick and its reasoning are written once to `shapes_sel.list` / `shapes_sel.txt` and reused
-on resume. Without `kernels_n.csv` only the 3 base shapes run (logged). `PHASE_SHAPES=all` (or a comma list) overrides. Local check on the sm_120 bf16
-table: family 7 of 30 shapes, inst 20 of 30 (the H200 routes differ; the box pick is data-driven).
+the shapes `phase_shapes.py` selects (KernelLab zw must-fix 3 + zzc F1, T3 2026-10-31): the smallest, the lower-median and the largest scored shape by
+the TASK floor, then (default `MIX=time`) greedily the shape that adds the most uncovered weight x excl_us of the kernel INSTANTIATIONS in `kernels_n.csv`,
+until `PHASE_COVER` (0.90) of the total is covered or `PHASE_MAXSHAPES` (14, base included) are picked, then one shape for every kernel family with zero
+coverage. `MIX=family` / `MIX=inst` remain as options. Local check on the sm_120 bf16 table (MEASURED, reproduces KernelLab zzc): time 90.2 % at 14
+shapes, + family fill = 16 shapes / 93.6 %; family 7 shapes / 43.1 %; inst 20 shapes / 100 %. The pick and its reasoning go to `shapes_sel.list` /
+`shapes_sel.txt` and are reused on resume; every ncu done-marker stores its shape list and counts only when it matches (zzc F2). `PHASE_SHAPES=all`
+(or a comma list) overrides. Without `kernels_n.csv` only the 3 base shapes run (logged).
+**Window B Option 2 guard** (Yannic t265u, KernelLab zzc F3): with `PHASE_GUARD_FT1=1` the job first reads FT-1's `h200/results/ft1/p0/capability.json`
+and exits 0 at once when FT-1's P3 has `--set full` + source (`ncu_full_node` and `ncu_import_source` true: the phase split is then done at the desk from
+FT-1's reports) or when the counters are blocked; it runs when the file is missing / unreadable or FT-1 falls back. Queue such a job AFTER `t3-ft1-p0-b`.
 
 ## Method (and what is MEASURED vs CLAIMED)
 1. **Clean per-kernel time** (`times`): the in-graph duration of each kernel from an `nsys --cuda-graph-trace=node` trace (25 + 3 warm replays per shape,
@@ -45,7 +50,7 @@ table: family 7 of 30 shapes, inst 20 of 30 (the H200 routes differ; the box pic
 - ncu runs are standalone (cold L2 before every node, no PDL overlap): `mma` share of a node here is the share inside the node, not the replay.
 
 ## Run
-`bash h200/spec/ft_phase/phase.sh <key> [warm,times,ncu,report | stamp]`   env `OUT` (default `h200/results/ft_phase/<key>`), `CHUNKS`, `WARM=0`, `REUSE_FT2=0`, `FORCE=1`, `NCU_TIMEOUT`, `MIX=family|inst`, `PHASE_SHAPES`.
+`bash h200/spec/ft_phase/phase.sh <key> [warm,times,ncu,report | stamp]`   env `OUT` (default `h200/results/ft_phase/<key>`), `CHUNKS`, `WARM=0`, `REUSE_FT2=0`, `FORCE=1`, `NCU_TIMEOUT`, `MIX=time|family|inst`, `PHASE_COVER`, `PHASE_MAXSHAPES`, `PHASE_SHAPES`, `PHASE_GUARD_FT1`.
 Decode / stack10 / moe: queue AFTER the window's decode warm-up (`t3-dab-warm-b`; the first prepare after a VM start is cold, 267 s, and takes the O1 / RR fallback) - `phase.sh` also runs its own `warm` pass.
 ncu-blocked boxes: the job records `ncu COUNTERS BLOCKED` and exits (the nsys times are still written).
 
@@ -54,5 +59,5 @@ ncu-blocked boxes: the job records `ncu COUNTERS BLOCKED` and exits (the nsys ti
 `ncu_c<N>.ncu-rep` + `.raw.csv` + `.sass.csv`, `kernels_n.csv` / `gaps_n.csv` / `shapes_n.csv` (clean times), `stamp_s9/` or `stp_h200_pft.json` (stamp pass).
 
 ## Tests
-`.venv-judge/bin/python h200/spec/ft_phase/test_ftlib.py` (includes `test_phase_attr.py` and `test_phase_shapes.py`: base pick, family / inst cover, tie-break, missing shapes): synthetic SASS with every rule, the try-wait predicate-consumer rule, wait-loop rule, the real
+`.venv-judge/bin/python h200/spec/ft_phase/test_ftlib.py` (includes `test_phase_attr.py` and `test_phase_shapes.py`: base pick, time / family / inst cover, family fill, cap, tie-break, missing shapes): synthetic SASS with every rule, the try-wait predicate-consumer rule, wait-loop rule, the real
 `h200/results/s8d_ncu/sec.sass.csv`, end-to-end `phase_report.py`.

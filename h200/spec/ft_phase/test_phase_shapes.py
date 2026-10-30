@@ -40,7 +40,7 @@ def run():
         check(not ps.is_kernel("[CUDA memset]") and not ps.is_kernel("spin_kernel") and ps.is_kernel("_skinny_kernel"), "is_kernel")
         k = krows({0: ["void a<1>(int)", "[CUDA memset]"], 1: ["void a<1>(int)", "void full_attn<2>(int)"], 2: ["void a<2>(int)"],
                    3: ["void a<1>(int)", "void full_attn<3>(int)", "void comb(int)"], 4: ["void a<2>(int)"], 5: ["void a<4>(int)"]})
-        sel, log = ps.select(shapes, k, {})
+        sel, log = ps.select(shapes, k, {}, "family")
         # family: a / full_attn / comb; base covers a; shape 3 covers 2 new (full_attn, comb) -> one extra shape
         check(sel == [0, 2, 3, 5], f"family cover {sel}")
         sel_i, _ = ps.select(shapes, k, {}, "inst")
@@ -48,10 +48,24 @@ def run():
         check(sel_i == [0, 1, 2, 3, 5], f"inst cover {sel_i}")
         # tie-break: two shapes add the same count -> larger weight x span wins
         k2 = krows({0: ["x"], 1: ["y"], 2: ["x"], 3: ["y"], 4: ["x"], 5: ["x"]})
-        sel2, _ = ps.select(shapes, k2, {1: 10.0, 3: 50.0})
+        sel2, _ = ps.select(shapes, k2, {1: 10.0, 3: 50.0}, "family")
         check(sel2 == [0, 2, 3, 5], f"tie-break weight x span {sel2}")
-        sel3, log3 = ps.select(shapes, krows({0: ["x"], 2: ["x"], 5: ["x"]}), {})
+        sel3, log3 = ps.select(shapes, krows({0: ["x"], 2: ["x"], 5: ["x"]}), {}, "family")
         check(sel3 == [0, 2, 5] and any("without kernels" in line for line in log3), "missing shapes logged")
+        # MIX=time (KernelLab zzc F1): key weight = shape weight x excl_us; base [0, 2, 5] covers a<1> / a<2> / a<4>
+        t = [{"shape_idx": str(i), "kernel": k, "excl_us": str(e)} for i, k, e in
+             [(0, "void a<1>(int)", 10), (1, "void b<1>(int)", 100), (2, "void a<2>(int)", 10), (3, "void c<1>(int)", 1),
+              (4, "void b<2>(int)", 5), (5, "void a<4>(int)", 10), (5, "[CUDA memset]", 50)]]
+        # weights 46 / 16: a<1> 460, b<1> 1600, a<2> 460, c<1> 16, b<2> 230, a<4> 160 -> total 2926, base 1080 (36.9 %)
+        st, lt = ps.select(shapes, t, {})
+        check(st == [0, 1, 2, 3, 5], f"time default 90 %: shape 1 (+1600 -> 91.6 %) then family fill c (3) {st}")
+        check(any(line.startswith("COVERED 92.1 %") for line in lt), f"time covered log {[l for l in lt if l.startswith('COVERED')]}")
+        st2, _ = ps.select(shapes, t, {}, "time", cover=0.95)
+        check(st2 == [0, 1, 2, 3, 4, 5], f"time 95 %: + shape 4 (b<2>) {st2}")
+        st3, lt3 = ps.select(shapes, t, {}, "time", max_shapes=3)
+        check(st3 == [0, 1, 2, 3, 5] and any("family fill" in line for line in lt3), f"time cap 3: only the family fill (b via 1, c via 3) {st3}")
+        st4, lt4 = ps.select(shapes, k, {}, "time")
+        check(st4 == [0, 2, 3, 5] and any("falling back to mix=family" in line for line in lt4), f"time without excl_us -> family {st4}")
         bad = Path(td) / "bad.txt"
         bad.write_text("garbage line\n")
         try:

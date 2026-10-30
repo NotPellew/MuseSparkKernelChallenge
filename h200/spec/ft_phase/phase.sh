@@ -3,10 +3,17 @@
 #   bash h200/spec/ft_phase/phase.sh <key> [passes]      key: bf16|prefill|attention|moe|decode|stack10
 #   passes (comma list or "all" = warm,times,ncu,report):  warm times ncu report | stamp (separate, decode/stack10/moe only)
 #   env: OUT  CHUNKS=<ncu processes, selected shapes split evenly>  WARM=0|1  REUSE_FT2=0|1 (reuse h200/results/ft2/<key>/kernels_n.csv)
-#        FORCE=1  PY  NCU_TIMEOUT=<s per chunk>  MIX=family|inst  PHASE_SHAPES=<comma list | all> (overrides the selection)
-# ncu shapes (KernelLab zw must-fix 3, T3 2026-10-31): phase_shapes.py picks the smallest / median / largest TASK-floor shape plus
-#   a greedy cover so every kernel family (MIX=inst: every instantiation) in kernels_n.csv is profiled at >= 1 shape. The pick is
-#   written once to $OUT/shapes_sel.list (+ reasoning in shapes_sel.txt) and reused on resume, so the chunk markers stay valid.
+#        FORCE=1  PY  NCU_TIMEOUT=<s per chunk>  MIX=time|family|inst  PHASE_COVER=0.90  PHASE_MAXSHAPES=14
+#        PHASE_SHAPES=<comma list | all> (overrides the selection)  PHASE_GUARD_FT1=1 (Option 2 guard, below)
+# ncu shapes (KernelLab zw must-fix 3 + zzc F1, T3 2026-10-31): phase_shapes.py picks the smallest / median / largest TASK-floor
+#   shape, then (MIX=time) greedily the shapes that add the most uncovered weight x excl_us of the kernel instantiations in
+#   kernels_n.csv until PHASE_COVER is covered or PHASE_MAXSHAPES are picked, then one shape per kernel family with zero coverage.
+#   The pick is written to $OUT/shapes_sel.list (+ reasoning in shapes_sel.txt) and reused on resume; every done-marker of the
+#   ncu step stores its shape list and counts only when it matches (zzc F2), so a changed pick never skips a chunk.
+# PHASE_GUARD_FT1=1 (window B Option 2, KernelLab zzc F3, Yannic t265u): the job runs only when FT-1's P3 cannot deliver
+#   source-level ncu (h200/results/ft1/p0/capability.json: ncu_full_node or ncu_import_source false, or the file missing);
+#   it exits 0 at once when FT-1's full set works (the phase split is then done at the desk from FT-1's reports) or when the
+#   counters are blocked. Queue such a job AFTER t3-ft1-p0-b.
 # What it does (README.md has the readings):
 #   warm   ftdrv --mode warm over all shapes (the cold first prepare happens here, not in a profiled run)
 #   times  clean per-kernel in-graph times: nsys --cuda-graph-trace=node, 25 + 3 warm replays/shape (or reuse FT-2's)
@@ -33,6 +40,24 @@ CHUNKS=${CHUNKS:-$DEFCH}
 OUT=${OUT:-h200/results/ft_phase/$KEY}
 mkdir -p "$OUT"
 source $L/ftsh.sh
+if [[ "${PHASE_GUARD_FT1:-0}" == 1 ]]; then
+  CAPF=${FT1_RES:-h200/results/ft1}/p0/capability.json
+  g=$($PY - "$CAPF" <<'PYEOF'
+import json, sys
+try:
+    c = json.load(open(sys.argv[1]))
+except Exception as e:
+    print("RUN: no FT-1 capability file (%s: %s)" % (type(e).__name__, sys.argv[1])); sys.exit()
+if c.get("counters_blocked"):
+    print("SKIP: counters blocked (FT-1 p0): no ncu is possible on this box"); sys.exit()
+if c.get("ncu_full_node") is True and c.get("ncu_import_source") is True:
+    print("SKIP: FT-1 P3 has --set full + source (ncu_full_node, ncu_import_source true): phase split at the desk from FT-1's reports"); sys.exit()
+print("RUN: FT-1 P3 falls back (ncu_full_node=%s, ncu_import_source=%s)" % (c.get("ncu_full_node"), c.get("ncu_import_source")))
+PYEOF
+)
+  echo "PHASE GUARD $KEY $(date -u +%FT%TZ): ${g:-RUN: guard check printed nothing}" | tee "$OUT/guard.txt"
+  if [[ "$g" == SKIP* ]]; then echo "PHASE $KEY SKIPPED by the FT-1 guard"; exit 0; fi
+fi
 want() { [[ "$PASSES" == all && "$1" != stamp ]] || [[ ",$PASSES," == *",$1,"* ]]; }
 report() {
   if ls "$OUT"/ncu_c*.schedule.json >/dev/null 2>&1; then
@@ -89,42 +114,47 @@ if want times && ! ft_is_done times; then
   fi
 fi
 
-if want ncu && ! ft_is_done ncu; then
+if want ncu; then
   if [[ -z "$NCU" ]]; then echo "ncu missing: skipped"
   else
-    ft_step ncu_probe 180 $NCU --section SpeedOfLight --launch-count 1 -f -o "$OUT/ncu_probe" $PY -c "import torch;a=torch.randn(512,512,device='cuda');(a@a).sum().item()"
-    if grep -q "ERR_NVGPUCTRPERM\|not permitted\|resource was unavailable" "$OUT/ncu_probe.log"; then
-      echo "ncu COUNTERS BLOCKED: phase pass cannot run on this box (see ncu_probe.log)"; ft_done ncu_blocked
+    if [[ -n "${PHASE_SHAPES:-}" ]]; then
+      if [[ $PHASE_SHAPES == all ]]; then SEL=$(seq -s, 0 $((NSHAPES - 1))); else SEL=$PHASE_SHAPES; fi
+      echo "ncu shapes: PHASE_SHAPES override ($PHASE_SHAPES)" > "$OUT/shapes_sel.txt"
+    elif [[ -s "$OUT/shapes_sel.list" && "${FORCE:-0}" != 1 ]]; then
+      SEL=$(cat "$OUT/shapes_sel.list"); echo "ncu shapes: reused $OUT/shapes_sel.list"
     else
-      if [[ -n "${PHASE_SHAPES:-}" ]]; then
-        [[ $PHASE_SHAPES == all ]] && SEL=$(seq -s, 0 $((NSHAPES - 1))) || SEL=$PHASE_SHAPES
-        echo "ncu shapes: PHASE_SHAPES override" > "$OUT/shapes_sel.txt"
-      elif [[ -s "$OUT/shapes_sel.list" && "${FORCE:-0}" != 1 ]]; then
-        SEL=$(cat "$OUT/shapes_sel.list"); echo "ncu shapes: reused $OUT/shapes_sel.list"
-      else
-        SEL=$($PY $L/phase_shapes.py --list "$OUT/shapes_list.txt" --kernels "$OUT/kernels_n.csv" --shapes-csv "$OUT/shapes_n.csv" \
-              --mix "${MIX:-family}" 2> "$OUT/shapes_sel.txt") || SEL=""
-      fi
-      [[ -n "$SEL" ]] || { echo "ncu shapes: selection FAILED (see shapes_sel.txt): every shape"; SEL=$(seq -s, 0 $((NSHAPES - 1))); }
-      echo "$SEL" > "$OUT/shapes_sel.list"
+      SEL=$($PY $L/phase_shapes.py --list "$OUT/shapes_list.txt" --kernels "$OUT/kernels_n.csv" --shapes-csv "$OUT/shapes_n.csv" \
+            --mix "${MIX:-time}" --cover "${PHASE_COVER:-0.90}" --max-shapes "${PHASE_MAXSHAPES:-14}" 2> "$OUT/shapes_sel.txt") || SEL=""
+    fi
+    [[ -n "$SEL" ]] || { echo "ncu shapes: selection FAILED (see shapes_sel.txt): every shape"; SEL=$(seq -s, 0 $((NSHAPES - 1))); }
+    echo "$SEL" > "$OUT/shapes_sel.list"
+    marker_ok() { [[ "${FORCE:-0}" != 1 && -f "$OUT/.done_$1" && "$(cat "$OUT/.done_$1")" == "$2" ]]; }   # zzc F2: marker = its shape list
+    if marker_ok ncu "$SEL"; then echo "ncu done earlier for shapes $SEL"
+    else
       sed 's/^/   /' "$OUT/shapes_sel.txt" | cut -c1-220
-      IFS=, read -ra SELA <<< "$SEL"; NSEL=${#SELA[@]}
-      echo "ncu at $NSEL of $NSHAPES shapes: $SEL"
-      per=$(( (NSEL + CHUNKS - 1) / CHUNKS )); okall=1
-      for ((c = 0; c < CHUNKS; c++)); do
-        lo=$((c * per)); (( lo >= NSEL )) && break
-        SH=$(IFS=,; echo "${SELA[*]:lo:per}")
-        ft_is_done ncu_c$c && { echo "chunk c$c done earlier"; continue; }
-        ft_step ncu_c$c ${NCU_TIMEOUT:-1500} $NCU --profile-from-start off --target-processes all --clock-control none --cache-control all \
-            --graph-profiling node --kernel-name-base demangled --launch-count 5000 \
-            --section SourceCounters --section WarpStateStats --section LaunchStats --section SpeedOfLight --import-source yes \
-            -f -o "$OUT/ncu_c$c" "${DRV[@]}" --mode ncu --out "$OUT" --tag c$c --shapes "$SH"
-        rc=$?
-        ft_export_ncu "$OUT/ncu_c$c" "$OUT/ncu_c$c.log"
-        [[ $rc == 0 && -f "$OUT/ncu_c$c.schedule.json" ]] && ft_done ncu_c$c || okall=0
-        report
-      done
-      [[ $okall == 1 ]] && ft_done ncu
+      ft_step ncu_probe 180 $NCU --section SpeedOfLight --launch-count 1 -f -o "$OUT/ncu_probe" $PY -c "import torch;a=torch.randn(512,512,device='cuda');(a@a).sum().item()"
+      if grep -q "ERR_NVGPUCTRPERM\|not permitted\|resource was unavailable" "$OUT/ncu_probe.log"; then
+        echo "ncu COUNTERS BLOCKED: phase pass cannot run on this box (see ncu_probe.log)"; ft_done ncu_blocked
+      else
+        IFS=, read -ra SELA <<< "$SEL"; NSEL=${#SELA[@]}
+        echo "ncu at $NSEL of $NSHAPES shapes: $SEL"
+        per=$(( (NSEL + CHUNKS - 1) / CHUNKS )); okall=1
+        for ((c = 0; c < CHUNKS; c++)); do
+          lo=$((c * per)); (( lo >= NSEL )) && break
+          SH=$(IFS=,; echo "${SELA[*]:lo:per}")
+          if marker_ok ncu_c$c "$SH"; then echo "chunk c$c done earlier (shapes $SH)"; continue; fi
+          rm -f "$OUT/ncu_c$c.schedule.json"   # a stale schedule from an earlier pick must not mark this chunk done
+          ft_step ncu_c$c ${NCU_TIMEOUT:-1500} $NCU --profile-from-start off --target-processes all --clock-control none --cache-control all \
+              --graph-profiling node --kernel-name-base demangled --launch-count 5000 \
+              --section SourceCounters --section WarpStateStats --section LaunchStats --section SpeedOfLight --import-source yes \
+              -f -o "$OUT/ncu_c$c" "${DRV[@]}" --mode ncu --out "$OUT" --tag c$c --shapes "$SH"
+          rc=$?
+          ft_export_ncu "$OUT/ncu_c$c" "$OUT/ncu_c$c.log"
+          if [[ $rc == 0 && -f "$OUT/ncu_c$c.schedule.json" ]]; then echo "$SH" > "$OUT/.done_ncu_c$c"; else okall=0; fi
+          report
+        done
+        [[ $okall == 1 ]] && echo "$SEL" > "$OUT/.done_ncu"
+      fi
     fi
   fi
 fi
