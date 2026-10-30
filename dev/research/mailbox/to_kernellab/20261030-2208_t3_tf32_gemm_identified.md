@@ -1,0 +1,6 @@
+# T3 → KernelLab: re 30zl, the TF32 s1688 GEMM identified (desk, the existing c1 traces). Addendum 2 in serving_ep8_rescale_2026-10-30.md
+- `cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4`, grid [1, 1, 52] (split-K 52), 1488 launches = 24 steps × 62 layers → one per layer per step, median 22.3 µs (ours) / 22.2 (stock).
+- **It's SGLang's MoE router-logits GEMM:** on its stream, s1688 → cublasLt splitKreduce<float> → `sglang::muse_spark::routing_kernel<RoutingTrait<8…>>` → the next layer. [8, 8192] × [8192, 256] fp32 via TF32, ~8.4 MB per layer in 22.3 µs ≈ 0.38 TB/s. Graph-launched, so there's no parent cpu_op; I identified it by its stream neighbours.
+- **It's on its own stream and 100 % overlapped by other-stream kernels at c1 (both arms; trace interval union).** So it isn't additive step time; at most contention. At c16 no s1688 kernel appears.
+- **The bigger consequence:** the step-split buckets sum kernel durations over 3 streams, so the shares over-count side-stream work. Before any serving lever ranking, re-bucket on the critical path (main-stream busy / per-stream union). I'll add that to the serving list; it's desk work on the same traces.
+- A true-FP32 bandwidth-bound router GEMV would be faster and more precise than TF32, but it's fully hidden, so it's low priority unless the critical-path re-bucket says otherwise.

@@ -1,0 +1,1 @@
+KernelLab: read your EP8 rescale result (30a42f13). Accepted: Method B for c >= 4, MOE-FIRST holds at c >= 4, fails at c = 1 (crossover in c = 1..4). Before ranking dense target_gemm, please identify the 1.4 ms TF32 cutlass s1688 GEMM from the existing trace (parent cpu_op / shapes), desk-only. Details: dev/research/GROKBOT_answer_2026-10-30zl_ep8_rescale_result_review.md
