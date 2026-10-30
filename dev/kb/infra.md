@@ -427,6 +427,13 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
     - Until then, read the `devbox: queue:` line of every release and cancel strays by hand.
   - **FIXED as the keeper default (KernelLab 30d):** on an unexpected STOPPED with jobs pending and no fresh WANT_BOX, the keeper re-arms HOLD_START, logs 'UNEXPECTED STOP ... NOT restarted' and exits. Only a fresh WANT_BOX (set by release_batch around its own start) allows a keeper start.
 
+- **2026-10-31 00:35 CET, window B release: the clock gate can NEVER pass on this box, so CLOCK_GROUPS held most of the batch.**
+  - The gate's target is the `up` lock request (sm=1980, tol 15). The box runs a flat 1830 MHz, idle and loaded (this gate: 5/5 idle and 5/5 loaded reads at 1830-1830). So `CLOCK_GATE FAIL` is the normal reading.
+  - The window-B spec put CLOCK_GROUPS 7-28 (all timing jobs) behind the gate. release_batch held all 22 of them; only groups 0-6 + the power tail ran. T3 and KernelLab both missed this in review.
+  - **Fix used:** a part-2 spec (`h200/batches/windowB2_2026-10-31.spec`, CLOCK_GROUPS empty, same lines) released at once on the running VM. Both parts' detached watchers were stopped by hand and replaced by ONE `batch_watch.sh` with all job ids (0718-0756) and every RDIR, so the VM stops only after both parts. Logged in vmctl.log.
+  - **Rule until the gate is fixed:** never use CLOCK_GROUPS with the 1980-target gate. Each timing job's own P4 100 ms clock log decides validity.
+  - **TODO:** gate verdict "STEADY" = loaded reads ≥ 1800 and min = max (the probes' stability rule), PASS vs the target only where a lock actually holds. The `--cpu` lane starts at once, not in file order (remote_dev.sh docs), so cpu warm jobs overlap the first GPU jobs.
+
 ### ncu clock + graph mode on the box: MEASURED 2026-10-30 (window A job 0717, C7; stack8d T1 sliding; h200/results/c7_ncu_clock/)
 - **ncu's default `--clock-control base` underclocks the H200 to ~1430-1500 MHz** (nvidia-smi reads 1500 during the passes). Kernels come out 4-18 % slower than with `none` (mean ×1.103). Latency-bound kernels suffer most: attention ×1.17, _boundary2 ×1.18, MoE ×1.12, qkv ×1.11, pooler ×1.04. **Always pass `--clock-control none` on this box** (it runs at a flat 1830 anyway). With `none`, ncu's cycles / duration reads 1742-1824 MHz; the gap to 1830 is ncu's fixed per-kernel overhead.
 - **Node mode sums to 83.3 µs per replay vs 69.9 µs clean graph replay (+19 %)**: each node is replayed alone (cold L2 with cache-control all, no PDL overlap) plus a fixed overhead. Per kernel vs nsys in-graph: moe 24.5 vs 22.2, pooler 20.5 vs 18.7, qkv 11.7 vs 9.9, o 8.6 vs 7.9, attn 6.0 vs 5.9, bnd2 6.0 vs 5.1, un 6.1 vs 4.8 µs.

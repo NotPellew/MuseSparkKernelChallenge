@@ -213,6 +213,15 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 
   MD5SUMS OK. `--check`: spec OK, 39 jobs in 32 groups. Batch spec unchanged (7cd61178).
 
+## RELEASED (T3, 2026-10-31 00:32-00:39 CET; Yannic's GO 00:2x)
+- **Part 1** (`windowB_2026-10-31.spec`, 7cd61178), released 23:32-23:36Z.
+  - Capacity HIGH, spot $3.89; the box queue was empty before the flush (no strays).
+  - **The clock gate read FAIL** (target 1980; the box reads 1830-1830 idle and loaded), so its CLOCK_GROUPS 7-28 stayed #HOLD.
+  - Released jobs **0718-0734** (17): warm + s10v, W10 ON / OFF, skew, F1, M1, A1, the power tail.
+- **Part 2** (`windowB2_2026-10-31.spec`, CLOCK_GROUPS empty, the same reviewed lines), released 23:37-23:38Z on the running VM: jobs **0735-0756** (22): floors, FT-2, phase, FT-1 p0, guarded phase × 4, FT-1 P1 / P1s / P2 / P3, report.
+- **ONE combined watcher** (`batch_watch.sh`, 0718-0756, all 15 dirs; log `h200/results/windowB_2026-10-31/watch_combined.log`) replaced both parts' watchers. It fetches everything, re-arms HOLD_START and stops the VM after the last job.
+- **Order on the box:** part 1's GPU jobs, then part 2's (FIFO by id). The cpu-lane `b-pcap-warm` (0732) started at once (cpu jobs are not ordered against GPU jobs), next to the warm-up / s10v.
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.
