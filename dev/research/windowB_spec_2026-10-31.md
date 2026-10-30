@@ -1,0 +1,35 @@
+# Window B: FINAL SPEC (T3, 2026-10-30 ~22:55 CET; Yannic: "finalize window B tonight")
+Base: `dev/research/windowB_draft_2026-10-31.md` (everything agreed with KernelLab on 10-30). Process: **KernelLab reviews this spec + each job's md5 → only then the GO request (with the price) goes to Yannic.** Measurement only; nothing is submitted. The power-cap falsifier is NOT in window B (a separate later request).
+
+## Status legend
+READY = the script exists, syntax-checked, md5 below. BUILDING = a builder started 22:5x CET (overnight); the job joins only after its build + KernelLab's md5 review. B2 = not in this GO (builds start 10-31, a later window).
+
+## Queue order at release (file order = enqueue order; "+" = fail-stop chain)
+| # | label | job | status | est. box min (actual / line budget) |
+|---|---|---|---|---|
+| 0 | `t3-dab-warm-b` | decode warm-up: `bash problems/decode_layer/stack/s8d_jobs.sh smoke def` (the cold-prepare rule: any decode spec starts with this) | READY (same command as window A's 0705) | 5 / 15 |
+| **B1.1** | `+t3-s10v-ab-b` | **DIRECT A/B stack10 (1c7a451e) vs the BOARD FILE v2bw4 (7e60888d)**, 6 blocks, A/A = v_aa_v2bw4.py: `bash problems/decode_layer/stack/stack10/s10v_jobs.sh abv def` | **READY** (s10v_jobs.sh **fb845343**; needs the s10 def gate log from window A, present on the box) | 8 / 45 |
+| **B1.2** | `opus-s10-on-gate` `+opus-s10-on-judge` `+opus-s10-on-b2bv1f` `+opus-s10-on-san` / `opus-s10-off-gate` `+opus-s10-off-judge` `+opus-s10-off-san` | **stack10 W blocks: gate / judge-like soak 1000 / b2b v1f 3000 / synccheck, O1 forced ON and OFF** (s10_jobs.sh; the 10-29 stack8b lesson: every prepare-time switch in BOTH states) | **READY** (existing #HOLD lines 350-356; s10_jobs.sh per stack10/MD5SUMS f295a5be) | 35 / 200 |
+| **B1.3** | `t3-s10-skew-b` | **skew stress:** T8 / T9 / T16 exact split edges with ALL tokens on the same top-k set + a 15-route uneven case; outputs vs the reference AND stack8d in BOTH O1 states; **router top-k ids + routing-weight bits compared**; memcheck at T9 / T16; **`cudaFuncGetAttributes` smem of both moe_fused instantiations = 147,328 B, else STOP** | BUILDING (Sonnet high) | 15 / 25 |
+| core Q6 | `t3-f1-spans-b` | **F1 boundary fold:** nsys spans np2c / np2d (6fd09bea) / np2f (4ddaab89) / np2cb, all 12 shapes: `bash problems/decode_layer/rebase/lab/np2f_spans.sh` | **READY** (np2f_spans.sh **39595604**) | 8 / 25 |
+| core Q2 | `t3-m1-b` | **M1 MoE math:** ncu `--clock-control none` instruction mix + stall reasons of c1b's WGS consumer loop at bs32 / bs256 | BUILDING (Sonnet high) | 6 / 15 |
+| core Q1 | `t3-a1-b` | **A1 attention:** per-step globaltimer stamps inside one KV tile + the finalize / merge chain, sd1 + sv1, standalone, 2 processes | BUILDING (Sonnet high) | 8 / 20 |
+| **B1.4 (LAST)** | `t3-ft1-*` (one per problem, resumable) | **FT-1 full timing**, decode (board v2bw4 + stack10) + MoE c1b + attention hard3, all judge shapes: **P0** capability probe; **P1** clean CUDA-graph timing + A/A + a poller-OFF A/A (+ stamps where builds exist); **P2** nsys `--cuda-graph-trace=node` + `--gpu-metrics-devices` in its OWN run (+ SGLang per-kernel for decode / MoE); **P3** ncu `--set full --import-source yes --clock-control none` on a capped top-N at 4 shapes + a base-clock subset + 1 graph-mode run per problem; **P4** nvidia-smi 100 ms, busy-only clocks + SW-cap flag fraction. Last in the window because the P3 base-clock subset can leave clocks locked if killed | BUILDING (Opus high) | 65 / 120 |
+| optional | `t3-u1-b` (A2, F1s not started) | U1: %smid on the U01 V3s stamps (only if the M1 / A1 builder finds it cheap) | optional | 5 |
+
+**Expected total ≈ 150 box-min actual (≈ 2.5 h), line budgets up to ~6 h.** Price (spot eu-north1 **$4.49 / GPU-h at 21:41Z**, capacity HIGH): **≈ $11-12 expected**, ≈ $27 if every line ran to its budget. VM stops right after the batch (release_batch watcher).
+
+## Gates (pre-registered)
+- **B1.1 → the stack10 submit decision (Yannic's hold):** abstat v2.1 aggregate vs v2bw4 with the CI low end above the 1 % decode band for an autonomous claim (the working agreement); **any per-shape REAL LOSS (Holm) → no submit, report** (watch d32 full: the judge check b51f1ab5 showed +3 % on one draw; the box bound ≤ +0.1 % via the chain). Then Yannic decides (his hold; nothing autonomous).
+- **B1.2:** GATE ALL OK + SOAKS OK in both O1 states; judge-like soaks 0 fails; synccheck 0 errors on sk2_kernel + moe_fused.
+- **B1.3:** smem ≠ 147,328 B → STOP (no further stack10 jobs); any id / weight-bit mismatch vs stack8d or reference FAIL → no submit; memcheck 0 errors; a `__trap` counts as FAIL.
+- **FT-1:** per-kernel floors sum to the judge's speed_of_light_ns within 1 % (unit test); nsys total within 3 % of P1, else "split distorted"; ncu node rows labelled standalone; ncu durations are never timing.
+- M1 / A1 / F1: measurement only (they answer Yannic's Q1 / Q2 / Q6); readings pre-registered in each README.
+
+## Not in this GO (B2, builds start 10-31)
+C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe compute-only, barrier-removed, experts-touched knob, glue removed-ideal), carveout arms (nsys s9 vs s10 at T8 v1 full + sliding with the moe span / pr→moe / moe→un gaps; smid same-SM gaps; c1 carveout 100; c3 71 % with read-back; c2 uniform), C5 tail-fill ceiling (T1 / T8, the gates in the draft), MoE module A/A (Latin square), FT-2 (bf16 + prefill), C10 gate 2.
+
+## Release mechanics
+- After all BUILDING jobs land + KernelLab's md5 review: write `h200/batches/windowB_2026-10-31.spec` (groups in the order above, RDIRS incl. s10v_def_ab / f1_spans / skew / m1 / a1 / ft1 dirs), `release_batch.sh --check`, then ONE GO question to Yannic with the fresh price.
+- The box queue was empty after window A (0702 cancelled, the rest finished); release_batch's stale-job cancel (the agreed TODO) is not built yet, so read the `devbox: queue:` line at release and cancel strays by hand, as in window A.
+- md5 of this spec file: see the note that announces it (computed after writing).
