@@ -15,7 +15,8 @@ MOVED_REL = 0.10            # attribution change between PDL credit rules that s
 LATENCY_FRAC = 0.10         # binding floor < 10 % of the measured time = latency-bound (reviewer KernelLab, open point 2)
 CEILING_NOTE = "ceiling, no latency floor"
 MOVED_MIN_US = 0.005        # smallest neighbour transfer listed in moved_to_from
-NA_SHARE = "n/a (share only)"
+NA_SHARE = "n/a (share only); gain: kernel-level only"      # KernelLab must-fix 1: a share gives no per-phase time to gain
+SHARE_LABEL = "ncu-proportion x clean time (overlap not resolved)"
 FREE_TEXT = ["why_lost", "needed", "how_to_cut"]
 
 COLUMNS = [
@@ -109,6 +110,9 @@ def assign_floors(shape_obs, sf, router_folded=None):
         i["note"] = ""
         if r == "pooler" and fold and "router" in sf.components:
             i["note"] = "router GEMM folded into the pooler kernel (config router_folded_into_pooler=true; trace has no separate router kernel)"
+        if r == "aux":
+            i["note"] = ("aux node (memset / zero-fill): no component of the reference formula; the floor sits on the main kernel, "
+                         "so its whole time is a ceiling of what removing it would gain")
         if r == "unmapped":
             i["note"] = f"UNMAPPED kernel ({i['role_source']}): floor 0 until its role is added to roles.py"
     covered = {c for i in info for c in i["comps"]}
@@ -330,7 +334,8 @@ def build_shape(table, shape_obs, sf, phases=(), source_label="", opts=None):
 
     # phases
     for p in sorted([p for p in phases], key=lambda p: p.order):
-        krows = [kr for n, kr in kernel_rows.items() if info[n]["role"] == p.kernel_role and not info[n]["group"]]
+        krows = [kr for n, kr in kernel_rows.items() if info[n]["role"] == p.kernel_role and not info[n]["group"]
+                 and (p.kernel_pos is None or shape_obs.kernels[n].pos == p.kernel_pos)]
         if not krows:
             continue
         kr = krows[0]
@@ -340,7 +345,8 @@ def build_shape(table, shape_obs, sf, phases=(), source_label="", opts=None):
                  row_id=f"{table}|{sid}|{kr['row_id'].split('|')[-1]}|p{p.order}")
         r["role_source"] = kr["role_source"]
         r["phase_split_source"] = p.source
-        r["phase_split_pass"] = f"{p.method}: {p.pass_name}" + (f"; {p.note}" if p.note else "")
+        r["phase_split_pass"] = f"{p.method}: {p.pass_name}" + (f"; {p.note}" if p.note else "") + \
+            (f"; {SHARE_LABEL}" if p.method == "ncu_share" else "")
         r["time_moved"] = "n/a"
         kclean = kr["clean_us"]
         if p.method == "stamps":
@@ -359,7 +365,7 @@ def build_shape(table, shape_obs, sf, phases=(), source_label="", opts=None):
             r["phase_share_pct"] = 100 * p.share
             r["phase_us_share_x_clean"] = p.share * kclean
             r["clean_source"] = kr["clean_source"]
-            r["clean_pass"] = "ncu-proportion x clean kernel time (descriptive; phases overlap)"
+            r["clean_pass"] = SHARE_LABEL + " (descriptive; phases overlap)"
             r["verdict_nominal"] = r["verdict_achievable"] = NA_SHARE
             r["gain_nominal_us"] = r["gain_achievable_us"] = NA_SHARE
             r["floor_kind"] = "n/a (share only)"

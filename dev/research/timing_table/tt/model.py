@@ -52,3 +52,5 @@ class PhaseObs:
     order: int = 0
     floor_frac: dict = None        # {"bytes": f, "flops": f}: share of the kernel's floor this phase carries (None = 0)
     kernel_clean_us: float = None  # the clean kernel time the stamps belong to (for the 'unattributed' remainder)
+    kernel_pos: int = None         # replay position (KernelObs.pos) of the kernel this phase lives in; None = first kernel of the role
+    stall_reason: bool = False     # a stall-reason slice (any PC), independent of the opcode-phase slicing (does not partition with it)

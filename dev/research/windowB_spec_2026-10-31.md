@@ -165,6 +165,19 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   FT1 TESTS ALL OK.
 - **Remaining gate before the GO question:** the build_table gap list (Sonnet builder).
 
+## ADDENDUM 6 (T3, 2026-10-31 ~00:35 CET): build_table gap list handled; one new small job (t3-floors-b)
+- **The build_table FT readers landed** (Sonnet high): `ft_clean`, `ft_nsys`, `ft_phase`, `ft1_clean`, plus case mapping. 102 tests (was 68).
+  - Must-fix 1 labels are in every ncu-share row.
+  - Floors equal FT-2's ref floors to 1e-6 on 30 / 30 local bf16 shapes.
+  - Gap list: `dev/research/timing_table/WINDOWB_GAPS.md` (+ the T3 resolution at its end).
+- **Box-side gaps:**
+  - **B1** (actual routing for the traced inputs): no change. FT-1's judge-seed routing covers decode / MoE under Option 2; prefill saturates (all 32 local experts touched at every shape, DERIVED).
+  - **B2** (P1 for attention / MoE / decode): taken from FT-1.
+  - **B3** (no measured stream / no-op floors): NEW job **`t3-floors-b`** (`h200/spec/floors_b/`, MD5SUMS pins both reused probes; floors.sh b36b28af, gemm_rate.py be7938c1). It re-runs job 0245's bw_probe and job 0204's graph-floor probe in this window, plus a cuBLAS BF16 rate. ~6-8 min, clock-gated, group 7 (after A1, before FT-2). `gemm_rate.py` smoke-tested locally.
+  - B4-B6: desk after the window.
+- **Queue + spec:** the new line sits in the release block after `t3-a1-b`. `--check` on the real queue: **spec OK, 36 jobs in 29 groups**, clock-gated 7-28. Batch spec **1b9ce828**.
+- **Estimate now:** ≈ 218 box-min + ~10 start / fetch ≈ **3.8 h ≈ $15** at $3.89 (23:01Z spot); ≈ $17 if the FT-1 guard fires.
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.

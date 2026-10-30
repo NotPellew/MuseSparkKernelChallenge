@@ -14,7 +14,7 @@
 # adds the '+' to t3-s10v-ab-b):
 #   python3 dev/tools/queue_block.py --header "# --- Window B 2026-10-31 RELEASE ORDER (h200/batches/windowB_2026-10-31.spec)" \
 #     t3-dab-warm-b +t3-s10v-ab-b opus-s10-on-gate +opus-s10-on-judge +opus-s10-on-b2bv1f +opus-s10-on-san \
-#     opus-s10-off-gate +opus-s10-off-judge +opus-s10-off-b2bv1f +opus-s10-off-san t3-s10-skew-b t3-f1-spans-b t3-m1-b t3-a1-b \
+#     opus-s10-off-gate +opus-s10-off-judge +opus-s10-off-b2bv1f +opus-s10-off-san t3-s10-skew-b t3-f1-spans-b t3-m1-b t3-a1-b t3-floors-b \
 #     t3-ft2-bf16 t3-ft2-prefill t3-phase-bf16 t3-phase-prefill t3-ft1-p0-b \
 #     t3-phase-attention t3-phase-moe t3-phase-decode t3-phase-stack10 \
 #     t3-ft1-dec-p1-b t3-ft1-dec-p1s-b t3-ft1-dec-p2-b t3-ft1-moe-p1-b t3-ft1-moe-p1s-b t3-ft1-moe-p2-b \
@@ -30,22 +30,23 @@ GRP=( "t3-dab-warm-b +t3-s10v-ab-b"                                             
       "t3-f1-spans-b"                                                                      # 4 core Q6 F1 boundary fold spans
       "t3-m1-b"                                                                            # 5 core Q2 M1 MoE math (ncu)
       "t3-a1-b"                                                                            # 6 core Q1 A1 attention stamps
-      "t3-ft2-bf16"                                                                        # 7 FT-2 bf16 (~20)
-      "t3-ft2-prefill"                                                                     # 8 FT-2 prefill (~27)
-      "t3-phase-bf16"                                                                      # 9 phase bf16 (~4-6; MIX=time pick)
-      "t3-phase-prefill"                                                                   # 10 phase prefill (~9)
-      "t3-ft1-p0-b"                                                                        # 11 FT-1 capability probe (writes p0/capability.json)
-      "t3-phase-attention" "t3-phase-moe" "t3-phase-decode" "t3-phase-stack10"             # 12-15 GUARDED (seconds when FT-1 P3 has source; ~32 min if not)
-      "t3-ft1-dec-p1-b" "t3-ft1-dec-p1s-b" "t3-ft1-dec-p2-b"                               # 16-18 FT-1 decode P1 / P1s / P2
-      "t3-ft1-moe-p1-b" "t3-ft1-moe-p1s-b" "t3-ft1-moe-p2-b"                               # 19-21 FT-1 MoE P1 / P1s / P2
-      "t3-ft1-att-p1-b" "t3-ft1-att-p2-b"                                                  # 22-23 FT-1 attention P1 / P2
-      "t3-ft1-dec-p3-b" "t3-ft1-moe-p3-b" "t3-ft1-att-p3-b"                                # 24-26 FT-1 P3 (ncu; base subset last in each)
-      "t3-ft1-report-b" )                                                                  # 27 FT-1 report (CPU) LAST
+      "t3-floors-b"                                                                        # 7 measured floors (gap B3): stream curve, graph launch floor, GEMM rate (~6-8)
+      "t3-ft2-bf16"                                                                        # 8 FT-2 bf16 (~20)
+      "t3-ft2-prefill"                                                                     # 9 FT-2 prefill (~27)
+      "t3-phase-bf16"                                                                      # 10 phase bf16 (~4-6; MIX=time pick)
+      "t3-phase-prefill"                                                                   # 11 phase prefill (~9)
+      "t3-ft1-p0-b"                                                                        # 12 FT-1 capability probe (writes p0/capability.json)
+      "t3-phase-attention" "t3-phase-moe" "t3-phase-decode" "t3-phase-stack10"             # 13-16 GUARDED (seconds when FT-1 P3 has source; ~32 min if not)
+      "t3-ft1-dec-p1-b" "t3-ft1-dec-p1s-b" "t3-ft1-dec-p2-b"                               # 17-19 FT-1 decode P1 / P1s / P2
+      "t3-ft1-moe-p1-b" "t3-ft1-moe-p1s-b" "t3-ft1-moe-p2-b"                               # 20-22 FT-1 MoE P1 / P1s / P2
+      "t3-ft1-att-p1-b" "t3-ft1-att-p2-b"                                                  # 23-24 FT-1 attention P1 / P2
+      "t3-ft1-dec-p3-b" "t3-ft1-moe-p3-b" "t3-ft1-att-p3-b"                                # 25-27 FT-1 P3 (ncu; base subset last in each)
+      "t3-ft1-report-b" )                                                                  # 28 FT-1 report (CPU) LAST
 RDIRS=( h200/results/s8d_def_gate h200/results/s10v_def_ab h200/results/s10_on_gate h200/results/s10_off_gate
         h200/results/s10_skew h200/results/f1_spans h200/results/m1_moe_ncu h200/results/a1_attn_stamps
-        h200/results/ft2 h200/results/ft_phase h200/results/ft1 )
+        h200/results/floors_b h200/results/ft2 h200/results/ft_phase h200/results/ft1 )
 WARM=()
-CLOCK_GROUPS=( 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 )
+CLOCK_GROUPS=( 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 )
 # FT-1 landing checks (T3 2026-10-31 ~00:15 CET): moe-p1s writes round2_opus1/stp_h200_pft1a / pft1b.json (never p1 / p2;
 # no --agree, so gate_c1.txt is untouched) and copies them into h200/results/ft1/moe/p1 (in RDIRS); labels match; d32f added;
 # must-fix 4 = BASECLK + restore_clocks in ft1.sh; pick.json logs outside_top_n (zzc). ft1/MD5SUMS 48f97532 (zze R1 + 31a label nits: ft1.sh c480c9fb).

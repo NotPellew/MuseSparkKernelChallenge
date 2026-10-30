@@ -11,7 +11,7 @@ No box, no okc, no git.
 cd dev/research/timing_table
 python3 build_table.py --sample                         # every configs/sample_*.json -> out/
 python3 build_table.py --config configs/X.json --out out/
-python3 -W error::ResourceWarning -m unittest discover -s tests          # 66 tests (31 + 35 zz; also green under .venv-judge/bin/python)
+python3 -W error::ResourceWarning -m unittest discover -s tests          # 102 tests (31 + 35 zz + 2 G1 + 34 window-B readers/templates; also green under .venv-judge/bin/python)
 ```
 
 ## What it outputs (per config; `<table>` = config `table`)
@@ -49,10 +49,16 @@ A config (`configs/*.json`) lists `inputs` by `kind`. New window-B formats = one
 | `clean_json` | FT-1/FT-2 **P1** | `tt-clean-v1`: `{"format":"tt-clean-v1","candidate","problem","pass":"P1","shapes":[{"case":{…},"median_us","n","iqr_us","smi":{…}}]}`. Gives the clean event time per shape (checked against the nsys span: ±3 % else "SPLIT DISTORTED") |
 | `smi` | `clk_*.csv` | `nvidia-smi --query-gpu=…clocks…,clocks_event_reasons.active,utilization.gpu` lines: `time, <sm> MHz, <mem> MHz, 0x<reasons>, <util> %`; busy-only clock + SW-cap fraction |
 | `judge_profile` | `profiles/<cand>.<job>.json` | okc profile: `benchmarks[]` (case, median_ns, speed_of_light_ns) + `profiles[].report` (kernel table). `"sol_only": true` reads only the reference bound (the SOL is a property of the shape; used to pin the router terms of a node-trace candidate) |
-| `ncu_sass` | `sec.sass.csv` | ncu SourceCounters per-instruction CSV (`Kernel Name` row, `Address,Source,Warp Stall Sampling (All Samples),…` header). Kernels in tag order (consecutive duplicates collapsed); stall samples by SASS opcode class. **Shares only.** Window B's `ft_phase` output goes through the same reader (or the generic `phases_json` with `"method":"ncu_share"` + `"share"`) |
-| `stamps_r3z` / `stamps_v3p` | round3z / v3p result JSON | c1b MoE stamps (CTA-median stamp medians; a phase = difference of two stamp medians, mean over processes) |
+| `ncu_sass` | `sec.sass.csv` | ncu SourceCounters per-instruction CSV (`Kernel Name` row, `Address,Source,Warp Stall Sampling (All Samples),…` header). Kernels in tag order (consecutive duplicates collapsed); stall samples by SASS opcode class. **Shares only.** Window B's `phase_*.csv` output goes through the `ft_phase` kind below (this reader stays for raw SASS exports) |
+| `stamps_r3z` / `stamps_v3p` | round3z / v3p result JSON | c1b MoE stamps (CTA-median stamp medians; a phase = difference of two stamp medians, mean over processes). `"phases_only": true` keeps the kernels/clean time of `ft_nsys` and only adds the phases (the MoE `stp_h200_pft.json` of the phase pass) |
+| `ft_clean` | FT-2 / ft_phase job dir | `time_A.jsonl`, `time_B.jsonl` (+ `smi_p1A.csv`): clean = P1 p50 of process A minus the replay overhead (measured if > 0 else 4.06 µs, as `ft2_report.py`), B as the A/A note. Spec `{"dir","process":"A","pair":"B","smi","routing"}`. `routing: true` needs the PROPOSED `routing` field of `ftdrv.py` (WINDOWB_GAPS.md B1) |
+| `ft_nsys` | FT-2 / ft_phase job dir | `kernels_n.csv` + `gaps_n.csv` + `shapes_n.csv` (node trace already cut per shape by `nsys_report.py`: rule A `excl_us`, rule B `exclb_us`, overlap, gaps, span). Spec `{"dir","tag":"n"}`. Shape label (`replica_core.case_label`) -> case by `roles.case_from_label` |
+| `ft_phase` | `phase_<key>_c<N>.csv` (globs ok) | ncu-proportion phase rows of `phase_report.py`, share only, attached to the nsys kernel they were measured in (name + `kernel_clean_us` alignment). Spec `{"files","kernels","include_stall_reasons"}`. Every row: "ncu-proportion x clean time (overlap not resolved)", gain cells "gain: kernel-level only" |
+| `ft1_clean` | FT-1 `p1/time_main.json` | clean time of one side (`board`/`cand`) = `median_minus_ov_us`, A/A from `time_aa.json`, `routing` (moe/decode, the judge-seed input) and smi. Format read from `ft1_drv.py` source (CLAIMED until FT-1 has run) |
 | `routing_json` | window-B routing dump (FT-2 / stamps) | `tt-routing-v1`: `{"format":"tt-routing-v1","source","shapes":[{"case":{…},"expert_ids":[[…] per token] or "tokens_per_expert":[32 or 256 ints],"local_count":32,"local_start":optional}]}`. Touched = distinct experts, routes = pairs on the busiest 32-expert range (the reference's `_busiest_load`) unless `local_start` is given |
 | `phases_json` | window-B stamp builds (stack9 decode stamps, A1 attention, c1b STP) | `tt-phases-v1`: `{"format":"tt-phases-v1","candidate","problem","source","shapes":[{"case":{…},"kernel_role":"moe","kernel_clean_us":46.3,"phases":[{"phase","us","method":"stamps|ncu_share|causal","share","floor_frac":{"bytes":f,"flops":f},"pass","note"}]}]}` |
+
+Window-B inputs: what FT-2 / the phase pass / FT-1 write and what is still missing (box-side changes B1-B6): **WINDOWB_GAPS.md**. Ready configs: `configs/windowB/*.json`; samples on local files: `configs/sample_ft2_bf16_local.json`, `configs/sample_ft_phase_bf16_synth.json`.
 
 `case` fields: decode/prefill `{batch, ctx, layer, q_len, spread, load}`; MoE `{bs, sharding}`; attention `{batch, ctx, heads, layer, q_len, spread}`; bf16 `{m, layer}`.
 Floors come from `problems/<p>/reference.py` (decode: `problems/decode_layer/reference.py`; bf16: root `reference.py`) via `tt/refmodel.py`, which evaluates the module constants and execs the reference's own `speed_of_light_ns`; `tt/floors.py` splits its terms by component.

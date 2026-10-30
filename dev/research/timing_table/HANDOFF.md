@@ -1,6 +1,6 @@
 # HANDOFF: dev/research/timing_table (Sonnet 5.5 builder, 2026-10-30 ~23:00 UTC; CPU only, no box/okc/git)
 
-## State: DONE for the existing data, WAITING for window B inputs
+## State: readers for FT-2 / ft_phase / FT-1 P1 DONE (see the Window-B section at the end); WAITING for the first real window-B files
 `build_table.py` + readers + 66 unit tests (31 original + 35 zz) + README + sample outputs (`out/`) exist and pass (python3 and `.venv-judge/bin/python`;
 `python3 -W error::ResourceWarning -m unittest discover -s tests`). Re-running `python3 build_table.py --sample --out out/` is
 deterministic (diffed twice). Nothing in `h200/spec/ft1|ft2|ft_phase/` was read or touched (they did not exist yet).
@@ -51,3 +51,11 @@ Hand-edit any number in `out/`; add free text to the three agent columns here; u
 
 ## G1 (KernelLab zza, applied by T3 2026-10-30 ~23:35 CET)
 The agent table now carries `floor_kinds` + `floor_note` (GROUP: the set over its members; SHAPE: the row's own). `binding_modes` follows floor_kind: a member with floor_kind `none` shows as `none (ceiling)` (and `latency` as `latency`), never as its nominal byte binding, so the blind agents see the same floor status as the numeric table. tt/grouping.py d28f6e9d; new test tests/test_g1_floor_kind_agent.py 17ff8c08; **68 tests OK**; samples regenerated, deterministic (two runs diff clean); stack8d agent table: 14 `none (ceiling)` cells.
+
+
+## Window-B readers (Sonnet 5.5 builder, 2026-10-31; CPU only; nothing under h200/spec/ touched)
+**Read `WINDOWB_GAPS.md` first** (gap list B1-B6 with the exact box-side changes). Summary of the state:
+- DONE: kinds `ft_clean`, `ft_nsys`, `ft_phase`, `ft1_clean`, `stamps_* phases_only`, `smi min_util`; `roles.case_from_label` (all 5 problems, TASK rows == board-profile shape ids, tested); role `aux`; KernelLab must-fix 1 (share rows labelled "ncu-proportion x clean time (overlap not resolved)", gain "n/a (share only); gain: kernel-level only"); floors still all computed here (test: equal FT-2 `ref_floor_us` to 1e-6, `floor_sol_us` within 1 % + 0.06 us; 6 of 30 local bf16 shapes are > 1 % relative only because TASK.md prints 0.1 us); sample configs on the local FT-2 bf16 files (real) and SYNTHETIC-SASS phases; `configs/windowB/*.json` templates; 102 tests (68 before).
+- Fixtures: `tests/fixtures/ft2_bf16_local/` (REAL local sm_120 FT-2 files), `tests/fixtures/ft_phase_synth/` (real phase_report path on SYNTHETIC SASS; regenerate with `tests/make_phase_fixture.py`).
+- OPEN (need T3 / box): B1 actual routing for prefill + the traced inputs (ftdrv.py), B2 P1 for attention/moe/decode/stack10 (FT-1 or a phase.sh pass), B3 stream arm + no-op files, B4 decode stamp phases (no reader/writer), B5/B6 minor columns. Not tested on any H200 file (none exist); FT-1 format read from source only.
+- First thing after the window: mirror the results, build the 6 templates, run `table.unmapped_kernels(rows)` on each (hidden kernels of the board profiles are unknown), read `checks.json`.

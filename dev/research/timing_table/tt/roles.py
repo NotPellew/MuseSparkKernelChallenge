@@ -30,7 +30,14 @@ NAME_ROLE = [
 ROLE_COMPONENTS = {
     "qkv": ["qkv"], "o": ["o"], "pooler": ["pooler"], "unpooler": ["unpooler"], "router": ["router"], "moe": ["moe"],
     "attn": ["attn"], "glue": ["acts"], "dense_group": ["qkv", "o", "pooler", "unpooler", "router"], "proj": ["proj"],
+    "aux": [],      # memset / zero-fill nodes: no component of the reference formula; their time is a ceiling, not a floor-bound cost
 }
+# graph nodes that are not a kernel of the formula in ANY problem (memset / memcpy nodes of the node trace)
+AUX_ANY = r"^\[CUDA (memset|memcpy)"
+# bf16_proj hybrid (r13hybrid): accumulator zero-fill kernels in front of the one GEMM kernel.  Evidence: candidate source
+# rk_zero<<<>>>(out) before the atomic-accumulating GEMM (cand_r13_hybrid_frozen.py:1894, 2132, 2361), torch .zero_/fill_ =
+# FillFunctor.  The GEMM kernels themselves (skinny, lsk, lzk, _tmap_kernel, cutlass, nvjet, ...) are role proj.
+AUX_BF16 = r"rk_zero|FillFunctor|vectorized_elementwise_kernel|^_zero|zero_kernel"
 _PROBLEM_SINGLE = {"moe_w4a16": "moe", "attention_decode": "attn", "bf16_proj": "proj"}
 
 
@@ -60,10 +67,15 @@ def sk2_key(name):
 
 def role_of(name, problem="decode_layer"):
     """-> (role, role_source)"""
+    nn = normalize_name(name)
+    if re.search(AUX_ANY, nn):
+        return "aux", f"AUX_ANY /{AUX_ANY}/"
+    if problem == "bf16_proj" and re.search(AUX_BF16, nn):
+        return "aux", f"AUX_BF16 /{AUX_BF16}/ (zero-fill in front of the GEMM)"
     if problem in _PROBLEM_SINGLE:
         return _PROBLEM_SINGLE[problem], f"single-kernel problem {problem}"
     k = sk2_key(name)
-    if k is not None:
+    if k is not None:                                    # (kept: sk2 first for the decode family)
         if k in SK2_ROLE:
             return SK2_ROLE[k], f"SK2_ROLE table {k}"
         return "unmapped", f"sk2 key {k} not in SK2_ROLE"
@@ -112,3 +124,32 @@ def case_from_judge(problem, c):
     if "load" in c:
         d["load"] = c["load"]
     return d
+
+
+# --------------------------------------------------------------------------------------------- FT label -> case
+def parse_label(label):
+    """`replica_core.case_label` text -> dict.  The label is the sorted key=value list without seed / weight / repeats; a value
+    may hold a space (`load=decode 1`).  Numbers become int / float."""
+    out = {}
+    for m in re.finditer(r"(?:^|\s)([A-Za-z_][A-Za-z_0-9]*)=(.*?)(?=\s[A-Za-z_][A-Za-z_0-9]*=|$)", label.strip()):
+        v = m.group(2).strip()
+        for conv in (int, float):
+            try:
+                v = conv(v)
+                break
+            except ValueError:
+                pass
+        out[m.group(1)] = v
+    return out
+
+
+def case_from_label(problem, label):
+    """FT-1 / FT-2 / ft_phase shape label (or the TASK.md-derived dict) -> build_table case dict (the same keys as
+    `case_from_judge`: dist / page are dropped, spread / q_len / heads default as the judge profile reader does)."""
+    c = parse_label(label) if isinstance(label, str) else dict(label)
+    missing = [k for k in {"decode_layer": ("batch", "ctx", "layer"), "prefill_layer": ("batch", "ctx", "layer"),
+                           "attention_decode": ("batch", "ctx", "layer"), "moe_w4a16": ("bs", "sharding"),
+                           "bf16_proj": ("m", "layer")}[problem] if k not in c]
+    if missing:
+        raise ValueError(f"{problem}: shape label {label!r} lacks {missing}")
+    return case_from_judge(problem, c)
