@@ -60,9 +60,14 @@ echo "  results: h200/results/$NAME ${RDIRS[*]}"
 # --- 1. start --------------------------------------------------------------------------------------------------------
 mkdir -p "h200/results/$NAME"
 echo "$(now) capacity: $(timeout 60 python3 h200/capacity_ok.py 2>&1 | tail -1)"
+# WANT_BOX first: the keeper re-arms HOLD_START when it sees a stopped VM + empty queue + no fresh WANT_BOX, and it did so in
+# the same second as a release on 2026-10-30 09:58:24Z (start failed rc 7). Removed right after the start attempt, so the
+# keeper can't restart the VM after batch_watch stops it.
+touch h200/WANT_BOX
 rm -f h200/HOLD_START
 echo "$(now) orchestrator: HOLD_START removed for batch $NAME ONLY (spec $SPEC)" >> h200/results/vmctl.log
 timeout 900 bash h200/devbox_ensure.sh 2>&1 | tail -4; rc=${PIPESTATUS[0]}
+rm -f h200/WANT_BOX
 if [[ $rc != 0 ]]; then
   touch h200/HOLD_START
   echo "$(now) start failed (devbox_ensure rc=$rc): HOLD_START re-armed, nothing released" | tee -a h200/results/vmctl.log
