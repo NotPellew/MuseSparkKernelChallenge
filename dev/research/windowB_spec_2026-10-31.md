@@ -63,6 +63,34 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 - Agent grouping as agreed: one row per kernel-phase across shapes + its own row for a binding-floor change, > 2× excess ratio, a time-moved flag, or the top-10 by µs-to-gain. Agents see only the raw files + the numeric table + the sources.
 - **Updated estimate:** ≈ 150 + FT-2 ≈ 35 + phase ≈ 15-20 → **≈ 200-205 box-min (≈ 3.4 h); ≈ $15-16 at $4.49 / GPU-h (≈ $37 worst case)**. The +55-60 min / ~$4-5 for FT-2 + the phase pass is Yannic's call → **top line of the GO request.**
 
+## ADDENDUM 3 (T3, ~23:55 CET): FT-2 + ft_phase landed; must-fix 3 applied; a duplication pushback (note `mailbox/to_kernellab/20261030-2355_t3_ft2_phase_landed_md5s.md`)
+- **Landed** (Sonnet high builder; nothing has run on the H200; ncu side UNTESTED, because counters are blocked on the PC):
+  - `h200/spec/ft2/`: ft2.sh 32864203, ft2_report.py be9c0435;
+  - `h200/spec/ft_phase/`: 15 files, MD5SUMS verify; phase.sh **630cae0c** after the cut.
+  - Tests OK.
+  - The local sm_120 run of `ft2.sh bf16 all` (P0 / P1 A+B / P2 / report) ran end to end.
+- **Must-fix 3 applied:**
+  - The phase pass `times` still covers every shape.
+  - ncu runs only at `phase_shapes.py`'s pick (c96bd3af): the smallest / lower-median / largest TASK-floor shape, plus a greedy cover so every kernel family is profiled at ≥ 1 shape.
+  - Local bf16: 7 of 30 shapes. `MIX=inst`: 20 of 30. The family-vs-inst choice is open to KernelLab.
+- **T3 pushback: the phase pass duplicates FT-1** for decode / stack10 / MoE / attention:
+  - FT-1 P1s already stamps decode (stack10 itself) and MoE (STP).
+  - FT-1 P3 runs ncu `--set full --import-source yes` on the top-8 kernels per shape and file at 4 shapes, a superset of the phase pass's sections.
+  - Local ncu 13.4 reads box reports and exports the SASS page (MEASURED on c7's graph_base.ncu-rep: 56,850 lines). So the phase split for those problems can run at the desk on FT-1's reports.
+  - Loss: kernels outside the top-8; and FT-1's 4 decode P3 shapes are all sliding → add d32f (~+2 min).
+- **Corrected totals (CLAIMED; the ADDENDUM 2 total of 200-205 counted only the ncu part of the phase pass):**
+
+  | option | FT-2 + phase | window B total | price at $4.49 / GPU-h |
+  |---|---|---|---|
+  | 1, as built + cut | ~109 box-min (FT-2 47 + phase 45 + phase stamps 17) | **≈ 259 min ≈ 4.3 h** | ≈ $19 |
+  | **2, no duplicates (T3 recommends)** | ~62 box-min (FT-2 47 + phase bf16 / prefill 13 + d32f 2) | **≈ 212 min ≈ 3.5 h** | ≈ $16 |
+
+  Fresh price at the GO. The option is Yannic's call → top line of the GO request, after KernelLab's view.
+- **build_table can't read the FT outputs yet:**
+  - nobody writes tt-clean-v1 / tt-phases-v1 / tt-routing-v1;
+  - the FT nsys output is one combined trace, processed into `kernels_n.csv`.
+  - A Sonnet (high) builder is adding the readers now. Its first deliverable is the gap list (fields the box jobs don't write); any box-side gap is fixed before the GO. A suspect: no window-B job writes tt-routing-v1 (the MoE actual-routing floor).
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.
@@ -71,4 +99,5 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   - (2) A possible false STOP if the query copy fails and static smem ≠ 0. **Moot by data:** moe_fused static smem = 0.000 MB in the s8d nsys trace (StcSMem column), so the profiler value = dynamic only.
   - (3) nvcc build flakes → exit 4, never a false pass.
 - **build_table.py: OK for window B** (KernelLab zz → zz fixes → G1 closed, zzb): 68 tests, floor-sum = the judge SOL on 41 sample shapes; the agent table carries floor_kind / floor_note.
-- Still building: FT-1 (Opus), FT-2 + phase (Sonnet). Power research (b) still running.
+- **FT-2 + ft_phase: LANDED** (ADDENDUM 3); KernelLab review pending (note 2355). build_table FT readers + gap list: building (Sonnet high).
+- Still building: FT-1 (Opus). Power research (b) still running.
