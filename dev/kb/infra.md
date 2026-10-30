@@ -80,6 +80,16 @@ Two single checks of different code must differ by more than **$X\%$** before co
 - If a build job is killed mid-way (by `gpurun` memory cap, timeout, or user cancel), the lock file remains permanently. Subsequent runs hang indefinitely in `hrtimer_nanosleep` at 0.3% CPU.
 - **Automated Fix**: `dev/gpurun` automatically purges dead locks older than 30 minutes next to `build.ninja`.
 - **Manual Recovery**: `rm -f /tmp/okc_*/lock /tmp/moe_w4a16_*/lock ~/.cache/torch_extensions/*/*/lock /okc_cache/torch_ext/*/lock`.
+  - [2026-10-30 T3] That glob misses the NESTED harness dirs: the feed-probe / round3z / v3p harnesses build in `TORCH_EXTENSIONS_DIR=/tmp/okc_fp29_ext/<module>/lock` (two levels). Use `/tmp/okc_*/*/lock` too.
+  - The 30-min auto purge doesn't help when you rerun right after a kill. Check `fuser <build_dir>/lock` and remove only locks without a live owner.
+  - **Which torch matters (MEASURED 2026-10-30 T3):** torch 2.14 (`.venv-judge`) locks with an OS advisory `FileLock` ("Hold an OS-level advisory lock (via filelock) rather than a lock file", cpp_extension). Its `lock` files **stay on disk after every successful load and are harmless**: the lock dies with its process.
+    - torch 2.11 (`.venv`) uses the O_EXCL FileBaton above, which hangs on ANY leftover file, including 2.14's harmless ones.
+    - Never mix the two venvs on one TORCH_EXTENSIONS_DIR.
+  - Diagnosis: threads in `hrtimer_nanosleep`, ~0 % CPU, no nvcc children (`cat /proc/<pid>/task/*/wchan`).
+- **[2026-10-30 T3] Local MoE-probe runs (round3/round3z/feed-probe/v3p) use `.venv-judge/bin/python`** (torch 2.14.1+cu130, the judge stack), as round3/README.md:57 says.
+  - `.venv` (torch 2.11+cu128) fails these load_inline builds with the system GCC: `List_inl.h ... need 'typename' ... [-Wtemplate-body]`.
+  - 16 fresh probe builds with 2 workers were OOM-killed at gpurun's 8 G cap. Use `OKC_MEM=12G` (gpurun is still serialized by the GPU lock).
+  - An OOM-killed build leaves exactly the stale locks above.
 
 ---
 

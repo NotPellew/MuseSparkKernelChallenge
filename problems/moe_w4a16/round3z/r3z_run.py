@@ -10,7 +10,9 @@ Arms per bs (8, 16), interleaved, rotating order every round, read-only 256 MB t
   V1z   OKC_SKSM=1                            dyn smem 147,200 (carveout 164)
   V1zp  OKC_SKSM=1 OKC_SKPAD=1                V1n's request again (host falls through to the c1b return): carveout 228, L1 back
   V1zq  OKC_SKSM=1 OKC_SKPAD=180224           half-way (176 KiB + 1 KiB reserved > 164 -> carveout 196): dose-response point
-  V1s / V1zs / V1zps   the same with OKC_STP=1 (per-phase %globaltimer stamps; stamp arms are only compared with each other)
+  V1zc  OKC_SKSM=1 OKC_SKCARVE=100            V1z's request, carveout FORCED to max smem (L1 back to ~28 KB): the carveout test
+                                              (KernelLab 30p F3: V1zp has V1n's code AND request, so it is an A/A, not a mechanism arm)
+  V1s / V1zs / V1zps / V1zcs   the same with OKC_STP=1 (per-phase %globaltimer stamps; stamp arms are only compared with each other)
 Pre-registered rule (written before any data): see README.md.
 """
 import json
@@ -31,9 +33,9 @@ SHAPES = [int(s) for s in os.environ.get("R3Z_SHAPES", "8,16").split(",")]
 OUT = os.path.join(C.ROOT, "h200", "results", "round3z_pad") if not C.LOCAL else os.path.join(HERE, "results_local")
 TAG = ("local" if C.LOCAL else "h200") + (f"_p{os.environ['R3Z_PROC']}" if os.environ.get("R3Z_PROC") else "")
 W = S.W
-STAMPED = ("V1s", "V1zs", "V1zps")
+STAMPED = ("V1s", "V1zs", "V1zps", "V1zcs")
 PAIRS = (("V1z", "V1n"), ("V1zp", "V1n"), ("V1zp", "V1z"), ("V1zq", "V1n"), ("V1zq", "V1z"), ("V1zs", "V1s"), ("V1zps", "V1s"),
-         ("V1zps", "V1zs"), ("V1s", "V1n"))
+         ("V1zps", "V1zs"), ("V1s", "V1n"), ("V1zc", "V1z"), ("V1zc", "V1n"), ("V1zcs", "V1zs"), ("V1zcs", "V1s"))
 T0 = time.time()
 
 
@@ -45,8 +47,9 @@ def arm_defs(mod, M, sfx):
     b = C.base_defines(mod, M, sfx)
     assert "-DOKC_WGS=1" not in b and "-DOKC_SKSM=1" not in b, b
     z, p, qq, st, sf = ("-DOKC_SKSM=1",), ("-DOKC_SKSM=1", "-DOKC_SKPAD=1"), ("-DOKC_SKSM=1", "-DOKC_SKPAD=180224"), ("-DOKC_STP=1",), tuple(sfx)
-    d = {"V1n": b + sf, "V1z": b + z + sf, "V1zp": b + p + sf, "V1zq": b + qq + sf,
-         "V1s": b + st + sf, "V1zs": b + z + st + sf, "V1zps": b + p + st + sf}
+    cv = ("-DOKC_SKSM=1", "-DOKC_SKCARVE=100")
+    d = {"V1n": b + sf, "V1z": b + z + sf, "V1zp": b + p + sf, "V1zq": b + qq + sf, "V1zc": b + cv + sf,
+         "V1s": b + st + sf, "V1zs": b + z + st + sf, "V1zps": b + p + st + sf, "V1zcs": b + cv + st + sf}
     if C.LOCAL:   # sm_120 has a 99 KB dynamic-smem cap and a 1-slot ring: the 176 KiB half-way pad cannot launch there
         del d["V1zq"]
     return d
@@ -94,7 +97,9 @@ def run():
         scr = {a: list(state["scratch"]) + ([dbg[a]] if a in dbg else []) for a in arms}
         fns = {a: (lambda a=a: e[a].okc_run(state["w"], scr[a], x, ids, tw, outs[a], state["lo"], state["cnt"], G)) for a in arms}
         graphs = {a: S.graph(fns[a]) for a in arms}
-        row = {"smem": {a: smem[f"bs{bs}_{a}"] for a in arms}}
+        row = {"smem": {a: smem[f"bs{bs}_{a}"] for a in arms},
+               "carve": {a: int(e[a].okc_carve_q()) for a in arms}}   # read back after the first launch set the attributes
+        log(f"R3Z_CARVE bs{bs} " + json.dumps(row["carve"]))
         for a in arms:
             ok, msg = C.reference.check_implementation(data, outs[a], weights)
             row[f"{a}_ref_ok"] = bool(ok)
@@ -145,8 +150,32 @@ def run():
 
 
 PH = ("routed", "first_a", "a_done", "first_b", "last_b", "b_done", "pass", "exit", "exit_max", "barrier", "final_exit", "spin_sum", "b_end_spread")
-# decision rule constants (README): gain = V1n - V1z (us), kept = V1zp - V1z, frac = kept / gain
-GAIN_MIN, AA_MAX, F_CAP, F_CODE = 0.30, 0.25, 0.70, 0.30
+# decision rule constants (README, revised 2026-10-30 19:4x CET before any box data, KernelLab 30p F1-F3):
+# gain = V1n - V1z (us); A/A = V1zp - V1n (same device code AND request: must be ~0); cfrac = (V1zc - V1z) / gain
+GAIN_MIN, AA_MAX, F_L1, F_NOTL1 = 0.30, 0.25, 0.70, 0.30
+H200_SMEM = {"V1n": 214784, "V1z": 147200, "V1zp": 214784, "V1zq": 180224, "V1zc": 147200,
+             "V1s": 214784, "V1zs": 147200, "V1zps": 214784, "V1zcs": 147200}
+
+
+def pattern_errors(r):
+    """F2: the request / carveout pattern must be what the arms claim, else the run says nothing"""
+    errs = []
+    for bs, row in r["cases"].items():
+        sm, cv = row.get("smem", {}), row.get("carve", {})
+        rel = [("V1zp", "==", "V1n"), ("V1zps", "==", "V1n"), ("V1s", "==", "V1n"), ("V1zs", "==", "V1z"), ("V1zc", "==", "V1z"),
+               ("V1zcs", "==", "V1z"), ("V1z", "<", "V1n")] + ([("V1z", "<", "V1zq"), ("V1zq", "<", "V1n")] if "V1zq" in sm else [])
+        for a, op, b_ in rel:
+            if a in sm and b_ in sm and not (sm[a] == sm[b_] if op == "==" else sm[a] < sm[b_]):
+                errs.append(f"{bs} smem {a}={sm[a]} not {op} {b_}={sm[b_]}")
+        if not r.get("local"):
+            errs += [f"{bs} smem {a}={sm.get(a)} != {v}" for a, v in H200_SMEM.items() if sm.get(a) != v]
+        for a, v in cv.items():
+            want = 100 if a in ("V1zc", "V1zcs") else -1
+            if v != want:
+                errs.append(f"{bs} carve {a}={v} != {want}")
+        if not cv:
+            errs.append(f"{bs} carve read-back missing")
+    return errs
 
 
 def decide(files=None):
@@ -157,28 +186,30 @@ def decide(files=None):
     if not rs:
         print("R3Z_DECIDE: no data")
         return 2
-    invalid = [x for r in rs for x in r.get("ref_fail", []) + [f"stamps {s}" for s in r.get("stamp_missing", [])]]
+    invalid = [x for r in rs for x in r.get("ref_fail", []) + [f"stamps {s}" for s in r.get("stamp_missing", [])] + pattern_errors(r)]
     cls = {}
     for bs in rs[0]["cases"]:
         pd = [r["cases"][bs]["paired_diff_us"] for r in rs if bs in r["cases"]]
         m = lambda k: [p[k][0] if k in p else None for p in pd]   # noqa: E731  per-process paired medians
-        z_n, zp_z, zp_n = m("V1z-V1n"), m("V1zp-V1z"), m("V1zp-V1n")
+        z_n, zp_n, zc_z, zc_n = m("V1z-V1n"), m("V1zp-V1n"), m("V1zc-V1z"), m("V1zc-V1n")
         gain = [-v for v in z_n]
-        frac = [k / g if g > 0 else None for k, g in zip(zp_z, gain)]
-        print(f"R3Z_{bs}: gain(V1n-V1z) per proc {gain}; pad kept (V1zp-V1z) {zp_z}; V1zp-V1n (A/A, must be ~0) {zp_n}; "
-              f"V1zq-V1z {m('V1zq-V1z')}; frac {frac}")
-        if any(abs(v) > AA_MAX for v in zp_n):
-            cls[bs] = "INVALID (V1zp vs V1n A/A beyond +-%.2f us)" % AA_MAX
+        cfrac = [(c / g if g > 0 else None) if c is not None else None for c, g in zip(zc_z, gain)]
+        print(f"R3Z_{bs}: gain(V1n-V1z) per proc {gain}; A/A V1zp-V1n (same code + request, must be ~0) {zp_n}; "
+              f"V1zc-V1z (forced carveout 100) {zc_z}; V1zc-V1n {zc_n}; cfrac {cfrac}; V1zq-V1z (dose) {m('V1zq-V1z')}")
+        if any(v is None or abs(v) > AA_MAX for v in zp_n):
+            cls[bs] = "INVALID (A/A V1zp vs V1n beyond +-%.2f us)" % AA_MAX
         elif any(g < GAIN_MIN for g in gain):
-            cls[bs] = "NO-GAIN (V1z gain < %.2f us in some process: the question is moot at this bs)" % GAIN_MIN
-        elif all(f >= F_CAP for f in frac):
-            cls[bs] = "L1-CAPACITY"
-        elif all(f <= F_CODE for f in frac):
-            cls[bs] = "CODE/OTHER (not carveout)"
+            cls[bs] = "NO-GAIN (the request-size gain V1n-V1z < %.2f us in some process: mechanism question moot at this bs)" % GAIN_MIN
+        elif any(f is None for f in cfrac):
+            cls[bs] = "REQUEST-SIZE GAIN REPLICATES; mechanism UNKNOWN (no V1zc data)"
+        elif all(f >= F_L1 for f in cfrac):
+            cls[bs] = "REQUEST-SIZE GAIN REPLICATES; CARVEOUT (forcing V1n's carveout, L1 ~28 KB, at V1z's request removes it)"
+        elif all(f <= F_NOTL1 for f in cfrac):
+            cls[bs] = "REQUEST-SIZE GAIN REPLICATES; NOT-CARVEOUT (it survives V1n's carveout: the request size itself, OR the carveout hint was ignored; PDL is off here, so UNEXPLAINED: read the stamps)"
         else:
-            cls[bs] = "MIXED"
+            cls[bs] = "REQUEST-SIZE GAIN REPLICATES; MECHANISM MIXED"
         print(f"R3Z_{bs}_CLASS {cls[bs]}")
-    print("R3Z_STAMPS (median us per phase; V1zs / V1zps / V1s)")
+    print("R3Z_STAMPS (median us per phase; V1s / V1zs / V1zps / V1zcs)")
     for bs in rs[0]["cases"]:
         for ph in PH:
             vals = {a: [r["cases"][bs][a].get(ph) for r in rs] for a in STAMPED}

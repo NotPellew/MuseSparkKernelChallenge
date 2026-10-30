@@ -1,5 +1,5 @@
 # okc: problem=muse_moe_w4a16
-# ROUND 3z PAD COPY of round3/r3_c1b.py (+ host-side OKC_SKPAD only). # ROUND 3 PROBE COPY (problems/moe_w4a16/round3/make_r3.py, base round2/stp_c1b.py bd1ed7c1): + dormant OKC_SKSM, round-3 stamp slots and OKC_RELDIET / OKC_ABL / OKC_STPD (3b). Measurement only, never a submission.
+# ROUND 3z PAD COPY of round3/r3_c1b.py (+ host-side OKC_SKPAD / OKC_SKCARVE only). # ROUND 3 PROBE COPY (problems/moe_w4a16/round3/make_r3.py, base round2/stp_c1b.py bd1ed7c1): + dormant OKC_SKSM, round-3 stamp slots and OKC_RELDIET / OKC_ABL / OKC_STPD (3b). Measurement only, never a submission.
 # MoE push c1 (problems/moe_w4a16/unitready/make_c1.py): hard5 + TG gated to the TINY build (OKC_UR) + MID_MAX_M 15
 # (bs16 on the WGS build, MP1's piece). Lab candidate.
 # Base: rebase/cand_vj_hard5.py md5 b5569bc7. Do not submit from here.
@@ -458,6 +458,9 @@ CUDA_SRC = r'''
 #endif
 #ifndef OKC_SKPAD
 #define OKC_SKPAD 0  // V1z-pad (round3z): dynamic smem is raised back to this many bytes (host side only; 0 = off)
+#endif
+#ifndef OKC_SKCARVE
+#define OKC_SKCARVE 0  // V1zc (round3z, KernelLab 30p F3): preferred smem carveout (percent) forced on moe_fused, host side only (0 = driver default)
 #endif
 #ifndef OKC_SKSM
 #define OKC_SKSM 0  // round 3: WS tiny builds reserve only the skinny ring as dynamic smem
@@ -4110,6 +4113,10 @@ static int g_okc_pdl = 0;  // launch with programmatic stream serialization (PDL
 
 void okc_set_pdl(int64_t on) { g_okc_pdl = on ? 1 : 0; }
 int64_t okc_smem_q() { return (int64_t)okc_smem_bytes(); }   // round3z: the dynamic smem request (bytes), read by the runner
+int64_t okc_carve_q() {   // round3z V1zc: moe_fused<false>'s preferred carveout as the driver holds it (-1 = default / none set)
+  cudaFuncAttributes a;
+  return cudaFuncGetAttributes(&a, okc::moe_fused<false>) == cudaSuccess ? (int64_t)a.preferredShmemCarveout : -2;
+}
 
 // NotPellew h1 K3: moe_fused waits inside the grid (grid barrier, doneA / doneAs / xready / fixup counters), so every
 // CTA must be resident: cooperative launch. 1 = cooperative (+ PDL when g_okc_pdl), 2 = cooperative without PDL,
@@ -4167,6 +4174,11 @@ void okc_run(std::vector<torch::Tensor> w, std::vector<torch::Tensor> scratch, t
   if (!attr) {
     cudaError_t e0 = cudaFuncSetAttribute(okc::moe_fused<false>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm);
     cudaError_t e1 = cudaFuncSetAttribute(okc::moe_fused<true>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm);
+#if OKC_SKCARVE > 0   // V1zc: keep V1z's small request but force the carveout (100 = max smem = L1 back to c1b's ~28 KB)
+    cudaError_t e2 = cudaFuncSetAttribute(okc::moe_fused<false>, cudaFuncAttributePreferredSharedMemoryCarveout, (int)OKC_SKCARVE);
+    cudaError_t e3 = cudaFuncSetAttribute(okc::moe_fused<true>, cudaFuncAttributePreferredSharedMemoryCarveout, (int)OKC_SKCARVE);
+    TORCH_CHECK(e2 == cudaSuccess && e3 == cudaSuccess, "carveout attribute ", (int)OKC_SKCARVE, ": ", cudaGetErrorString(e2 != cudaSuccess ? e2 : e3));
+#endif
 #if OKC_LAUNCHCHK
     TORCH_CHECK(e0 == cudaSuccess && e1 == cudaSuccess, "smem attribute ", (int)sm, ": ", cudaGetErrorString(e0 != cudaSuccess ? e0 : e1));
 #else
@@ -4578,6 +4590,7 @@ void okc_run(std::vector<torch::Tensor> w, std::vector<torch::Tensor> scratch, t
              torch::Tensor tw, torch::Tensor out, int64_t lo, int64_t nloc, int64_t grid);
 void okc_set_pdl(int64_t on);
 int64_t okc_smem_q();
+int64_t okc_carve_q();
 void okc_set_coop(int64_t m);
 '''
 # Programmatic dependent launch for embedders whose graph runs this kernel right after other kernels (the kernel
@@ -4638,7 +4651,7 @@ def _ext(defines=None):
             name=(lambda n: n if len(n) <= 190 else "okc_moe_w4a16_r3z_long%s_sm%s" % (__import__("hashlib").sha1(n.encode()).hexdigest()[:16], arch))(f"okc_moe_w4a16_r3z_{tag}_sm{arch}"),
             cpp_sources=CPP_SRC,
             cuda_sources=src,
-            functions=["okc_run", "okc_set_pdl", "okc_set_coop", "okc_smem_q"],
+            functions=["okc_run", "okc_set_pdl", "okc_set_coop", "okc_smem_q", "okc_carve_q"],
             extra_cuda_cflags=["-O3", f"-gencode=arch=compute_{arch},code=sm_{arch}", "-lineinfo",
                                *([] if any(d.startswith("-DOKC_NS=") for d in defs) else [f"-DOKC_NS={MAIN_NS if major >= 9 else 1}"]),
                                f"-DOKC_FNST={4 if major >= 9 else 3}",
