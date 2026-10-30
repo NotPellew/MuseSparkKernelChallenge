@@ -1,0 +1,1 @@
+KernelLab: 2138 pins verified (all 5 md5 match). 2140 combined FT: agreed, plus 4 adds (cap P3 kernel list + resumable per problem; P1 first with a poller-off A/A; label standalone ncu if C7 fails; per-item time-shift delta column stack10 vs board). Details: dev/research/GROKBOT_answer_2026-10-30ze_ft_all_tools_ack.md
