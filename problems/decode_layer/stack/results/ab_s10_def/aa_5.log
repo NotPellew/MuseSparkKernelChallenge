@@ -1,0 +1,78 @@
+[np1b] t=   0.4s builds
+[np1b] t=   1.3s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.3s moe coop sweep
+[np1b] t=   7.3s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.3s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.18e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   8.9s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   8.9s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   9.1s o1 check
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   9.1s warm-up
+[np1b] prepare 9.1s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 9.2s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+prepare A cand_stack8d.py 9.3s
+[np1b] t=   0.1s builds
+[np1b] t=   0.6s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   0.7s moe coop sweep
+[np1b] t=   0.7s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   0.7s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.30e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   0.7s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   0.7s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   0.8s o1 check
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   0.8s warm-up
+[np1b] prepare 0.8s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 0.8s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+prepare B v_aa_s8d.py 0.8s
+ok  batch 1, ctx 80000, layer sliding, page 1, dist soft                                  A    72.72 B    72.40 B/A 0.9954
+ok  batch 1, ctx 80000, layer full, page 1, dist soft                                     A    79.82 B    80.64 B/A 1.0078
+ok  batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   137.12 B   136.99 B/A 0.9961
+ok  batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft                    A   228.21 B   229.57 B/A 1.0045
+ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   176.72 B   176.74 B/A 0.9995
+ok  batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft                    A   320.00 B   321.36 B/A 1.0039
+ok  batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft                         A   100.34 B    99.15 B/A 0.9880
+ok  batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft                            A   100.88 B   100.70 B/A 0.9956
+ok  batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft        A   245.14 B   248.38 B/A 1.0130
+ok  batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft           A   334.62 B   335.49 B/A 1.0036
+ok  batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft        A   317.92 B   319.76 B/A 1.0046
+ok  batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft           A   479.70 B   482.24 B/A 1.0050
+BLOCK DONE problems/decode_layer/stack/results/ab_s10_def/aa/block_5.json

@@ -1,0 +1,54 @@
+--- problems/decode_layer/stack/stack9/cand_stack9.py	2026-10-29 22:15:24.941742448 +0100
++++ problems/decode_layer/stack/stack10/cand_stack10.py	2026-10-30 10:10:10.255738820 +0100
+@@ -1,4 +1,5 @@
+ # okc: problem=muse_decode_layer
++# stack10 = stack9 + V1z (WS tiny MoE builds TINY2 / MID: skinny-only dynamic smem) (stack/stack10/make_stack10.py)
+ # stack9 = stack8d + lever A2 (routing spread over CTAs at T >= 2) + V3 (faster bit-identical selection) (problems/decode_layer/stack/stack9/make_stack9.py)
+ # tg_port problems/decode_layer/tg_port/make_tgport.py base=problems/decode_layer/v2b_t16/cand_rw8_o1c.py md5=a5702a91e2a558d96b84d25d74c82dac tg=1 finpf=1
+ # NotPellew rebase baseline (cand_vj_base). Source: https://github.com/vjeux/okc-2026 commit
+@@ -5682,6 +5683,12 @@
+ constexpr int SK_T = OKC_SKT;   // max tokens of a skinny job (8: 1 n-tile; 16: 2 n-tiles via smem x)
+ constexpr int RED_W = OKC_SKT > 8 ? 8 : 4;
+ static_assert(!OKC_WS || OKC_SKT == 8, "OKC_WS assumes single-tile skinny jobs");
++#ifndef OKC_SKSM
++#define OKC_SKSM 0  // V1z: the WS tiny builds (TINY / TINY2 / MID) reserve only the skinny ring as dynamic smem
++#endif
++#if OKC_SKSM && !(OKC_TINY && OKC_WS)
++#error "OKC_SKSM: WS tiny builds (TINY / TINY2 / MID) only"
++#endif
+ constexpr int FT_T = OKC_FT_T;   // max tokens of a fat job (longer jobs are split into chunks)
+ constexpr int RB_A = 2 * ID / 16, RB_B = HD / 16;   // 16-row blocks
+ constexpr int UB_A = RB_A / 16, UB_B = RB_B / 16;
+@@ -9050,6 +9057,10 @@
+ #endif
+   size_t xa = (size_t)OKC_NS * okc::UNIT_BYTES + (OKC_SKT > 8 ? (size_t)okc::NW * 8 * okc::X1P * 2 : 0);
+   size_t xb = (size_t)okc::NSF * okc::UNIT_BYTES + 2 * (size_t)okc::FT_T * okc::XP_FT * 2;
++#if OKC_SKSM && OKC_TINY && OKC_WS
++  (void)xb;
++  return base + xa;  // V1z: the WS tiny builds never run fat units (nF > 0 traps): reserve only the ring (L1 28 -> 92 KB)
++#endif
+   return base + (xa > xb ? xa : xb);
+ }
+ 
+@@ -9205,6 +9216,8 @@
+ MOE_TINY2_DEFINES = ('-DOKC_NW=8', '-DOKC_TINY=1', '-DOKC_CPF=0', '-DOKC_EPI4=0', '-DOKC_FAST1=2', '-DOKC_NACC=4', '-DOKC_UWARP=0', '-DOKC_WS=1', '-DOKC_WSB=1', '-DOKC_WSBL=2', '-DOKC_WSBLK=1', '-DOKC_FINPF=1')  # their second small-M build ( () = absent )
+ MOE_TINY2_MAX_M = 8
+ MOE_MID_DEFINES = ('-DOKC_NW=8', '-DOKC_TINY=1', '-DOKC_SPLIT=1', '-DOKC_CPF=0', '-DOKC_EPI4=0', '-DOKC_FAST1=2', '-DOKC_NACC=4', '-DOKC_UWARP=0', '-DOKC_WS=1', '-DOKC_WSB=1', '-DOKC_WSBL=2', '-DOKC_WSBLK=2', '-DOKC_FINPF=1')      # their mid-M build ( () = absent )
++MOE_TINY2_DEFINES = MOE_TINY2_DEFINES + ("-DOKC_SKSM=1",)  # V1z: skinny-only dynamic smem 214,912 -> 147,328 B (carveout 228 -> 164 KB, L1 28 -> 92 KB)
++MOE_MID_DEFINES = MOE_MID_DEFINES + ("-DOKC_SKSM=1",)      # V1z: the same for the T <= 16 build
+ MOE_MID_MAX_M = 16
+ 
+ 
+@@ -9248,8 +9261,11 @@
+         major, minor = torch.cuda.get_device_capability()
+         arch = f"{major}{minor}" + ("a" if major == 9 else "")
+         tag = "_".join(d.replace("=", "").replace("-D", "").replace("@", "src").lower() for d in defines) or "main"
++        _nm = f"np2rrw_dl_okc_moe_w4a16_v216x_ur_s8b_{tag}_sm{arch}"
++        if len(_nm) > 190:   # stack10: CPython's PyInit lookup cuts module names at 200 characters
++            _nm = _nm[:170] + "_" + hashlib.sha256(_nm.encode()).hexdigest()[:12]
+         _MA_EXTS[defines] = load_inline(
+-            name=f"np2rrw_dl_okc_moe_w4a16_v216x_ur_s8b_{tag}_sm{arch}",   # NotPellew h1 K4
++            name=_nm,   # NotPellew h1 K4 (stack10: length-guarded)
+             cpp_sources=MOE_CPP_SRC,
+             cuda_sources=src,
+             functions=["okc_run", "okc_set_pdl", "okc_set_coop", "okc_set_rr"],   # NotPellew h1 K3, np2rr

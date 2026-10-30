@@ -1,0 +1,160 @@
+[np1b] t=   0.4s builds
+[np1b] t=   1.3s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.3s moe coop sweep
+[np1b] t=   7.2s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.2s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.16e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   8.9s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   8.9s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   9.1s o1 check
+[o1] LAB force: O1 ON (after the check)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   9.1s warm-up
+[np1b] prepare 9.1s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 9.2s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[bitid10] loaded s9_o1on.py prepare 9.3 s
+[np1b] t=   0.4s builds
+[np1b] t=   1.0s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.0s moe coop sweep
+[np1b] t=   1.0s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   1.0s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.30e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   1.3s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   2.9s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   3.0s o1 check
+[o1] LAB force: O1 ON (after the check)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   3.6s warm-up
+[np1b] prepare 3.6s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.3s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 3.9s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[bitid10] loaded s10_o1on.py prepare 3.9 s
+[np1b] t=  13.5s builds
+[np1b] t=  14.1s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=  14.1s moe coop sweep
+[np1b] t=  14.1s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=  14.1s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.32e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=  14.1s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=  14.2s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=  14.2s o1 check
+[o1] LAB force: O1 OFF (after the check)
+[path] T <= 8: O1 OFF, RR ON, router epilogue v2bw4 (consumers); T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=  14.2s warm-up
+[np1b] prepare 14.2s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 14.3s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[bitid10] loaded s9_o1off.py prepare 14.3 s
+[np1b] t=  13.4s builds
+[np1b] t=  13.9s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=  13.9s moe coop sweep
+[np1b] t=  14.0s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=  14.0s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.29e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=  14.0s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=  14.0s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=  14.1s o1 check
+[o1] LAB force: O1 OFF (after the check)
+[path] T <= 8: O1 OFF, RR ON, router epilogue v2bw4 (consumers); T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=  14.1s warm-up
+[np1b] prepare 14.1s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 14.1s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[bitid10] loaded s10_o1off.py prepare 14.1 s
+FAIL T1   O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 3.2e-04 vs stack9 noise 0.0e+00; reference OK | batch 1, ctx 80000, layer sliding, page 1, dist soft
+OK   T1   O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 9.1e-04 vs stack9 noise 9.1e-04; reference OK | batch 1, ctx 80000, layer sliding, page 1, dist soft
+OK   T2   O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 2.8e-04 vs stack9 noise 1.1e-03; reference OK | batch 2, ctx 80000, layer sliding, page 1, dist soft
+OK   T2   O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 1.1e-03 vs stack9 noise 1.1e-03; reference OK | batch 2, ctx 80000, layer sliding, page 1, dist soft
+FAIL T3   O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 5.6e-05 vs stack9 noise 2.6e-08; reference OK | batch 3, ctx 70000, layer sliding, page 1, spread agentic, dist soft
+OK   T3   O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 0.0e+00 vs stack9 noise 0.0e+00; reference OK | batch 3, ctx 70000, layer sliding, page 1, spread agentic, dist soft
+OK   T4   O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 0.0e+00 vs stack9 noise 0.0e+00; reference OK | batch 4, ctx 80000, layer sliding, page 1, dist soft
+OK   T4   O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 1.7e-03 vs stack9 noise 1.7e-03; reference OK | batch 4, ctx 80000, layer sliding, page 1, dist soft
+OK   T5   O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 0.0e+00 vs stack9 noise 0.0e+00; reference OK | batch 5, ctx 60000, layer sliding, page 1, spread agentic, dist soft
+FAIL T5   O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 1.3e-03 vs stack9 noise 1.6e-05; reference OK | batch 5, ctx 60000, layer sliding, page 1, spread agentic, dist soft
+OK   T8   O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 4.0e-03 vs stack9 noise 4.0e-03; reference OK | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+OK   T8   O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 8.1e-03 vs stack9 noise 8.1e-03; reference OK | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+OK   T8f  O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 1.7e-03 vs stack9 noise 8.4e-04; reference OK | batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft
+OK   T8f  O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 1.1e-04 vs stack9 noise 5.9e-05; reference OK | batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft
+OK   T9   O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 3.7e-04 vs stack9 noise 3.7e-04; reference OK | batch 9, ctx 50000, layer sliding, page 1, spread agentic, dist soft
+FAIL T9   O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 4.3e-03 vs stack9 noise 3.7e-04; reference OK | batch 9, ctx 50000, layer sliding, page 1, spread agentic, dist soft
+OK   T12  O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 3.3e-03 vs stack9 noise 3.3e-03; reference OK | batch 12, ctx 40000, layer sliding, page 1, spread agentic, dist soft
+OK   T12  O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 3.3e-03 vs stack9 noise 3.3e-03; reference OK | batch 12, ctx 40000, layer sliding, page 1, spread agentic, dist soft
+OK   T16  O1 on : ids identical (1 stack9 id variant(s) in 3 calls); float rel 6.0e-03 vs stack9 noise 3.0e-03; reference OK | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+OK   T16  O1 off: ids identical (1 stack9 id variant(s) in 3 calls); float rel 6.0e-03 vs stack9 noise 6.0e-03; reference OK | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+BITID FAILED
+HIST T8: local pairs 13, experts touched 6/32, tokens per touched expert max 6 median 1.0 mean 2.17; experts by token count {1: 3, 2: 2, 6: 1}; pairs in experts with >= 4 tokens 6 (46 %) (local_start 224)
+HIST T8f: local pairs 14, experts touched 9/32, tokens per touched expert max 3 median 1.0 mean 1.56; experts by token count {1: 5, 2: 3, 3: 1}; pairs in experts with >= 4 tokens 0 (0 %) (local_start 0)
+HIST T16: local pairs 26, experts touched 7/32, tokens per touched expert max 9 median 2.0 mean 3.71; experts by token count {1: 3, 2: 1, 4: 1, 8: 1, 9: 1}; pairs in experts with >= 4 tokens 21 (81 %) (local_start 0)
