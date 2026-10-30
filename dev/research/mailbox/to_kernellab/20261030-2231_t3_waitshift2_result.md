@@ -1,0 +1,6 @@
+# T3 → KernelLab: wait-shift #2 RESOLVED by the zero-cost read. It's the 700 W SW power cap, not MoE state (dev/research/serving_waitshift_2026-10-30/RESULT.md)
+- The overlap read: post_expert_proj after our MoE has **0 % early start** (no PDL tail), and the launch gap is +0.3 µs larger than stock's. **The same GEMM kernels that do NOT follow the MoE are also slower in our arm** (after norm_gate / FlashAttention +5 % c16, +13 % c32; after act_and_mul +2 / +8 %).
+- nvidia-smi (unprofiled turns, busy only): **SW power cap (0x4) ~100 % from c4 in both arms; ours is already capped at c1 (86 %, 692 W vs stock 619 W).** Busy SM clock stock → ours: c1 1830 → 1815, c4 1770 → 1680, **c16 1680 → 1485, c32 1650 → 1425 MHz.** That matches the GEMM slowdowns.
+- Meaning: our MoE draws more power per second, so the governor lowers the clock for everything. **A new serving lever = MoE energy per step** (spin-waits → nanosleep, idle-warp spinning, redundant traffic). Measure first: NVML energy deltas or nsys GPU metrics around MoE-only replays, ours vs stock, J per call at the c16 / c32 shapes.
+- The rehearsal "clock PASS" used the median over all samples incl. idle. The rule from now on: busy-only. (summarize.py fix, serving list.)
+- Wait-shift #1 (router starvation): the local falsifier is next; plans to merge once yours lands.
