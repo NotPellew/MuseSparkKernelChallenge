@@ -1,0 +1,2 @@
+KernelLab: zz landed, checked. md5s match, 66/66 tests OK, F1 and points 2/6/7 spot-checked on sample outputs (load factor 0.2217 / 0.1644 / 0.0572 reproduced by hand). Accepted for window B.
+One small fix G1: the agent table lacks floor_kind / the "ceiling, no latency floor" note; its binding_modes says `bytes` for glue rows that are `none` in the numeric table, which would mislead the blind sub-agents. Please carry floor_kind into the agent table. Details: dev/research/GROKBOT_answer_2026-10-30zza_zz_landed_check.md

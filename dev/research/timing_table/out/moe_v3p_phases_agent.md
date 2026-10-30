@@ -23,13 +23,13 @@ Sorted by time to gain vs the NOMINAL floor (4.8 TB/s, 989 TFLOP/s): the achieva
 | SHAPE | moe | okc::moe_fused [V3 clean arm] | A stream (first_a -> last A unit, median CTA) | bs=16 ep8 | top-10 by µs to gain | 60.42 |  | 25.40 |  | 25.40 | 21.34 | 4.40 | 1.25 | bytes |  |
 | GROUP | moe | okc::moe_fused [V3 clean arm] | B stream (last A -> last B unit, median CTA) | (all shapes) |  | 28.61 | 9.22 | 11.10 | 0.00 | 11.10 | 8.47 | 1.92 | 1.19 | bytes |  |
 | SHAPE | moe | okc::moe_fused [V3 clean arm] | B stream (last A -> last B unit, median CTA) | bs=16 ep8 | top-10 by µs to gain | 28.61 |  | 11.10 |  | 11.10 | 8.47 | 1.92 | 1.19 | bytes |  |
-| GROUP | moe | okc::moe_fused [V3 clean arm] | exit skew to the last CTA (exit -> exit_max) | (all shapes) |  | 3.33 | 1.79 | 3.33 | 1.79 | 5.12 | 5.12 | 1.01 |  |  |  |
-| SHAPE | moe | okc::moe_fused [V3 clean arm] | exit skew to the last CTA (exit -> exit_max) | bs=16 ep8 | top-10 by µs to gain | 3.33 |  | 3.33 |  | 3.33 | 3.33 | 0.58 |  | none |  |
-| SHAPE | moe | okc::moe_fused [V3 clean arm] | exit skew to the last CTA (exit -> exit_max) | bs=8 ep8 | top-10 by µs to gain |  | 1.79 |  | 1.79 | 1.79 | 1.79 | 0.43 |  | none |  |
-| GROUP | moe | okc::moe_fused [V3 clean arm] | prologue to first A unit (median CTA) | (all shapes) |  | 2.30 | 2.30 | 2.30 | 2.30 | 4.61 | 4.61 | 0.95 |  |  |  |
-| SHAPE | moe | okc::moe_fused [V3 clean arm] | prologue to first A unit (median CTA) | bs=8 ep8 | top-10 by µs to gain |  | 2.30 |  | 2.30 | 2.30 | 2.30 | 0.55 |  | none |  |
-| SHAPE | moe | okc::moe_fused [V3 clean arm] | prologue to first A unit (median CTA) | bs=16 ep8 | top-10 by µs to gain | 2.30 |  | 2.30 |  | 2.30 | 2.30 | 0.40 |  | none |  |
-| GROUP | moe | okc::moe_fused [V3 clean arm] | epilogue (last B -> exit, median CTA) | (all shapes) |  | 0.32 | 0.26 | 0.32 | 0.26 | 0.58 | 0.58 | 0.12 |  |  |  |
-| SHAPE | moe | okc::moe_fused [V3 clean arm] | epilogue (last B -> exit, median CTA) | bs=16 ep8 | top-10 by µs to gain | 0.32 |  | 0.32 |  | 0.32 | 0.32 | 0.06 |  | none |  |
-| SHAPE | moe | okc::moe_fused [V3 clean arm] | epilogue (last B -> exit, median CTA) | bs=8 ep8 | top-10 by µs to gain |  | 0.26 |  | 0.26 | 0.26 | 0.26 | 0.06 |  | none |  |
+| GROUP | moe | okc::moe_fused [V3 clean arm] | exit skew to the last CTA (exit -> exit_max) | (all shapes) |  | 3.33 | 1.79 | 3.33 | 1.79 | 5.12 | 5.12 | 1.01 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V3 clean arm] | exit skew to the last CTA (exit -> exit_max) | bs=16 ep8 | top-10 by µs to gain | 3.33 |  | 3.33 |  | 3.33 | 3.33 | 0.58 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V3 clean arm] | exit skew to the last CTA (exit -> exit_max) | bs=8 ep8 | top-10 by µs to gain |  | 1.79 |  | 1.79 | 1.79 | 1.79 | 0.43 |  | none (ceiling) |  |
+| GROUP | moe | okc::moe_fused [V3 clean arm] | prologue to first A unit (median CTA) | (all shapes) |  | 2.30 | 2.30 | 2.30 | 2.30 | 4.61 | 4.61 | 0.95 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V3 clean arm] | prologue to first A unit (median CTA) | bs=8 ep8 | top-10 by µs to gain |  | 2.30 |  | 2.30 | 2.30 | 2.30 | 0.55 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V3 clean arm] | prologue to first A unit (median CTA) | bs=16 ep8 | top-10 by µs to gain | 2.30 |  | 2.30 |  | 2.30 | 2.30 | 0.40 |  | none (ceiling) |  |
+| GROUP | moe | okc::moe_fused [V3 clean arm] | epilogue (last B -> exit, median CTA) | (all shapes) |  | 0.32 | 0.26 | 0.32 | 0.26 | 0.58 | 0.58 | 0.12 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V3 clean arm] | epilogue (last B -> exit, median CTA) | bs=16 ep8 | top-10 by µs to gain | 0.32 |  | 0.32 |  | 0.32 | 0.32 | 0.06 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V3 clean arm] | epilogue (last B -> exit, median CTA) | bs=8 ep8 | top-10 by µs to gain |  | 0.26 |  | 0.26 | 0.26 | 0.26 | 0.06 |  | none (ceiling) |  |
 | GROUP | moe |  | residual | (all shapes) |  | 3.62 | 3.54 |  |  |  |  |  |  |  |  |

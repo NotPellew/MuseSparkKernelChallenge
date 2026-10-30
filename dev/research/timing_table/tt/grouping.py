@@ -66,7 +66,9 @@ def agent_table(rows, top_n=10, basis="nominal"):
         gains = [_num(m["gain_nominal_us"]) for m in members if _num(m["gain_nominal_us"]) is not None]
         g["gain_nom_sum_us"] = sum(gains) if gains else ""
         g["ratio_nom_median"] = med if med is not None else ""
-        g["binding_modes"] = ",".join(sorted(set(binds)))
+        g["binding_modes"] = ",".join(sorted({_bind_label(m) for m in members if _bind_label(m) not in ("",)}))
+        g["floor_kinds"] = ",".join(sorted({m.get("floor_kind", "") for m in members if m.get("floor_kind", "")}))
+        g["floor_note"] = " | ".join(sorted({m.get("floor_note", "") for m in members if m.get("floor_note", "")}))
         g["gain_ach_sum_us"] = _sum(m["gain_achievable_us"] for m in members) if members and "gain_achievable_us" in members[0] else ""
         g["gain_nom_score_pct_sum"] = _sum(m.get("gain_nominal_score_pct", "") for m in members)
         g["time_moved_shapes"] = ",".join(dict.fromkeys(m["_label"] for m in members if m["time_moved"] == "YES"))
@@ -100,7 +102,9 @@ def agent_table(rows, top_n=10, basis="nominal"):
                 s["gain_ach_sum_us"] = m.get("gain_achievable_us", "")
                 s["gain_nom_score_pct_sum"] = m.get("gain_nominal_score_pct", "")
                 s["ratio_nom_median"] = med if med is not None else ""
-                s["binding_modes"] = m["binding_nominal"]
+                s["binding_modes"] = _bind_label(m)
+                s["floor_kinds"] = m.get("floor_kind", "")
+                s["floor_note"] = m.get("floor_note", "")
                 s["time_moved_shapes"] = m["_label"] if m["time_moved"] == "YES" else ""
                 s["moved_to_from"] = m.get("moved_to_from", "")
                 s["sources"] = m["phase_split_source"] or m["clean_source"]
@@ -122,9 +126,21 @@ def agent_table(rows, top_n=10, basis="nominal"):
     return out, labels
 
 
+def _bind_label(m):
+    """G1 (KernelLab zza): the agents must see the SAME floor status as the numeric table. A row whose floor_kind is `none`
+    (latency-bound, no measured latency floor) or `latency` is labelled by that kind, never by its nominal byte binding."""
+    fk = m.get("floor_kind", "")
+    if fk == "none":
+        return "none (ceiling)"
+    if fk == "latency":
+        return "latency"
+    return m["binding_nominal"]
+
+
 def agent_columns(labels):
     cols = ["row_kind", "problem", "candidate", "op_type", "role", "phase", "kernel", "shape", "n_shapes", "own_row_reason"]
     for lab in labels:
         cols += [f"{c}@{lab}" for c in PER_SHAPE]
-    return cols + ["gain_nom_sum_us", "gain_ach_sum_us", "gain_nom_score_pct_sum", "ratio_nom_median", "binding_modes", "time_moved_shapes",
+    return cols + ["gain_nom_sum_us", "gain_ach_sum_us", "gain_nom_score_pct_sum", "ratio_nom_median", "binding_modes", "floor_kinds", "floor_note",
+                   "time_moved_shapes",
                    "moved_to_from", "sources", "unit_source_note"] + FREE_TEXT

@@ -48,3 +48,6 @@ Closed open points above: sort key (switch), floors of latency-bound kernels (fl
 
 ## Do not
 Hand-edit any number in `out/`; add free text to the three agent columns here; use ncu dram bytes as a floor; give a share-only phase a gain.
+
+## G1 (KernelLab zza, applied by T3 2026-10-30 ~23:35 CET)
+The agent table now carries `floor_kinds` + `floor_note` (GROUP: the set over its members; SHAPE: the row's own). `binding_modes` follows floor_kind: a member with floor_kind `none` shows as `none (ceiling)` (and `latency` as `latency`), never as its nominal byte binding, so the blind agents see the same floor status as the numeric table. tt/grouping.py d28f6e9d; new test tests/test_g1_floor_kind_agent.py 17ff8c08; **68 tests OK**; samples regenerated, deterministic (two runs diff clean); stack8d agent table: 14 `none (ceiling)` cells.

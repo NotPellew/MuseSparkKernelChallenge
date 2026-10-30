@@ -23,16 +23,16 @@ Sorted by time to gain vs the NOMINAL floor (4.8 TB/s, 989 TFLOP/s): the achieva
 | SHAPE | moe | okc::moe_fused [V1n clean arm] | A: gate/up weight stream + MMA (first_a -> a_done) | bs=16 ep8 | top-10 by µs to gain | 68.39 |  | 33.38 |  | 33.38 | 29.31 | 5.78 | 1.44 | bytes |  |
 | GROUP | moe | okc::moe_fused [V1n clean arm] | B: down weight stream + MMA (first_b -> b_done) | (all shapes) |  | 35.72 | 11.77 | 18.22 | 0.00 | 18.22 | 15.58 | 3.16 | 1.49 | bytes |  |
 | SHAPE | moe | okc::moe_fused [V1n clean arm] | B: down weight stream + MMA (first_b -> b_done) | bs=16 ep8 | top-10 by µs to gain | 35.72 |  | 18.22 |  | 18.22 | 15.58 | 3.16 | 1.49 | bytes |  |
-| GROUP | moe | okc::moe_fused [V1n clean arm] | grid barrier wait (b_done -> pass) | (all shapes) |  | 3.42 | 3.15 | 3.42 | 3.15 | 6.57 | 6.57 | 1.35 |  |  |  |
-| SHAPE | moe | okc::moe_fused [V1n clean arm] | grid barrier wait (b_done -> pass) | bs=16 ep8 | top-10 by µs to gain | 3.42 |  | 3.42 |  | 3.42 | 3.42 | 0.59 |  | none |  |
-| SHAPE | moe | okc::moe_fused [V1n clean arm] | grid barrier wait (b_done -> pass) | bs=8 ep8 | top-10 by µs to gain |  | 3.15 |  | 3.15 | 3.15 | 3.15 | 0.76 |  | none |  |
-| GROUP | moe | okc::moe_fused [V1n clean arm] | routing prologue (to median CTA 'routed') | (all shapes) |  | 2.94 | 2.50 | 2.94 | 2.50 | 5.43 | 5.43 | 1.11 |  |  |  |
-| SHAPE | moe | okc::moe_fused [V1n clean arm] | routing prologue (to median CTA 'routed') | bs=16 ep8 | top-10 by µs to gain | 2.94 |  | 2.94 |  | 2.94 | 2.94 | 0.51 |  | none |  |
-| SHAPE | moe | okc::moe_fused [V1n clean arm] | routing prologue (to median CTA 'routed') | bs=8 ep8 | top-10 by µs to gain |  | 2.50 |  | 2.50 | 2.50 | 2.50 | 0.60 |  | none |  |
-| GROUP | moe | okc::moe_fused [V1n clean arm] | A->B handoff / credit spin (a_done -> first_b) | (all shapes) |  | 2.72 | 2.18 | 2.72 | 2.18 | 4.90 | 4.90 | 0.99 |  |  |  |
-| SHAPE | moe | okc::moe_fused [V1n clean arm] | A->B handoff / credit spin (a_done -> first_b) | bs=16 ep8 | top-10 by µs to gain | 2.72 |  | 2.72 |  | 2.72 | 2.72 | 0.47 |  | none |  |
-| SHAPE | moe | okc::moe_fused [V1n clean arm] | A->B handoff / credit spin (a_done -> first_b) | bs=8 ep8 | top-10 by µs to gain |  | 2.18 |  | 2.18 | 2.18 | 2.18 | 0.52 |  | none |  |
-| GROUP | moe | okc::moe_fused [V1n clean arm] | A first-load ramp (routed -> first A unit) | (all shapes) |  | 0.97 | 0.96 | 0.97 | 0.96 | 1.93 | 1.93 | 0.40 |  |  |  |
-| GROUP | moe | okc::moe_fused [V1n clean arm] | exit skew to the last CTA (exit -> exit_max) | (all shapes) |  | 0.62 | 0.63 | 0.62 | 0.63 | 1.26 | 1.26 | 0.26 |  |  |  |
-| GROUP | moe | okc::moe_fused [V1n clean arm] | final combine / epilogue (pass -> exit, median CTA) | (all shapes) |  | 0.33 | 0.25 | 0.33 | 0.25 | 0.58 | 0.58 | 0.12 |  |  |  |
+| GROUP | moe | okc::moe_fused [V1n clean arm] | grid barrier wait (b_done -> pass) | (all shapes) |  | 3.42 | 3.15 | 3.42 | 3.15 | 6.57 | 6.57 | 1.35 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V1n clean arm] | grid barrier wait (b_done -> pass) | bs=16 ep8 | top-10 by µs to gain | 3.42 |  | 3.42 |  | 3.42 | 3.42 | 0.59 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V1n clean arm] | grid barrier wait (b_done -> pass) | bs=8 ep8 | top-10 by µs to gain |  | 3.15 |  | 3.15 | 3.15 | 3.15 | 0.76 |  | none (ceiling) |  |
+| GROUP | moe | okc::moe_fused [V1n clean arm] | routing prologue (to median CTA 'routed') | (all shapes) |  | 2.94 | 2.50 | 2.94 | 2.50 | 5.43 | 5.43 | 1.11 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V1n clean arm] | routing prologue (to median CTA 'routed') | bs=16 ep8 | top-10 by µs to gain | 2.94 |  | 2.94 |  | 2.94 | 2.94 | 0.51 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V1n clean arm] | routing prologue (to median CTA 'routed') | bs=8 ep8 | top-10 by µs to gain |  | 2.50 |  | 2.50 | 2.50 | 2.50 | 0.60 |  | none (ceiling) |  |
+| GROUP | moe | okc::moe_fused [V1n clean arm] | A->B handoff / credit spin (a_done -> first_b) | (all shapes) |  | 2.72 | 2.18 | 2.72 | 2.18 | 4.90 | 4.90 | 0.99 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V1n clean arm] | A->B handoff / credit spin (a_done -> first_b) | bs=16 ep8 | top-10 by µs to gain | 2.72 |  | 2.72 |  | 2.72 | 2.72 | 0.47 |  | none (ceiling) |  |
+| SHAPE | moe | okc::moe_fused [V1n clean arm] | A->B handoff / credit spin (a_done -> first_b) | bs=8 ep8 | top-10 by µs to gain |  | 2.18 |  | 2.18 | 2.18 | 2.18 | 0.52 |  | none (ceiling) |  |
+| GROUP | moe | okc::moe_fused [V1n clean arm] | A first-load ramp (routed -> first A unit) | (all shapes) |  | 0.97 | 0.96 | 0.97 | 0.96 | 1.93 | 1.93 | 0.40 |  | none (ceiling) |  |
+| GROUP | moe | okc::moe_fused [V1n clean arm] | exit skew to the last CTA (exit -> exit_max) | (all shapes) |  | 0.62 | 0.63 | 0.62 | 0.63 | 1.26 | 1.26 | 0.26 |  | none (ceiling) |  |
+| GROUP | moe | okc::moe_fused [V1n clean arm] | final combine / epilogue (pass -> exit, median CTA) | (all shapes) |  | 0.33 | 0.25 | 0.33 | 0.25 | 0.58 | 0.58 | 0.12 |  | none (ceiling) |  |
 | GROUP | moe |  | residual | (all shapes) |  | 0.67 | 1.83 |  |  |  |  |  |  |  |  |
