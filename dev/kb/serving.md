@@ -180,3 +180,4 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
   3. MoE A2 (larger-N / dequant once for split hot experts at bs128 / 256, ~11 µs / layer at bs256 CLAIMED): parked for the kernel track, a serving candidate via co-build.
   4. Next box window with serving: a c1 profile with the router forced serial + a c4 profile.
 - MoE math closures (MEASURED, KernelLab 2220 + T3 re-check of sass_loops.py): c1b is already fragment-native, **15.4 vector ops / NVFP4 word ≈ floor + 0.5 overhead**, so a repack is ≤ 0.3 µs (closed); scale-LUT 61 vs 18.1 instr / word (closed).
+- Router exposed time, quoted per concurrency (KernelLab zp; R2-R1 charging-rule range): **c16 1.13-1.25 ms / step, c32 ~1.30-1.44 ms / step** (c1 0.32). Desk items 1 (the post_expert_proj after-MoE trace read) and the router-starvation falsifier are zero-cost / local: do them in any free desk slot, not only after Nov 5.
