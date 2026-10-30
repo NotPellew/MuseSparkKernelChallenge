@@ -69,6 +69,10 @@ def main():
         f.write(text)
     if os.path.exists(dst):
         os.chmod(tmp, os.stat(dst).st_mode & 0o7777)
+    else:   # a NEW --out file: the umask mode, not mkstemp's 0600 (KernelLab zzd nit 1)
+        um = os.umask(0)
+        os.umask(um)
+        os.chmod(tmp, 0o666 & ~um)
     os.replace(tmp, dst)
     print(f"wrote {dst}: {len(picked)} lines moved into the block")
 

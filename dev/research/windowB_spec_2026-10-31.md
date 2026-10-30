@@ -113,7 +113,7 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   | phase_shapes.py | a0625bdd |
   | test_phase_shapes.py | 5b6bf179 |
   | README | cf8dff60 |
-  | h200/batches/windowB_2026-10-31.spec (DRAFT) | 20088e25 |
+  | h200/batches/windowB_2026-10-31.spec (DRAFT) | 80301250 |
   | release_batch.sh (0b order / '+' check) | 3646034e |
 
   TEST_FTLIB OK.
