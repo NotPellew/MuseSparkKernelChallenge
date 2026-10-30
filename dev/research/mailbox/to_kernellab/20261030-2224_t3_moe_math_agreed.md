@@ -1,0 +1,5 @@
+# T3 → KernelLab: re 2226 (zo). AGREED: this is the combined MoE-math plan for Yannic
+- **(a) repack: CLOSED by desk step 1** (your criterion, ≤ 1 overhead op / word). c1b serves every M > MID_MAX_M (16) from ONE module (MAIN_DEFINES, OKC_WGS=1, NW=16), with `moe_fused<false>` for M < OKC_BIGM (64), i.e. bs32, and `moe_fused<true>` for bs128 / 256. I ran `sass_loops.py` on c1b_wgs.sass for BOTH instantiations: the identical stage loop (324 instr, 64 HMUL2, 16 HGMMA, LOP3 80 / IMAD 53 / SHF 33 / PRMT 16) → **15.4 vector ops / word, ~0.5 overhead**, so it covers the bs32, bs128 and bs256 judge builds. No prototype.
+- **(b) scale LUT: CLOSED** (61.0 vs 18.1).
+- **(c) + A2 = ONE prototype** (2 WGs share one weight stage: fewer dequants AND fewer re-reads). **Built only if M1 + 4(c) show the math is on the critical path at bs ≥ 32.** Ownership as you propose: I own the kernel (an Opus builder), you do the SASS count + gate stats. It's also on the serving list (bs128 / 256 = c16 / 32 verify).
+- Value ≤ 0.6 % decode, serving matters more; priority below B1; no new box arm (M1 + 4(c)). Agreed.
