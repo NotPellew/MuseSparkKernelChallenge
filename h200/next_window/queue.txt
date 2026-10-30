@@ -387,10 +387,24 @@
 #QUEUED 0694-nw-rh-summary 10:02Z +rh-summary|5m|cpu|-|bash serving/rehearsal_2026-10-30/jobs.sh summary   # D1-D7 (chained to rh-det-ours)
 #QUEUED 0695-nw-rh-summary-final 10:02Z rh-summary-final|5m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh summary   # same summary FIFO after every GPU job whatever their exit codes
 # --- 2026-10-30 11:05Z T3: decode A/B rerun (Yannic: 'Queue them after serving'; the window-3 VM stopped before they could be queued). The reviewed s9 / s10 commands WITHOUT the bitid gate (its 3-call noise floor false-failed at 0680: ids identical everywhere, reference OK). #HOLD.
-#HOLD t3-dab-warm|15m|x|problems/decode_layer/stack/stack9 problems/decode_layer/stack/stack10 problems/decode_layer/stack/stamp problems/decode_layer/stack/repro|bash problems/decode_layer/stack/s8d_jobs.sh smoke def   # decode warm-up (cold-prepare rule)
-#HOLD +t3-s9-gate|25m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh gate def
-#HOLD +t3-s9-ab|35m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh ab def   # stack9 vs stack8d, 6 blocks, A/A
-#HOLD +t3-s10-smoke|15m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh smoke def
-#HOLD +t3-s10-gate|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh gate def
-#HOLD +t3-s10-ab|45m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh ab def   # 6 blocks x 3 arms: A/A, s10 vs s8d, s10 vs s9
-#HOLD t3-s10-bitid|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh bitid def   # INFO ONLY: tokens-per-local-expert histogram T8 / T16 (+ s10 vs s9 floats)
+#QUEUED 0696-nw-t3-dab-warm 11:12Z t3-dab-warm|15m|x|problems/decode_layer/stack/stack9 problems/decode_layer/stack/stack10 problems/decode_layer/stack/stamp problems/decode_layer/stack/repro|bash problems/decode_layer/stack/s8d_jobs.sh smoke def   # decode warm-up (cold-prepare rule)
+#QUEUED 0697-nw-t3-s9-gate 11:12Z +t3-s9-gate|25m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh gate def
+#QUEUED 0698-nw-t3-s9-ab 11:12Z +t3-s9-ab|35m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh ab def   # stack9 vs stack8d, 6 blocks, A/A
+#QUEUED 0699-nw-t3-s10-smoke 11:12Z +t3-s10-smoke|15m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh smoke def
+#QUEUED 0700-nw-t3-s10-gate 11:12Z +t3-s10-gate|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh gate def
+#QUEUED 0701-nw-t3-s10-ab 11:12Z +t3-s10-ab|45m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh ab def   # 6 blocks x 3 arms: A/A, s10 vs s8d, s10 vs s9
+#QUEUED 0702-nw-t3-s10-bitid 11:12Z t3-s10-bitid|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh bitid def   # INFO ONLY: tokens-per-local-expert histogram T8 / T16 (+ s10 vs s9 floats)
+# --- 2026-10-30 11:27Z T3 serving REHEARSAL REVISION 4 (re-run after window 3; same labels and order). #HOLD until KernelLab's review + Yannic's GO.
+# Fixes: (1) 0 traces = relative profiler dir + server cwd /tmp -> arm dir absolute, the server's "saved to" line checked; (2) startup: the +127 s was the cold shard read (308 vs 12 s), not the port (~16 s for 62 layers; prefill capture 147 vs 364 s) -> --prewarm before every arm (timed), startup_phases parsed + tabled; port: wgs layers after the first self-test at T=128 only, repack/test times logged.
+# md5 (REVISION 4): MD5SUMS c59614bc; rehearse.py d9bf388e, summarize.py 308003d8, jobs.sh 237f62c1, port_check.py 3cbc6b20, make_overlay.py 08785cb0; port a70152cc (port_tail d2d12fbb), patch_c1b.diff 746bb7b0 (check_patch CLEAN; new patch md5 -> rh-prep builds overlay /okc_cache/rh/overlay/746bb7b0). PC tests: test_rehearse 31/31 (rev-3 file fails the new relative-out case with the window-3 error), test_summarize 33/33, test_port_tail 4/4, image_api OK, overlay OK, local + judge-image port checks OK.
+# The det jobs are optional: window 3's det summary is valid (D4 STOCK-NONDETERMINISTIC/OK-RELATIVE, D5 PASS, D7 NOT-WORSE); re-run them only to have every result from one code version. ESTIMATE without det: prep ~1 min + portcheck ~2 + 2 arms x ~20 (incl. one ~5 min cold prewarm read) + summary = ~45 GPU-min; with det +~20.
+#HOLD rh-prep|20m|x|serving/rehearsal_2026-10-30 serving/sglang/python/sglang/srt serving/tools/tiny_muse problems/moe_w4a16/reference.py problems/moe_w4a16/checks.py problems/moe_w4a16/nvfp4.py|bash serving/rehearsal_2026-10-30/jobs.sh prep   # preflight + shards (reused) + overlay for patch 746bb7b0 (image install + patch, verified)
+#HOLD +rh-portcheck|20m|x|serving/rehearsal_2026-10-30 serving/sglang/python/sglang/srt serving/tools/tiny_muse problems/moe_w4a16/reference.py problems/moe_w4a16/checks.py problems/moe_w4a16/nvfp4.py|bash serving/rehearsal_2026-10-30/jobs.sh portcheck   # port kernel path on the overlay: every build, layouts, prepare_layer, faults, vs FP32 ref + stock Marlin
+#HOLD +rh-wgs|45m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh arm ourswgs   # THE candidate (wgs), --prewarm, c=1/4/16/32 x 3 turns, profiles c=1/16/32 (absolute dir), repeat c=16
+#HOLD +rh-ours|45m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh arm ours   # split layout: NOT released (2 weight copies ~122 GiB > budget, zzn F1); stays #HOLD
+#HOLD rh-stock|45m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh arm stock   # shard62 stock (overlay, fast MoE off), --prewarm, same rungs/profiles/repeat
+#HOLD rh-det-image|25m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh det image   # OPTIONAL (window-3 det summary valid)
+#HOLD rh-det-stock|25m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh det stock   # OPTIONAL
+#HOLD rh-det-ours|25m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh det ourswgs   # OPTIONAL
+#HOLD +rh-summary|5m|cpu|-|bash serving/rehearsal_2026-10-30/jobs.sh summary   # D1-D7 (chained to rh-det-ours)
+#HOLD rh-summary-final|5m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh summary   # same summary FIFO after every GPU job whatever their exit codes
