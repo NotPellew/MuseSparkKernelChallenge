@@ -1,5 +1,27 @@
 # Single-H200 serving rehearsal + c1b MoE port (2026-10-29/30)
 
+**Revision 4 (2026-10-30 11:25Z), after window 3 (jobs 0687-0695; the det summary was valid: D4
+STOCK-NONDETERMINISTIC/OK-RELATIVE, D5 PASS, D7 NOT-WORSE; both shard62 arms ended rc 1 on traces only):**
+1. **Profiler: 0 trace files.** rehearse.py passed a repo-RELATIVE `output_dir` / `SGLANG_TORCH_PROFILER_DIR`
+   (`h200/results/.../prof`) while starting the server with `cwd=/tmp`; the server wrote every trace (its log:
+   "Profiling done. Traces are saved to: h200/results/...") under `/tmp/h200/...` inside the container. Fix: the arm
+   directory is made absolute; the server's own "saved to" line is parsed and a mismatch fails the arm naming the
+   directory. Test: a relative `--out` against the fake server (which, like SGLang, resolves the path against its
+   cwd /tmp) reproduces the window-3 error with the revision-3 rehearse.py and passes with revision 4.
+2. **Startup +127 s was the page cache, not the port** (MEASURED, server logs, s): shard read 308 (ours, first arm,
+   cold) vs 12 (stock, second arm, warm); the port's prepare of all 62 layers ~16 s wall (sum of per-layer totals
+   20.7 s incl. a 1.7 s cached build); prefill-graph capture 147 (ours) vs 364 (stock); draft load 8.5 vs 0.4 (cold);
+   an unexplained 22 s (ours) vs ~0 s between the last graph capture and KV sizing (UNVERIFIED cause). DERIVED with a
+   warm cache, ours would be healthy ~170 s BEFORE stock. Changes: `--prewarm` reads the model once before each arm
+   (time and GB/s recorded, not hidden) so time-to-healthy compares arms; every SGLang startup phase is parsed into
+   `startup_phases` and tabled by summarize.py; the port logs repack vs self-test time per layer; after a device's
+   first layer passed the full sweep, a `wgs` layer self-tests at T=128 only (its routing provably touches all 32
+   local experts, guarded in the self-test; T=8 ran the same build), `split` keeps T=8 + T=128.
+   **Does the judge count startup?** Not as a score (RULES: throughput at stock's interactivity, TTFT <= 2x per
+   request), but server start is inside the scored run's 90 min and the check's 35-min deadline (RECON:57,140).
+   On the node the port adds ~16-21 s of prepare per rank plus ONE cold JIT of the WGS module (the patch may carry
+   source files only, so no prebuilt extension; judge image: 90 s for 4 modules MEASURED, wgs needs 1).
+
 **Revision 3 (2026-10-30 09:05Z), after the first box run (jobs 0669-0677, nothing measured end to end):**
 1. 0671 (every "our tree" arm): the server died in the radix cache with `rust_tree_core.mem_cache is not bundled or
    cached, and Rust extension build mode is 'never'`. serving/sglang is a source-only checkout; the image builds
@@ -118,6 +140,9 @@ within the kernel's own noise, `out/port_check_local.log`).
 | revision 3: `test_rehearse.py` (29 cases, +6: flush with ?timeout= between passes, delta and cumulative logprobs, dropped logprob, flush refused, /generate 400 body, tree without TreeCore) | **TEST_REHEARSE OK (29 cases)** |
 | revision 3: `image_api_check.py` (judge image, CPU) | **IMAGE_API OK** |
 | revision 3: `test_overlay_image.sh` (judge image, CPU, 3 controls) | **TEST_OVERLAY OK** |
+| revision 4: `test_rehearse.py` (31 cases, +2: relative `--out` finds the traces (the rev-3 file fails it with the window-3 error), traces saved elsewhere -> rc 1 naming the dir; prewarm recorded) | **TEST_REHEARSE OK (31 cases)** |
+| revision 4: `test_port_tail.py` (+1: wgs per-layer sizes, T=128 routing touches all 32 experts at EP1 and EP8 offsets 0/32/224) | **TEST_PORT_TAIL OK (4 cases)** |
+| revision 4: local `port_check.py`, `image_check.sh` (4 faults bit-identical to stock), `test_overlay_image.sh`, `image_api_check.py`, `check_patch` | all OK / CLEAN |
 | judge-image import of the patched tree | IMPORT_OK, default layout wgs |
 
 Review notes kept as constraints (not bugs under the judge flags): N1 the per-device scratch is shared by every

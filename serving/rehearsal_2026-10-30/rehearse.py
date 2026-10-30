@@ -339,16 +339,54 @@ def check_traces(found: dict) -> list:
 
 
 FAST_RE = re.compile(r"fast path, layout=(\w+), build ([\d.]+)s, total ([\d.]+)s(?:, copies ([\d.]+) GiB)?")
+SAVED_RE = re.compile(r"Profiling done\. Traces are saved to: (\S+)")
+# Startup phases SGLang logs with their own elapsed times (window 3: the +127 s of ours was the cold shard read)
+PHASE_RES = {
+    "shard_read_s": re.compile(r"Multi-thread loading shards: 100% Completed \| 1/1 \[(\d+):(\d+)<"),
+    "weight_load_s": re.compile(r"Load weight end\. elapsed=([\d.]+) s, type=MuseSpark"),
+    "draft_load_s": re.compile(r"Load weight end\. elapsed=([\d.]+) s, type=DFlash"),
+    "prefill_capture_s": re.compile(r"Capture target prefill CUDA graph end\. elapsed=([\d.]+) s"),
+    "verify_capture_s": re.compile(r"Capture target verify CUDA graph end\. elapsed=([\d.]+) s"),
+    "draft_capture_s": re.compile(r"Capture draft verify CUDA graph end\. elapsed=([\d.]+) s"),
+}
+
+
+def startup_phases(log: str) -> dict:
+    out = {}
+    for k, rx in PHASE_RES.items():
+        m = rx.search(log)
+        if m:
+            g = m.groups()
+            out[k] = float(g[0]) * 60 + float(g[1]) if k == "shard_read_s" else float(g[0])
+    return out
 
 
 def parse_log(log: str) -> dict:
     lines = [ln for ln in log.splitlines() if "[fast-moe]" in ln]
     fast = [m.groups() for m in (FAST_RE.search(ln) for ln in lines) if m]
     kv = [ln for ln in log.splitlines() if "#tokens" in ln or "max_total_num_tokens" in ln]
+    phases = startup_phases(log)
+    if fast:
+        phases["fast_moe_prepare_s"] = sum(float(f[2]) for f in fast)
     return {"fast_moe_lines": lines, "n_fast": len(fast), "n_fallback": sum("stock Marlin" in ln for ln in lines),
             "fast_layouts": sorted({f[0] for f in fast}),
             "fast_build_s": [float(f[1]) for f in fast], "fast_total_s": [float(f[2]) for f in fast],
-            "fast_copies_gib": [float(f[3]) for f in fast if f[3] is not None], "kv_lines": kv[:6]}
+            "fast_copies_gib": [float(f[3]) for f in fast if f[3] is not None], "kv_lines": kv[:6],
+            "startup_phases": phases, "trace_saved_to": sorted(set(SAVED_RE.findall(log)))}
+
+
+def prewarm(paths: list) -> dict:
+    """Read every file once so time-to-healthy compares arms, not page-cache state (window 3: the first arm read the
+    72 GB shard cold in 308 s, the next one warm in 12 s). The read time is recorded, not hidden."""
+    t0, n = time.time(), 0
+    for root in paths:
+        for base, _, files in os.walk(root):
+            for f in sorted(files):
+                with open(os.path.join(base, f), "rb") as fh:
+                    while chunk := fh.read(64 << 20):
+                        n += len(chunk)
+    dt = time.time() - t0
+    return {"prewarm_s": dt, "prewarm_gb": n / 1e9, "prewarm_gb_s": n / 1e9 / dt if dt > 0 else None}
 
 
 def validate(res: dict, *, arm: str, expected_layers: int, rungs: list, turns: int, repeat: list, passes: int) -> list:
@@ -396,9 +434,11 @@ def main() -> int:
     ap.add_argument("--startup-timeout", type=float, default=2400)
     ap.add_argument("--deadline", type=float, default=2520, help="whole-arm wall limit (s); keep below the job timeout")
     ap.add_argument("--trace-wait", type=float, default=240, help="s to wait for the asynchronous profiler export")
+    ap.add_argument("--prewarm", action="store_true", help="read the model once before launching (time recorded)")
     args = ap.parse_args()
     name = args.arm + (f".{args.tag}" if args.tag else "")
-    outdir = os.path.join(args.out, name)
+    # absolute: the server runs with cwd=/tmp, so a relative profiler dir lands under /tmp (window 3: 0 traces)
+    outdir = os.path.abspath(os.path.join(args.out, name))
     prof_dir = os.path.join(outdir, "prof")
     os.makedirs(prof_dir, exist_ok=True)
     for f in glob.glob(os.path.join(prof_dir, "*")) + [os.path.join(outdir, "result.json")]:
@@ -432,6 +472,9 @@ def main() -> int:
         if res["no_hicache"]:  # deviation from the judge flags, only if the box lacks host RAM
             cmd.remove("--enable-hierarchical-cache")
         open(os.path.join(outdir, "server.log"), "w").close()
+        if args.prewarm:
+            res.update(prewarm([args.model]))
+            print(f"[{name}] prewarm {res['prewarm_gb']:.1f} GB in {res['prewarm_s']:.0f}s", flush=True)
         res["startup_s"] = start_server(cmd, arm_env(args.arm, prof_dir), os.path.join(outdir, "server.log"), base,
                                         args.startup_timeout, holder)
         print(f"[{name}] healthy after {res['startup_s']:.0f}s", flush=True)
@@ -463,6 +506,10 @@ def main() -> int:
         smi.stop()
     log = open(os.path.join(outdir, "server.log"), errors="replace").read()
     res.update(parse_log(log))
+    elsewhere = [d for d in res["trace_saved_to"] if d != prof_dir]  # we pass prof_dir; the server echoes it
+    if elsewhere:
+        res["errors"].append(f"the server saved traces to {elsewhere} (its cwd is /tmp), not {prof_dir}")
+        rc = rc or 1
     res["log_markers"] = [ln for ln in log.splitlines() if any(k in ln for k in (
         "Load weight", "Capture", "captured", "KV Cache", "max_total_num_tokens", "Traceback", "Error", "fired up"))][:80]
     verr = validate(res, arm=args.arm, expected_layers=expected_layers, rungs=rungs, turns=args.turns, repeat=rep,

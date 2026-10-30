@@ -65,7 +65,7 @@ case $MODE in
     [[ -f $RH/shard62/DONE ]] || { echo "RH_FAIL no $RH/shard62 (run prep)"; exit 14; }
     [[ $ARG == stock || $ARG == ourswgs || $ARG == ours ]] || { echo "RH_FAIL arm $ARG"; exit 2; }
     python3 -u $R/rehearse.py --model "$RH/shard62" --arm "$ARG" --rungs 1,4,16,32 --turns 3 --prompt 4096 \
-      --profile-rungs 1,16,32 --repeat-rung 16 --out "$OUT/shard62" --deadline 2520   # job timeout 45 min
+      --profile-rungs 1,16,32 --repeat-rung 16 --out "$OUT/shard62" --deadline 2520 --prewarm   # job timeout 45 min
     exit $?
     ;;
   det)
@@ -75,7 +75,7 @@ case $MODE in
     rc=0
     for s in s0 s1; do  # two server starts, each with two passes over the same prompts (flush_cache between)
       python3 -u $R/rehearse.py --model "$RH/shard2" --arm "$ARG" --tag "$s" --rungs 4,16 --turns 2 --prompt 2048 \
-        --passes 2 --logprob --out "$OUT/det" --startup-timeout 600 --deadline 700 || rc=$?   # 2 x 700 s < 25 min
+        --passes 2 --logprob --out "$OUT/det" --startup-timeout 600 --deadline 700 --prewarm || rc=$?   # 2 x 700 s < 25 min
     done
     exit $rc
     ;;

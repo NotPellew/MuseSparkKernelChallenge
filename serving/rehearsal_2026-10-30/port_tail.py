@@ -301,15 +301,27 @@ def _synthetic(t: int, n_experts: int, lo: int, seed: int, dev):
     return x, top.indices.to(torch.int32), (top.values / top.values.sum(-1, keepdim=True)).float()
 
 
+def _per_layer_sizes(layout: str) -> tuple:
+    """After the device's first layer passed the full sweep (kernel code is shared by every layer), a
+    later layer only has to prove ITS repacked weights: T=128 touches all 32 local experts (checked in
+    _self_test). split / full also run T=8 for the skinny builds' own copy."""
+    return (128,) if layout == "wgs" else (8, 128)
+
+
 def _self_test(fast: FastMoe, layer, full: bool) -> str:
     """Kernel vs FP32 reference on this layer's real weights. full: every build and the 384-token
-    chunk tail; else one WS and one WGS shape. Raises on any miss (prepare_layer then falls back)."""
-    sizes = (1, 4, 8, 16, 17, 32, 128, 256, 385) if full else (8, 128)
+    chunk tail; else _per_layer_sizes. Raises on any miss (prepare_layer then falls back)."""
+    sizes = (1, 4, 8, 16, 17, 32, 128, 256, 385) if full else _per_layer_sizes(fast.layout)
     gs13, gs2 = fast.weights[2], fast.weights[5]
     eff = 1.0 + fast.weights[7].float()
     worst = []
     for t in sizes:
         x, ids, tw = _synthetic(t, layer.global_num_experts, fast.local_start, 4242 + t, fast.device)
+        if t == 128:
+            local = ids - fast.local_start
+            touched = int(torch.unique(local[(local >= 0) & (local < _LOCAL_EXPERTS)]).numel())
+            if touched != _LOCAL_EXPERTS:
+                raise RuntimeError(f"self-test T=128 routing touched {touched} of {_LOCAL_EXPERTS} local experts")
         out = _run(fast, x, ids, tw).float()
         ref = _reference(layer, x, ids, tw, gs13, gs2, eff, fast.local_start)
         den = float(ref.norm())
@@ -351,13 +363,16 @@ def prepare_layer(layer, *, group_size: int, layout: str = DEFAULT_LAYOUT) -> Op
         dev = layer.gate_up_proj.device
         fast = FastMoe(weights=_build_weights(layer, layout, norm_w), local_start=int(layer.local_expert_offset),
                        sfx=sfx, layout=layout, post_expert_norm=layer._modules["post_expert_norm"], device=dev)
+        torch.cuda.synchronize(dev)
+        t_repack = time.perf_counter() - t0 - t_build
         full = dev.index not in _FULL_TEST_PASSED
         summary = _self_test(fast, layer, full)
         if full:
             _FULL_TEST_PASSED.add(dev.index)
         torch.cuda.synchronize(dev)
-        logger.info("%s: fast path, layout=%s, build %.1fs, total %.1fs, copies %.4f GiB, self-test %s", where,
-                    layout, t_build, time.perf_counter() - t0, _copy_gib(fast.weights), summary)
+        t_total = time.perf_counter() - t0
+        logger.info("%s: fast path, layout=%s, build %.1fs, total %.1fs, copies %.4f GiB, repack %.2fs, test %.2fs, self-test %s",
+                    where, layout, t_build, t_total, _copy_gib(fast.weights), t_repack, t_total - t_build - t_repack, summary)
         return fast
     except Exception as exc:  # noqa: BLE001
         logger.warning("%s: stock Marlin (%s: %s)", where, type(exc).__name__, exc)

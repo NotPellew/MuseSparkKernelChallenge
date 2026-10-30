@@ -47,6 +47,15 @@ def main():
     assert len(m._modules_for("split", ("-DOKC_PRMTSC=1",))) == 4
     n += 1
     print("  ok  default layout wgs; wgs builds 1 module, split 4")
+    import torch
+    assert m._per_layer_sizes("wgs") == (128,) and m._per_layer_sizes("split") == (8, 128)
+    for n_global, lo in ((32, 0), (256, 0), (256, 32), (256, 224)):  # EP1 (rehearsal) and EP8 rank offsets
+        x, ids, tw = m._synthetic(128, n_global, lo, 4242 + 128, torch.device("cpu"))
+        local = ids - lo
+        touched = int(torch.unique(local[(local >= 0) & (local < 32)]).numel())
+        assert touched == 32, (n_global, lo, touched)
+    n += 1
+    print("  ok  per-layer self-test after the first layer: wgs T=128 only, and its routing touches all 32 local experts (EP1 and EP8 offsets 0/32/224)")
     with tempfile.TemporaryDirectory() as d:
         pidf = os.path.join(d, "grandchild.pid")
         hang = script(d, "hang", f"sleep 300 & echo $! > {pidf}\nsleep 300")

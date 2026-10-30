@@ -77,9 +77,12 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/start_profile"):
             if mode != "notrace":
                 pid = req["profile_id"]
-                def write():
+                out_dir = "/tmp/elsewhere_rh" if mode == "wrongdir" else req["output_dir"]
+                def write():  # like SGLang: relative paths resolve against the server's cwd (rehearse starts it in /tmp)
                     time.sleep(0.5)
-                    fake_trace(os.path.join(req["output_dir"], f"{req['profile_prefix']}-{pid}-TP-0.trace.json.gz"))
+                    os.makedirs(out_dir, exist_ok=True)
+                    fake_trace(os.path.join(out_dir, f"{req['profile_prefix']}-{pid}-TP-0.trace.json.gz"))
+                    print(f"[fake] Profiling done. Traces are saved to: {out_dir}", flush=True)
                 threading.Thread(target=write).start()
             if mode == "profile_error":
                 self.send_response(500); self.end_headers(); return
@@ -102,17 +105,18 @@ def setup(tmp):
 PORTS = iter(range(31900, 31999))
 
 
-def run_arm(tmp, pp, arm, mode, model="m62", extra=(), port=None, timeout=180, env_extra=None, rungs=("--rungs", "1,2", "--turns", "3", "--profile-rungs", "2", "--repeat-rung", "2")):
+def run_arm(tmp, pp, arm, mode, model="m62", extra=(), port=None, timeout=180, env_extra=None, rungs=("--rungs", "1,2", "--turns", "3", "--profile-rungs", "2", "--repeat-rung", "2"), rel_out=False):
     port = port or next(PORTS)
     env = dict(os.environ, RH_TEST_PYTHONPATH=pp, RH_TEST_HERE=HERE, FAKE_MODE=mode)
     env.update(env_extra or {})
     env = {k: v for k, v in env.items() if v is not None}
     if arm in ("stock", "image"):
         env["FAKE_ARM_STOCK"] = "1"
-    out = os.path.join(tmp, f"out_{arm}_{mode}")
+    out = os.path.join(tmp, f"out_{arm}_{mode}{'_rel' if rel_out else ''}")
+    out_arg = os.path.relpath(out, tmp) if rel_out else out  # rel_out: like jobs.sh, a repo-relative --out
     cmd = [sys.executable, os.path.join(HERE, "rehearse.py"), "--model", os.path.join(tmp, model), "--arm", arm,
-           *rungs, "--prompt", "64", "--out", out, "--port", str(port), "--startup-timeout", "20", "--trace-wait", "15", *extra]
-    p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout)
+           *rungs, "--prompt", "64", "--out", out_arg, "--port", str(port), "--startup-timeout", "20", "--trace-wait", "15", *extra]
+    p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout, cwd=tmp if rel_out else None)
     found = glob.glob(os.path.join(out, "*", "result.json"))  # <arm> or <arm>.<tag>
     assert len(found) == 1, found
     res = json.load(open(found[0]))
@@ -237,11 +241,19 @@ def main():
         rc, res, out = run_arm(tmp, pp, "ourswgs", "ok", env_extra={"RH_TEST_PYTHONPATH": None, "RH_TREE": notree})
         expect("e2e RH_TREE without the bundled Rust TreeCore -> rc 1 before any launch",
                rc == 1 and "no bundled Rust TreeCore" in res["error"] and "startup_s" not in res and time.time() - t0 < 60, out[-600:])
+        rc, res, out = run_arm(tmp, pp, "ourswgs", "ok", rel_out=True, extra=("--prewarm",))
+        expect("e2e relative --out (window 3: 0 traces): traces found, prewarm recorded -> rc 0",
+               rc == 0 and len(res["traces"]["ourswgs_p0_c2"]) == 1 and os.path.isabs(res["traces"]["ourswgs_p0_c2"][0])
+               and res.get("prewarm_gb", 0) > 0 and res["startup_phases"].get("fast_moe_prepare_s") is not None, out[-800:])
+        rc, res, out = run_arm(tmp, pp, "ourswgs", "wrongdir")
+        expect("e2e server saves traces elsewhere -> rc 1 naming the directory",
+               rc == 1 and "/tmp/elsewhere_rh" in (res["error"] or ""), out[-600:])
         rc, res, out = run_arm(tmp, pp, "ourswgs", "ok", model="m2")
         expect("e2e 2-layer model: expected_layers from config (2/2) -> rc 0", rc == 0 and res["n_fast"] == 2, out[-600:])
     finally:
         subprocess.run(["pkill", "-f", f"sglang.launch_server --model-path {tmp}"], check=False)
         shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree("/tmp/elsewhere_rh", ignore_errors=True)
     print(f"TEST_REHEARSE OK ({n} cases)")
 
 

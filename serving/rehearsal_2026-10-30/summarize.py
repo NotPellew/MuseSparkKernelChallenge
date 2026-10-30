@@ -116,6 +116,10 @@ def pool(pairs):
             "first_div_min": min(firsts) if firsts else None, "n_pairs": len(gs)}
 
 
+def fmt(x, f="{:.2f}"):
+    return "-" if x is None else f.format(x)
+
+
 def check_arm(name, r, spec, *, fast_expected):
     """Reasons a required arm is rejected (re-checked here, independent of the stored ok)."""
     errs = []
@@ -249,6 +253,8 @@ def summarize_shard62(arms, cand, portcheck, errs, D, lines):
     v3, cost = d3(ca.get("fast_build_s", []), ca.get("fast_total_s", []))
     D["D3"] = {"verdict": v3 if clock_ok else INVALID, "node_cost_s_derived": cost,
                "startup_s": {n: arms[n].get("startup_s") for n in ("stock", cand)},
+               "startup_phases": {n: arms[n].get("startup_phases") for n in ("stock", cand)},
+               "prewarm_s": {n: arms[n].get("prewarm_s") for n in ("stock", cand)},
                "copies_gib_per_layer": med(ca.get("fast_copies_gib", []))}
     stock_self = pool([(st["rungs"][[x["c"] for x in st["rungs"]].index(16)], st["repeat"][0])])
     cand_self = pool([(ca["rungs"][[x["c"] for x in ca["rungs"]].index(16)], ca["repeat"][0])])
@@ -284,6 +290,13 @@ def summarize_shard62(arms, cand, portcheck, errs, D, lines):
     for c in SHARD["rungs"]:
         a, b = S["stock"][c], S[cand][c]
         lines.append(f"| {c} | {a['step_ms']:.2f} | {b['step_ms']:.2f} | {ratio[c]:.3f} | {a['ttft0_ms']:.0f} | {b['ttft0_ms']:.0f} | {tratio[c]:.2f} | {b['accept']} |")
+    ph = ["shard_read_s", "weight_load_s", "fast_moe_prepare_s", "draft_load_s", "prefill_capture_s", "verify_capture_s", "draft_capture_s"]
+    lines += ["", "## Startup (s; informational, D3 uses the port's own build / prepare; shard_read depends on the page cache,"
+              " see prewarm)", "", "| arm | prewarm | healthy after | " + " | ".join(ph) + " |", "|---|---|---|" + "---|" * len(ph)]
+    for n in ("stock", cand):
+        p_ = arms[n].get("startup_phases") or {}
+        lines.append(f"| {n} | {fmt(arms[n].get('prewarm_s'), '{:.0f}')} | {fmt(arms[n].get('startup_s'), '{:.0f}')} | "
+                     + " | ".join(fmt(p_.get(k), "{:.1f}") for k in ph) + " |")
     keys = ["moe", "attention", "lm_head", "target_gemm", "target_other", "drafter", "select", "accept", "memcpy", "unattributed", "idle"]
     lines += ["", "## Step split (torch profiler; heuristic buckets, audit top kernels in summary.json)", "",
               "| arm c | " + " | ".join(keys) + " | non-forward (unprofiled step - busy) |", "|---|" + "---|" * (len(keys) + 1)]
