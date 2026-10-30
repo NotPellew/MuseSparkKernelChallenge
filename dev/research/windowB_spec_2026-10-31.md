@@ -62,3 +62,8 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 4. **FT-1: a clock unlock in a trap** (the base-clock subset; reset clocks on EXIT / TERM if the container is allowed to; FT-1 stays LAST either way). T3 applies it when the FT-1 build lands.
 - Agent grouping as agreed: one row per kernel-phase across shapes + its own row for a binding-floor change, > 2× excess ratio, a time-moved flag, or the top-10 by µs-to-gain. Agents see only the raw files + the numeric table + the sources.
 - **Updated estimate:** ≈ 150 + FT-2 ≈ 35 + phase ≈ 15-20 → **≈ 200-205 box-min (≈ 3.4 h); ≈ $15-16 at $4.49 / GPU-h (≈ $37 worst case)**. The +55-60 min / ~$4-5 for FT-2 + the phase pass is Yannic's call → **top line of the GO request.**
+
+## Review status (as of ~23:15 CET)
+- READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
+- **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.
+- B1.3 skew stress: landed (266f851c etc.), awaiting review. FT-1, FT-2 + phase, build_table: building.
