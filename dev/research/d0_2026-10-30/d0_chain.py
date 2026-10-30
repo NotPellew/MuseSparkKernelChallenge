@@ -16,13 +16,13 @@ def short(n):
     return n.split('(')[0][:22]
 TARGET_PCT = 5.2   # rank 50 needs +5.2 % on the decode board (2.1229x -> 2.2325x, read 2026-10-30 17:28Z)
 BW = 4.8          # TB/s = MB/us; the reference SOL's basis (nominal, NOT an achievable floor: C1 arm (a) gives that)
-MOE_FLOOR = {1: 11.4, 8: 37.3, 16: 52.5}
+MOE_FLOOR = {1: 11.4, 8: 37.3, 16: 52.5}   # moe_w4a16 TASK.md floors at bs 1/8/16 (APPROXIMATE for the in-layer routing)
 # Dense weight bytes from reference.py's own speed_of_light byte formula (bf16; HIDDEN 8192, Q 1024, KV 128, D_EXPERT 4096;
 # the unpooler computes only UNPOOL_SLICE = HIDDEN/8 columns up to SLICED_MAX_TOKENS = 8 tokens). Fix 2026-10-30 (T3, after
 # KernelLab 30y's question): the first D0 took ncu dram bytes under --cache-control none, which UNDERCOUNT weights left in L2
 # between ncu replay passes (e.g. un 6.05 MB vs the 8.39 MB slice, 48 MB vs 67 MB at T16), so the floors were too low.
 REF_MB = {"qkv": 2304 * 8192 * 2 / 1e6, "o": 8192 * 1024 * 2 / 1e6, "pr": 4096 * 8192 * 2 / 1e6,
-          "un_sliced": 1024 * 4096 * 2 / 1e6, "un_full": 8192 * 4096 * 2 / 1e6}   # moe_w4a16 TASK.md floors at bs 1/8/16 (APPROXIMATE for the in-layer routing)
+          "un_sliced": 1024 * 4096 * 2 / 1e6, "un_full": 8192 * 4096 * 2 / 1e6}
 # kernel order in stack8d sliding (s8d_nsys); ncu table_met.csv names the four sk2 roles
 ROLES = {1: ['qkv', 'attn', 'o', 'pr', 'moe', 'un', 'bnd'], 8: ['qkv', 'attn', 'o', 'pr', 'moe', 'un', 'bnd'],
          16: ['qkv', 'attn', 'o', 'bnd', 'pr', 'moe', 'un', 'bnd']}
