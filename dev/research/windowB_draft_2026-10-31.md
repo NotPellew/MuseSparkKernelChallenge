@@ -46,3 +46,4 @@ Order (KernelLab 2137): the two direct A/Bs first, then the stack10 W blocks, th
 - FT desk v0 CSVs from the judge profiles of each board run (+ stack10 b51f1ab5); the generic analyzer from d0_chain.py; floor modules per problem.
 - release_batch stale-job cancel (KernelLab 30v, 4 changes); version-keyed TORCH_EXTENSIONS_DIR in the harness commons (after the md5-pinned jobs are done).
 - Window A results into the KB (decode_layer.md / moe_w4a16.md rows): s9 / s10 A/Bs, V1z pad (bs8 CARVEOUT, bs16 INVALID by module A/A), U01 FAIL + V3P_MOVED, module-identity effect.
+- 2026-10-30 22:0x, KernelLab zk caveats for serving_ep8_rescale_2026-10-30.md (check they are in the delivered report, else add them): (1) R = LOCAL routes (= tokens only if ~1 of the top-k lands per shard; in general tokens × k / 8); (2) uniform E(R) is an UPPER bound on bytes at small / mid c with a skewed router.
