@@ -160,3 +160,17 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
   - **Audit before ranking dense GEMM:** an fp32 / TF32 cutlass GEMM costs 1.4 ms per step at c1 (~10 %), plus a second vocab-sized GEMM ~0.8-1.1 ms (probably the draft head).
   - DERIVED with stated uncertainties (uniform routing, synthetic skew, no communication). The falsifier is the top-1-local-routing shard variant.
   - **Audit result (2026-10-30 22:20):** the 1.4 ms "fp32 / TF32 GEMM" = **SGLang's MoE router-logits GEMM** (cutlass s1688 TF32, split-K 52 + splitKreduce → muse_spark routing_kernel; one per layer per step, 22.3 µs at c1, ≈ 0.38 TB/s). It runs on a side stream, **100 % overlapped** with other-stream kernels at c1 (both arms), so it is not additive step time. The step-split buckets sum durations over 3 streams; **re-bucket on the critical path before ranking serving levers.**
+- **Critical-path re-bucket (desk, 2026-10-30, `dev/research/serving_critical_path_2026-10-30.md`, Sonnet at high effort; the main-stream gaps are charged to the side-stream kernel waited on):**
+  - The EP8-B MoE share is unchanged (31 / 47 / 46 % at c1 / 16 / 32; its denominator is wall time).
+  - The non-MoE split changes: at c1, dense target_gemm on the critical path is 3.99 ms = 30 % (the summed table said 42 %), a tie with MoE.
+  - **Router:** c1 = TF32 F.linear 22 µs / layer, exposed only 0.32 ms / step. **c ≥ 16 = a 6-kernel BF16 hi / lo split chain** (`muse_spark.py forward_split2`: 2 nvjet split-K GEMMs + 2 splitKreduce + an fp32 add + routing_kernel), **exposed 1.25 / 1.44 ms per step (≈ serial, 5.3 / 4.8 % of the corrected step)**. SGLang's skinny fp32 `router_gemm` (6.8 µs on B300 per its comment) is imported but never called.
+  - Contention: no clean falsifier in these traces (the proxy says ≤ +5 % at c1). The router and the main GEMM can't share an SM (213 + 226-230 KB smem > 228). At c ≥ 16 the router chain starts 21-31 µs into the main GEMM (the SM-starvation hypothesis is untested).
+  - Side finding: post_expert_proj is 13-15 % slower after our MoE than after stock's at c16 / 32 (~0.2 ms / step).
+  - **Ranked serving levers (ours, EP8-corrected, critical path):**
+    1. MoE (31 / 47 / 46 %, 1.8-6.9 ms to its floor);
+    2. dense expert-projection GEMMs (30 / 21 / 21 %; the two 67 MB GEMMs run at 2.0-3.4 TB/s);
+    3. target_other fusion (~10 %);
+    4. **the router chain (≈ 1 ms recoverable at c ≥ 16 with one fused kernel; transfers to a real rank since the router is replicated)**;
+    5. attention (~6 %);
+    6. the draft-head vocab GEMM + sampler (likely 0 under real TP8 vocab sharding).
+  - Still open: a c1 profile with the router forced serial (direct contention); no c4 profile.
