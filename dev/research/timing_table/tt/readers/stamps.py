@@ -101,5 +101,6 @@ def read_generic(path):
             out.append(PhaseObs(candidate=d["candidate"], problem=d["problem"], case=s["case"], kernel_role=s["kernel_role"],
                                 phase=p["phase"], us=p.get("us"), share=p.get("share"), method=p.get("method", "stamps"),
                                 source=d.get("source", path), pass_name=p.get("pass", d.get("pass", "")), order=i,
-                                floor_frac=p.get("floor_frac"), kernel_clean_us=s.get("kernel_clean_us"), note=p.get("note", "")))
+                                floor_frac=p.get("floor_frac"), kernel_clean_us=s.get("kernel_clean_us"), note=p.get("note", ""),
+                                kernel_pos=s.get("kernel_pos")))
     return out

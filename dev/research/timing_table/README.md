@@ -11,7 +11,7 @@ No box, no okc, no git.
 cd dev/research/timing_table
 python3 build_table.py --sample                         # every configs/sample_*.json -> out/
 python3 build_table.py --config configs/X.json --out out/
-python3 -W error::ResourceWarning -m unittest discover -s tests          # 102 tests (31 + 35 zz + 2 G1 + 34 window-B readers/templates; also green under .venv-judge/bin/python)
+python3 -W error::ResourceWarning -m unittest discover -s tests          # 127 tests (102 + 25 Option-2 desk tools; also green under .venv-judge/bin/python, which also runs the numpy-only stamp test)
 ```
 
 ## What it outputs (per config; `<table>` = config `table`)
@@ -92,3 +92,32 @@ Floors come from `problems/<p>/reference.py` (decode: `problems/decode_layer/ref
 - **zz-6 `moved_to_from`** (numeric and agent table): for every kernel row with the time-moved flag (|rule A − rule B| > 10 %): `+X us from <previous kernel> [role] (...)`, `-Y us to <next kernel> [role] (...)`, `net rule B - rule A Z us`. Derivation: rule A credits a PDL overlap to the predecessor, rule B to the successor, so from A to B a kernel gains its overlap with the predecessor (`overlap_us`) and loses the tail inside its successor's window (`dur_us − rule B`); B − A = overlap_in − overlap_out (medians over replays, test tolerance 0.1 µs). Neighbours are the adjacent kernels of the replay; a deeper overlap (with a kernel before the predecessor) is attributed to the predecessor. Group rows say "see the member rows"; judge-profile sources have none (no node trace).
 - **zz-7 score-weighted columns** (extra; not the sort key): `score_weight`, `score_load`, `score_pct_per_us`, `score_load_pct_per_us`, `gain_nominal_score_pct`, `gain_achievable_score_pct`, `score_note` (names the weights file and the formula source). Config `score_weights: {"path": okc profile JSON}`. Source of the rule, read from the task files: `problems/decode_layer/TASK.md:52` ("A shape's weight is how many times one step runs it. A load's time is the sum of its shapes' times, each times its weight. Your speedup on the problem is the geometric mean, over loads, of SGLang's load time over yours, so each load counts equally."), the weight table at `problems/decode_layer/TASK.md:37-50`; the same paragraph in `problems/attention_decode/TASK.md:50`, `problems/moe_w4a16/TASK.md:42`, `problems/prefill_layer/TASK.md:46`, root `TASK.md:60` (bf16_proj). The weights used are the judge's own `case.weight` of each benchmark in the profile JSON (a test checks them against the decode TASK.md table, 12 rows, floors too). With S = (Π_l T_ref,l / L_l)^(1/N), L_l = Σ_s weight_s·time_s: `score_pct_per_us` = 100·weight_s / (N·L_l) (first order; verified against the numerical geomean in a test), `score_load_pct_per_us` = 100·Σ_s weight_s / (N·L_l) (one µs off EVERY shape of the load), weighted gain = gain_µs × `score_pct_per_us` (the row's shape's own weight). L_l uses the `median_ns` times of the weights file (the board run), i.e. the marginal value at that operating point; stack8d's table uses the v2bw4 board run (the nearest run with all 12 shapes), the MoE samples the MoE judge profile. A shape not in the weights file gets an explicit `n/a` note.
   - Reproduced: decode 1 (board run 72eeacf8, `profiles/cand_v2bw4.72eeacf87bc548ee.txt`: 73.15 µs sliding w46, 81.21 µs full w16, N = 6, L = 4664 µs): sliding **0.1644 %/µs**, full **0.0572 %/µs**, the load factor (1 µs off both shapes) **0.2217 ≈ 0.222 %/µs**. The "d1 ≈ 0.222 %/µs for both shapes of the load" of the task is this LOAD factor; the per-shape factors are 0.164 and 0.057 (their sum). If a per-shape value of 0.222 was meant, the formula would need a different weight convention: please confirm.
+
+
+## Option 2 desk tools (window B: the phase split from FT-1 P3 + P1s, 2026-10-31)
+Window B takes the per-kernel PHASE split of decode, stack10, MoE and attention from FT-1's own passes, at the desk. Two tools in `tools/`
+(CPU only, nothing under `h200/spec/` changed; they import FT-1's / ft_phase's own modules read-only: `phase_attr.py`, `ft1_trace.py`, `ft1_ncu.py`,
+`ft1_report.nsys_side`, `ft1_stamps.py`; the md5 of the three classifier modules is written into `phase_split.json`):
+
+```bash
+# 1. shares: FT-1 P3 ncu node report -> phase rows (needs the LOCAL ncu for `ncu -i`; system python3 is enough)
+python3 dev/research/timing_table/tools/ft1_phase_split.py --res h200/results/ft1 [--problems decode,moe,attn] [--out DIR] [--force]
+# 2. stamps: FT-1 P1s -> tt-phases-v1 (numpy needed for the decode npz: use the judge venv)
+.venv-judge/bin/python dev/research/timing_table/tools/ft1_stamp_phases.py --res h200/results/ft1
+# 3. the tables (configs/windowB_ft1/*.json read the outputs under h200/results/ft1/phase_split/)
+cd dev/research/timing_table && for c in decode_board decode_stack10 moe attention; do python3 build_table.py --config configs/windowB_ft1/$c.json --out out_windowB_ft1/; done
+```
+`ft1_phase_split.py` per problem and side (`<out>` default `<res>/phase_split`): `<out>/<p>/<side>/phase_ft1_<p>_<side>_c1.csv` (the `ft_phase` format of
+`phase_report.py` + columns `side, idx, tag, nsys_pos, result_id, time_basis, reason`), `kernels_n.csv` / `gaps_n.csv` / `shapes_n.csv` (FT-1's P2 split of
+that side in the FT-2 format = the bridge for `ft_nsys`; per-kernel MEDIANS over the replays, copied from `ft1_report.nsys_side`), `<out>/<p>/phase_split.{json,md}`
+(warnings, the kernels without phase data). Mapping: the `_ft1_marker` results delimit the plan segments (same logic as `ft1_ncu.map_to_segments`, cross-checked
+at run time); the results of a segment are matched in order to the P2 replay of the same side and shape (normalised kernel name, then FT-1 `short` name; a
+short-name match is a warning); SASS block i = result i (the tool aborts if the counts or the kernel stems differ). phase us = sample share x the kernel's P2
+rule-A exclusive time (`kernel_clean_us` column; the table recomputes the same product from the nsys kernel row). Every row: "ncu-proportion x clean time (overlap
+not resolved)"; the table gain cells stay "n/a (share only); gain: kernel-level only". Every kernel of a profiled shape that has no result gets ONE
+`no phase data` row (`phase` = `no phase data`, reason from `pick.json` `outside_top_n` / `ranked`, or "no SourceCounters", or 0 samples); the table
+shows it as `op_type phase`, `method no_data`, gain `n/a (no phase data); gain: kernel-level only`.
+`ft1_stamp_phases.py`: decode per stamped kernel two phases (PDL wait; work incl. the tail), MoE the 8-step chain of `ft1_stamps.MOE_CHAIN` (A 2/3, B 1/3 of
+the floor); rule 8 per shape: |stamp A/A| <= 1 % of the unstamped total, else the rows get method `stamps_aa_fail` (the us stays visible, the verdict/gain cells say
+"not counted"). `tt-phases-v1` gained the optional shape key `kernel_pos`; the table now writes ONE residual row per stamped kernel (it wrote one for the first only).
+The PDL-wait phase has floor 0, so its "time to gain" is the whole wait: an upper bound, the time moves to the predecessor (stated in the row note).

@@ -16,6 +16,8 @@ LATENCY_FRAC = 0.10         # binding floor < 10 % of the measured time = latenc
 CEILING_NOTE = "ceiling, no latency floor"
 MOVED_MIN_US = 0.005        # smallest neighbour transfer listed in moved_to_from
 NA_SHARE = "n/a (share only); gain: kernel-level only"      # KernelLab must-fix 1: a share gives no per-phase time to gain
+NA_NODATA = "n/a (no phase data); gain: kernel-level only"
+NA_RULE8 = "n/a (stamp A/A above 1 % of the shape total, FT-1 rule 8: not counted)"
 SHARE_LABEL = "ncu-proportion x clean time (overlap not resolved)"
 FREE_TEXT = ["why_lost", "needed", "how_to_cut"]
 
@@ -349,7 +351,23 @@ def build_shape(table, shape_obs, sf, phases=(), source_label="", opts=None):
             (f"; {SHARE_LABEL}" if p.method == "ncu_share" else "")
         r["time_moved"] = "n/a"
         kclean = kr["clean_us"]
-        if p.method == "stamps":
+        if p.method == "no_data":     # a kernel of a profiled shape that has NO phase data: explicit row, never silent
+            r["clean_source"] = kr["clean_source"]
+            r["clean_pass"] = "no phase data"
+            r["verdict_nominal"] = r["verdict_achievable"] = NA_NODATA
+            r["gain_nominal_us"] = r["gain_achievable_us"] = NA_NODATA
+            r["floor_kind"] = "n/a (no phase data)"
+            r["floor_note"] = p.note
+        elif p.method == "stamps_aa_fail":    # FT-1 rule 8: the stamp A/A exceeds 1 % of the shape total: shown, not counted
+            r["clean_us"] = p.us
+            r["pct_of_shape_total"] = 100 * p.us / total if total else ""
+            r["clean_source"] = p.source
+            r["clean_pass"] = f"stamps (in-graph globaltimer), {p.pass_name}; NOT COUNTED (rule 8)"
+            r["verdict_nominal"] = r["verdict_achievable"] = NA_RULE8
+            r["gain_nominal_us"] = r["gain_achievable_us"] = NA_RULE8
+            r["floor_kind"] = "n/a (stamp A/A above 1 %)"
+            r["floor_note"] = p.note
+        elif p.method == "stamps":
             fl0 = (F.make_floor(float(kr["bytes_floor_mb"]) * 1e6 * p.floor_frac["bytes"],
                                 float(kr["flop_floor_gflop"]) * 1e9 * p.floor_frac["flops"])
                    if p.floor_frac else F.make_floor(0, 0))
@@ -372,16 +390,24 @@ def build_shape(table, shape_obs, sf, phases=(), source_label="", opts=None):
             r["floor_note"] = "no phase floor: a PC-sampling share is not a time"
         rows.append(r)
 
-    # residual of a stamped kernel against its clean time
-    stamped = [p for p in phases if p.method == "stamps"]
-    if stamped:
+    # residual of a stamped kernel against its clean time (one per stamped kernel: decode stamps several kernels per shape)
+    groups = {}
+    for p in phases:
+        if p.method == "stamps":
+            groups.setdefault((p.kernel_role, p.kernel_pos), []).append(p)
+    for gi, ((grole, gpos), stamped) in enumerate(groups.items()):
         kc = stamped[0].kernel_clean_us
         if kc is not None:
             r = _blank()
             r.update(base)
             s = sum(p.us for p in stamped)
-            r.update(op_type="residual", operation=f"{kernel_rows and list(kernel_rows.values())[0]['kernel']} :: clean event time minus stamped window",
-                     role=stamped[0].kernel_role, phase="residual", row_id=f"{table}|{sid}|resid")
+            if len(groups) == 1:
+                kname = kernel_rows and list(kernel_rows.values())[0]["kernel"]
+            else:
+                kname = next((kr["kernel"] for n, kr in kernel_rows.items() if info[n]["role"] == grole and not info[n]["group"]
+                              and (gpos is None or shape_obs.kernels[n].pos == gpos)), grole)
+            r.update(op_type="residual", operation=f"{kname} :: clean event time minus stamped window",
+                     role=grole, phase="residual", row_id=f"{table}|{sid}|resid" + (f"{gi}" if len(groups) > 1 else ""))
             r["clean_us"] = kc - s
             r["clean_source"] = stamped[0].source
             r["clean_pass"] = "clean event time (unstamped arm) minus the stamped phases' sum"

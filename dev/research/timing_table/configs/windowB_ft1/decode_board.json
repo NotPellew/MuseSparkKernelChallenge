@@ -1,0 +1,44 @@
+{
+ "table": "windowB_ft1_decode_v2bw4",
+ "problem": "decode_layer",
+ "candidate": "v2bw4 (board), FT-1 P1 + P2 + P3 phase split",
+ "inputs": [
+  {
+   "kind": "judge_profile",
+   "path": "problems/decode_layer/np2rr_v2b/profiles/cand_v2bw4.72eeacf87bc548ee.json",
+   "sol_only": true
+  },
+  {
+   "kind": "ft_nsys",
+   "dir": "h200/results/ft1/phase_split/decode/board"
+  },
+  {
+   "kind": "ft1_clean",
+   "path": "h200/results/ft1/decode/p1/time_main.json",
+   "side": "board",
+   "aa_path": "h200/results/ft1/decode/p1/time_aa.json",
+   "routing": true
+  },
+  {
+   "kind": "ft_phase",
+   "files": [
+    "h200/results/ft1/phase_split/decode/board/phase_ft1_decode_board_c1.csv"
+   ],
+   "kernels": "h200/results/ft1/phase_split/decode/board/kernels_n.csv"
+  }
+ ],
+ "router_folded_into_pooler": true,
+ "router_folded_overrides": [
+  {
+   "match": {
+    "batch": 32,
+    "q_len": 1
+   },
+   "value": false
+  }
+ ],
+ "score_weights": {
+  "path": "problems/decode_layer/np2rr_v2b/profiles/cand_v2bw4.72eeacf87bc548ee.json"
+ },
+ "preface": "WINDOW-B OPTION-2 TEMPLATE: run tools/ft1_phase_split.py (+ tools/ft1_stamp_phases.py with .venv-judge/bin/python) on the mirrored h200/results/ft1 first; its outputs under h200/results/ft1/phase_split/ are the inputs below. Phase shares come from FT-1 P3 ncu (x P2 rule A, label 'ncu-proportion x clean time (overlap not resolved)', no per-phase gain); only the stamp phases carry a gain (rule 8)."
+}

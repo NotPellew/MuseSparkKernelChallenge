@@ -29,6 +29,7 @@ TASK_PATH = {"decode_layer": "problems/decode_layer/TASK.md", "prefill_layer": "
              "moe_w4a16": "problems/moe_w4a16/TASK.md", "attention_decode": "problems/attention_decode/TASK.md", "bf16_proj": "TASK.md"}
 DEFAULT_OVERHEAD_US = 4.06      # ft2_report.py: used when the measured replay overhead is unusable (0 / missing), the judge's median
 LOW_SAMPLES = 300               # phase_report.py LOW_SAMPLES
+NO_DATA = "no phase data"       # phase name of the explicit no-data row (tools/ft1_phase_split.py)
 SMI_BUSY_UTIL = 50              # ftlib.smi_summary busy criterion (the c7 reader of build_table counts util > 0)
 
 
@@ -175,10 +176,16 @@ def align_blocks(blocks, nsys_kernels, tol_us=0.002):
     its first '(' and so reduces every `sk2_kernel<(int)1, ...>` / `lsk_kernel<(int)...>` instantiation to the same key; the match
     therefore walks the nsys kernels in order (memset / memcpy nodes skipped, as `phase_report.align_times` does) and takes the next
     one with the same key AND the block's own `kernel_clean_us` (= that kernel's node duration, 3 decimals), else the next with the
-    same key, else the same ordinal when the lists have equal length.  -> [(KernelObs | None, how)]"""
+    same key, else the same ordinal when the lists have equal length.  A block with `nsys_pos` (the FT-1 phase files of
+    tools/ft1_phase_split.py) is matched to the nsys kernel of that position, no guessing.  -> [(KernelObs | None, how)]"""
     ks = [k for k in nsys_kernels if not k.name.startswith("[CUDA")]
     out, j = [], 0
+    by_pos = {k.pos: k for k in ks}
     for i, b in enumerate(blocks):
+        if b.get("nsys_pos") is not None:      # tools/ft1_phase_split.py writes the P2 position of every kernel it describes
+            hit = by_pos.get(b["nsys_pos"])
+            out.append((hit, "FT-1 P2 position") if hit is not None else (None, "unmatched"))
+            continue
         nb = _norm(b["kernel"])
         cand = [t for t in range(j, len(ks)) if _norm(ks[t].name) == nb]
         hit = next((t for t in cand if b["clean_us"] is not None and abs(ks[t].dur_us - b["clean_us"]) <= tol_us), None)
@@ -205,8 +212,12 @@ def read_phase_csvs(paths):
         for r in _rows(p):
             blocks = shapes.setdefault(r["shape"], {})
             b = blocks.setdefault(int(r["ordinal"]), dict(ordinal=int(r["ordinal"]), kernel=r["kernel"], phases={}, reasons={},
-                                                          clean_us=_num(r.get("kernel_clean_us")), file=str(p), samples=0.0))
-            if r["phase"].startswith("reason:"):
+                                                          clean_us=_num(r.get("kernel_clean_us")), file=str(p), samples=0.0,
+                                                          nsys_pos=None if _num(r.get("nsys_pos")) is None else int(float(r["nsys_pos"])),
+                                                          nodata=None))
+            if r["phase"] == NO_DATA:        # ft1_phase_split.py: an explicit row for a kernel without phase data (reason in `reason`)
+                b["nodata"] = r
+            elif r["phase"].startswith("reason:"):
                 b["reasons"][r["phase"][7:]] = r
             else:
                 b["phases"][r["phase"]] = r
@@ -220,6 +231,13 @@ def phase_obs(candidate, problem, label, block, kobs, how, include_reasons=False
     role, _ = roles.role_of(kobs.name, problem) if kobs is not None else ("unmapped", "")
     tot = block["samples"]
     notes = []
+    if block.get("nodata"):      # explicit "no phase data" row: the kernel is in the replay, nothing was sampled
+        nd = block["nodata"]
+        if kobs is None:
+            return []
+        return [PhaseObs(candidate=candidate, problem=problem, case=case, kernel_role=role, phase=NO_DATA, us=None, share=None, method="no_data",
+                         source=source or block["file"], pass_name="ft1_phase_split.py (FT-1 P3 ncu node report)",
+                         note=nd.get("reason") or "no reason given", order=100, kernel_clean_us=kobs.dur_us, kernel_pos=kobs.pos)]
     if tot < LOW_SAMPLES:
         notes.append(f"LOW: only {tot:.0f} warp-stall samples (< {LOW_SAMPLES}), shares noisy")
     oth = block["phases"].get("other")
@@ -227,7 +245,7 @@ def phase_obs(candidate, problem, label, block, kobs, how, include_reasons=False
         notes.append(f"weak table: `other` holds {100 * float(oth['samples']) / tot:.0f} % of the samples")
     if kobs is None:
         notes.append("kernel not found in kernels_n.csv: attached to no kernel row")
-    elif how != "name+time":
+    elif how not in ("name+time", "FT-1 P2 position"):
         notes.append(f"ncu block aligned to the nsys kernel by {how}")
     rows = [(n, r, False) for n, r in block["phases"].items()] + ([(n, r, True) for n, r in block["reasons"].items()] if include_reasons else [])
     rows = [(n, r, rs) for n, r, rs in rows if float(r["samples"] or 0) > 0]
@@ -240,7 +258,7 @@ def phase_obs(candidate, problem, label, block, kobs, how, include_reasons=False
         elif r.get("top_stalls"):
             note.append(f"top stalls {r['top_stalls']}")
         if _num(r.get("phase_us")) is not None:
-            note.append(f"ft_phase file: share x node duration {_num(r['phase_us']):.3f} us")
+            note.append(f"ft_phase file: share x {r.get('time_basis') or 'node duration'} {_num(r['phase_us']):.3f} us")
         out.append(PhaseObs(candidate=candidate, problem=problem, case=case, kernel_role=role, phase=("reason:" + name) if rs else name, us=None, share=float(r["sample_share"] or 0), method="ncu_share", source=source or block["file"],
                             pass_name="ft_phase ncu SourceCounters PC sampling (phase_attr.py rules)",
                             note="; ".join(note + notes), order=100 + i, kernel_clean_us=None if kobs is None else kobs.dur_us,
