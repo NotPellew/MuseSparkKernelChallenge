@@ -67,7 +67,8 @@ Sample configs: `configs/sample_ft2_bf16_local.json` (real local FT-2 files) and
 ## T3 resolution before the window (2026-10-31 ~00:35 CET)
 - **B1, no box change.**
   - Under window B Option 2 the decode / stack10 / MoE tables come from FT-1. FT-1 counts the routing of the judge-seed inputs it actually runs (`ft1_drv.py:160-169`).
-  - Prefill (FT-2) saturates. Every prefill shape sends at least 753 local routes over 32 local experts, so every local expert is touched. The implied distinct count therefore equals the actual one (DERIVED; P(an expert untouched) ≈ 32·e^-23.5). The `IMPLIED` label stays, with this note.
+  - Prefill (FT-2): every prefill shape sends at least ~753 local routes over 32 local experts, so all 32 are VERY LIKELY touched under near-uniform routing (P(an expert untouched) ≈ 32·e^-23.5 for a uniform router). This is NOT a derivation: a skewed router can leave experts idle (KernelLab 31d).
+    The label stays `IMPLIED` with the note "very likely all 32 touched, not counted". TODO (desk, after the window): count distinct experts per shape with the reference router on the judge-seed prefill inputs, to make it actual.
   - The router-load term differs by input only in the small activation-bytes part.
 - **B2, Option A:** P1 for attention / MoE / decode / stack10 comes from FT-1 (`ft1_clean`). No box change.
 - **B3, fixed:** new window-B job `t3-floors-b` (`h200/spec/floors_b/`):

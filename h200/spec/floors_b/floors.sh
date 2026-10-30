@@ -36,7 +36,7 @@ nvidia-smi --query-gpu=timestamp,clocks.sm,clocks.mem,clocks_event_reasons.activ
 LOGGER=$!
 step bw 300 $PY problems/decode_layer/rebase/lab/bw_probe.py \
   && cp problems/decode_layer/rebase/lab/results/fusion/bw_probe.json "$O/bw_probe.json"
-step graphfloor 300 $PY h200/spec/k-graphfloor/micro_graph_floor.py --out "$O/graphfloor"
+step graphfloor 300 $PY h200/spec/k-graphfloor/micro_graph_floor.py --budget-s 240 --out "$O/graphfloor"   # own budget < the step timeout, so graph_floor.json is always written (KernelLab 31d)
 step gemm 180 $PY $D/gemm_rate.py --out "$O/gemm_rate.json"
 echo "FLOORS DONE $(date -u +%FT%TZ) fail=$FAIL"
 exit $FAIL

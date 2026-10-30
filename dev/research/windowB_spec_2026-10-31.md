@@ -198,6 +198,21 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 - **`--check` on the real queue: spec OK, 39 jobs in 32 groups**, clock-gated 7-28; the tail (29-31) is ungated. Batch spec **7cd61178**.
 - **Estimate:** ≈ 228 box-min + ~10 ≈ **3.97 h ≈ $15.5** at $3.89 (23:01Z spot); ≈ $17.5 if the FT-1 guard fires.
 
+## ADDENDUM 7b (T3, 2026-10-31 ~00:55 CET): KernelLab 31d (floors_b) fixes
+- **Must-fix:** the graphfloor step passes `--budget-s 240` (the probe's own default of 420 s was above the 300 s step timeout, which would kill it before `graph_floor.json` is written).
+- **Should-fix:**
+  - gemm_rate's `source` now says "time per graph replay INCL. the graph launch";
+  - B1's prefill note is relabelled "very likely all 32 touched, not counted" (not DERIVED). A desk count with the reference router is a TODO.
+- **md5s:**
+
+  | file | md5 |
+  |---|---|
+  | floors.sh | 0b13df18 |
+  | gemm_rate.py | 77c7e1d5 |
+  | README | 8568db14 |
+
+  MD5SUMS OK. `--check`: spec OK, 39 jobs in 32 groups. Batch spec unchanged (7cd61178).
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.

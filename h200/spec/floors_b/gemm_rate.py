@@ -46,7 +46,7 @@ def main():
         print(f"GEMM_RATE m={m} n={n} k={k}: {us:.1f} us  {pts[-1]['tflops']} TFLOP/s", flush=True)
         del A, B, C, g
         torch.cuda.empty_cache()
-    doc = {"format": "gemm-rate-v1", "source": f"cuBLAS torch.matmul bf16, CUDA graph, warm L2, median of {a.reps}",
+    doc = {"format": "gemm-rate-v1", "source": f"cuBLAS torch.matmul bf16, one GEMM per CUDA graph, time per graph replay INCL. the graph launch (a few us: ~1-3 % at m=753), warm L2, median of {a.reps}",
            "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__, "points": pts}
     with open(a.out, "w") as f:
         json.dump(doc, f, indent=1)

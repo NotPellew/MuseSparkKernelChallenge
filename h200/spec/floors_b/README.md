@@ -14,5 +14,5 @@ Three probes in one exclusive job, re-run in window B so the floors come from th
 - **Until then:** `dev/research/timing_table/measured_floors_earlier/` holds the same formats converted from the EARLIER measurements:
   - job 0245's `bw_probe.json`;
   - the k-graphfloor slope 0.55 µs (PDL), cited from ROOFLINE_np2b.md:27, because that raw JSON is not in this repo copy.
-- **Local check** (5070 Ti): `gemm_rate.py` ran (6 shapes, ~94 TFLOP/s). bw_probe / micro_graph_floor are box-proven (jobs 0245 / 0204). The converter output reads back through build_table's own readers (`read_stream_arm`, `read_noop`).
+- **Local check** (5070 Ti): `gemm_rate.py` ran (6 shapes, ~94 TFLOP/s). graphfloor runs with `--budget-s 240` (< its 300 s step timeout, KernelLab 31d). bw_probe / micro_graph_floor are box-proven (jobs 0245 / 0204). The converter output reads back through build_table's own readers (`read_stream_arm`, `read_noop`).
 - **Clock-gated** in the window spec (absolute µs). Every step runs even if an earlier one fails; exit 1 if any failed.
