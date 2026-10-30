@@ -62,6 +62,11 @@ All agents working on the NotPellew codebase MUST follow this protocol:
      - `decode_layer`: $\Delta > 1.0\%$ (requires $N \ge 2$ checks)
      - `moe_w4a16`: $\Delta > 2.0\%$ (requires $N \ge 2$ checks)
    - Never swap board files or declare victory on sub-threshold margins.
+5. **Rejection Standard** (Yannic, 2026-10-30):
+   - An idea may be closed (REJECTED / REFUTED / do-not-retry) ONLY with (a) a measured result on the H200 or the judge, or (b) a technical impossibility argument that a second reviewer accepts: rules, hardware limits, or a byte or FLOP floor that the idea cannot beat even with zero overhead.
+   - Another agent's prediction, a replay model, a cost estimate or a "probably slower" is NOT enough. Such an idea stays **UNTESTED**, with the estimate and its author recorded, and gets a cheap falsifier (a microbench or one box job) written next to it.
+   - A failed *implementation* closes only that implementation, not the direction. Write "variant X lost", never "fusion / compression / sync is a dead end".
+   - Higher issue activity, occupancy or utilisation is not evidence of speed: only time is.
 
 ## 4. Filled 2026-10-27 ~21:20 UTC (Grok, MoE + decode only)
 
