@@ -7,15 +7,8 @@ Candidate arm: ourswgs. MEASURED unless marked DERIVED. Rules: README.md section
 
 | rule | verdict |
 |---|---|
-| D4 | INVALID |
-| D5 | INVALID |
-| D7 | INVALID |
+| D4 | STOCK-NONDETERMINISTIC/OK-RELATIVE |
+| D5 | PASS |
+| D7 | NOT-WORSE |
 
-## Summary INVALID: rejected / missing inputs
-
-- missing arm stock.s0
-- missing arm stock.s1
-- missing arm ourswgs.s0
-- missing arm ourswgs.s1
-
-SUMMARY_RC 1 (INVALID)
+SUMMARY_RC 0 (VALID)

@@ -1,0 +1,68 @@
+===== 0690-nw-rh-stock lane=x gpu=all timeout=45m start 2026-10-30T10:26:26Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ serving/rehearsal_2026-10-30/jobs.sh\ arm\ stock\ \ \ #\ shard62\ stock\ \(overlay\,\ SGLANG_ENABLE_MUSE_SPARK_FAST_MOE=0\)\,\ same\ rungs/profiles/repeat 
+RH_JOB arm stock start 2026-10-30T10:26:26Z host 0ff438364b10
+NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz, 0 MiB, 143771 MiB, 700.00 W
+torch 2.14.1+cu130 cuda 13.0 image sglang /sgl-workspace/sglang-muse-spark/python/sglang/__init__.py
+OVERLAY_OK /okc_cache/rh/overlay/10598d57 (reused) IMPORTS_OK /okc_cache/rh/overlay/10598d57/python/sglang/__init__.py /okc_cache/rh/overlay/10598d57/python/sglang/srt/mem_cache/rust_tree_core/mem_cache.cpython-312-x86_64-linux-gnu.so wgs never
+[stock] healthy after 447s
+  c= 1 turn 0: wall    7.8s ttft med   893.7 ms step med  31.55 ms accept 1.00
+  c= 1 turn 1: wall   12.9s ttft med    81.4 ms step med  58.63 ms accept 1.00
+  c= 1 turn 2: wall    7.0s ttft med    80.3 ms step med  31.39 ms accept 1.00
+  c= 4 turn 0: wall   11.2s ttft med  3887.3 ms step med  33.43 ms accept 1.00
+  c= 4 turn 1: wall    7.3s ttft med   116.3 ms step med  32.70 ms accept 1.00
+  c= 4 turn 2: wall    7.3s ttft med    98.9 ms step med  32.75 ms accept 1.00
+  c=16 turn 0: wall   27.3s ttft med 15726.4 ms step med  71.16 ms accept 1.00
+  c=16 turn 1: wall   17.3s ttft med   276.8 ms step med  77.75 ms accept 1.00
+  c=16 turn 2: wall   11.4s ttft med   271.4 ms step med  50.87 ms accept 1.00
+  c=32 turn 0: wall   50.9s ttft med 23808.0 ms step med 159.09 ms accept 1.00
+  c=32 turn 1: wall   25.8s ttft med   518.0 ms step med 116.15 ms accept 1.00
+  c=32 turn 2: wall   19.2s ttft med   513.9 ms step med  86.08 ms accept 1.00
+  c=16 turn 0: wall   27.1s ttft med 12577.6 ms step med  66.50 ms accept 1.00
+  c=16 turn 1: wall   11.4s ttft med   272.2 ms step med  50.74 ms accept 1.00
+  c=16 turn 2: wall   11.4s ttft med   273.3 ms step med  50.72 ms accept 1.00
+[stock] rc=1 ok=False fast=0/62 fallback=0 layouts=[] traces=0/3
+[stock] ERROR profile stock_p0_c1: 0 trace files (want 1)
+[stock] ERROR profile stock_p0_c16: 0 trace files (want 1)
+[stock] ERROR profile stock_p0_c32: 0 trace files (want 1)
+---- server.log tail ----
+    ^^^^^^^^^^^
+  File "zmq/backend/cython/_zmq.py", line 179, in zmq.backend.cython._zmq._check_rc
+    PyErr_CheckSignals()
+    ^^^^^^^^^^^
+KeyboardInterrupt
+[2026-10-30 10:42:31] INFO:     Shutting down
+[2026-10-30 10:42:31] INFO:     Waiting for application shutdown.
+[2026-10-30 10:42:31] INFO:     Application shutdown complete.
+[2026-10-30 10:42:31] INFO:     Finished server process [2604]
+[2026-10-30 10:42:31] kill_process_tree called: parent_pid=2604, include_parent=False, pid=2604
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "uvloop/loop.pyx", line 1515, in uvloop.loop.Loop.run_until_complete
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/okc_cache/rh/overlay/10598d57/python/sglang/launch_server.py", line 84, in <module>
+    run_server(server_args)
+  File "/okc_cache/rh/overlay/10598d57/python/sglang/launch_server.py", line 67, in run_server
+    launch_server(server_args)
+  File "/okc_cache/rh/overlay/10598d57/python/sglang/srt/entrypoints/http_server.py", line 2915, in launch_server
+    _setup_and_run_http_server(
+  File "/okc_cache/rh/overlay/10598d57/python/sglang/srt/entrypoints/http_server.py", line 2759, in _setup_and_run_http_server
+    server.run()
+  File "/opt/sglang/lib/python3.12/site-packages/uvicorn/server.py", line 86, in run
+    return asyncio_run(self.serve(sockets=sockets), loop_factory=self.config.get_loop_factory())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt
+[2026-10-30 10:42:32] Subprocess detokenizer (pid=2647) crashed with exit code -9. Triggering SIGQUIT for cleanup...
+===== 0690-nw-rh-stock end 2026-10-30T10:42:39Z rc=1

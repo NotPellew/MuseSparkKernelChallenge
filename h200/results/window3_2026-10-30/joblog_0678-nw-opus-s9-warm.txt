@@ -1,0 +1,74 @@
+===== 0678-nw-opus-s9-warm lane=x gpu=all timeout=30m start 2026-10-30T10:02:00Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ problems/decode_layer/stack/stack9/warm_restamp.sh\ \ \ #\ decode\ warm-up\ \(the\ first\ prepare\ after\ a\ VM\ start\ is\ cold:\ 267\ s\,\ O1\ /\ RR\ fallback\)\ +\ re-stamp\ both\ halves\ warm\ -\>\ A2_DECISION\ \(does\ not\ gate\ S\) 
+WARM_RESTAMP start 2026-10-30T10:02:01Z 1fe625b3
+1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+cec747ec3e415c6914d852b2a6f47198  problems/decode_layer/stack/repro/judge_soak.py
+rc=0
+[path] T <= 8: O1 OFF, RR OFF, router epilogue v2bw4 (consumers); T 9..16: RR OFF, router epilogue v2bw4 (consumers)
+prepare 260.7s mode b2b reps 2 K 8 o1_ok None np_rr_ok None
+shape 1/1 b2b (loop 0.0s) routing-fails 0 output-fails 0 id-flips 0/2 worst rel 8.61e-04 path [T=8 no RR] OK | batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft
+JUDGE SOAK b2b ALL OK
+S8D JOB smoke def DONE fail=0
+WARM-UP rc=0 10:06:27
+STAMP JOB restamp start 2026-10-30T10:06:27Z
+cand d1488c3f5c3b575dbbdd104183b534de  problems/decode_layer/stack/stamp/cand_s8d_stamp.py
+(idle) name, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.applications.graphics [MHz], clocks_event_reasons.active
+(idle) NVIDIA H200, 1830 MHz, 1980 MHz, 1980 MHz, 0x0000000000000000
+== stamp run s8d 10:06:27
+[clock] start under load: nvidia-smi clocks.sm median 1830.0 MHz (min 1830, 24 samples after 0.5 s), clocks.mem 3201.0 MHz, event reasons ['0x0000000000000000']; cycle-counted spin 1827 MHz -> STEADY
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[drv] cand_s8d_stamp.py prepare 9.9 s
+[drv] T1: 30 rounds; graph us/replay no-stamp 71.50, stamp 71.52 (delta +0.02); stamped vs unstamped rel 0.0e+00 (unstamped noise 0.0e+00, 1 unstamped id variant(s), stamped id flips 0/5); launches 4; reference check OK | batch 1, ctx 80000, layer sliding, page 1, dist soft
+[drv] T2: 30 rounds; graph us/replay no-stamp 86.50, stamp 87.01 (delta +0.51); stamped vs unstamped rel 1.0e-07 (unstamped noise 1.1e-03, 1 unstamped id variant(s), stamped id flips 0/5); launches 3; reference check OK | batch 2, ctx 80000, layer sliding, page 1, dist soft
+[drv] T4: 30 rounds; graph us/replay no-stamp 94.22, stamp 94.34 (delta +0.11); stamped vs unstamped rel 0.0e+00 (unstamped noise 0.0e+00, 1 unstamped id variant(s), stamped id flips 0/5); launches 3; reference check OK | batch 4, ctx 80000, layer sliding, page 1, dist soft
+[drv] T8: 30 rounds; graph us/replay no-stamp 103.73, stamp 103.82 (delta +0.10); stamped vs unstamped rel 4.0e-03 (unstamped noise 4.0e-03, 1 unstamped id variant(s), stamped id flips 0/5); launches 4; reference check OK | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+[drv] T16: 30 rounds; graph us/replay no-stamp 132.66, stamp 132.26 (delta -0.40); stamped vs unstamped rel 6.0e-03 (unstamped noise 6.0e-03, 1 unstamped id variant(s), stamped id flips 0/5); launches 4; reference check OK | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+[clock] end under load: nvidia-smi clocks.sm median 1830.0 MHz (min 1830, 12 samples after 0.5 s), clocks.mem 3201.0 MHz, event reasons ['0x0000000000000000']; cycle-counted spin 1820 MHz -> STEADY
+STAMP DRV OK
+CLOCK start spin 1827 MHz (nvidia-smi median 1830.0), end spin 1819.7 MHz; decisions on RAW us, 'eq1980' = raw x clock / 1980 for information
+A T1: routing CTA end - median CTA end D 2.30 us (eq1980 2.13), over the next-latest S 0.75 us (eq1980 0.69), routing CTA last in 100 % of 30 replays, routing work 2.11 us (eq1980 1.95), tile finalizers 32, routing CTAs 1; graph us no-stamp 71.50 / stamp 71.52
+A T2: routing CTA end - median CTA end D 2.30 us (eq1980 2.13), over the next-latest S 0.61 us (eq1980 0.56), routing CTA last in 100 % of 30 replays, routing work 2.05 us (eq1980 1.89), tile finalizers 32, routing CTAs 1; graph us no-stamp 86.50 / stamp 87.01
+A T4: routing CTA end - median CTA end D 2.30 us (eq1980 2.13), over the next-latest S 0.69 us (eq1980 0.63), routing CTA last in 100 % of 30 replays, routing work 2.11 us (eq1980 1.95), tile finalizers 32, routing CTAs 1; graph us no-stamp 94.22 / stamp 94.34
+A T8: routing CTA end - median CTA end D 3.84 us (eq1980 3.54), over the next-latest S 2.32 us (eq1980 2.14), routing CTA last in 100 % of 30 replays, routing work 3.68 us (eq1980 3.40), tile finalizers 32, routing CTAs 1; graph us no-stamp 103.73 / stamp 103.
+A T16: routing CTA end - median CTA end D 3.33 us (eq1980 3.07), over the next-latest S 0.74 us (eq1980 0.68), routing CTA last in 97 % of 30 replays, routing work 10.64 us (eq1980 9.82), tile finalizers 0, routing CTAs 1; graph us no-stamp 132.66 / stamp 132.
+LEVER_A_DECISION GO on RAW us (T8: D 3.84 us, last 100 %; T16: D 3.33 us, last 97 %); eq1980 D 3.54 / 3.07 us (information only); stamp-refined estimate best +0.46 %, realistic +0.25 % (prior +0.28 / +0.52 %)
+STAMP_SUM OK
+== stamp run s9 10:06:47
+[clock] start under load: nvidia-smi clocks.sm median 1830.0 MHz (min 1830, 24 samples after 0.5 s), clocks.mem 3201.0 MHz, event reasons ['0x0000000000000000']; cycle-counted spin 1820 MHz -> STEADY
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[drv] cand_s9_stamp.py prepare 9.7 s
+[drv] T1: 30 rounds; graph us/replay no-stamp 72.27, stamp 72.37 (delta +0.10); stamped vs unstamped rel 3.2e-04 (unstamped noise 0.0e+00, 1 unstamped id variant(s), stamped id flips 0/5) WARN(stamped vs unstamped above 10 x noise); launches 4; reference check OK | batch 1, ctx 80000, layer sliding,
+[drv] T2: 30 rounds; graph us/replay no-stamp 87.06, stamp 86.91 (delta -0.14); stamped vs unstamped rel 1.0e-07 (unstamped noise 1.0e-07, 1 unstamped id variant(s), stamped id flips 0/5); launches 3; reference check OK | batch 2, ctx 80000, layer sliding, page 1, dist soft
+[drv] T4: 30 rounds; graph us/replay no-stamp 94.54, stamp 94.67 (delta +0.13); stamped vs unstamped rel 0.0e+00 (unstamped noise 0.0e+00, 1 unstamped id variant(s), stamped id flips 0/5); launches 3; reference check OK | batch 4, ctx 80000, layer sliding, page 1, dist soft
+[drv] T8: 30 rounds; graph us/replay no-stamp 102.61, stamp 102.19 (delta -0.42); stamped vs unstamped rel 4.0e-03 (unstamped noise 4.0e-03, 1 unstamped id variant(s), stamped id flips 0/5); launches 4; reference check OK | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+[drv] T16: 30 rounds; graph us/replay no-stamp 132.66, stamp 132.05 (delta -0.61); stamped vs unstamped rel 3.0e-03 (unstamped noise 3.0e-03, 1 unstamped id variant(s), stamped id flips 0/5); launches 4; reference check OK | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+[clock] end under load: nvidia-smi clocks.sm median 1830.0 MHz (min 1830, 12 samples after 0.5 s), clocks.mem 3201.0 MHz, event reasons ['0x0000000000000000']; cycle-counted spin 1819 MHz -> STEADY
+STAMP DRV OK
+CLOCK start spin 1820 MHz (nvidia-smi median 1830.0), end spin 1819.5 MHz; decisions on RAW us, 'eq1980' = raw x clock / 1980 for information
+A T1: routing CTA end - median CTA end D 1.28 us (eq1980 1.18), over the next-latest S 0.00 us (eq1980 0.00), routing CTA last in 50 % of 30 replays, routing work 1.74 us (eq1980 1.60), tile finalizers 32, routing CTAs 1; graph us no-stamp 72.27 / stamp 72.37
+A T2: routing CTA end - median CTA end D 1.28 us (eq1980 1.18), over the next-latest S 0.03 us (eq1980 0.03), routing CTA last in 60 % of 30 replays, routing work 1.74 us (eq1980 1.60), tile finalizers 32, routing CTAs 2; graph us no-stamp 87.06 / stamp 86.91
+A T4: routing CTA end - median CTA end D 1.54 us (eq1980 1.41), over the next-latest S 0.19 us (eq1980 0.18), routing CTA last in 70 % of 30 replays, routing work 1.66 us (eq1980 1.53), tile finalizers 32, routing CTAs 4; graph us no-stamp 94.54 / stamp 94.67
+A T8: routing CTA end - median CTA end D 1.54 us (eq1980 1.41), over the next-latest S 0.30 us (eq1980 0.28), routing CTA last in 97 % of 30 replays, routing work 1.65 us (eq1980 1.51), tile finalizers 32, routing CTAs 8; graph us no-stamp 102.61 / stamp 102.1
+A T16: routing CTA end - median CTA end D 1.79 us (eq1980 1.65), over the next-latest S 0.00 us (eq1980 0.00), routing CTA last in 13 % of 30 replays, routing work 2.54 us (eq1980 2.34), tile finalizers 0, routing CTAs 16; graph us no-stamp 132.66 / stamp 132.
+LEVER_A_DECISION GRAY on RAW us (T8: D 1.54 us, last 97 %; T16: D 1.79 us, last 13 %); eq1980 D 1.41 / 1.65 us (information only); stamp-refined estimate best +0.05 %, realistic +0.03 % (prior +0.28 / +0.52 %)
+STAMP_SUM OK
+CMP T1: D stack8d 2.30 us (routing CTAs 1, last 100 %) -> stack9 1.28 us (routing CTAs 1, last 50 %): tail reduction +1.02 us
+CMP T2: D stack8d 2.30 us (routing CTAs 1, last 100 %) -> stack9 1.28 us (routing CTAs 2, last 60 %): tail reduction +1.02 us
+CMP T4: D stack8d 2.30 us (routing CTAs 1, last 100 %) -> stack9 1.54 us (routing CTAs 4, last 70 %): tail reduction +0.77 us
+CMP T8: D stack8d 3.84 us (routing CTAs 1, last 100 %) -> stack9 1.54 us (routing CTAs 8, last 97 %): tail reduction +2.30 us
+CMP T16: D stack8d 3.33 us (routing CTAs 1, last 97 %) -> stack9 1.79 us (routing CTAs 16, last 13 %): tail reduction +1.54 us
+A2_DECISION KEEP (tail reduction T8 +2.30 us, T16 +1.54 us; KEEP needs >= 1.0 at both, KILL if neither)
+STAMP_CMP OK
+STAMP JOB restamp DONE fail=0
+RESTAMP OK
+CMP T1: D stack8d 2.30 us (routing CTAs 1, last 100 %) -> stack9 1.28 us (routing CTAs 1, last 50 %): tail reduction +1.02 us
+CMP T2: D stack8d 2.30 us (routing CTAs 1, last 100 %) -> stack9 1.28 us (routing CTAs 2, last 60 %): tail reduction +1.02 us
+CMP T4: D stack8d 2.30 us (routing CTAs 1, last 100 %) -> stack9 1.54 us (routing CTAs 4, last 70 %): tail reduction +0.77 us
+CMP T8: D stack8d 3.84 us (routing CTAs 1, last 100 %) -> stack9 1.54 us (routing CTAs 8, last 97 %): tail reduction +2.30 us
+CMP T16: D stack8d 3.33 us (routing CTAs 1, last 97 %) -> stack9 1.79 us (routing CTAs 16, last 13 %): tail reduction +1.54 us
+A2_DECISION KEEP (tail reduction T8 +2.30 us, T16 +1.54 us; KEEP needs >= 1.0 at both, KILL if neither)
+WARM_RESTAMP DONE 2026-10-30T10:07:07Z warm-up rc=0
+===== 0678-nw-opus-s9-warm end 2026-10-30T10:07:07Z rc=0

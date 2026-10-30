@@ -17,17 +17,7 @@ Candidate arm: ourswgs. MEASURED unless marked DERIVED. Rules: README.md section
 
 ## Summary INVALID: rejected / missing inputs
 
-- stock: stored ok=False rc=5 error=deadline/signal: signal SIGTERM; rungs [] != [1, 4, 16, 32]; repeat rungs [] != [16]
-- stock: missing rung c=1 pass 0
-- stock: missing rung c=4 pass 0
-- stock: missing rung c=16 pass 0
-- stock: missing rung c=32 pass 0
-- stock: repeat rungs [] != [16]
-- ourswgs: stored ok=False rc=1 error=RuntimeError: server exited rc=-9 after 309s (see server.log); rungs [] != [1, 4, 16, 32]; repeat rungs [] != [16]
-- ourswgs: missing rung c=1 pass 0
-- ourswgs: missing rung c=4 pass 0
-- ourswgs: missing rung c=16 pass 0
-- ourswgs: missing rung c=32 pass 0
-- ourswgs: repeat rungs [] != [16]
+- stock: stored ok=False rc=1 error=profile stock_p0_c1: 0 trace files (want 1); profile stock_p0_c16: 0 trace files (want 1); profile stock_p0_c32: 0 trace files (want 1)
+- ourswgs: stored ok=False rc=1 error=profile ourswgs_p0_c1: 0 trace files (want 1); profile ourswgs_p0_c16: 0 trace files (want 1); profile ourswgs_p0_c32: 0 trace files (want 1)
 
 SUMMARY_RC 1 (INVALID)

@@ -1,0 +1,42 @@
+===== 0680-nw-opus-s9-bitid lane=x gpu=all timeout=25m start 2026-10-30T10:07:29Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ problems/decode_layer/stack/stack9/s9_jobs.sh\ bitid\ def\ \ \ #\ stack9\ vs\ stack8d\,\ O1\ on\ AND\ off\,\ T\ 1/2/3/4/5/8/8f/9/12/16\ in\ one\ process:\ ids\ bit-identical\,\ outputs\ within\ stack8d\ noise\,\ reference\ OK 
+79af7d41074e2750aeb8953ae4823312  problems/decode_layer/stack/stack9/cand_stack9.py
+79af7d41074e2750aeb8953ae4823312  problems/decode_layer/stack/stack9/cand_stack9.py
+bafa66bcb2c420d33e6d34e57cc3c53b  problems/decode_layer/stack/stack9/bitid.py
+1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+173c69a0352c676e2080db70c7eb14b5  problems/decode_layer/stack/v_aa_s8d.py
+cec747ec3e415c6914d852b2a6f47198  problems/decode_layer/stack/repro/judge_soak.py
+rc=1
+STEP FAILED rc=1 (h200/results/s9_def_gate/bitid.log)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2
+[bitid] loaded s8d_o1on.py prepare 9.7 s
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2
+[bitid] loaded s9_o1on.py prepare 3.8 s
+[path] T <= 8: O1 OFF, RR ON, router epilogue v2bw4 (consumers); T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[bitid] loaded s8d_o1off.py prepare 0.8 s
+[path] T <= 8: O1 OFF, RR ON, router epilogue v2bw4 (consumers); T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[bitid] loaded s9_o1off.py prepare 0.8 s
+FAIL T1   O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 3.2e-04 vs stack8d noise 0.0e+00; reference OK | batch 1, ctx 80000, layer sliding, page 1, dist soft
+OK   T1   O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 9.1e-04 vs stack8d noise 9.1e-04; reference OK | batch 1, ctx 80000, layer sliding, page 1, dist soft
+OK   T2   O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 4.1e-07 vs stack8d noise 1.0e-07; reference OK | batch 2, ctx 80000, layer sliding, page 1, dist soft
+OK   T2   O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 1.1e-03 vs stack8d noise 1.1e-03; reference OK | batch 2, ctx 80000, layer sliding, page 1, dist soft
+OK   T3   O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 5.6e-05 vs stack8d noise 5.6e-05; reference OK | batch 3, ctx 70000, layer sliding, page 1, spread agentic, dist soft
+OK   T3   O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 1.8e-03 vs stack8d noise 1.8e-03; reference OK | batch 3, ctx 70000, layer sliding, page 1, spread agentic, dist soft
+OK   T4   O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 0.0e+00 vs stack8d noise 0.0e+00; reference OK | batch 4, ctx 80000, layer sliding, page 1, dist soft
+OK   T4   O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 1.7e-03 vs stack8d noise 1.7e-03; reference OK | batch 4, ctx 80000, layer sliding, page 1, dist soft
+OK   T5   O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 0.0e+00 vs stack8d noise 0.0e+00; reference OK | batch 5, ctx 60000, layer sliding, page 1, spread agentic, dist soft
+OK   T5   O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 1.3e-03 vs stack8d noise 1.3e-03; reference OK | batch 5, ctx 60000, layer sliding, page 1, spread agentic, dist soft
+OK   T8   O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 4.0e-03 vs stack8d noise 4.0e-03; reference OK | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+FAIL T8   O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 8.1e-03 vs stack8d noise 0.0e+00; reference OK | batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft
+FAIL T8f  O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 1.7e-03 vs stack8d noise 0.0e+00; reference OK | batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft
+OK   T8f  O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 5.9e-05 vs stack8d noise 8.5e-04; reference OK | batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft
+OK   T9   O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 7.4e-04 vs stack8d noise 4.3e-03; reference OK | batch 9, ctx 50000, layer sliding, page 1, spread agentic, dist soft
+OK   T9   O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 4.3e-03 vs stack8d noise 7.4e-04; reference OK | batch 9, ctx 50000, layer sliding, page 1, spread agentic, dist soft
+OK   T12  O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 0.0e+00 vs stack8d noise 0.0e+00; reference OK | batch 12, ctx 40000, layer sliding, page 1, spread agentic, dist soft
+OK   T12  O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 3.3e-03 vs stack8d noise 3.3e-03; reference OK | batch 12, ctx 40000, layer sliding, page 1, spread agentic, dist soft
+OK   T16  O1 on : ids identical (1 stack8d id variant(s) in 3 calls); float rel 3.0e-03 vs stack8d noise 3.0e-03; reference OK | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+FAIL T16  O1 off: ids identical (1 stack8d id variant(s) in 3 calls); float rel 1.5e-03 vs stack8d noise 0.0e+00; reference OK | batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+BITID FAILED
+BITID not OK
+S9 JOB bitid def DONE fail=1
+===== 0680-nw-opus-s9-bitid end 2026-10-30T10:07:49Z rc=1
