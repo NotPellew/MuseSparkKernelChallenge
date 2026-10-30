@@ -49,7 +49,7 @@ if want p0 && ! ft_is_done p0; then
   } > "$OUT/p0.txt" 2>&1
   CAP_NCU=blocked
   if [[ -n "$NCU" ]]; then
-    ft_step p0_ncu 180 $NCU --section SpeedOfLight --launch-count 1 -f -o "$OUT/p0_ncu" $PY -c "import torch;a=torch.randn(512,512,device='cuda');(a@a).sum().item()"
+    ft_step p0_ncu 180 $NCU --clock-control none --section SpeedOfLight --launch-count 1 -f -o "$OUT/p0_ncu" $PY -c "import torch;a=torch.randn(512,512,device='cuda');(a@a).sum().item()"
     if grep -q "ERR_NVGPUCTRPERM\|not permitted\|resource was unavailable" "$OUT/p0_ncu.log"; then CAP_NCU=blocked
     elif [[ -f "$OUT/p0_ncu.ncu-rep" ]]; then CAP_NCU=ok; fi
   fi

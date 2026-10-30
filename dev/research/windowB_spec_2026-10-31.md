@@ -119,6 +119,20 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   TEST_FTLIB OK.
 - **Estimate (CLAIMED):** Option 2 ≈ 212 box-min (≈ 3.5 h). Add ~32 if the guard fires. phase-bf16 ~5 (16 shapes now). Fresh price at the GO.
 
+## ADDENDUM 5 (T3, 2026-10-31 ~00:15 CET): FT-1 landed + landing fixes; queue reordered, --check passes; fresh price
+- **FT-1 landed** (Opus builder; nothing has run on the box): 13 #HOLD lines, 32 CPU checks + local GPU groups ran on the PC (counters blocked locally),
+  est. ~50-64 box-min after the d32f change. Box-only untested: every board / stack10 kernel through P1-P3, the gpu-metrics reader, ncu graph mode + SASS export, the stack10 stamp copy.
+- **T3 landing fixes** (ft1/MD5SUMS **8a977532**; ft1.sh df06cbe6, ft1_common.py f2209429, ft1_pick.py 9112566f, test_ft1.py 41661b4b, README 05c65797; FT1 TESTS ALL OK incl. the new `t_pick_outside`):
+  - must-fix 4: `BASECLK` + `restore_clocks` in ft1.sh (re-applies `up`'s `-lgc 1980,1980` / `-lmc 3201,3201` after every base subset and on TERM / INT / EXIT while it runs; logs the clocks);
+  - all three FT-1 P3 groups now run AFTER every P1 / P1s / P2 group (a base-clock run never precedes clean timing);
+  - d32f (decode idx 5) added to FT-1's P3 shapes (Option 2);
+  - `pick.json` gains `outside_top_n` (+ `stem_profiled`), stderr names the kernel rows with NO phase data (KernelLab zzc).
+- moe-p1s writes `round2_opus1/stp_h200_pft1a / pft1b.json` (never p1 / p2; no `--agree`, so gate_c1.txt is untouched) and copies them into `h200/results/ft1/moe/p1` (in RDIRS).
+- The two capability probes without a clock flag (FT-2 `p0_ncu`, phase `ncu_probe`) now pass `--clock-control none` (ncu's default is base): ft2.sh **406a47f3**, phase.sh **7bacf4e6** (FT-2 / phase MD5SUMS regenerated). FT-2 P3, the phase ncu, M1 and FT-1's runs already used `none`.
+- **Queue reordered** (`dev/tools/queue_block.py`, 35 lines into one block at the end of queue.txt; sorted diff vs before = the '+' on t3-s10v-ab-b + the header). `release_batch.sh --check` on the real queue: **spec OK, 35 jobs in 28 groups**, clock-gated groups 7-27. Batch spec **5f733129** (DRAFT until KernelLab's FT-1 review + the build_table gap list + Yannic's GO).
+- **Fresh price (2026-10-30 23:11Z):** spot eu-north1 preemptible H200 **$3.89 / GPU-h** (effective 23:01Z), capacity HIGH, pricing follows spot.
+  Expected ≈ 211 box-min + ~10 start / fetch ≈ **3.7 h ≈ $14**; **≈ $16** if the FT-1 guard fires (+~32 min); the sum of all 35 line budgets is 15.6 h (≈ $61, every line hanging to its budget).
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.
@@ -128,4 +142,4 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   - (3) nvcc build flakes → exit 4, never a false pass.
 - **build_table.py: OK for window B** (KernelLab zz → zz fixes → G1 closed, zzb): 68 tests, floor-sum = the judge SOL on 41 sample shapes; the agent table carries floor_kind / floor_note.
 - **FT-2 + ft_phase: LANDED** (ADDENDUM 3); KernelLab zzc review: cut OK, F1-F3 applied (ADDENDUM 4), re-check pending. build_table FT readers + gap list: building (Sonnet high).
-- Still building: FT-1 (Opus). Power research (b) still running.
+- **FT-1: LANDED** (ADDENDUM 5); KernelLab review of FT-1 + the landing fixes pending. Power research (b) still running (not in window B).

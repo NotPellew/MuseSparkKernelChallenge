@@ -132,7 +132,7 @@ if want ncu; then
     if marker_ok ncu "$SEL"; then echo "ncu done earlier for shapes $SEL"
     else
       sed 's/^/   /' "$OUT/shapes_sel.txt" | cut -c1-220
-      ft_step ncu_probe 180 $NCU --section SpeedOfLight --launch-count 1 -f -o "$OUT/ncu_probe" $PY -c "import torch;a=torch.randn(512,512,device='cuda');(a@a).sum().item()"
+      ft_step ncu_probe 180 $NCU --clock-control none --section SpeedOfLight --launch-count 1 -f -o "$OUT/ncu_probe" $PY -c "import torch;a=torch.randn(512,512,device='cuda');(a@a).sum().item()"
       if grep -q "ERR_NVGPUCTRPERM\|not permitted\|resource was unavailable" "$OUT/ncu_probe.log"; then
         echo "ncu COUNTERS BLOCKED: phase pass cannot run on this box (see ncu_probe.log)"; ft_done ncu_blocked
       else
