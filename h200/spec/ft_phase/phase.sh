@@ -59,9 +59,22 @@ PYEOF
   if [[ "$g" == SKIP* ]]; then echo "PHASE $KEY SKIPPED by the FT-1 guard"; exit 0; fi
 fi
 want() { [[ "$PASSES" == all && "$1" != stamp ]] || [[ ",$PASSES," == *",$1,"* ]]; }
-report() {
-  if ls "$OUT"/ncu_c*.schedule.json >/dev/null 2>&1; then
-    for t in $(ls "$OUT"/ncu_c*.schedule.json 2>/dev/null | sed 's/.*ncu_\(c[0-9]*\)\.schedule.json/\1/'); do
+report() {   # KernelLab zze N2: once the pick is known (SEL), a chunk counts only when its done-marker's shape list lies inside the
+             # pick and overlaps no chunk counted before it (stale chunks of an earlier pick drop out; a CHUNKS change keeps the data)
+  local tags="" seen="," f t x ok sh
+  for f in $(ls "$OUT"/ncu_c*.schedule.json 2>/dev/null | sort -V); do
+    t=$(basename "$f" .schedule.json); t=${t#ncu_}
+    if [[ -n "${SEL:-}" ]]; then
+      [[ -f "$OUT/.done_ncu_$t" ]] || continue
+      IFS=, read -ra sh < "$OUT/.done_ncu_$t"; ok=1
+      for x in "${sh[@]}"; do [[ ",$SEL," == *",$x,"* && "$seen" != *",$x,"* ]] || ok=0; done
+      (( ok )) || { echo "report: $t skipped (shapes ${sh[*]} not in the current pick or already reported)"; continue; }
+      for x in "${sh[@]}"; do seen+="$x,"; done
+    fi
+    tags+="$t "
+  done
+  if [[ -n "$tags" ]]; then
+    for t in $tags; do
       $PY $L/phase_report.py --dir "$OUT" --tag $t --problem $KEY --times "$OUT/kernels_n.csv" --gaps "$OUT/gaps_n.csv" \
           --shapes-csv "$OUT/shapes_n.csv" --sass "$OUT/ncu_$t.sass.csv" --raw "$OUT/ncu_$t.raw.csv" > "$OUT/report_$t.log" 2>&1
       tail -n 2 "$OUT/report_$t.log"
@@ -117,17 +130,21 @@ fi
 if want ncu; then
   if [[ -z "$NCU" ]]; then echo "ncu missing: skipped"
   else
+    # shapes_sel.src = how the stored pick was made (KernelLab zze N1): a plain resume reuses only an AUTO pick, never an override
     if [[ -n "${PHASE_SHAPES:-}" ]]; then
       if [[ $PHASE_SHAPES == all ]]; then SEL=$(seq -s, 0 $((NSHAPES - 1))); else SEL=$PHASE_SHAPES; fi
-      echo "ncu shapes: PHASE_SHAPES override ($PHASE_SHAPES)" > "$OUT/shapes_sel.txt"
-    elif [[ -s "$OUT/shapes_sel.list" && "${FORCE:-0}" != 1 ]]; then
-      SEL=$(cat "$OUT/shapes_sel.list"); echo "ncu shapes: reused $OUT/shapes_sel.list"
+      echo "ncu shapes: PHASE_SHAPES override ($PHASE_SHAPES)" > "$OUT/shapes_sel.txt"; SRC=override
+    elif [[ -s "$OUT/shapes_sel.list" && "$(cat "$OUT/shapes_sel.src" 2>/dev/null)" == auto && "${FORCE:-0}" != 1 ]]; then
+      SEL=$(cat "$OUT/shapes_sel.list"); echo "ncu shapes: reused the auto pick in $OUT/shapes_sel.list"; SRC=auto
     else
       SEL=$($PY $L/phase_shapes.py --list "$OUT/shapes_list.txt" --kernels "$OUT/kernels_n.csv" --shapes-csv "$OUT/shapes_n.csv" \
             --mix "${MIX:-time}" --cover "${PHASE_COVER:-0.90}" --max-shapes "${PHASE_MAXSHAPES:-14}" 2> "$OUT/shapes_sel.txt") || SEL=""
+      SRC=auto
     fi
-    [[ -n "$SEL" ]] || { echo "ncu shapes: selection FAILED (see shapes_sel.txt): every shape"; SEL=$(seq -s, 0 $((NSHAPES - 1))); }
-    echo "$SEL" > "$OUT/shapes_sel.list"
+    [[ -n "$SEL" ]] || { echo "ncu shapes: selection FAILED (see shapes_sel.txt): every shape"; SEL=$(seq -s, 0 $((NSHAPES - 1))); SRC=fallback; }
+    echo "$SEL" > "$OUT/shapes_sel.list"; echo "$SRC" > "$OUT/shapes_sel.src"
+    IFS=, read -ra SELA <<< "$SEL"; NSEL=${#SELA[@]}
+    per=$(( (NSEL + CHUNKS - 1) / CHUNKS )); NCH=$(( per > 0 ? (NSEL + per - 1) / per : 0 ))   # chunks of this split (log only)
     marker_ok() { [[ "${FORCE:-0}" != 1 && -f "$OUT/.done_$1" && "$(cat "$OUT/.done_$1")" == "$2" ]]; }   # zzc F2: marker = its shape list
     if marker_ok ncu "$SEL"; then echo "ncu done earlier for shapes $SEL"
     else
@@ -136,9 +153,8 @@ if want ncu; then
       if grep -q "ERR_NVGPUCTRPERM\|not permitted\|resource was unavailable" "$OUT/ncu_probe.log"; then
         echo "ncu COUNTERS BLOCKED: phase pass cannot run on this box (see ncu_probe.log)"; ft_done ncu_blocked
       else
-        IFS=, read -ra SELA <<< "$SEL"; NSEL=${#SELA[@]}
-        echo "ncu at $NSEL of $NSHAPES shapes: $SEL"
-        per=$(( (NSEL + CHUNKS - 1) / CHUNKS )); okall=1
+        echo "ncu at $NSEL of $NSHAPES shapes ($SRC pick, $NCH chunk(s)): $SEL"
+        okall=1
         for ((c = 0; c < CHUNKS; c++)); do
           lo=$((c * per)); (( lo >= NSEL )) && break
           SH=$(IFS=,; echo "${SELA[*]:lo:per}")

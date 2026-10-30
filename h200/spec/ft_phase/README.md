@@ -11,7 +11,9 @@ the TASK floor, then (default `MIX=time`) greedily the shape that adds the most 
 until `PHASE_COVER` (0.90) of the total is covered or `PHASE_MAXSHAPES` (14, base included) are picked, then one shape for every kernel family with zero
 coverage. `MIX=family` / `MIX=inst` remain as options. Local check on the sm_120 bf16 table (MEASURED, reproduces KernelLab zzc): time 90.2 % at 14
 shapes, + family fill = 16 shapes / 93.6 %; family 7 shapes / 43.1 %; inst 20 shapes / 100 %. The pick and its reasoning go to `shapes_sel.list` /
-`shapes_sel.txt` and are reused on resume; every ncu done-marker stores its shape list and counts only when it matches (zzc F2). `PHASE_SHAPES=all`
+`shapes_sel.txt` and are reused on resume ONLY when `shapes_sel.src` says `auto` (an override is never silently reused, zze N1); every ncu
+done-marker stores its shape list and counts only when it matches (zzc F2); `report` counts a chunk only when its marker's shapes lie inside the
+current pick and overlap no earlier chunk (zze N2: stale chunks of an earlier pick drop out, a CHUNKS change keeps the data). `PHASE_SHAPES=all`
 (or a comma list) overrides. Without `kernels_n.csv` only the 3 base shapes run (logged).
 **Window B Option 2 guard** (Yannic t265u, KernelLab zzc F3): with `PHASE_GUARD_FT1=1` the job first reads FT-1's `h200/results/ft1/p0/capability.json`
 and exits 0 at once when FT-1's P3 has `--set full` + source (`ncu_full_node` and `ncu_import_source` true: the phase split is then done at the desk from

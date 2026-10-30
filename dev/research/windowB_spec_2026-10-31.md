@@ -133,6 +133,24 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 - **Fresh price (2026-10-30 23:11Z):** spot eu-north1 preemptible H200 **$3.89 / GPU-h** (effective 23:01Z), capacity HIGH, pricing follows spot.
   Expected ≈ 211 box-min + ~10 start / fetch ≈ **3.7 h ≈ $14**; **≈ $16** if the FT-1 guard fires (+~32 min); the sum of all 35 line budgets is 15.6 h (≈ $61, every line hanging to its budget).
 
+## ADDENDUM 5b (T3, 2026-10-31 ~00:20 CET): KernelLab zze nits fixed (F1-F3 confirmed OK there)
+- **N1:** `shapes_sel.src` tags the stored pick (auto / override / fallback). A plain resume reuses only an AUTO pick, so an override is never reused silently.
+- **N2:** `report()` counts a chunk only when its done-marker's shapes lie inside the current pick and don't overlap an earlier chunk. Stale chunks of an earlier pick drop out; a CHUNKS change keeps the data.
+- Tested with a stand-in ncu: a fresh 3-chunk run; the same pick with CHUNKS=2 (all 3 old chunks kept); an override pick (the stale c2 skipped). Also tested: override, then a plain resume re-picks.
+- **R1:** FT-1's `report` group prints `PHASE DATA MISSING: <key>` and exits 1 for every guard-SKIPPED phase job whose FT-1 P3 has no finished `ncu_node` report. Local test: attention flagged; MoE (report present) and decode (guard RUN) not flagged.
+- **md5s:**
+
+  | file | md5 |
+  |---|---|
+  | phase.sh | 6dc20fef |
+  | ft_phase README | bb3998be |
+  | ft_phase MD5SUMS | 36ed4701 |
+  | ft1.sh | 083db084 |
+  | ft1 README | 6009a579 |
+  | **ft1/MD5SUMS** | **be5fc454** |
+
+  These supersede the ft1.sh / ft1 MD5SUMS / phase.sh md5s in ADDENDUM 5. FT1 TESTS ALL OK, TEST_FTLIB OK, `--check` spec OK.
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.

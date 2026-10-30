@@ -71,4 +71,6 @@ Local (PC) test hooks, never set by the queue lines: `FT1_SUBST=board=problems/<
   other four P3 shapes are all sliding.
 - `ft1_pick.py`: `pick.json` gains `outside_top_n` (every kernel outside the top-N per side and shape, with `stem_profiled`: true when its stem is
   profiled anyway through the stem regex), and stderr names the kernel rows with NO phase data. Test `t_pick_outside`.
-- `ft1.sh`: `BASECLK` + `restore_clocks` (must-fix 4); the queue order above.
+- `ft1.sh`: `BASECLK` + `restore_clocks` (must-fix 4); the queue order above; the `report` group prints `PHASE DATA MISSING: <key>` (and exits 1)
+  for every window-B phase job the Option 2 guard SKIPPED (`h200/results/ft_phase/<key>/guard.txt`) whose FT-1 P3 has no finished `ncu_node`
+  report (KernelLab zze R1).

@@ -48,4 +48,4 @@ WARM=()
 CLOCK_GROUPS=( 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 )
 # FT-1 landing checks (T3 2026-10-31 ~00:15 CET): moe-p1s writes round2_opus1/stp_h200_pft1a / pft1b.json (never p1 / p2;
 # no --agree, so gate_c1.txt is untouched) and copies them into h200/results/ft1/moe/p1 (in RDIRS); labels match; d32f added;
-# must-fix 4 = BASECLK + restore_clocks in ft1.sh; pick.json logs outside_top_n (zzc). ft1/MD5SUMS 8a977532.
+# must-fix 4 = BASECLK + restore_clocks in ft1.sh; pick.json logs outside_top_n (zzc). ft1/MD5SUMS be5fc454 (+ zze R1: ft1.sh 083db084).

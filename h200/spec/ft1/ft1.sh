@@ -166,7 +166,16 @@ case $G in
     nvidia-smi --query-gpu=clocks.sm,clocks.mem,clocks_event_reasons.active --format=csv,noheader | sed 's/^/clocks after base: /'
     restore_clocks ;;
   report)
-    for P in decode moe attn; do python3 $D/ft1_report.py $P --res $R || FAIL=1; done ;;
+    for P in decode moe attn; do python3 $D/ft1_report.py $P --res $R || FAIL=1; done
+    # KernelLab zze R1 (window B Option 2): a phase job the guard SKIPPED relies on this P3's node report for its desk phase
+    # split; flag every such key whose P3 has no finished ncu_node report, so the desk knows at once (never silent)
+    for k in attention:attn moe:moe decode:decode stack10:decode; do
+      key=${k%%:*}; P=${k##*:}; gt=${PHASE_RES:-h200/results/ft_phase}/$key/guard.txt
+      if [[ -f $gt ]] && grep -q "SKIP" $gt && [[ ! -f $R/$P/p3/.done_ncu_node || ! -f $R/$P/p3/ncu_node.ncu-rep ]]; then
+        echo "PHASE DATA MISSING: $key (its phase job was skipped by the FT-1 guard: $(grep -o 'SKIP.*' $gt | cut -c1-80); FT-1 P3 $P has no finished ncu_node report)"
+        FAIL=1
+      fi
+    done ;;
   *) echo "unknown group $G"; exit 2 ;;
 esac
 echo "FT1 $G DONE $(date -u +%FT%TZ) fail=$FAIL"
