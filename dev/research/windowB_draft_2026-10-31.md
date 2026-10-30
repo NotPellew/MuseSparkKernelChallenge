@@ -11,7 +11,8 @@ Order (KernelLab 2137): the two direct A/Bs first, then the stack10 W blocks, th
    - routes at the exact split edges T8 / T9 / T16, every token on the same top-k set, plus an uneven 15-route case;
    - bits vs the reference AND stack8d in BOTH O1 states;
    - memcheck at T9 / T16;
-   - log `cudaFuncGetAttributes` smem for both moe_fused instantiations (expect 147,328 B).
+   - log `cudaFuncGetAttributes` smem for both moe_fused instantiations (expect 147,328 B). **Smem mismatch = STOP** (no further stack10 jobs; report). (KernelLab 30zg)
+   - Compare the router ids AND the routing-weight bits too, not only the outputs (KernelLab 30zg).
 3. **FT-1, the full timing run** (Yannic: "full timing run ... exactly where we lose time and why" + "all the NVIDIA tools ... I want to know everything"). Files: decode board v2bw4 + stack10, MoE c1b, attention hard3 (pins: h200/BOARD.json, all 5 live since 10-30).
    - P0: a ~2 min capability probe: nsys `--gpu-metrics-devices` and ncu `--set full` on one kernel inside the container. Fail fast.
    - P1: clean timing, CUDA-graph events, read-only flush, A/A second process, **plus an A/A with the nvidia-smi poller OFF**, plus in-graph globaltimer / smid stamps where builds exist (decode s8d / s9 stamp builds, an s10 variant to build; MoE STP). Attention: totals only. The ONLY numbers that count as time.
