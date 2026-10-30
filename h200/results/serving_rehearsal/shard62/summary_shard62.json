@@ -1,30 +1,1429 @@
 {
- "rc": 1,
- "errors": [
-  "stock: stored ok=False rc=1 error=profile stock_p0_c1: 0 trace files (want 1); profile stock_p0_c16: 0 trace files (want 1); profile stock_p0_c32: 0 trace files (want 1)",
-  "ourswgs: stored ok=False rc=1 error=profile ourswgs_p0_c1: 0 trace files (want 1); profile ourswgs_p0_c16: 0 trace files (want 1); profile ourswgs_p0_c32: 0 trace files (want 1)"
- ],
+ "rc": 0,
+ "errors": [],
  "decisions": {
   "clock": {
-   "verdict": "INVALID"
+   "verdict": "PASS",
+   "stock": {
+    "sm_median": 1830.0,
+    "sm_min": 1125.0,
+    "samples": 1493
+   },
+   "ourswgs": {
+    "sm_median": 1830.0,
+    "sm_min": 1065.0,
+    "samples": 1524
+   }
   },
   "D1": {
-   "verdict": "INVALID"
+   "verdict": "GO",
+   "step_ratio": {
+    "1": 0.7227929162443505,
+    "4": 0.7667362402175272,
+    "16": 0.6544161254108096,
+    "32": 0.6088462134623316
+   }
   },
   "D2": {
-   "verdict": "INVALID"
+   "verdict": "PASS",
+   "ttft0_ratio": {
+    "1": 0.7311003223774509,
+    "4": 0.6808417631924323,
+    "16": 0.6283914639907914,
+    "32": 0.6837667103157887
+   }
   },
   "D3": {
-   "verdict": "INVALID"
+   "verdict": "OK",
+   "node_cost_s_derived": 13.9,
+   "startup_s": {
+    "stock": 429.10591650009155,
+    "ourswgs": 259.05629873275757
+   },
+   "startup_phases": {
+    "stock": {
+     "shard_read_s": 10.0,
+     "weight_load_s": 13.07,
+     "draft_load_s": 0.36,
+     "prefill_capture_s": 352.19,
+     "verify_capture_s": 6.0,
+     "draft_capture_s": 3.62
+    },
+    "ourswgs": {
+     "shard_read_s": 10.0,
+     "weight_load_s": 28.07,
+     "draft_load_s": 0.37,
+     "prefill_capture_s": 143.92,
+     "verify_capture_s": 5.23,
+     "draft_capture_s": 7.32,
+     "fast_moe_prepare_s": 14.4
+    }
+   },
+   "prewarm_s": {
+    "stock": 37.37304615974426,
+    "ourswgs": 308.3600618839264
+   },
+   "copies_gib_per_layer": 0.8438
   },
   "D4": {
-   "verdict": "INVALID"
-  },
-  "D6": {
-   "verdict": "INVALID"
+   "verdict": "STOCK-NONDETERMINISTIC/OK-RELATIVE",
+   "stock_self": {
+    "identical": 0,
+    "compared": 16,
+    "frac": 0.0,
+    "first_div_min": 0,
+    "n_pairs": 1
+   },
+   "cand_vs_stock": {
+    "identical": 0,
+    "compared": 53,
+    "frac": 0.0,
+    "first_div_min": 0,
+    "n_pairs": 4
+   }
   },
   "D7": {
-   "verdict": "INVALID"
+   "verdict": "NOT-WORSE",
+   "cand_self": {
+    "identical": 0,
+    "compared": 16,
+    "frac": 0.0,
+    "first_div_min": 0,
+    "n_pairs": 1
+   },
+   "stock_self": {
+    "identical": 0,
+    "compared": 16,
+    "frac": 0.0,
+    "first_div_min": 0,
+    "n_pairs": 1
+   }
+  },
+  "D6": {
+   "verdict": "MOE-FIRST",
+   "stock_c16_non_forward_share": 0.020844438817191235,
+   "amdahl": {
+    "16": {
+     "stock_moe_share": 0.7443630052203287,
+     "kernel_ratio": 1.8320105690254718,
+     "max_gain_derived": 1.5106964831136225
+    },
+    "32": {
+     "stock_moe_share": 0.8035985795420859,
+     "kernel_ratio": 1.9439859634257959,
+     "max_gain_derived": 1.6399406626435804
+    }
+   },
+   "profiles": {
+    "stock.c1": {
+     "trace": "/home/okc/MuseSparkKernelChallenge/h200/results/serving_rehearsal/shard62/stock/prof/stock_p0_c1-stock_p0_c1-TP-0.trace.json.gz",
+     "steps": 23,
+     "step_us_median": 31712.373046875,
+     "busy_us_median": 30732.12451171875,
+     "graph_launches": 48,
+     "bucket_us_median": {
+      "moe": 18868.00439453125,
+      "attention": 1058.75341796875,
+      "lm_head": 804.8671875,
+      "target_gemm": 5537.26806640625,
+      "target_other": 4414.7236328125,
+      "drafter": 191.48583984375,
+      "select": 4.7998046875,
+      "accept": 12.9599609375,
+      "memcpy": 14.912109375,
+      "unattributed": 1604.87255859375,
+      "idle": 979.84423828125
+     },
+     "bucket_share": {
+      "moe": 0.5949729579253464,
+      "attention": 0.03338613027803927,
+      "lm_head": 0.025380225765832848,
+      "target_gemm": 0.1746090731911311,
+      "target_other": 0.1392113931772613,
+      "drafter": 0.006038205957047399,
+      "select": 0.00015135432092720612,
+      "accept": 0.00040867206368768106,
+      "memcpy": 0.000470230006217383,
+      "unattributed": 0.050607141768341975,
+      "idle": 0.030897852924248626
+     },
+     "top_kernels": [
+      {
+       "name": "void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 562949953487106l, 2814749767172868l, 128, 1, 8, 4, true, 4, 1, false, false, false>(i",
+       "bucket": "moe",
+       "us_per_step": 19381.913304347865,
+       "share_of_window": 0.6111252847451478
+      },
+      {
+       "name": "nvjet_sm90_tst_128x8_64x12_4x1_v_bz_splitK_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 2148.841565217397,
+       "share_of_window": 0.06775447773368708
+      },
+      {
+       "name": "nvjet_sm90_tst_64x8_64x16_2x1_v_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 1843.1836521739144,
+       "share_of_window": 0.05811686991808495
+      },
+      {
+       "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4::Params)",
+       "bucket": "target_gemm",
+       "us_per_step": 1371.6146956521727,
+       "share_of_window": 0.04324797084161071
+      },
+      {
+       "name": "nvjet_sm90_tss_512x8_64x3_2x1_v_bz_TNT",
+       "bucket": "lm_head",
+       "us_per_step": 839.9516956521741,
+       "share_of_window": 0.026484264536590127
+      },
+      {
+       "name": "nvjet_sm90_tst_512x8_64x3_2x1_v_bz_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 835.8040869565217,
+       "share_of_window": 0.02635348753303324
+      },
+      {
+       "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, ",
+       "bucket": "target_other",
+       "us_per_step": 606.3316956521724,
+       "share_of_window": 0.01911806251203896
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 509.8096521739129,
+       "share_of_window": 0.016074654960958723
+      },
+      {
+       "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFlo",
+       "bucket": "target_other",
+       "us_per_step": 424.3978260869568,
+       "share_of_window": 0.013381560336173414
+      },
+      {
+       "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::bi",
+       "bucket": "target_other",
+       "us_per_step": 415.57508695651916,
+       "share_of_window": 0.013103373199606699
+      },
+      {
+       "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const:",
+       "bucket": "target_other",
+       "us_per_step": 404.80321739130545,
+       "share_of_window": 0.01276372861695334
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 337.0423478260867,
+       "share_of_window": 0.01062718099869866
+      },
+      {
+       "name": "void moe_align_block_size_small_batch_expert_kernel<int, 256>(int const*, int*, int*, int*, int, int, unsigned long, bool, bool, int)",
+       "bucket": "moe",
+       "us_per_step": 330.60856521738856,
+       "share_of_window": 0.01042431933241275
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, false, float, __nv_bfloat16, __nv_bfloat16, true",
+       "bucket": "drafter",
+       "us_per_step": 312.16434782608763,
+       "share_of_window": 0.00984276025575381
+      },
+      {
+       "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, f",
+       "bucket": "target_other",
+       "us_per_step": 296.417086956522,
+       "share_of_window": 0.009346238104831246
+      },
+      {
+       "name": "void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 4, 0, 1>, true>(sglang::muse_spark::RoutingParams)",
+       "bucket": "target_other",
+       "us_per_step": 277.7434782608684,
+       "share_of_window": 0.008757446159879622
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false, false>(cublasLt:",
+       "bucket": "target_gemm",
+       "us_per_step": 269.98104347826086,
+       "share_of_window": 0.00851269116111629
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, true, false, true, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 265.38599999999917,
+       "share_of_window": 0.008367806225869
+      },
+      {
+       "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::where_kernel_impl(at::Tens",
+       "bucket": "target_other",
+       "us_per_step": 252.31786956521793,
+       "share_of_window": 0.007955758931691346
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<16>, cute::C<64> >, 4, 256, 1, false, true, cutlass::bfloat16_t, ",
+       "bucket": "attention",
+       "us_per_step": 173.61456521739075,
+       "share_of_window": 0.005474188690163108
+      },
+      {
+       "name": "nvjet_sm90_tst_256x8_64x6_2x1_v_bz_splitK_TNT",
+       "bucket": "drafter",
+       "us_per_step": 170.19052173913045,
+       "share_of_window": 0.00536622620406726
+      },
+      {
+       "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16> >(at::Tens",
+       "bucket": "target_other",
+       "us_per_step": 168.3330434782592,
+       "share_of_window": 0.005307658615137418
+      },
+      {
+       "name": "nvjet_sm90_tst_64x8_64x16_4x1_v_bz_splitK_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 167.99643478260847,
+       "share_of_window": 0.005297045107495162
+      },
+      {
+       "name": "nvjet_sm90_tst_64x8_64x16_2x1_v_bz_splitK_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 163.0057391304348,
+       "share_of_window": 0.005139684982433266
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<8, at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16>, std::array<char*, 2ul>, false>(int, at",
+       "bucket": "unattributed",
+       "us_per_step": 153.46447826087032,
+       "share_of_window": 0.004838842352803285
+      },
+      {
+       "name": "void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::ActivationKind)0, true, true, false, false, false>(sglang::ActivationParams)",
+       "bucket": "target_other",
+       "us_per_step": 151.66286956521617,
+       "share_of_window": 0.004782036370347261
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 150.76460869565233,
+       "share_of_window": 0.00475371357676813
+      },
+      {
+       "name": "_qk_rms_norm_fwd_kernel",
+       "bucket": "target_other",
+       "us_per_step": 134.5242173913039,
+       "share_of_window": 0.00424164267827659
+      },
+      {
+       "name": "void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, int const*, int const*, int const*, int const*, int const*, int const*",
+       "bucket": "attention",
+       "us_per_step": 130.75521739130426,
+       "share_of_window": 0.004122803471742344
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorI",
+       "bucket": "target_other",
+       "us_per_step": 98.68386956521736,
+       "share_of_window": 0.0031115714398674867
+      }
+     ],
+     "non_forward_ms": 0.7424910270944984,
+     "non_forward_share": 0.023590153982306405,
+     "moe_share_unprofiled": 0.5994673508009645
+    },
+    "stock.c16": {
+     "trace": "/home/okc/MuseSparkKernelChallenge/h200/results/serving_rehearsal/shard62/stock/prof/stock_p0_c16-stock_p0_c16-TP-0.trace.json.gz",
+     "steps": 23,
+     "step_us_median": 52286.47509765625,
+     "busy_us_median": 51542.556640625,
+     "graph_launches": 48,
+     "bucket_us_median": {
+      "moe": 39183.12255859375,
+      "attention": 1425.189453125,
+      "lm_head": 851.39404296875,
+      "target_gemm": 5641.19921875,
+      "target_other": 2838.38037109375,
+      "drafter": 222.14501953125,
+      "select": 5.43994140625,
+      "accept": 53.3447265625,
+      "memcpy": 13.56884765625,
+      "unattributed": 1845.19580078125,
+      "idle": 744.11181640625
+     },
+     "bucket_share": {
+      "moe": 0.7493930789063679,
+      "attention": 0.027257325158430587,
+      "lm_head": 0.016283255686649144,
+      "target_gemm": 0.10789021842099407,
+      "target_other": 0.05428517347540571,
+      "drafter": 0.004248613415158439,
+      "select": 0.00010404108129472752,
+      "accept": 0.0010202394876087408,
+      "memcpy": 0.0002595097036261721,
+      "unattributed": 0.03529011656140425,
+      "idle": 0.014231439679505282
+     },
+     "top_kernels": [
+      {
+       "name": "void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 562949953487106l, 2814749767172868l, 128, 3, 8, 4, false, 4, 1, false, false, false>(",
+       "bucket": "moe",
+       "us_per_step": 40401.29513043475,
+       "share_of_window": 0.7686212764225232
+      },
+      {
+       "name": "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 2061.9571304347814,
+       "share_of_window": 0.039228052378187474
+      },
+      {
+       "name": "nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 1652.8202173913064,
+       "share_of_window": 0.03144435793671518
+      },
+      {
+       "name": "nvjet_sm90_tst_96x64_64x10_4x2_h_bz_splitK_TNN",
+       "bucket": "target_gemm",
+       "us_per_step": 996.7390434782609,
+       "share_of_window": 0.01896263061332662
+      },
+      {
+       "name": "nvjet_sm90_tss_256x128_64x4_2x1_v_bz_coopA_TNT",
+       "bucket": "lm_head",
+       "us_per_step": 891.2418260869566,
+       "share_of_window": 0.01695558094750428
+      },
+      {
+       "name": "nvjet_sm90_tst_256x112_64x4_2x1_v_bz_coopA_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 858.7714782608695,
+       "share_of_window": 0.016337843320247635
+      },
+      {
+       "name": "nvjet_sm90_tss_64x32_64x16_1x4_h_bz_splitK_NNT",
+       "bucket": "target_gemm",
+       "us_per_step": 813.5634782608685,
+       "share_of_window": 0.015477776073583199
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 723.1698260869579,
+       "share_of_window": 0.013758066740253788
+      },
+      {
+       "name": "_post_expert_norm_weighted_sum_kernel",
+       "bucket": "moe",
+       "us_per_step": 625.2251739130439,
+       "share_of_window": 0.011894702129549446
+      },
+      {
+       "name": "void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::ActivationKind)0, true, true, false, false, false>(sglang::ActivationParams)",
+       "bucket": "target_other",
+       "us_per_step": 486.27456521739225,
+       "share_of_window": 0.009251212759455356
+      },
+      {
+       "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFlo",
+       "bucket": "target_other",
+       "us_per_step": 440.430434782609,
+       "share_of_window": 0.008379043341680442
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, true, false, true, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 350.1488695652169,
+       "share_of_window": 0.006661466425624077
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, false, false, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 323.715347826087,
+       "share_of_window": 0.0061585774178861226
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 308.89026086956505,
+       "share_of_window": 0.005876535042194733
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, false, float, __nv_bfloat16, __nv_bfloat16, true",
+       "bucket": "drafter",
+       "us_per_step": 283.19795652174065,
+       "share_of_window": 0.005387747450155769
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false, false>(cublasLt:",
+       "bucket": "target_gemm",
+       "us_per_step": 277.4603043478242,
+       "share_of_window": 0.005278590515375677
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<16>, cute::C<64> >, 4, 256, 1, false, true, cutlass::bfloat16_t, ",
+       "bucket": "attention",
+       "us_per_step": 271.36782608695665,
+       "share_of_window": 0.005162683131656265
+      },
+      {
+       "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16> >(at::Tens",
+       "bucket": "target_other",
+       "us_per_step": 197.97495652173802,
+       "share_of_window": 0.0037664080641514413
+      },
+      {
+       "name": "void moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int, int, unsigned long, int*, bool, bool, int, int)",
+       "bucket": "moe",
+       "us_per_step": 196.3399565217391,
+       "share_of_window": 0.0037353027299562684
+      },
+      {
+       "name": "nvjet_sm90_tst_192x128_64x5_2x1_v_bz_coopB_splitK_TNT",
+       "bucket": "drafter",
+       "us_per_step": 188.87843478260868,
+       "share_of_window": 0.003593349746897947
+      },
+      {
+       "name": "void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 4, 0, 1>, true>(sglang::muse_spark::RoutingParams)",
+       "bucket": "target_other",
+       "us_per_step": 183.5610869565211,
+       "share_of_window": 0.003492188963312295
+      },
+      {
+       "name": "nvjet_sm90_tst_128x64_64x8_4x2_h_bz_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 183.05443478260864,
+       "share_of_window": 0.0034825500732876664
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<8, at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16>, std::array<char*, 2ul>, false>(int, at",
+       "bucket": "unattributed",
+       "us_per_step": 179.24034782608874,
+       "share_of_window": 0.0034099883305157516
+      },
+      {
+       "name": "_qk_rms_norm_fwd_kernel",
+       "bucket": "target_other",
+       "us_per_step": 157.26169565217302,
+       "share_of_window": 0.002991851742730082
+      },
+      {
+       "name": "nvjet_sm90_tst_64x64_64x13_2x1_v_bz_splitK_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 146.2111304347827,
+       "share_of_window": 0.0027816183946366814
+      },
+      {
+       "name": "void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, int const*, int const*, int const*, int const*, int const*, int const*",
+       "bucket": "attention",
+       "us_per_step": 138.2011739130428,
+       "share_of_window": 0.0026292316212435983
+      },
+      {
+       "name": "void flashinfer::sampling::RadixTopKKernel_Unified<1024u, 8u, false, true, (flashinfer::sampling::RadixTopKMode)0, __nv_bfloat16, int, flash",
+       "bucket": "unattributed",
+       "us_per_step": 124.561,
+       "share_of_window": 0.0023697318242737156
+      },
+      {
+       "name": "void count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, unsigned long, bool)",
+       "bucket": "target_other",
+       "us_per_step": 111.06669565217426,
+       "share_of_window": 0.0021130071475331798
+      },
+      {
+       "name": "void sglang::norm_gate_kernel<__nv_bfloat16, 64l, 8, 8, true, false, true, true, true, true>(sglang::NormGateParams)",
+       "bucket": "target_other",
+       "us_per_step": 104.17578260869558,
+       "share_of_window": 0.001981909806170841
+      },
+      {
+       "name": "void sglang::store_kvcache_kernel<128l, 128l, 32u, true, long>(sglang::StoreKVCacheParams)",
+       "bucket": "target_other",
+       "us_per_step": 102.99591304347824,
+       "share_of_window": 0.0019594631779550472
+      }
+     ],
+     "non_forward_ms": 1.0972471698769581,
+     "non_forward_share": 0.020844438817191235,
+     "moe_share_unprofiled": 0.7443630052203287
+    },
+    "stock.c32": {
+     "trace": "/home/okc/MuseSparkKernelChallenge/h200/results/serving_rehearsal/shard62/stock/prof/stock_p0_c32-stock_p0_c32-TP-0.trace.json.gz",
+     "steps": 23,
+     "step_us_median": 88166.33984375,
+     "busy_us_median": 87445.61962890625,
+     "graph_launches": 48,
+     "bucket_us_median": {
+      "moe": 71294.826171875,
+      "attention": 1925.8623046875,
+      "lm_head": 1199.13720703125,
+      "target_gemm": 6712.66650390625,
+      "target_other": 3854.42333984375,
+      "drafter": 286.27197265625,
+      "select": 5.69482421875,
+      "accept": 80.25634765625,
+      "memcpy": 14.3662109375,
+      "unattributed": 2437.9189453125,
+      "idle": 719.31982421875
+     },
+     "bucket_share": {
+      "moe": 0.8086399673415614,
+      "attention": 0.02184350975781175,
+      "lm_head": 0.013600850496418281,
+      "target_gemm": 0.07613638624221625,
+      "target_other": 0.04371762904839454,
+      "drafter": 0.0032469531247819343,
+      "select": 6.459181847451614e-05,
+      "accept": 0.0009102833099171607,
+      "memcpy": 0.0001629443953663049,
+      "unattributed": 0.02765135707837055,
+      "idle": 0.008158667190829763
+     },
+     "top_kernels": [
+      {
+       "name": "void sglang::device::marlin_moe::Marlin<__nv_bfloat16, 562949953487106l, 2814749767172868l, 128, 4, 8, 4, false, 4, 1, false, false, false>(",
+       "bucket": "moe",
+       "us_per_step": 73527.4750869564,
+       "share_of_window": 0.8336820411407245
+      },
+      {
+       "name": "nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 2517.3657391304364,
+       "share_of_window": 0.02854283524919098
+      },
+      {
+       "name": "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 2085.6632608695636,
+       "share_of_window": 0.023648030921741964
+      },
+      {
+       "name": "nvjet_sm90_tst_96x64_64x10_2x4_h_bz_TNN",
+       "bucket": "target_gemm",
+       "us_per_step": 1501.8086086956537,
+       "share_of_window": 0.01702806828086242
+      },
+      {
+       "name": "nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_TNT",
+       "bucket": "lm_head",
+       "us_per_step": 1251.153304347826,
+       "share_of_window": 0.014186044595099862
+      },
+      {
+       "name": "nvjet_sm90_tst_128x224_64x4_2x1_v_bz_coopA_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 1116.4803043478262,
+       "share_of_window": 0.012659071699678599
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 1003.1040434782602,
+       "share_of_window": 0.011373569205993615
+      },
+      {
+       "name": "void sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::ActivationKind)0, true, true, false, false, false>(sglang::ActivationParams)",
+       "bucket": "target_other",
+       "us_per_step": 841.9717826086937,
+       "share_of_window": 0.009546591304515392
+      },
+      {
+       "name": "nvjet_sm90_tss_64x32_64x16_1x4_h_bz_splitK_NNT",
+       "bucket": "target_gemm",
+       "us_per_step": 809.9602608695666,
+       "share_of_window": 0.00918363268595907
+      },
+      {
+       "name": "_post_expert_norm_weighted_sum_kernel",
+       "bucket": "moe",
+       "us_per_step": 697.2119565217395,
+       "share_of_window": 0.007905250198423782
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, false, false, false, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 575.9047826086936,
+       "share_of_window": 0.00652982404332681
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 507.59973913043484,
+       "share_of_window": 0.005755355887038079
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, true, false, true, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 505.47143478261006,
+       "share_of_window": 0.005731224375507663
+      },
+      {
+       "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFlo",
+       "bucket": "target_other",
+       "us_per_step": 462.90013043478314,
+       "share_of_window": 0.005248534988163049
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<16>, cute::C<64> >, 4, 256, 1, false, true, cutlass::bfloat16_t, ",
+       "bucket": "attention",
+       "us_per_step": 307.10617391304277,
+       "share_of_window": 0.003482084780035684
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false, false>(cublasLt:",
+       "bucket": "target_gemm",
+       "us_per_step": 285.00982608695523,
+       "share_of_window": 0.0032315481155354773
+      },
+      {
+       "name": "void flashinfer::sampling::RadixTopKKernel_Unified<1024u, 8u, false, true, (flashinfer::sampling::RadixTopKMode)0, __nv_bfloat16, int, flash",
+       "bucket": "unattributed",
+       "us_per_step": 246.1109130434783,
+       "share_of_window": 0.0027904976757387994
+      },
+      {
+       "name": "nvjet_sm90_tst_256x128_64x4_1x2_h_bz_coopA_splitK_TNT",
+       "bucket": "drafter",
+       "us_per_step": 245.6450869565217,
+       "share_of_window": 0.002785215965160118
+      },
+      {
+       "name": "void moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int, int, unsigned long, int*, bool, bool, int, int)",
+       "bucket": "moe",
+       "us_per_step": 221.39139130434717,
+       "share_of_window": 0.002510218483299113
+      },
+      {
+       "name": "nvjet_sm90_tst_112x128_64x7_2x1_v_bz_TNN",
+       "bucket": "unattributed",
+       "us_per_step": 214.8731739130435,
+       "share_of_window": 0.002436312494103177
+      },
+      {
+       "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16> >(at::Tens",
+       "bucket": "target_other",
+       "us_per_step": 204.22965217391194,
+       "share_of_window": 0.0023156322597022144
+      },
+      {
+       "name": "void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 4, 0, 1>, true>(sglang::muse_spark::RoutingParams)",
+       "bucket": "target_other",
+       "us_per_step": 203.1347826086947,
+       "share_of_window": 0.002303218218653835
+      },
+      {
+       "name": "nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 192.3967391304347,
+       "share_of_window": 0.0021814662613857997
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<8, at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16>, std::array<char*, 2ul>, false>(int, at",
+       "bucket": "unattributed",
+       "us_per_step": 187.20356521739288,
+       "share_of_window": 0.0021225841112412
+      },
+      {
+       "name": "_qk_rms_norm_fwd_kernel",
+       "bucket": "target_other",
+       "us_per_step": 152.40856521739033,
+       "share_of_window": 0.0017280653740319092
+      },
+      {
+       "name": "void flash::prepare_varlen_num_blocks_kernel<2, false>(int, int, int, int const*, int const*, int const*, int const*, int const*, int const*",
+       "bucket": "attention",
+       "us_per_step": 135.12460869565146,
+       "share_of_window": 0.0015320934038943548
+      },
+      {
+       "name": "void count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, unsigned long, bool)",
+       "bucket": "target_other",
+       "us_per_step": 123.91895652173964,
+       "share_of_window": 0.001405039524162844
+      },
+      {
+       "name": "void sglang::norm_gate_kernel<__nv_bfloat16, 64l, 16, 4, true, false, true, true, true, true>(sglang::NormGateParams)",
+       "bucket": "target_other",
+       "us_per_step": 123.44095652173948,
+       "share_of_window": 0.0013996197812001744
+      },
+      {
+       "name": "triton_poi_fused_add_arange_bitwise_and_constant_pad_nd_ge_mul_scalar_tensor_select_slice_unsqueeze_view_where_0",
+       "bucket": "unattributed",
+       "us_per_step": 120.7104347826088,
+       "share_of_window": 0.0013686601034176116
+      },
+      {
+       "name": "void sglang::store_kvcache_kernel<128l, 128l, 32u, true, long>(sglang::StoreKVCacheParams)",
+       "bucket": "target_other",
+       "us_per_step": 108.88634782608715,
+       "share_of_window": 0.0012345941785795766
+      }
+     ],
+     "non_forward_ms": 1.2738330765737658,
+     "non_forward_share": 0.014357990696837153,
+     "moe_share_unprofiled": 0.8035985795420859
+    },
+    "ourswgs.c1": {
+     "trace": "/home/okc/MuseSparkKernelChallenge/h200/results/serving_rehearsal/shard62/ourswgs/prof/ourswgs_p0_c1-ourswgs_p0_c1-TP-0.trace.json.gz",
+     "steps": 23,
+     "step_us_median": 22817.8369140625,
+     "busy_us_median": 22302.30078125,
+     "graph_launches": 48,
+     "bucket_us_median": {
+      "moe": 12990.12548828125,
+      "attention": 1017.86474609375,
+      "lm_head": 809.98681640625,
+      "target_gemm": 5555.97119140625,
+      "target_other": 1883.97705078125,
+      "drafter": 191.232421875,
+      "select": 4.9599609375,
+      "accept": 12.83154296875,
+      "memcpy": 14.68798828125,
+      "unattributed": 1609.86376953125,
+      "idle": 512.39208984375
+     },
+     "bucket_share": {
+      "moe": 0.5692969731182324,
+      "attention": 0.0446082926233225,
+      "lm_head": 0.03549796676419665,
+      "target_gemm": 0.24349245777903414,
+      "target_other": 0.08256597932033452,
+      "drafter": 0.008380830426443471,
+      "select": 0.00021737209167461464,
+      "accept": 0.0005623470365344751,
+      "memcpy": 0.0006437064274132786,
+      "unattributed": 0.07055286509384684,
+      "idle": 0.022455769658339775
+     },
+     "top_kernels": [
+      {
+       "name": "void okc::moe_fused<false>(okc::Params)",
+       "bucket": "moe",
+       "us_per_step": 13533.270086956521,
+       "share_of_window": 0.5935426700229798
+      },
+      {
+       "name": "nvjet_sm90_tst_128x8_64x12_4x1_v_bz_splitK_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 2160.620999999994,
+       "share_of_window": 0.09476059732848492
+      },
+      {
+       "name": "nvjet_sm90_tst_64x8_64x16_2x1_v_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 1859.7961739130462,
+       "share_of_window": 0.08156701075719969
+      },
+      {
+       "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4::Params)",
+       "bucket": "target_gemm",
+       "us_per_step": 1353.7220434782605,
+       "share_of_window": 0.05937159245269649
+      },
+      {
+       "name": "nvjet_sm90_tss_512x8_64x3_2x1_v_bz_TNT",
+       "bucket": "lm_head",
+       "us_per_step": 845.3871304347825,
+       "share_of_window": 0.037077020659252134
+      },
+      {
+       "name": "nvjet_sm90_tst_512x8_64x3_2x1_v_bz_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 836.006956521739,
+       "share_of_window": 0.03666562463790221
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 484.72830434782617,
+       "share_of_window": 0.02125923225869959
+      },
+      {
+       "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFlo",
+       "bucket": "target_other",
+       "us_per_step": 426.4264782608692,
+       "share_of_window": 0.018702228570712895
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 336.17626086956477,
+       "share_of_window": 0.01474403113163142
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, false, float, __nv_bfloat16, __nv_bfloat16, true",
+       "bucket": "drafter",
+       "us_per_step": 311.33839130434876,
+       "share_of_window": 0.013654690911219387
+      },
+      {
+       "name": "void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 4, 0, 1>, true>(sglang::muse_spark::RoutingParams)",
+       "bucket": "target_other",
+       "us_per_step": 281.01108695651993,
+       "share_of_window": 0.012324594853019904
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false, false>(cublasLt:",
+       "bucket": "target_gemm",
+       "us_per_step": 277.8896956521739,
+       "share_of_window": 0.01218769675543788
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, true, false, true, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 269.0378260869556,
+       "share_of_window": 0.011799471126105422
+      },
+      {
+       "name": "nvjet_sm90_tst_256x8_64x6_2x1_v_bz_splitK_TNT",
+       "bucket": "drafter",
+       "us_per_step": 170.43669565217394,
+       "share_of_window": 0.007475019027720842
+      },
+      {
+       "name": "nvjet_sm90_tst_64x8_64x16_4x1_v_bz_splitK_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 169.49252173913038,
+       "share_of_window": 0.007433609412623154
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<16>, cute::C<64> >, 4, 256, 1, false, true, cutlass::bfloat16_t, ",
+       "bucket": "attention",
+       "us_per_step": 169.48608695652123,
+       "share_of_window": 0.007433327195684728
+      },
+      {
+       "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16> >(at::Tens",
+       "bucket": "target_other",
+       "us_per_step": 166.05795652173916,
+       "share_of_window": 0.007282976121748156
+      },
+      {
+       "name": "nvjet_sm90_tst_64x8_64x16_2x1_v_bz_splitK_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 162.48773913043473,
+       "share_of_window": 0.0071263933927121275
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<8, at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16>, std::array<char*, 2ul>, false>(int, at",
+       "bucket": "unattributed",
+       "us_per_step": 156.75130434782696,
+       "share_of_window": 0.0068748046196067045
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 147.81543478260895,
+       "share_of_window": 0.006482894915105317
+      },
+      {
+       "name": "_qk_rms_norm_fwd_kernel",
+       "bucket": "target_other",
+       "us_per_step": 136.12408695652152,
+       "share_of_window": 0.005970135341086955
+      },
+      {
+       "name": "void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, int const*, int const*, int const*, int const*, int const*, int const*",
+       "bucket": "attention",
+       "us_per_step": 121.8570869565212,
+       "share_of_window": 0.00534441271685738
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<16>, cute::C<64> >, 6, 256, 1, false, true, cutlass::bfloat16_t, ",
+       "bucket": "attention",
+       "us_per_step": 92.66273913043476,
+       "share_of_window": 0.004064005908529814
+      },
+      {
+       "name": "void sglang::norm_gate_kernel<__nv_bfloat16, 64l, 8, 8, true, false, true, true, true, true>(sglang::NormGateParams)",
+       "bucket": "target_other",
+       "us_per_step": 89.8785652173906,
+       "share_of_window": 0.003941897504017199
+      },
+      {
+       "name": "void sglang::store_kvcache_kernel<128l, 128l, 32u, true, long>(sglang::StoreKVCacheParams)",
+       "bucket": "target_other",
+       "us_per_step": 89.19960869565162,
+       "share_of_window": 0.003912119803272803
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "unattributed",
+       "us_per_step": 61.25639130434782,
+       "share_of_window": 0.002686585120753443
+      },
+      {
+       "name": "void flashinfer::sampling::RadixTopKKernel_Unified<1024u, 8u, false, true, (flashinfer::sampling::RadixTopKMode)0, __nv_bfloat16, int, flash",
+       "bucket": "unattributed",
+       "us_per_step": 59.59813043478261,
+       "share_of_window": 0.0026138570529773484
+      },
+      {
+       "name": "void flash::prepare_varlen_num_blocks_kernel<1, true>(int, int, int, int const*, int const*, int const*, int const*, int const*, int const*,",
+       "bucket": "attention",
+       "us_per_step": 56.597434782608644,
+       "share_of_window": 0.0024822524298615902
+      },
+      {
+       "name": "triton_poi_fused_add_arange_bitwise_and_constant_pad_nd_ge_mul_scalar_tensor_select_slice_unsqueeze_view_where_0",
+       "bucket": "unattributed",
+       "us_per_step": 31.186347826086955,
+       "share_of_window": 0.0013677720194767637
+      },
+      {
+       "name": "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128oi64819281921_tensorpt",
+       "bucket": "unattributed",
+       "us_per_step": 30.873086956521725,
+       "share_of_window": 0.0013540330124414523
+      }
+     ],
+     "non_forward_ms": 0.44732837171857653,
+     "non_forward_share": 0.019663106097718742,
+     "moe_share_unprofiled": 0.5710038348728942
+    },
+    "ourswgs.c16": {
+     "trace": "/home/okc/MuseSparkKernelChallenge/h200/results/serving_rehearsal/shard62/ourswgs/prof/ourswgs_p0_c16-ourswgs_p0_c16-TP-0.trace.json.gz",
+     "steps": 23,
+     "step_us_median": 34516.15966796875,
+     "busy_us_median": 33910.52587890625,
+     "graph_launches": 48,
+     "bucket_us_median": {
+      "moe": 21388.0439453125,
+      "attention": 1536.22802734375,
+      "lm_head": 867.458984375,
+      "target_gemm": 6015.21630859375,
+      "target_other": 2354.9130859375,
+      "drafter": 223.873046875,
+      "select": 6.01611328125,
+      "accept": 57.69580078125,
+      "memcpy": 13.91845703125,
+      "unattributed": 1911.78369140625,
+      "idle": 603.734375
+     },
+     "bucket_share": {
+      "moe": 0.6196530596409531,
+      "attention": 0.04450750147529828,
+      "lm_head": 0.02513196696039184,
+      "target_gemm": 0.1742724673445034,
+      "target_other": 0.06822639333549256,
+      "drafter": 0.006486035788122624,
+      "select": 0.0001742984543797031,
+      "accept": 0.0016715590997451587,
+      "memcpy": 0.0004032446588826749,
+      "unattributed": 0.05538807647770848,
+      "idle": 0.017491354218072817
+     },
+     "top_kernels": [
+      {
+       "name": "void okc::moe_fused<true>(okc::Params)",
+       "bucket": "moe",
+       "us_per_step": 22300.258304347797,
+       "share_of_window": 0.647316350684605
+      },
+      {
+       "name": "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 2308.2656521739073,
+       "share_of_window": 0.06700272606638459
+      },
+      {
+       "name": "nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 1645.2191304347832,
+       "share_of_window": 0.047756273898491505
+      },
+      {
+       "name": "nvjet_sm90_tst_96x64_64x10_4x2_h_bz_splitK_TNN",
+       "bucket": "target_gemm",
+       "us_per_step": 1068.6496521739107,
+       "share_of_window": 0.03102001705831002
+      },
+      {
+       "name": "nvjet_sm90_tss_256x128_64x4_2x1_v_bz_coopA_TNT",
+       "bucket": "lm_head",
+       "us_per_step": 907.3618695652174,
+       "share_of_window": 0.026338267751939166
+      },
+      {
+       "name": "nvjet_sm90_tss_64x32_64x16_1x4_h_bz_splitK_NNT",
+       "bucket": "target_gemm",
+       "us_per_step": 870.7979130434792,
+       "share_of_window": 0.025276914713816392
+      },
+      {
+       "name": "nvjet_sm90_tst_256x112_64x4_2x1_v_bz_coopA_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 861.2484347826086,
+       "share_of_window": 0.024999719116599314
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 760.9277826086957,
+       "share_of_window": 0.022087681167206778
+      },
+      {
+       "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFlo",
+       "bucket": "target_other",
+       "us_per_step": 465.12147826087056,
+       "share_of_window": 0.013501221995897468
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, true, false, true, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 380.7844782608701,
+       "share_of_window": 0.011053146358269353
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, false, false, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 348.253391304347,
+       "share_of_window": 0.010108856646235188
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 329.41273913043494,
+       "share_of_window": 0.009561963330324273
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<16>, cute::C<64> >, 4, 256, 1, false, true, cutlass::bfloat16_t, ",
+       "bucket": "attention",
+       "us_per_step": 320.54521739130354,
+       "share_of_window": 0.00930456309157135
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, false, float, __nv_bfloat16, __nv_bfloat16, true",
+       "bucket": "drafter",
+       "us_per_step": 301.10100000000165,
+       "share_of_window": 0.008740149905325803
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false, false>(cublasLt:",
+       "bucket": "target_gemm",
+       "us_per_step": 294.1521739130433,
+       "share_of_window": 0.00853844422628105
+      },
+      {
+       "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16> >(at::Tens",
+       "bucket": "target_other",
+       "us_per_step": 210.4504782608687,
+       "share_of_window": 0.0061088097603378645
+      },
+      {
+       "name": "void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 4, 0, 1>, true>(sglang::muse_spark::RoutingParams)",
+       "bucket": "target_other",
+       "us_per_step": 201.06865217391228,
+       "share_of_window": 0.005836480653540827
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<8, at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16>, std::array<char*, 2ul>, false>(int, at",
+       "bucket": "unattributed",
+       "us_per_step": 190.81882608695742,
+       "share_of_window": 0.005538955847899185
+      },
+      {
+       "name": "nvjet_sm90_tst_128x64_64x8_4x2_h_bz_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 187.32452173913046,
+       "share_of_window": 0.005437525617462092
+      },
+      {
+       "name": "nvjet_sm90_tst_192x128_64x5_2x1_v_bz_coopB_splitK_TNT",
+       "bucket": "drafter",
+       "us_per_step": 186.69273913043477,
+       "share_of_window": 0.005419186672365337
+      },
+      {
+       "name": "_qk_rms_norm_fwd_kernel",
+       "bucket": "target_other",
+       "us_per_step": 168.35765217391207,
+       "share_of_window": 0.004886968551113028
+      },
+      {
+       "name": "nvjet_sm90_tst_64x64_64x13_2x1_v_bz_splitK_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 149.6116521739131,
+       "share_of_window": 0.0043428227325165185
+      },
+      {
+       "name": "void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, int const*, int const*, int const*, int const*, int const*, int const*",
+       "bucket": "attention",
+       "us_per_step": 141.08799999999957,
+       "share_of_window": 0.004095404099762526
+      },
+      {
+       "name": "void flashinfer::sampling::RadixTopKKernel_Unified<1024u, 8u, false, true, (flashinfer::sampling::RadixTopKMode)0, __nv_bfloat16, int, flash",
+       "bucket": "unattributed",
+       "us_per_step": 138.379652173913,
+       "share_of_window": 0.004016788067282529
+      },
+      {
+       "name": "void sglang::norm_gate_kernel<__nv_bfloat16, 64l, 8, 8, true, false, true, true, true, true>(sglang::NormGateParams)",
+       "bucket": "target_other",
+       "us_per_step": 113.18817391304395,
+       "share_of_window": 0.003285547399411115
+      },
+      {
+       "name": "void sglang::store_kvcache_kernel<128l, 128l, 32u, true, long>(sglang::StoreKVCacheParams)",
+       "bucket": "target_other",
+       "us_per_step": 109.54573913043508,
+       "share_of_window": 0.0031798173419872802
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul>, false>(int, at::native::CUDAFu",
+       "bucket": "target_other",
+       "us_per_step": 84.33373913043421,
+       "share_of_window": 0.0024479809833797676
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "unattributed",
+       "us_per_step": 84.31039130434792,
+       "share_of_window": 0.002447303258961856
+      },
+      {
+       "name": "triton_poi_fused_add_arange_bitwise_and_constant_pad_nd_ge_mul_scalar_tensor_select_slice_unsqueeze_view_where_0",
+       "bucket": "unattributed",
+       "us_per_step": 79.43043478260861,
+       "share_of_window": 0.002305651283274384
+      },
+      {
+       "name": "void flash::prepare_varlen_num_blocks_kernel<1, true>(int, int, int, int const*, int const*, int const*, int const*, int const*, int const*,",
+       "bucket": "attention",
+       "us_per_step": 65.90778260869565,
+       "share_of_window": 0.0019131251637411423
+      }
+     ],
+     "non_forward_ms": 0.5378105731476168,
+     "non_forward_share": 0.01561209128040642,
+     "moe_share_unprofiled": 0.6208730565286066
+    },
+    "ourswgs.c32": {
+     "trace": "/home/okc/MuseSparkKernelChallenge/h200/results/serving_rehearsal/shard62/ourswgs/prof/ourswgs_p0_c32-ourswgs_p0_c32-TP-0.trace.json.gz",
+     "steps": 23,
+     "step_us_median": 53648.4013671875,
+     "busy_us_median": 53041.78173828125,
+     "graph_launches": 48,
+     "bucket_us_median": {
+      "moe": 36674.55810546875,
+      "attention": 2112.84912109375,
+      "lm_head": 1198.7568359375,
+      "target_gemm": 7359.38916015625,
+      "target_other": 3100.39208984375,
+      "drafter": 300.00732421875,
+      "select": 6.240234375,
+      "accept": 88.12939453125,
+      "memcpy": 15.3896484375,
+      "unattributed": 2573.67138671875,
+      "idle": 592.87158203125
+     },
+     "bucket_share": {
+      "moe": 0.6836095236921578,
+      "attention": 0.039383263382494996,
+      "lm_head": 0.02234468885163622,
+      "target_gemm": 0.1371781632370766,
+      "target_other": 0.05779095016501304,
+      "drafter": 0.00559210184410529,
+      "select": 0.00011631724741040764,
+      "accept": 0.0016427217267493792,
+      "memcpy": 0.0002868612679093293,
+      "unattributed": 0.04797293714501737,
+      "idle": 0.011051057756100498
+     },
+     "top_kernels": [
+      {
+       "name": "void okc::moe_fused<true>(okc::Params)",
+       "bucket": "moe",
+       "us_per_step": 38323.00847826094,
+       "share_of_window": 0.7117095347897565
+      },
+      {
+       "name": "nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 2843.2543478260877,
+       "share_of_window": 0.052803036857822526
+      },
+      {
+       "name": "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT",
+       "bucket": "target_gemm",
+       "us_per_step": 2196.997782608696,
+       "share_of_window": 0.04080118789947144
+      },
+      {
+       "name": "nvjet_sm90_tst_96x64_64x10_2x4_h_bz_TNN",
+       "bucket": "target_gemm",
+       "us_per_step": 1642.8894782608688,
+       "share_of_window": 0.03051065541859277
+      },
+      {
+       "name": "nvjet_sm90_tss_256x128_64x4_1x2_h_bz_coopA_TNT",
+       "bucket": "lm_head",
+       "us_per_step": 1263.712,
+       "share_of_window": 0.023468822395256963
+      },
+      {
+       "name": "nvjet_sm90_tst_128x224_64x4_2x1_v_bz_coopA_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 1112.6155652173913,
+       "share_of_window": 0.02066275946915547
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 1088.3373913043474,
+       "share_of_window": 0.020211881300991847
+      },
+      {
+       "name": "nvjet_sm90_tss_64x32_64x16_1x4_h_bz_splitK_NNT",
+       "bucket": "target_gemm",
+       "us_per_step": 909.0868695652192,
+       "share_of_window": 0.01688295931643148
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, false, false, false, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 627.5153478260869,
+       "share_of_window": 0.011653799479967216
+      },
+      {
+       "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, true, false, true, true>(sglang::NormResidualParams)",
+       "bucket": "target_other",
+       "us_per_step": 560.4485217391291,
+       "share_of_window": 0.010408278799584027
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "attention",
+       "us_per_step": 558.1948695652177,
+       "share_of_window": 0.010366425463847553
+      },
+      {
+       "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFlo",
+       "bucket": "target_other",
+       "us_per_step": 496.17091304347946,
+       "share_of_window": 0.009214557617487138
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<16>, cute::C<64> >, 4, 256, 1, false, true, cutlass::bfloat16_t, ",
+       "bucket": "attention",
+       "us_per_step": 362.8436521739137,
+       "share_of_window": 0.006738492022008158
+      },
+      {
+       "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false, false>(cublasLt:",
+       "bucket": "target_gemm",
+       "us_per_step": 314.4806521739124,
+       "share_of_window": 0.005840326413466146
+      },
+      {
+       "name": "void flashinfer::sampling::RadixTopKKernel_Unified<1024u, 8u, false, true, (flashinfer::sampling::RadixTopKMode)0, __nv_bfloat16, int, flash",
+       "bucket": "unattributed",
+       "us_per_step": 280.7022608695652,
+       "share_of_window": 0.0052130164992458036
+      },
+      {
+       "name": "nvjet_sm90_tst_256x128_64x4_1x2_h_bz_coopA_splitK_TNT",
+       "bucket": "drafter",
+       "us_per_step": 261.9334782608695,
+       "share_of_window": 0.004864455097899083
+      },
+      {
+       "name": "nvjet_sm90_tst_112x128_64x7_2x1_v_bz_TNN",
+       "bucket": "unattributed",
+       "us_per_step": 241.8763478260868,
+       "share_of_window": 0.0044919673539096155
+      },
+      {
+       "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16> >(at::Tens",
+       "bucket": "target_other",
+       "us_per_step": 224.88699999999932,
+       "share_of_window": 0.00417645243694935
+      },
+      {
+       "name": "void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 4, 0, 1>, true>(sglang::muse_spark::RoutingParams)",
+       "bucket": "target_other",
+       "us_per_step": 222.57356521739163,
+       "share_of_window": 0.0041334888581940395
+      },
+      {
+       "name": "nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT",
+       "bucket": "unattributed",
+       "us_per_step": 214.68200000000007,
+       "share_of_window": 0.003986931935012532
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<8, at::native::ConvertToFloat8E4M3fnOp<c10::BFloat16>, std::array<char*, 2ul>, false>(int, at",
+       "bucket": "unattributed",
+       "us_per_step": 205.15443478261014,
+       "share_of_window": 0.003809992303240299
+      },
+      {
+       "name": "_qk_rms_norm_fwd_kernel",
+       "bucket": "target_other",
+       "us_per_step": 168.8733913043469,
+       "share_of_window": 0.0031362047901788135
+      },
+      {
+       "name": "void flash::prepare_varlen_num_blocks_kernel<2, false>(int, int, int, int const*, int const*, int const*, int const*, int const*, int const*",
+       "bucket": "attention",
+       "us_per_step": 138.92595652173867,
+       "share_of_window": 0.002580040863503611
+      },
+      {
+       "name": "void sglang::norm_gate_kernel<__nv_bfloat16, 64l, 16, 4, true, false, true, true, true, true>(sglang::NormGateParams)",
+       "bucket": "target_other",
+       "us_per_step": 137.01908695652116,
+       "share_of_window": 0.0025446277447257483
+      },
+      {
+       "name": "triton_poi_fused_add_arange_bitwise_and_constant_pad_nd_ge_mul_scalar_tensor_select_slice_unsqueeze_view_where_0",
+       "bucket": "unattributed",
+       "us_per_step": 136.063565217391,
+       "share_of_window": 0.0025268824277623475
+      },
+      {
+       "name": "void sglang::store_kvcache_kernel<128l, 128l, 32u, true, long>(sglang::StoreKVCacheParams)",
+       "bucket": "target_other",
+       "us_per_step": 119.25265217391365,
+       "share_of_window": 0.002214681283419745
+      },
+      {
+       "name": "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, ",
+       "bucket": "unattributed",
+       "us_per_step": 108.01286956521734,
+       "share_of_window": 0.0020059434841389035
+      },
+      {
+       "name": "memcpy128",
+       "bucket": "target_other",
+       "us_per_step": 106.37378260869568,
+       "share_of_window": 0.001975503446635905
+      },
+      {
+       "name": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<flo",
+       "bucket": "target_other",
+       "us_per_step": 105.03278260869565,
+       "share_of_window": 0.0019505992826871251
+      },
+      {
+       "name": "softcap_inplace_logits_kernel",
+       "bucket": "target_other",
+       "us_per_step": 105.01873913043478,
+       "share_of_window": 0.0019503384765088853
+      }
+     ],
+     "non_forward_ms": 0.9747211019006627,
+     "non_forward_share": 0.01804487611470443,
+     "moe_share_unprofiled": 0.678950990477436
+    }
+   }
   }
  }
 }

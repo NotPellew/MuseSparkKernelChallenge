@@ -144,3 +144,8 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
 - Real 4-bit codes: entropy 3.966–3.968 bits (incompressible). Real E4M3 scales: 6-bit table exact everywhere; 5-bit fails in late layers.
 - 12-bit lossless BF16: fits numerically, but post_expert_proj exceeds LSKC_CAP_MAX → needs a K split; kept off the serving path.
 - Source caveat: two ungated HF mirrors (matching sha256), not verified against the gated official repo.
+
+### Rehearsal rev 4 (window A, 2026-10-30, jobs 0712-0716): SUMMARY_RC 0 VALID (h200/results/serving_rehearsal/shard62/report_shard62.md)
+- Step ms, stock → ours (wgs): c1 31.47 → 22.75 (0.723), c4 33.52 → 25.70 (0.767), c16 52.64 → 34.45 (0.654), c32 88.72 → 54.02 (0.609). TTFT0 ratio 0.63-0.73. Accept unchanged (1.0046). Healthy after 259 s vs 429 s.
+- Traces work (rev 4 fix). Step split: MoE 57-68 % of ours (stock 60-81 %), target_gemm 14-24 %, attention 4-4.5 %. → **D6 MOE-FIRST**: the next serving lever is the MoE again.
+- Decisions: clock PASS, D1 GO, D2 PASS, D3 OK, D4 STOCK-NONDETERMINISTIC/OK-RELATIVE, D7 NOT-WORSE.

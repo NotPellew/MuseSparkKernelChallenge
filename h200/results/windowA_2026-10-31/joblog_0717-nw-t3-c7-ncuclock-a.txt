@@ -1,0 +1,132 @@
+===== 0717-nw-t3-c7-ncuclock-a lane=x gpu=all timeout=25m start 2026-10-30T20:49:10Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ h200/spec/c7_ncuclock/c7.sh\ \ \ #\ C7\ \(K6\)\ rev\ 2\ \(inner\ timeouts\ 21\ min\,\ clock\ steps\ first\,\ summary\ after\ each\ step\;\ queue\ LAST\):\ ncu\ clock\ base\ vs\ none\ +\ graph\ vs\ node\ profiling\ on\ stack8d\ T1\;\ reading\ rule\ in\ h200/spec/c7_ncuclock/README.md 
+C7 start 2026-10-30T20:49:10Z
+cand 1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+shape: batch 1, ctx 80000, layer sliding, page 1, dist soft
+name, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], clocks_event_reasons.active
+NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz, 0x0000000000000001
+ncu /opt/nvidia/nsight-compute/2025.3.1/ncu (Version 2025.3.1.0 (build 36398880) (public-release))
+== 1 event timing of the graph (no profiler) 20:49:10
+rc=0
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the r
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9.
+C7_TIME reps=200 median_us=69.92 min_us=68.22 p10_us=68.80
+C7_DRV OK
+== ncu node_base (clock-control base, graph-profiling node, timeout 240s) 20:49:24
+  rc=0 report=yes 0 error lines
+== ncu node_none (clock-control none, graph-profiling node, timeout 240s) 20:49:46
+  rc=0 report=yes 0 error lines
+== ncu graph_none (clock-control none, graph-profiling graph, timeout 150s) 20:50:07
+  rc=0 report=yes 0 error lines
+== ncu graph_base (clock-control base, graph-profiling graph, timeout 150s) 20:50:27
+  rc=0 report=yes 0 error lines
+== nsys graph replays (kernel durations) 20:50:47
+rc=0
+== ncu graph_nvtx 20:51:10
+  rc done, report=yes
+c7_sum rc=0
+== stamp
+C7 start 2026-10-30T20:49:10Z
+cand 1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+shape: batch 1, ctx 80000, layer sliding, page 1, dist soft
+name, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], clocks_event_reasons.active
+NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz, 0x0000000000000001
+ncu /opt/nvidia/nsight-compute/2025.3.1/ncu (Version 2025.3.1.0 (build 36398880) (public-release))
+
+== event timing (judge-like, no profiler)
+C7_TIME reps=200 median_us=69.92 min_us=68.22 p10_us=68.80
+nvidia-smi SM clock during timing: n=20 median=1830 min=1830 max=1830 MHz (util>0 samples)
+
+== ncu results (per mode)
+
+-- node_base: 21 results; nvidia-smi: n=66 median=1830 min=1500 max=1830 MHz (util>0 samples)
+  #   dur_us MHz(cyc/s) MHz(cyc/dur) active%  dramR_MB  name
+  0    13.38    1455.82         1456      59     27.07  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, 1, 0, 1, 1, __nv_bfloat
+  1     7.20    1437.06         1437      16      0.55  void <unnamed>::attn_kernel<1, 0, 13>(<unnamed>::Params)
+  2     9.73    1445.45         1445      77     12.12  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, 1, 0, 2, 1, __nv_bfloat
+  3    20.83    1458.84         1459      78     56.34  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, 1, 0, 2, 1, __nv_bfloa
+  4    27.71    1466.96         1467      92     54.09  void okc::moe_fused<0>(okc::Params)
+  5     6.59    1426.90         1427      68      6.05  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, 1, 0, 2, 1, __nv_bfloat
+  6     7.07    1489.33         1489       1      0.10  _boundary2
+  7    12.93    1455.23         1455      57     27.07  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, 1, 0, 1, 1, __nv_bfloat
+  8     6.91    1439.15         1439      15      0.55  void <unnamed>::attn_kernel<1, 0, 13>(<unnamed>::Params)
+  9     9.47    1444.82         1445      74     12.12  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, 1, 0, 2, 1, __nv_bfloat
+ 10    21.25    1461.70         1462      78     56.34  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, 1, 0, 2, 1, __nv_bfloa
+ 11    27.49    1469.14         1469      91     54.09  void okc::moe_fused<0>(okc::Params)
+ 12     6.69    1432.84         1433      66      6.05  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, 1, 0, 2, 1, __nv_bfloat
+ 13     7.17    1496.31         1496       1      0.10  _boundary2
+ 14    12.93    1452.55         1453      57     27.07  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, 1, 0, 1, 1, __nv_bfloat
+ 15     6.98    1438.77         1439      15      0.55  void <unnamed>::attn_kernel<1, 0, 13>(<unnamed>::Params)
+ 16     9.41    1445.12         1445      74     12.12  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, 1, 0, 2, 1, __nv_bfloat
+ 17    22.85    1464.45         1464      79     56.34  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, 1, 0, 2, 1, __nv_bfloa
+ 18    27.52    1469.00         1469      91     54.09  void okc::moe_fused<0>(okc::Params)
+ 19     6.66    1431.95         1432      64      6.05  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, 1, 0, 2, 1, __nv_bfloat
+ 20     7.10    1494.09         1494       1      0.09  _boundary2
+   7 kernels/replay; sum of node durations per replay (us): [92.5, 91.9, 93.4]
+
+-- node_none: 21 results; nvidia-smi: n=58 median=1830 min=1830 max=1830 MHz (util>0 samples)
+  #   dur_us MHz(cyc/s) MHz(cyc/dur) active%  dramR_MB  name
+  0    11.87    1775.06         1775      58     27.07  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, 1, 0, 1, 1, __nv_bfloat
+  1     6.62    1763.82         1764      17      0.55  void <unnamed>::attn_kernel<1, 0, 13>(<unnamed>::Params)
+  2     8.86    1767.37         1767      75     12.12  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, 1, 0, 2, 1, __nv_bfloat
+  3    20.51    1787.16         1787      79     56.34  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, 1, 0, 2, 1, __nv_bfloa
+  4    24.26    1770.50         1770      91     54.10  void okc::moe_fused<0>(okc::Params)
+  5     5.86    1741.88         1742      64      6.05  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, 1, 0, 2, 1, __nv_bfloat
+  6     6.02    1819.74         1820       1      0.10  _boundary2
+  7    11.65    1769.65         1770      54     27.07  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, 1, 0, 1, 1, __nv_bfloat
+  8     5.95    1750.65         1751      15      0.55  void <unnamed>::attn_kernel<1, 0, 13>(<unnamed>::Params)
+  9     8.61    1763.86         1764      72     12.12  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, 1, 0, 2, 1, __nv_bfloat
+ 10    20.38    1784.29         1784      77     56.34  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, 1, 0, 2, 1, __nv_bfloa
+ 11    24.54    1759.88         1760      90     54.09  void okc::moe_fused<0>(okc::Params)
+ 12     6.08    1751.60         1752      64      6.05  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, 1, 0, 2, 1, __nv_bfloat
+ 13     5.98    1823.72         1824       1      0.09  _boundary2
+ 14    11.58    1774.79         1775      54     27.07  void sk2_kernel<1, 8, 3, 1, 4, 2, 6, 1, 0, 1, 1, __nv_bfloat
+ 15     5.92    1753.08         1753      15      0.55  void <unnamed>::attn_kernel<1, 0, 13>(<unnamed>::Params)
+ 16     8.42    1765.49         1765      73     12.12  void sk2_kernel<1, 8, 4, 1, 4, 1, 4, 1, 0, 2, 1, __nv_bfloat
+ 17    20.45    1786.06         1786      77     56.34  void sk2_kernel<1, 16, 4, 1, 8, 1, 5, 1, 0, 2, 1, __nv_bfloa
+ 18    25.34    1762.64         1763      90     54.09  void okc::moe_fused<0>(okc::Params)
+ 19     6.08    1741.98         1742      64      6.05  void sk2_kernel<1, 8, 1, 1, 8, 2, 4, 1, 0, 2, 1, __nv_bfloat
+ 20     6.43    1817.69         1818       1      0.10  _boundary2
+   7 kernels/replay; sum of node durations per replay (us): [84.0, 83.2, 84.2]
+
+-- graph_none: 3 results; nvidia-smi: n=52 median=1830 min=1830 max=1830 MHz (util>0 samples)
+  #   dur_us MHz(cyc/s) MHz(cyc/dur) active%  dramR_MB  name
+  0   449.76    1818.88         1819      12    156.11  graph
+  1   217.89    1807.20         1807      24    156.09  graph
+  2   222.59    1797.58         1798      24    156.10  graph
+
+-- graph_base: 3 results; nvidia-smi: n=54 median=1830 min=1500 max=1830 MHz (util>0 samples)
+  #   dur_us MHz(cyc/s) MHz(cyc/dur) active%  dramR_MB  name
+  0   458.08    1492.75         1493      13    156.10  graph
+  1   208.90    1485.12         1485      28    156.10  graph
+  2   217.28    1487.20         1487      27    156.15  graph
+
+-- graph_nvtx: 1 results; nvidia-smi: n=50 median=1830 min=1830 max=1830 MHz (util>0 samples)
+  #   dur_us MHz(cyc/s) MHz(cyc/dur) active%  dramR_MB  name
+  0   277.18    1812.16         1812      20    156.10  graph
+
+== node base vs none (median over replays, same kernel index)
+  #  base_us  none_us base/none  baseMHz  noneMHz
+  0    12.93    11.65     1.110     1455     1775
+  1     6.98     5.95     1.172     1439     1753
+  2     9.47     8.61     1.100     1445     1765
+  3    21.25    20.45     1.039     1462     1786
+  4    27.52    24.54     1.121     1469     1763
+  5     6.66     6.08     1.095     1432     1742
+  6     7.10     6.02     1.181     1494     1820
+sum base 91.9 us, none 83.3 us, ratio 1.103
+
+== nsys (graph replays, kernel_sum)
+     10x med   123.42 us  _replica_flush
+     10x med    22.19 us  void okc::moe_fused<(bool)0>(okc::Params)
+     10x med    18.72 us  void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)8, (int)1, (int)
+     10x med     9.87 us  void sk2_kernel<(int)1, (int)8, (int)3, (int)1, (int)4, (int)2, (int)6
+     10x med     7.89 us  void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)4, (int)1, (int)4
+     10x med     5.87 us  void <unnamed>::attn_kernel<(int)1, (bool)0, (int)13>(<unnamed>::Param
+     10x med     5.14 us  _boundary2
+     10x med     4.75 us  void sk2_kernel<(int)1, (int)8, (int)1, (int)1, (int)8, (int)2, (int)4
+nvidia-smi SM clock during nsys: n=22 median=1830 min=1830 max=1830 MHz (util>0 samples)
+clocks.current.sm [MHz], clocks.current.memory [MHz], clocks_event_reasons.active
+1830 MHz, 3201 MHz, 0x0000000000000000
+C7 DONE 2026-10-30T20:51:30Z
+===== 0717-nw-t3-c7-ncuclock-a end 2026-10-30T20:51:30Z rc=0

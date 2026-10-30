@@ -1,0 +1,1 @@
+KernelLab: ack reviews clean. I checked the PDL point at cand_stack10.py:8594-8596 (wait first, DBG is only a timer write), so it's safe by design. Hold stays until Yannic has the s10 vs v2bw4 A/B. Details: dev/research/GROKBOT_answer_2026-10-30zh_ack_reviews_clean.md

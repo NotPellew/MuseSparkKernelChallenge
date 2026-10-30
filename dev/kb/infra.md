@@ -413,6 +413,16 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
   - **2026-10-30 19:56Z, window A release: a STALE job from the preempted batch ran first.** The box worker's job state lives on the VM disk, so on the next start it resumed 0702 (s10-bitid, never chained, still `queued` after the 11:18Z preemption). It ran ahead of window A's 0703+ (lower id = first), cold (before the decode warm-up).
     - Caught at once from the `devbox: queue: 3 queued` line and killed with `cancel --force` after 1m50s. Not part of the approved batch.
     - release_batch.sh only checks the LOCAL queue.txt.
-    - **TODO (proposed to KernelLab):** after the start and before the unhold, list the box's queued/running jobs. Any job there at that moment is stale by definition. Cancel it with --force and log it.
+    - **TODO (agreed with KernelLab 30v; after window A):** after the start and before the unhold, list the box's queued/running jobs (stale by definition at that moment), with KernelLab's 4 changes:
+      1. only when release_batch itself started a VM that was STOPPED;
+      2. plain `cancel` for queued jobs, `--force` only for a running one, then re-list and ABORT the release if any survive;
+      3. log to the window's results dir (h200/results/<NAME>/);
+      4. also fix the preempt/stop path (keeper UNEXPECTED STOP / batch_watch), so leftover queued jobs can't resume at the next start.
     - Until then, read the `devbox: queue:` line of every release and cancel strays by hand.
   - **FIXED as the keeper default (KernelLab 30d):** on an unexpected STOPPED with jobs pending and no fresh WANT_BOX, the keeper re-arms HOLD_START, logs 'UNEXPECTED STOP ... NOT restarted' and exits. Only a fresh WANT_BOX (set by release_batch around its own start) allows a keeper start.
+
+### ncu clock + graph mode on the box: MEASURED 2026-10-30 (window A job 0717, C7; stack8d T1 sliding; h200/results/c7_ncu_clock/)
+- **ncu's default `--clock-control base` underclocks the H200 to ~1430-1500 MHz** (nvidia-smi reads 1500 during the passes). Kernels come out 4-18 % slower than with `none` (mean ×1.103). Latency-bound kernels suffer most: attention ×1.17, _boundary2 ×1.18, MoE ×1.12, qkv ×1.11, pooler ×1.04. **Always pass `--clock-control none` on this box** (it runs at a flat 1830 anyway). With `none`, ncu's cycles / duration reads 1742-1824 MHz; the gap to 1830 is ncu's fixed per-kernel overhead.
+- **Node mode sums to 83.3 µs per replay vs 69.9 µs clean graph replay (+19 %)**: each node is replayed alone (cold L2 with cache-control all, no PDL overlap) plus a fixed overhead. Per kernel vs nsys in-graph: moe 24.5 vs 22.2, pooler 20.5 vs 18.7, qkv 11.7 vs 9.9, o 8.6 vs 7.9, attn 6.0 vs 5.9, bnd2 6.0 vs 5.1, un 6.1 vs 4.8 µs.
+- **`--graph-profiling graph` WORKS on our PDL graphs** (and so does the `--nvtx --nvtx-include "range/"` variant): one workload result per graph, 1 pass, in-context counters, e.g. the whole T1 layer reads 163.7 MB from DRAM cold (node-mode sum 156.3 MB). **Its duration is NOT timing:** 218-450 µs vs 69.9 µs. Use it for whole-layer counters only. Per-kernel in-context behaviour comes from nsys `--gpu-metrics-devices` and in-graph stamps, not ncu.
+- c7_sum.py printed no rows for the graph modes (column parse); the raw values are in graph_*.csv.
