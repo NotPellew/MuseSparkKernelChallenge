@@ -85,6 +85,7 @@ Two single checks of different code must differ by more than **$X\%$** before co
   - **Which torch matters (MEASURED 2026-10-30 T3):** torch 2.14 (`.venv-judge`) locks with an OS advisory `FileLock` ("Hold an OS-level advisory lock (via filelock) rather than a lock file", cpp_extension). Its `lock` files **stay on disk after every successful load and are harmless**: the lock dies with its process.
     - torch 2.11 (`.venv`) uses the O_EXCL FileBaton above, which hangs on ANY leftover file, including 2.14's harmless ones.
     - Never mix the two venvs on one TORCH_EXTENSIONS_DIR.
+    - **TODO after window A (agreed T3 + KernelLab, 2026-10-30):** key each harness's default TORCH_EXTENSIONS_DIR on the full `torch.__version__` (incl. the +cuXXX tag) plus the Python minor version, e.g. `/tmp/okc_fp29_ext_t2.14.1+cu130_py312` (fp_common.py:21 and sibling harness commons). Then no venv, CUDA-tag or Python change can share a dir or reuse stale .so files. Deferred because those files are md5-pinned under the v3p job's asserts.
   - Diagnosis: threads in `hrtimer_nanosleep`, ~0 % CPU, no nvcc children (`cat /proc/<pid>/task/*/wchan`).
 - **[2026-10-30 T3] Local MoE-probe runs (round3/round3z/feed-probe/v3p) use `.venv-judge/bin/python`** (torch 2.14.1+cu130, the judge stack), as round3/README.md:57 says.
   - `.venv` (torch 2.11+cu128) fails these load_inline builds with the system GCC: `List_inl.h ... need 'typename' ... [-Wtemplate-body]`.

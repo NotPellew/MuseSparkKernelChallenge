@@ -8,7 +8,8 @@
 #   GRP=( "lab-a +lab-b" "lab-c" )                # independent groups; within a group fail-stop applies, and a label
 #                                                 # written with "+" in queue.txt also runs only after the line above it ends rc 0
 #   RDIRS=( h200/results/x h200/results/y )       # result dirs to fetch; h200/results/$NAME is added first
-#   WARM=( "problems/p/warm.py all" )             # optional: dev/tools/localwarm.sh pushes before the unhold
+#   WARM=( "problems/p/warm.py all" )             # optional: dev/tools/localwarm.sh pushes before the unhold; leading
+#                                                 # VAR=VAL tokens go to its env, e.g. "LOCALWARM_CACHE=$HOME/x warm.py c.py all"
 #   CLOCK_GROUPS=( 1 )                            # optional: 0-based GRP indices that need a clock gate PASS
 #                                                 # (ncu / absolute-us groups; KernelLab zw b: gate the job, never `up`)
 # Steps:
@@ -47,7 +48,8 @@ dups=$(printf '%s\n' "${LABELS[@]}" | sort | uniq -d)
 pend=$(grep -c -v -E '^\s*(#|$)' "$Q")
 [[ $pend == 0 ]] || { echo "$pend line(s) already pending (not #HOLD / #QUEUED) in $Q: they would run too. Hold or remove them first."; grep -n -v -E '^\s*(#|$)' "$Q" | cut -c1-120; bad=1; }
 for d in "${RDIRS[@]}"; do [[ "$d" == h200/results/* ]] || { echo "RDIR $d is not under h200/results/"; bad=1; }; done
-for w in "${WARM[@]}"; do f=${w%% *}; [[ -f "$f" ]] || { echo "WARM file $f missing"; bad=1; }; done
+for w in "${WARM[@]}"; do read -ra wp <<<"$w"; i=0; while [[ "${wp[$i]:-}" =~ ^[A-Z_][A-Z0-9_]*= ]]; do i=$((i+1)); done
+  [[ -f "${wp[$i]:-}" ]] || { echo "WARM file ${wp[$i]:-<none>} missing (entry: $w)"; bad=1; }; done
 for c in "${CLOCK_GROUPS[@]}"; do [[ "$c" =~ ^[0-9]+$ ]] && (( c < ${#GRP[@]} )) || { echo "CLOCK_GROUPS entry '$c' is not a GRP index"; bad=1; }; done
 [[ -e h200/HOLD_START ]] || echo "note: HOLD_START is not armed right now (the keeper may already start the VM)"
 if (( bad )); then echo "VALIDATION FAILED: nothing started, nothing changed"; exit 1; fi
@@ -97,8 +99,8 @@ fi
 
 # --- 2. warm, unhold, flush ------------------------------------------------------------------------------------------
 for w in "${WARM[@]}"; do
-  # shellcheck disable=SC2086
-  timeout 900 env LOCALWARM_NOPUSH=0 bash dev/tools/localwarm.sh $w 2>&1 | tail -1
+  read -ra wp <<<"$w"; we=(); while [[ "${wp[0]:-}" =~ ^[A-Z_][A-Z0-9_]*= ]]; do we+=("${wp[0]}"); wp=("${wp[@]:1}"); done
+  timeout 900 env LOCALWARM_NOPUSH=0 "${we[@]}" bash dev/tools/localwarm.sh "${wp[@]}" 2>&1 | tail -1
 done
 for l in "${LABELS[@]}"; do
   n=$(grep -c -E "^#HOLD [+]?${l//./\\.}\|" "$Q")   # re-check: an agent may have edited the queue meanwhile

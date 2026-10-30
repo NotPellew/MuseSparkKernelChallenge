@@ -13,12 +13,16 @@ The number of units a CTA consumes is dynamic: after its last unit the producer 
 next slot's full barrier with a bare arrive (sentinel); consumers stop when i == tot.
 POOL OFF (all jobs -1): same kernel, static row = the whole V3 list (A/A control for the structure change).
 
-ST=1 stamps (stp[b * 32 + k], ns, globaltimer, write-only, same layout as stp_stream.py where it overlaps):
+ST modes: 0 = none (event time); 2 = stamps only, NO ulog (the DECISION arms: V3s-Ps then compares kernels with the same write-only stamp
+traffic, review 2026-10-30); 1 = stamps + ulog (the exactly-once multiset check arms Pc / Xc, never used for the decision).
+Stamps (ST != 0; stp[b * 32 + k], ns, globaltimer, write-only, same layout as stp_stream.py where it overlaps):
  0 start, 8 first unit landed, 9 last A unit landed (dynamic A end), 13 last unit landed, 5 exit;
  10 producer: last static A unit issued, 11 producer: A pool exhausted (failing claim seen) / = 10 when no A pool,
  12 producer: last static B unit issued, 14 producer: B pool exhausted, 21 / 22 units claimed from the A / B pool,
  15 / 16 A and 17 / 18 B: issue / result time of the failing (last) claim = the atomic round trip the end-game pays,
- 23 units consumed, 24 dynamic A units. ulog[b * ULOG + i] = address of unit i that CTA b issued (equivalence check).
+ 23 units consumed, 24 dynamic A units, 25 / 26 = 1 when the failing claim of phase A / B is the EARLY claim (issued before the last static
+ slot wait: its 15..18 round trip then includes that slot wait + TMA issue, overstated; analysis drops it).
+ ST == 1 only: ulog[b * ULOG + i] = address of unit i that CTA b issued (equivalence check).
 Built for sm_90a on the box (sm_120 locally: same PTX, iteration only)."""
 import hashlib
 import os
@@ -40,6 +44,7 @@ PCAP = 272     # pool table entries per pool (header 2 + addresses): phase-globa
 TLCAP = 320    # per-CTA unit stamps (smem); ULOG = 384 (H200 units per CTA ~ 180; sm_120 ~ 170)
 ULOG = 384
 PSTRIDE = 272
+CNT0 = 2048    # ctr[0 .. CNT0): claim counters; ctr[CNT0 + b]: units CTA b consumed (host sums it per replay)
 
 
 def _src():
@@ -61,6 +66,7 @@ __device__ __forceinline__ unsigned long long gtm() {
 constexpr int PCAP = ''' + str(PCAP) + r''';
 constexpr int TLCAP = ''' + str(TLCAP) + r''';
 constexpr int ULOGC = ''' + str(ULOG) + r''';
+constexpr int CNT0 = ''' + str(CNT0) + r''';   // ctr[0 .. CNT0) = claim counters (one per job); ctr[CNT0 + b] = units CTA b consumed in this replay (all ST modes)
 
 // row[0] = n | nAs << 16 | (jobA + 1) << 32 | (jobB + 1) << 48 (n static units, nAs of them phase A, job -1 = no pool): ONE cold load
 // of the same 128 B line as the first NS addresses, as fp_stream. ptab row j = [size, ncta, addr_0 ...], stride pstride.
@@ -125,19 +131,21 @@ __global__ void __launch_bounds__(NTH, 1) v3p_stream(const unsigned long long* _
       auto put = [&](unsigned long long a) {
         slotwait(i);
         issue<NS, L2H>(sm, full, i % NS, a);
-        if (ST && i < ULOGC) ulog[blockIdx.x * ULOGC + i] = a;
+        if (ST == 1 && i < ULOGC) ulog[blockIdx.x * ULOGC + i] = a;
         ++i;
         if (!tabs) issue_tables();
       };
       // one phase: static units [k0, k1) of the row, then pool claims (job >= 0)
       auto phase = [&](int k0, int k1, int job, const unsigned long long* ps, int& ncl, int stampPool, int stampStatic, int stampClaim) {
         int c = 0;
+        bool early = false;                                         // the claim in c was issued before the last static slot wait
         unsigned long long tiss = 0, tret = 0;
         const bool pooled = job >= 0;
         for (int k = k0; k < k1; ++k) {
           if (pooled && k == k1 - 1) {                              // first claim in flight before the last static slot wait
             if (ST) tiss = gtm();
             c = atomicAdd(ctr + job, 1);
+            early = true;
           }
           unsigned long long a;
           if (k < NS) {
@@ -167,6 +175,7 @@ __global__ void __launch_bounds__(NTH, 1) v3p_stream(const unsigned long long* _
                 tret = gtm();
                 stp[blockIdx.x * 32 + stampClaim] = tiss;
                 stp[blockIdx.x * 32 + stampClaim + 1] = tret;
+                stp[blockIdx.x * 32 + (stampClaim == 15 ? 25 : 26)] = early ? 1ull : 0ull;
               }
               if (c == size + nc - 1) ctr[job] = 0;                // last participant: self-reset
               break;
@@ -174,10 +183,11 @@ __global__ void __launch_bounds__(NTH, 1) v3p_stream(const unsigned long long* _
             const unsigned long long a = ps[2 + c];
             slotwait(i);
             issue<NS, L2H>(sm, full, i % NS, a);
-            if (ST && i < ULOGC) ulog[blockIdx.x * ULOGC + i] = a;
+            if (ST == 1 && i < ULOGC) ulog[blockIdx.x * ULOGC + i] = a;
             ++i; ++ncl;
             if (ST) tiss = gtm();
             c = atomicAdd(ctr + job, 1);                            // next claim in flight during this unit's TMA
+            early = false;
           }
         }
         if (ST) stp[blockIdx.x * 32 + stampPool] = gt();
@@ -229,6 +239,7 @@ __global__ void __launch_bounds__(NTH, 1) v3p_stream(const unsigned long long* _
       if (tot > 0 && tot <= TLCAP) { stp[blockIdx.x * 32 + 8] = tl[0]; stp[blockIdx.x * 32 + 13] = tl[tot - 1]; }
       if (ae > 0 && ae <= TLCAP) stp[blockIdx.x * 32 + 9] = tl[ae - 1];
     }
+    ctr[CNT0 + blockIdx.x] = vtot[0];   // units this CTA issued / consumed, ALL ST modes (one 4 B store like the sink's): the host sums it per replay
   }
 }
 }  // namespace fps
@@ -254,11 +265,17 @@ void v3p_run(torch::Tensor tab, int64_t stride, torch::Tensor sink, torch::Tenso
               && stride >= 1 + ns && (((uintptr_t)tab.data_ptr()) & 127) == 0, "args");
   TORCH_CHECK(sink.numel() * sink.element_size() >= grid * 16, "sink");
   TORCH_CHECK(stp.dtype() == torch::kInt64 && stp.numel() >= grid * 32 && ulog.dtype() == torch::kInt64 && ulog.numel() >= grid * fps::ULOGC, "stamps");
-  TORCH_CHECK(ptab.dtype() == torch::kInt64 && pstride >= fps::PCAP && ctr.dtype() == torch::kInt32, "pool args");
+  TORCH_CHECK(ptab.dtype() == torch::kInt64 && pstride >= fps::PCAP && ctr.dtype() == torch::kInt32 && ctr.numel() >= fps::CNT0 + grid, "pool args");
 #define L3(NS, L, S) if (ns == NS && l2h == L && st == S) { launch<NS, L, S>(tab, stride, sink, stp, ulog, ptab, pstride, ctr, grid); return; }
-  L3(1, 0, 0) L3(1, 0, 1) L3(1, 1, 0) L3(1, 1, 1) L3(2, 0, 0) L3(2, 0, 1) L3(2, 1, 0) L3(2, 1, 1) L3(3, 0, 0) L3(3, 0, 1) L3(3, 1, 0) L3(3, 1, 1)
+#define L3S(NS, L) L3(NS, L, 0) L3(NS, L, 1) L3(NS, L, 2)
+#if V3P_NS3
+  L3S(3, 0) L3S(3, 1)       // sm_90a (the box ring, MAIN_NS = 3): only the ring that runs there is instantiated (6 kernels)
+#else
+  L3S(1, 0) L3S(1, 1) L3S(2, 0) L3S(2, 1)   // local sm_120 (99 KB smem): NS = 1, and NS = 2 as the ring-wrap selftest
+#endif
+#undef L3S
 #undef L3
-  TORCH_CHECK(false, "ns must be 1, 2 or 3, l2h / st 0 or 1");
+  TORCH_CHECK(false, "ns must be 1, 2 or 3, l2h 0 or 1, st 0, 1 or 2");
 }
 '''
     return prefix + kern
@@ -275,8 +292,9 @@ def ext():
     if _EXT is None:
         major, minor = torch.cuda.get_device_capability()
         arch = f"{major}{minor}" + ("a" if major == 9 else "")
-        _EXT = load_inline(name=f"okc_v3p_stream5_sm{arch}", cpp_sources=CPP_SRC, cuda_sources=_src(), functions=["v3p_run"],
-                           extra_cuda_cflags=["-O3", f"-gencode=arch=compute_{arch},code=sm_{arch}", "-lineinfo"],
+        ns3 = int(major == 9)
+        _EXT = load_inline(name=f"okc_v3p_stream6_sm{arch}", cpp_sources=CPP_SRC, cuda_sources=_src(), functions=["v3p_run"],
+                           extra_cuda_cflags=["-O3", f"-gencode=arch=compute_{arch},code=sm_{arch}", "-lineinfo", f"-DV3P_NS3={ns3}"],
                            verbose=False)
     return _EXT
 

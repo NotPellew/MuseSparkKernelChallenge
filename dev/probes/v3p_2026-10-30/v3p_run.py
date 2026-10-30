@@ -6,11 +6,12 @@ rotating arm order per round; CUDA-event timed.
 Arms:
   V3   fp_stream.py's kernel, unstamped (the pre-registered baseline; event time)
   V3s  stp_stream.py ST=1 (fp_stream's kernel + write-only stamps)              <- baseline of the decision rule (exit_max)
-  Q0s  v3p_stream.py, pool OFF, stamps   (the new kernel's structure without the pool: A/A for the kernel change)
-  Q0   same, no stamps
-  P    v3p_stream.py, job-local pool of the last E=2 units per CTA and phase, no stamps (event time)
-  Ps   same, stamps                                                              <- V3p of the decision rule
-  Xs   rider: pool forced cross-job (one pool per phase for all CTAs), stamps
+  Q0s  v3p_stream.py ST=2, pool OFF, stamps, NO ulog (the new kernel's structure without the pool: A/A for the kernel change)
+  Q0   same, ST=0 (no stamps)
+  P    v3p_stream.py ST=0, job-local pool of the last E=2 units per CTA and phase, no stamps (event time)
+  Ps   same, ST=2 (stamps, NO ulog: same write-only traffic as V3s)              <- V3p of the decision rule
+  Xs   rider: pool forced cross-job (one pool per phase for all CTAs), ST=2
+  Pc / Xc  CHECK arms (ST=1: stamps + ulog = the exactly-once multiset check); never part of the decision
 PRE-REGISTERED (Sonnet.md Idea 1 + combined plan C4; do not change): GO if V3 - V3p on exit_max (stamped arms V3s - Ps,
 median over replays of the per-replay max over CTAs of exit relative to the earliest start) is >= 0.6 us at bs16 AND
 >= 0.4 us at bs8, in BOTH processes; FAIL if <= 0.2 us at bs16 in either process; else INCONCLUSIVE. Reported beside it
@@ -44,13 +45,19 @@ for _p, _m in PINS.items():
 ROUNDS = int(os.environ.get("V3P_ROUNDS", "120" if not C.LOCAL else "12"))
 SHAPES = [int(s) for s in os.environ.get("V3P_SHAPES", "8,16").split(",")]
 E = int(os.environ.get("V3P_E", "2"))
-OUT = os.path.join(ROOT, "h200", "results", "v3p_2026-10-30") if not C.LOCAL else os.path.join(HERE, "results_local")
+OUT = os.path.join(ROOT, "h200", "results", "v3p_2026-10-30") if not C.LOCAL else os.environ.get("V3P_OUT", os.path.join(HERE, "results_local"))
 TAG = ("local" if C.LOCAL else "h200") + (f"_p{os.environ['V3P_PROC']}" if os.environ.get("V3P_PROC") else "")
-ARMS = ["V3", "V3s", "Q0s", "Q0", "P", "Ps", "Xs"]
-STAMPED = ["V3s", "Q0s", "Ps", "Xs"]
+ARMS = ["V3", "V3s", "Q0s", "Q0", "P", "Ps", "Xs", "Pc", "Xc"]
+STAMPED = ["V3s", "Q0s", "Ps", "Xs", "Pc", "Xc"]
+ULOGARMS = ("Pc", "Xc")                       # ST=1: the only arms that store the issued-address log
+ARM_KERNEL = {"Q0s": ("off", 2), "Q0": ("off", 0), "P": ("job", 0), "Ps": ("job", 2), "Xs": ("phase", 2),
+              "Pc": ("job", 1), "Xc": ("phase", 1)}     # v3p_stream arms -> (pool table mode = counter set, ST)
 GO_BS16, GO_BS8, FAIL_BS16 = 0.6, 0.4, 0.2   # us, pre-registered
+TICK = 0.256                                  # box globaltimer quantum (us): the median of 120 replays moves in 0.128 steps
+HANG_S = float(os.environ.get("V3P_HANG_S", "10"))   # (env only for the local hang-guard test)                                 # one warm-up replay per arm must finish within this, else V3P_INVALID hang + exit 3
 W = 32
-SLOTS = (0, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24)
+CNT0 = v3p_stream.CNT0
+SLOTS = (0, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26)
 T0 = time.time()
 
 
@@ -69,7 +76,7 @@ def metrics(h, pooled, mask=None):
         return np.where(v > 0, (v - t0[:, None]) / 1000.0, np.nan)
     ex, lb, la, fa = rel(5), rel(13), rel(9), rel(8)
     pa, ps_a, pb, ps_b = rel(11), rel(10), rel(14), rel(12)   # producer: pool-A exhausted / static-A issued / pool-B exhausted / static-B issued
-    m = {"exit_max": np.nanmax(ex, 1), "exit_median": np.nanmedian(ex, 1), "last_b_max": np.nanmax(lb, 1),
+    m = {"exit_max": np.nanmax(ex, 1), "exit_median": np.nanmedian(ex, 1), "exit_mean": np.nanmean(ex, 1), "last_b_max": np.nanmax(lb, 1),
          "last_b_median": np.nanmedian(lb, 1), "last_a_max": np.nanmax(la, 1), "last_a_median": np.nanmedian(la, 1),
          "first_a_max": np.nanmax(fa, 1), "first_a_median": np.nanmedian(fa, 1),
          "exit_minus_last_b_max": np.nanmax(ex - lb, 1),
@@ -80,11 +87,18 @@ def metrics(h, pooled, mask=None):
     m["last_b_spread"] = m["last_b_max"] - m["last_b_median"]
     m["last_a_spread"] = m["last_a_max"] - m["last_a_median"]
     if pooled:
-        c_a, c_b = rel(16) - rel(15), rel(18) - rel(17)   # round trip of the failing claim (issue -> result), per CTA
+        # round trip of the failing claim (issue -> result), per CTA; the EARLY claim (issued before the last static slot wait, flag 25 / 26)
+        # also contains that slot wait + TMA issue, so it is left out here and counted in fail_claim_early_a / b (CTAs per replay, median)
+        ea, eb = h[:, :, 25] > 0, h[:, :, 26] > 0
+        c_a, c_b = np.where(ea, np.nan, rel(16) - rel(15)), np.where(eb, np.nan, rel(18) - rel(17))
+        m["fail_claim_early_a"], m["fail_claim_early_b"] = ea.sum(1).astype(float), eb.sum(1).astype(float)
         m["fail_claim_rtt_a_median"], m["fail_claim_rtt_a_max"] = np.nanmedian(c_a, 1), np.nanmax(c_a, 1)
         m["fail_claim_rtt_b_median"], m["fail_claim_rtt_b_max"] = np.nanmedian(c_b, 1), np.nanmax(c_b, 1)
         m["pool_b_after_last_b_median"] = np.nanmedian(rel(14) - lb, 1)   # producer saw the B pool empty minus the last B landing (<0: the claim is hidden)
-    out = {k: round(float(np.median(v)), 3) for k, v in m.items()}
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")   # all-NaN rows (every failing claim early) -> NaN, reported as such
+        out = {k: round(float(np.nanmedian(v)), 3) for k, v in m.items()}
     ok = [(h[:, :, k] > 0).all(axis=1) for k in (0, 5, 8, 9, 13)]
     if pooled:   # claim / pool stamps exist for the CTAs that have a pool in that phase (mask = [A mask, B mask] over CTAs)
         for k, msk in ((10, 0), (11, 0), (15, 0), (16, 0), (12, 1), (14, 1), (17, 1), (18, 1)):
@@ -97,6 +111,22 @@ def metrics(h, pooled, mask=None):
     out["units_consumed_per_replay"] = sorted({int(x) for x in h[:, :, 23].sum(axis=1)})
     out["units_per_cta_max_dyn"] = int(h[:, :, 23].max())
     return out
+
+
+def exit_series(h):
+    """per-replay exit_max (us, latest CTA exit minus the earliest CTA start of that replay) of one stamped arm"""
+    import numpy as np
+    h = h.astype(np.float64)
+    t0 = np.where(h[:, :, 0] > 0, h[:, :, 0], np.inf).min(axis=1)
+    return np.nanmax(np.where(h[:, :, 5] > 0, (h[:, :, 5] - t0[:, None]) / 1000.0, np.nan), axis=1)
+
+
+def paired(x, y):
+    """paired per-replay difference x - y (same round r): median, p25, p75 and MEAN (the median moves in TICK / 2 steps, the mean dithers below one tick)"""
+    import numpy as np
+    d = x - y
+    return {"median": round(float(np.median(d)), 3), "mean": round(float(np.mean(d)), 3), "p25": round(float(np.percentile(d, 25)), 3),
+            "p75": round(float(np.percentile(d, 75)), 3), "n": int(d.size)}
 
 
 def checksum_ref(addrs):
@@ -207,35 +237,62 @@ def main():
         sink = torch.zeros(G * 4, dtype=torch.int32, device=dev)
         none64 = torch.zeros(G * W, dtype=torch.int64, device=dev)
         dbg = {a: torch.zeros(G * W, dtype=torch.int64, device=dev) for a in STAMPED}
-        ulog = {a: torch.zeros(G * v3p_stream.ULOG, dtype=torch.int64, device=dev) for a in STAMPED}
+        ulog = {a: torch.zeros(G * v3p_stream.ULOG, dtype=torch.int64, device=dev) for a in ULOGARMS}
         none_ul = torch.zeros(G * v3p_stream.ULOG, dtype=torch.int64, device=dev)
         ctr = {m: torch.zeros(4096, dtype=torch.int32, device=dev) for m in ("off", "job", "phase")}  # arms of one mode share it (replays never overlap; the kernel self-resets it)
 
-        def mine(mode, stamped, a):
+        def mine(a):
+            mode, stv = ARM_KERNEL[a]
             t_, s_, pt = tabs[mode][:3]
             c = ctr[mode]
-            stp, ul = (dbg[a], ulog[a]) if stamped else (none64, none_ul)
-            return lambda: s1.v3p_run(t_, s_, sink, stp, ul, pt, v3p_stream.PSTRIDE, c, G, ns, l2h, 1 if stamped else 0)
+            stp, ul = (dbg[a] if stv else none64), (ulog[a] if stv == 1 else none_ul)
+            return lambda: s1.v3p_run(t_, s_, sink, stp, ul, pt, v3p_stream.PSTRIDE, c, G, ns, l2h, stv)
         fns = {
             "V3": lambda: fps.fp_stream_run(t3, s3, sink, G, ns, l2h),
             **({"V3s": lambda: s0.stp_stream_run(t3, s3, sink, dbg["V3s"], nA_t, G, ns, l2h, 1)} if "V3s" in ARMS else {}),
-            "Q0s": mine("off", True, "Q0s"), "Q0": mine("off", False, "Q0"),
-            "P": mine("job", False, "P"), "Ps": mine("job", True, "Ps"), "Xs": mine("phase", True, "Xs"),
+            **{a: mine(a) for a in ARM_KERNEL},
         }
+        def guarded(a, launch, what):
+            """run one launch of arm a and poll for its completion with a HANG_S deadline: a hang (NS = 3 ring and the 132-CTA grid have never executed)
+            costs the build time + HANG_S, not the whole slot. v3p_jobs.sh skips process 2 on exit code 3."""
+            ev = torch.cuda.Event()
+            launch()
+            ev.record()
+            dl = time.time() + HANG_S
+            while not ev.query() or (C.LOCAL and os.environ.get("V3P_TEST_HANG")):   # (V3P_TEST_HANG: local test of this path only)
+                if time.time() > dl:
+                    print(f"V3P_INVALID hang {a} bs{bs}: {what} not finished after {HANG_S:g} s", flush=True)
+                    os._exit(3)
+                time.sleep(0.001)
+            torch.cuda.synchronize()
+            if a in ARM_KERNEL:
+                ctr[ARM_KERNEL[a][0]].zero_()   # warm-up launches are not part of the checks (the per-replay checks below start from a zeroed counter set)
+        for a in ARMS:                       # eagerly BEFORE the graph build (S.graph warms up and captures with unguarded syncs)
+            guarded(a, fns[a], "eager warm-up launch")
         graphs = {a: S.graph(fns[a]) for a in ARMS}
         assert set(graphs) == set(ARMS)
+        for a in ARMS:
+            guarded(a, graphs[a].replay, "graph warm-up replay")
+        log(f"V3P_WARMUP_OK bs{bs}: {len(ARMS)} arms, one replay each finished")
         hist = {a: torch.zeros((ROUNDS, G * W), dtype=torch.int64, device=dev) for a in STAMPED}
-        chk = {a: torch.zeros((ROUNDS, 3), dtype=torch.int64, device=dev) for a in ("Q0s", "Ps", "Xs")}
+        chk = {a: torch.zeros((ROUNDS, 3), dtype=torch.int64, device=dev) for a in ULOGARMS}
+        sinkh = {a: torch.zeros((ROUNDS, G * 4), dtype=torch.int32, device=dev) for a in ARMS}   # sink of every replay: XOR over CTAs == the V3 constant
+        cpre = {a: torch.zeros(ROUNDS, dtype=torch.int64, device=dev) for a in ARM_KERNEL}       # sum |ctr| before / after every replay of the arm's counter set
+        cpost = {a: torch.zeros(ROUNDS, dtype=torch.int64, device=dev) for a in ARM_KERNEL}
+        cons = {a: torch.zeros(ROUNDS, dtype=torch.int64, device=dev) for a in ARM_KERNEL}       # units consumed per replay (ctr[CNT0 + b], every ST mode incl. P / Q0)
         times = {a: [] for a in ARMS}
+        corrupt = os.environ.get("V3P_CORRUPT") if C.LOCAL else None
         for r in range(ROUNDS):
-            if C.LOCAL and os.environ.get("V3P_CORRUPT") and r >= 5:   # local mutation test: a lost counter reset must be caught as INVALID
-                ctr["job"][0] += 1
+            if corrupt and r >= 5:   # local mutation test: a counter disturbed between replays must be caught as INVALID (1: job counter, 2: phase counter)
+                ctr["job" if corrupt == "1" else "phase"][0] += 1
             order = ARMS[r % len(ARMS):] + ARMS[:r % len(ARMS)]
             for a in order:
                 if a in dbg:
                     dbg[a].zero_()
-                if a in chk:
+                if a in ulog:
                     ulog[a].zero_()
+                if a in ARM_KERNEL:   # before the flush (the flush evicts the counter line again): the claim latency stays cold
+                    cpre[a][r] = ctr[ARM_KERNEL[a][0]][:CNT0].abs().sum()
                 torch.sum(flush, dim=0, out=fsink)
                 e0, e1 = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
                 e0.record()
@@ -243,6 +300,10 @@ def main():
                 e1.record()
                 torch.cuda.synchronize()
                 times[a].append(e0.elapsed_time(e1) * 1000.0)
+                sinkh[a][r].copy_(sink)
+                if a in ARM_KERNEL:
+                    cpost[a][r] = ctr[ARM_KERNEL[a][0]][:CNT0].abs().sum()
+                    cons[a][r] = ctr[ARM_KERNEL[a][0]][CNT0:CNT0 + G].sum()
                 if a in dbg:
                     hist[a][r].copy_(dbg[a])
                 if a in chk:   # count / sum / sum of squares of the issued-address log (int64 wraps mod 2^64), device side
@@ -251,11 +312,22 @@ def main():
                     chk[a][r, 1] = u_.sum()
                     chk[a][r, 2] = (u_ * u_).sum()
         torch.cuda.synchronize()
-        # equivalence of each stamped kernel-v3p arm: issued addresses == the trace (multiset). Exact on the last replay;
-        # on EVERY replay by (count, sum, sum of squares) mod 2^64 of the issued-address log (checked after each replay).
+        # (1) units consumed, EVERY replay of EVERY v3p-kernel arm incl. the unstamped P / Q0 (one 4 B store per CTA in all ST modes): the sum over
+        #     CTAs must equal the trace's unit count. A lost or doubled pool unit changes it.
+        cons_bad = {a: int((cons[a].cpu() != len(orig)).sum()) for a in ARM_KERNEL}
+        # (1b) sink content: the consumer reads ONE 16 B slice per unit, chosen by the unit's position i in the CTA's stream, so the sink XOR is only
+        #     invariant when no unit changes position: the pool-OFF arms (Q0, Q0s) and V3s must reproduce V3's sink on every replay; a pooled arm
+        #     legitimately differs (a stolen unit lands at another i), so it is not compared.
+        sx = {a: np.bitwise_xor.reduce(sinkh[a].cpu().numpy().reshape(ROUNDS, G, 4), axis=1) for a in ARMS}   # ROUNDS x 4
+        ref_x = sx["V3"][0]
+        sink_bad = {a: int((sx[a] != ref_x[None, :]).any(axis=1).sum()) for a in ("V3", "V3s", "Q0", "Q0s") if a in sx}
+        # (2) counters: sum |ctr| must be 0 before AND after every replay of every pool arm (before: nothing disturbed it since the last reset;
+        #     after: the in-kernel reset ran). The counter self-heals, so the end-of-run value alone says almost nothing.
+        ctr_bad = {a: {"pre": int((cpre[a].cpu() != 0).sum()), "post": int((cpost[a].cpu() != 0).sum())} for a in ARM_KERNEL}
+        # (3) the ulog (Pc / Xc, ST=1): issued addresses == the trace (multiset), exact on the last replay, by (count, sum, sum of squares) on every replay
         eq = {}
         refck = checksum_ref(orig)
-        for a in ("Q0s", "Ps", "Xs"):
+        for a in ULOGARMS:
             ul = ulog[a].view(G, v3p_stream.ULOG).cpu()
             n_ = hist[a][-1].view(G, W)[:, 23].cpu().tolist()
             got = sorted(int(v) for b in range(G) for v in ul[b, :n_[b]].tolist())
@@ -264,23 +336,31 @@ def main():
             stolen = sum(len(set(ul[b, :n_[b]].tolist()) - set(lists[b])) for b in range(G))
             eq[a] = {"issued_eq_trace": got == orig, "units": len(got), "every_replay_checksum_ok": bad == 0,
                      "replays_checksum_bad": bad, "units_taken_from_other_CTA_last_replay": stolen}
-        eq["ctr_reset"] = {m: bool((c == 0).all().item()) for m, c in ctr.items()}
-        eq["ok"] = (all(v["issued_eq_trace"] and v["every_replay_checksum_ok"] for k, v in eq.items() if k != "ctr_reset")
-                    and all(eq["ctr_reset"].values()))
+        eq["sink_xor_ref"] = [int(v) for v in ref_x]
+        eq["sink_xor_bad_replays"] = sink_bad
+        eq["units_consumed_bad_replays"] = cons_bad
+        eq["ctr_nonzero_replays"] = ctr_bad
+        eq["ctr_reset_end"] = {m: bool((c[:CNT0] == 0).all().item()) for m, c in ctr.items()}
+        eq["ok"] = (all(eq[a]["issued_eq_trace"] and eq[a]["every_replay_checksum_ok"] for a in ULOGARMS)
+                    and not any(sink_bad.values()) and not any(cons_bad.values()) and not any(v["pre"] or v["post"] for v in ctr_bad.values())
+                    and all(eq["ctr_reset_end"].values()) and any(ref_x))
         st["equivalence"] = eq
         row = {"stats": st, "median_us": {a: round(statistics.median(v), 3) for a, v in times.items()},
                "iqr_us": {a: round(S.q(v, 2) - S.q(v, 0), 3) for a, v in times.items()}}
-        pr = {"V3-P": ("V3", "P"), "V3-Q0": ("V3", "Q0"), "Q0-P": ("Q0", "P")}
+        pr = {"V3-P": ("V3", "P"), "V3-Q0": ("V3", "Q0"), "Q0-P": ("Q0", "P"), "Pc-Ps (ulog cost)": ("Pc", "Ps")}
         row["paired_event_diff_us"] = {}
         for k, (a, b) in pr.items():
             dd = [x_ - y_ for x_, y_ in zip(times[a], times[b])]
             row["paired_event_diff_us"][k] = [round(statistics.median(dd), 3), round(S.q(dd, 0), 3), round(S.q(dd, 2), 3), round(statistics.mean(dd), 3)]   # median, p25, p75, MEAN (events can be coarse)
         row["stamps"] = {}
         mj = np.array(tabs["job"][5]).reshape(G, 3)
-        pmask = {"Ps": [mj[:, 1] >= 0, mj[:, 2] >= 0], "Xs": [np.ones(G, bool), np.ones(G, bool)]}
+        pmask = {"Ps": [mj[:, 1] >= 0, mj[:, 2] >= 0], "Pc": [mj[:, 1] >= 0, mj[:, 2] >= 0], "Xs": [np.ones(G, bool), np.ones(G, bool)],
+                 "Xc": [np.ones(G, bool), np.ones(G, bool)]}
+        hs = {}
         for a in STAMPED:
             h = hist[a].view(ROUNDS, G, W).cpu().numpy()
-            row["stamps"][a] = metrics(h, a in ("Ps", "Xs"), pmask.get(a))
+            hs[a] = h
+            row["stamps"][a] = metrics(h, a in ("Ps", "Xs", "Pc", "Xc"), pmask.get(a))
             cta[f"{a}_bs{bs}"] = h[:, :, list(SLOTS)]
         sm_ = row["stamps"]
         v3s = sm_.get("V3s", {})
@@ -290,13 +370,30 @@ def main():
                                    "V3s-Xs (cross-job rider)": diff(v3s.get("exit_max"), sm_["Xs"]["exit_max"])}
         row["exit_median_diff_us"] = {"V3s-Ps": diff(v3s.get("exit_median"), sm_["Ps"]["exit_median"]),
                                       "Q0s-Ps": diff(sm_["Q0s"]["exit_median"], sm_["Ps"]["exit_median"])}
-        row["time_moved_us_V3s_minus_Ps"] = {k: diff(v3s.get(k), sm_["Ps"].get(k)) for k in
-                                             ("first_a_median", "last_a_median", "last_a_max", "last_a_spread", "last_b_median", "last_b_max",
-                                              "last_b_spread", "exit_median", "exit_max", "exit_minus_last_b_max")}
+        # paired per-replay exit_max differences (same round): median AND mean, beside the pre-registered difference of medians
+        ser = {a: exit_series(hs[a]) for a in STAMPED}
+        row["paired_exit_max_us"] = {"V3s-Ps": paired(ser["V3s"], ser["Ps"]) if "V3s" in ser else None, "Q0s-Ps": paired(ser["Q0s"], ser["Ps"]),
+                                     "V3s-Q0s": paired(ser["V3s"], ser["Q0s"]) if "V3s" in ser else None}
+        # where the time MOVED ("time moved, not removed"): X - Y, positive = Y is earlier / smaller
+        mkeys = ("exit_max", "exit_median", "exit_mean", "last_b_spread", "last_a_spread", "first_a_median", "last_a_median", "last_b_median",
+                 "last_b_max", "exit_minus_last_b_max")
+        mv = {}
+        for nm, (x_, y_) in (("V3s-Ps", ("V3s", "Ps")), ("Q0s-Ps", ("Q0s", "Ps"))):
+            if x_ in sm_:
+                mv[nm] = {k: diff(sm_[x_].get(k), sm_[y_].get(k)) for k in mkeys}
+        mv["Ps_pool"] = {k: sm_["Ps"].get(k) for k in ("pool_a_phase_median", "pool_b_phase_median", "pool_b_after_last_b_median",
+                                                      "fail_claim_rtt_a_median", "fail_claim_rtt_b_median", "fail_claim_early_a", "fail_claim_early_b")}
+        d_ = mv.get("V3s-Ps", {}) or {}
+        if d_.get("exit_max") is not None and d_.get("exit_median") is not None:
+            mv["hint"] = ("exit_max earlier AND exit_median / mean later: the time MOVED onto the median CTAs, not removed"
+                          if d_["exit_max"] > 0.2 and (d_["exit_median"] < -0.2 or (d_.get("exit_mean") or 0) < -0.2) else
+                          "no max-earlier / median-later signature at the 0.2 us level (read the numbers)")
+        row["time_moved_us"] = mv
         res["cases"][f"bs{bs}"] = row
         res["clocks_after_case"][f"bs{bs}"] = clocks()
         log(f"V3P_CLOCKS after bs{bs}: {res['clocks_after_case'][f'bs{bs}']}  (same-run ratios only; the box runs a flat 1830 MHz)")
-        log(f"V3P_CASE bs{bs}: " + json.dumps({k: row[k] for k in ("median_us", "iqr_us", "paired_event_diff_us", "exit_max_diff_us", "time_moved_us_V3s_minus_Ps")}))
+        log(f"V3P_CASE bs{bs}: " + json.dumps({k: row[k] for k in ("median_us", "iqr_us", "paired_event_diff_us", "exit_max_diff_us", "paired_exit_max_us")}))
+        log(f"V3P_MOVED bs{bs}: " + json.dumps(row["time_moved_us"]))
         log(f"V3P_STAMPS bs{bs}: " + json.dumps(row["stamps"]))
         log(f"V3P_EQUIV bs{bs}: " + json.dumps(eq))
         del graphs
@@ -328,7 +425,7 @@ def decide(res):
         for a, m in sm_.items():
             if m["replays_with_all_stamps"] != m["replays"]:
                 bad.append(f"{name}/{a}: stamps complete in {m['replays_with_all_stamps']}/{m['replays']} replays")
-        for a, pk in (("Q0s", None), ("Ps", "pool_job"), ("Xs", "pool_phase")):
+        for a, pk in (("Q0s", None), ("Ps", "pool_job"), ("Xs", "pool_phase"), ("Pc", "pool_job"), ("Xc", "pool_phase")):
             if a not in sm_:
                 bad.append(f"{name}: arm {a} missing")
                 continue
@@ -340,6 +437,9 @@ def decide(res):
         if "V3s" not in sm_:
             bad.append(f"{name}: arm V3s missing")
     c16, c8 = res["cases"].get("bs16"), res["cases"].get("bs8")
+
+    def pm(c):   # paired per-replay MEAN of V3s - Ps exit_max, printed beside the (median-based) decision quantity; never decides
+        return (((c or {}).get("paired_exit_max_us") or {}).get("V3s-Ps") or {}).get("mean")
 
     def g(c, k="V3s-Ps (DECISION)"):
         v = c["exit_max_diff_us"][k] if c else None
@@ -357,6 +457,7 @@ def decide(res):
         dec = "INCONCLUSIVE"
     q16, q8 = g(c16, "Q0s-Ps (pool, structure held)"), g(c8, "Q0s-Ps (pool, structure held)")
     cf = None
+    fail_class = None
     if not bad:
         v16, v8 = g(c16, "V3s-Q0s (structure confound)"), g(c8, "V3s-Q0s (structure confound)")
         qgo = q16 >= GO_BS16 and q8 >= GO_BS8
@@ -365,8 +466,18 @@ def decide(res):
               "flag": ("STRUCTURE-CONFOUNDED: the decision (V3s-Ps) and the structure-held pool effect (Q0s-Ps) are on different sides of GO, "
                        "or the kernel change alone moves exit_max by > 0.3 us; the pre-registered decision stands, read both")
               if (qgo != (dec == "GO")) or abs(v16) > 0.3 or abs(v8) > 0.3 else "none"}
+        if dec == "FAIL":   # pre-registered reading (README): what a FAIL closes
+            if qgo:
+                fail_class = ("IMPLEMENTATION_FAIL: FAIL + confound flag + Q0s-Ps meets the GO bar; closes only this implementation, "
+                              "next step = remove the kernel-structure overhead (KB rule 5)")
+            elif q16 <= FAIL_BS16:
+                fail_class = "FEED_SIDE_FAIL: V3s-Ps and the structure-held Q0s-Ps (bs16) are both <= the FAIL bar"
+            else:
+                fail_class = "FAIL_UNCLASSIFIED: Q0s-Ps is between the FAIL and the GO bar, read both numbers"
     return {"decision": dec, "invalid": bad, "V3_minus_V3p_exit_max_bs16": d16, "V3_minus_V3p_exit_max_bs8": d8, "confound": cf,
-            "rule": f"GO if bs16 >= {GO_BS16} and bs8 >= {GO_BS8} us (V3s-Ps exit_max) in both processes; FAIL if bs16 <= {FAIL_BS16} in either"}
+            "fail_class": fail_class, "paired_mean_V3s_minus_Ps_bs16": pm(c16), "paired_mean_V3s_minus_Ps_bs8": pm(c8),
+            "rule": f"GO if bs16 >= {GO_BS16} and bs8 >= {GO_BS8} us (V3s-Ps exit_max) in both processes; FAIL if bs16 <= {FAIL_BS16} in either; "
+                    f"box stamps tick {TICK} us -> effective GO >= {GO_BS16 + 0.04} / {GO_BS8 + 0.112}, FAIL <= {FAIL_BS16 - 0.072}"}
 
 
 def agree():
@@ -385,8 +496,9 @@ def agree():
         final = "FAIL"
     else:
         final = "INCONCLUSIVE"
-    line = (f"V3P_AGREE {final} per process {dec} [bs16, bs8] V3-V3p exit_max us " +
+    line = (f"V3P_AGREE {final} per process {dec} [bs16, bs8] V3-V3p exit_max us (median) " +
             json.dumps([[r["decision"]["V3_minus_V3p_exit_max_bs16"], r["decision"]["V3_minus_V3p_exit_max_bs8"]] for r in rs]) +
+            " paired MEAN " + json.dumps([[r["decision"].get("paired_mean_V3s_minus_Ps_bs16"), r["decision"].get("paired_mean_V3s_minus_Ps_bs8")] for r in rs]) +
             " structure-held Q0s-Ps " + json.dumps([[(r["decision"].get("confound") or {}).get("Q0s_minus_Ps_bs16"),
                                                       (r["decision"].get("confound") or {}).get("Q0s_minus_Ps_bs8")] for r in rs]))
     print(line, flush=True)
@@ -396,6 +508,8 @@ def agree():
         cf = r["decision"].get("confound")
         if cf and cf["flag"] != "none":
             print(f"V3P_CONFOUND p{i + 1}: {cf['flag']}", flush=True)
+        if r["decision"].get("fail_class"):
+            print(f"V3P_FAIL_CLASS p{i + 1}: {r['decision']['fail_class']}", flush=True)
     open(os.path.join(OUT, "v3p_agree.txt"), "w").write(line + "\n")
     return 0 if final not in ("INCOMPLETE", "INVALID") else 1
 
