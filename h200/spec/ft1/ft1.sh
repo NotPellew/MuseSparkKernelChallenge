@@ -24,7 +24,7 @@ restore_clocks() {
   local a b
   a=$(nvidia-smi -lgc 1980,1980 2>&1 | tail -1); b=$(nvidia-smi -lmc 3201,3201 2>&1 | tail -1)
   echo "clock restore after the base subset: -lgc: ${a:0:120} | -lmc: ${b:0:120}"
-  nvidia-smi --query-gpu=clocks.sm,clocks.mem,clocks_event_reasons.active --format=csv,noheader 2>&1 | tail -1 | sed 's/^/clocks after restore: /'
+  nvidia-smi --query-gpu=clocks.sm,clocks.mem,clocks_event_reasons.active --format=csv,noheader 2>&1 | tail -1 | sed 's/^/clocks after restore (IDLE read, not a lock readback; the next group'"'"'s P4 log shows the clock under load): /'
   BASECLK=0
 }
 cleanup() { if [[ -n "$CHILD" ]]; then kill -TERM -- "-$CHILD" 2>/dev/null; kill -TERM "$CHILD" 2>/dev/null; fi

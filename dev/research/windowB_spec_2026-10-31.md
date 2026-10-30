@@ -151,6 +151,20 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 
   These supersede the ft1.sh / ft1 MD5SUMS / phase.sh md5s in ADDENDUM 5. FT1 TESTS ALL OK, TEST_FTLIB OK, `--check` spec OK.
 
+## ADDENDUM 5c (T3, 2026-10-31 ~00:25 CET): KernelLab 31a: FT-1 OK for the GO, no must-fix; both optional nits applied
+- **Nit 1:** ft1.sh labels the post-restore clock line as an IDLE read, not a lock readback. A local run showed exactly that: 382 MHz idle.
+- **Nit 2:** the README reading rule: moe / att P3 ncu durations count as absolute only if dec-p3's restore logged OK AND the next group's P4 log shows the usual clock under load. A SIGKILLed base run runs no trap.
+- **md5s:**
+
+  | file | md5 |
+  |---|---|
+  | ft1.sh | c480c9fb |
+  | ft1 README | 334e339e |
+  | **ft1/MD5SUMS** | **48f97532** |
+
+  FT1 TESTS ALL OK.
+- **Remaining gate before the GO question:** the build_table gap list (Sonnet builder).
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.
@@ -160,4 +174,4 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   - (3) nvcc build flakes → exit 4, never a false pass.
 - **build_table.py: OK for window B** (KernelLab zz → zz fixes → G1 closed, zzb): 68 tests, floor-sum = the judge SOL on 41 sample shapes; the agent table carries floor_kind / floor_note.
 - **FT-2 + ft_phase: LANDED** (ADDENDUM 3); KernelLab zzc review: cut OK, F1-F3 applied (ADDENDUM 4), re-check pending. build_table FT readers + gap list: building (Sonnet high).
-- **FT-1: LANDED** (ADDENDUM 5); KernelLab review of FT-1 + the landing fixes pending. Power research (b) still running (not in window B).
+- **FT-1: LANDED** (ADDENDUM 5); KernelLab 31a: OK for the GO, no must-fix (nits applied, 5c). Power research (b) still running (not in window B).

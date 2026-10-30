@@ -74,3 +74,6 @@ Local (PC) test hooks, never set by the queue lines: `FT1_SUBST=board=problems/<
 - `ft1.sh`: `BASECLK` + `restore_clocks` (must-fix 4); the queue order above; the `report` group prints `PHASE DATA MISSING: <key>` (and exits 1)
   for every window-B phase job the Option 2 guard SKIPPED (`h200/results/ft_phase/<key>/guard.txt`) whose FT-1 P3 has no finished `ncu_node`
   report (KernelLab zze R1).
+- Reading rule (KernelLab 31a nits): the `clocks after restore` line is an IDLE read, not a lock readback. The window's clock gate is read once,
+  at the VM start. So the moe / att P3 ncu passes (run after dec-p3's base subset) count as absolute only if dec-p3's restore logged OK AND
+  the P4 100 ms log of the next group shows the usual clock under load. A SIGKILLed base run (timeout -k) runs no trap; only P4 shows it.
