@@ -70,4 +70,5 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
   - Non-blocking: (1) the selftest's `peak` injector isn't exercised (R8 INCONCLUSIVE untested).
   - (2) A possible false STOP if the query copy fails and static smem ≠ 0. **Moot by data:** moe_fused static smem = 0.000 MB in the s8d nsys trace (StcSMem column), so the profiler value = dynamic only.
   - (3) nvcc build flakes → exit 4, never a false pass.
-- Still building: FT-1 (Opus), FT-2 + phase (Sonnet), build_table (Sonnet).
+- **build_table.py: OK for window B** (KernelLab zz → zz fixes → G1 closed, zzb): 68 tests, floor-sum = the judge SOL on 41 sample shapes; the agent table carries floor_kind / floor_note.
+- Still building: FT-1 (Opus), FT-2 + phase (Sonnet). Power research (b) still running.
