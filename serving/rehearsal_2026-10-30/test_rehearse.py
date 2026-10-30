@@ -6,6 +6,7 @@ The fake server (written to a temp package) speaks the endpoints rehearse.py use
 /generate, /flush_cache, /start_profile writing a synthetic torch trace) and prints [fast-moe] lines; FAKE_MODE picks
 a failure. Every failure must give a non-zero exit AND a result.json with ok=false, written once, with the reason.
 """
+import glob
 import json
 import os
 import shutil
@@ -49,7 +50,15 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self): self._ok()
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0)); req = json.loads(self.rfile.read(n) or b"{}")
+        if self.path.startswith("/flush_cache"):  # the real server refuses without ?timeout= right after a turn (0673)
+            if "timeout=" not in self.path or mode == "flushfail":
+                body = b"Cache not flushed because there are pending requests. #queue-req: 0, #running-req: 16"
+                self.send_response(400); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
+            return self._ok(b"Cache flushed.\nPlease check backend logs for more details.\n")
         if self.path.startswith("/generate"):
+            if mode == "gen400":
+                body = json.dumps({"error": "invalid type: string, expected BoolOrList"}).encode()
+                self.send_response(400); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
             ids = [(sum(req["input_ids"]) + k) % 1000 for k in range(220)]
             if mode == "short":
                 ids = ids[:219]
@@ -57,6 +66,12 @@ class H(BaseHTTPRequestHandler):
             for j in range(0, len(ids), 20):
                 time.sleep(0.002)
                 meta = {"completion_tokens": min(j + 20, len(ids)), "spec_verify_ct": 110, "spec_accept_length": 2.0}
+                if req.get("return_logprob"):  # like tokenizer_manager: (logprob, token id, None), a delta per chunk
+                    lo = 0 if mode == "lpcum" else j
+                    lp = [[-1.0 - k / 1000, ids[k], None] for k in range(lo, min(j + 20, len(ids)))]
+                    if mode == "lpbad" and j == 40:
+                        lp = lp[:-1]
+                    meta["output_token_logprobs"] = lp
                 self.wfile.write(b"data: " + json.dumps({"output_ids": ids[j:j + 20], "meta_info": meta}).encode() + b"\n\n")
             self.wfile.write(b"data: [DONE]\n\n"); return
         if self.path.startswith("/start_profile"):
@@ -87,17 +102,20 @@ def setup(tmp):
 PORTS = iter(range(31900, 31999))
 
 
-def run_arm(tmp, pp, arm, mode, model="m62", extra=(), port=None, timeout=180):
+def run_arm(tmp, pp, arm, mode, model="m62", extra=(), port=None, timeout=180, env_extra=None, rungs=("--rungs", "1,2", "--turns", "3", "--profile-rungs", "2", "--repeat-rung", "2")):
     port = port or next(PORTS)
     env = dict(os.environ, RH_TEST_PYTHONPATH=pp, RH_TEST_HERE=HERE, FAKE_MODE=mode)
+    env.update(env_extra or {})
+    env = {k: v for k, v in env.items() if v is not None}
     if arm in ("stock", "image"):
         env["FAKE_ARM_STOCK"] = "1"
     out = os.path.join(tmp, f"out_{arm}_{mode}")
     cmd = [sys.executable, os.path.join(HERE, "rehearse.py"), "--model", os.path.join(tmp, model), "--arm", arm,
-           "--rungs", "1,2", "--turns", "3", "--prompt", "64", "--profile-rungs", "2", "--repeat-rung", "2",
-           "--out", out, "--port", str(port), "--startup-timeout", "20", "--trace-wait", "15", *extra]
+           *rungs, "--prompt", "64", "--out", out, "--port", str(port), "--startup-timeout", "20", "--trace-wait", "15", *extra]
     p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout)
-    res = json.load(open(os.path.join(out, arm, "result.json")))
+    found = glob.glob(os.path.join(out, "*", "result.json"))  # <arm> or <arm>.<tag>
+    assert len(found) == 1, found
+    res = json.load(open(found[0]))
     return p.returncode, res, p.stdout + p.stderr
 
 
@@ -197,6 +215,28 @@ def main():
                rc == 1 and not res["ok"] and "not healthy" in res["error"] and no_listener(31878), out[-600:])
         rc, res, out = run_arm(tmp, pp, "ourswgs", "hang", extra=("--startup-timeout", "60", "--deadline", "4"), port=31876)
         expect("e2e whole-arm deadline -> rc 5, ok false", rc == 5 and not res["ok"] and "deadline" in res["error"], out[-600:])
+        det_rungs = ("--rungs", "4,16", "--turns", "2", "--passes", "2", "--logprob")
+        rc, res, out = run_arm(tmp, pp, "image", "ok", model="m2", rungs=det_rungs, extra=("--tag", "s0"))
+        lps = [len(o["logprobs"]) for r in res["rungs"] for t in r["turns"] for o in t["outs"]] if rc == 0 else []
+        expect("e2e det-style image arm: 2 passes with /flush_cache?timeout= between, logprobs 220 each -> rc 0",
+               rc == 0 and len(res["rungs"]) == 4 and set(lps) == {220}, out[-800:])
+        rc, res, out = run_arm(tmp, pp, "image", "lpcum", model="m2", rungs=det_rungs, extra=("--tag", "s0"))
+        expect("e2e cumulative logprob lists also give 220 each -> rc 0",
+               rc == 0 and {len(o["logprobs"]) for r in res["rungs"] for t in r["turns"] for o in t["outs"]} == {220}, out[-600:])
+        rc, res, out = run_arm(tmp, pp, "image", "lpbad", model="m2", rungs=det_rungs, extra=("--tag", "s0"))
+        expect("e2e a dropped logprob entry -> rc 1, named", rc == 1 and not res["ok"] and "logprobs" in res["error"], out[-600:])
+        rc, res, out = run_arm(tmp, pp, "image", "flushfail", model="m2", rungs=det_rungs, extra=("--tag", "s0"))
+        expect("e2e /flush_cache refused -> rc 1 with the server's message",
+               rc == 1 and "Cache not flushed because there are pending requests" in res["error"], out[-600:])
+        rc, res, out = run_arm(tmp, pp, "ourswgs", "gen400")
+        expect("e2e /generate HTTP 400 -> rc 1 with the response body",
+               rc == 1 and "HTTP 400" in res["error"] and "BoolOrList" in res["error"], out[-600:])
+        notree = os.path.join(tmp, "notree")
+        os.makedirs(notree)
+        t0 = time.time()
+        rc, res, out = run_arm(tmp, pp, "ourswgs", "ok", env_extra={"RH_TEST_PYTHONPATH": None, "RH_TREE": notree})
+        expect("e2e RH_TREE without the bundled Rust TreeCore -> rc 1 before any launch",
+               rc == 1 and "no bundled Rust TreeCore" in res["error"] and "startup_s" not in res and time.time() - t0 < 60, out[-600:])
         rc, res, out = run_arm(tmp, pp, "ourswgs", "ok", model="m2")
         expect("e2e 2-layer model: expected_layers from config (2/2) -> rc 0", rc == 0 and res["n_fast"] == 2, out[-600:])
     finally:

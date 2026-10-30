@@ -34,7 +34,12 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-TREE = os.path.join(ROOT, "serving/sglang/python")
+# The "our tree" arms run RH_TREE: jobs.sh points it at make_overlay.py's output (the image's installed SGLang +
+# patch_c1b.diff, bundled Rust extensions included). The source-only serving/sglang tree cannot start a server
+# (box job 0671: rust_tree_core "not bundled or cached", build mode 'never'); check_tree() refuses it up front.
+TREE = os.environ.get("RH_TREE", os.path.join(ROOT, "serving/sglang/python"))
+TREECORE_SO = "sglang/srt/mem_cache/rust_tree_core/mem_cache*.so"
+FLUSH_WAIT_S = 120  # /flush_cache?timeout=: the scheduler defers the flush until idle (SchedulerFlushWrapper)
 VOCAB = 202048
 SPECIAL = range(200000, 200100)  # bos/eos/pad/mask live here; keep random prompts out of them
 LAYOUT_OF = {"ours": "split", "ourswgs": "wgs"}
@@ -75,22 +80,71 @@ def arm_env(arm: str, prof_dir: str) -> dict:
     return env
 
 
+class HttpStatusError(RuntimeError):
+    pass
+
+
+def _body_of(exc: urllib.error.HTTPError) -> str:
+    try:
+        return exc.read().decode(errors="replace").strip()[:500]
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def http(url: str, payload=None, timeout: float = 30.0) -> bytes:
+    """POST (or GET without payload); an HTTP error status raises with the server's response body in the message."""
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read()
+    except urllib.error.HTTPError as exc:
+        raise HttpStatusError(f"{url.split('?')[0].rsplit('/', 1)[-1]} -> HTTP {exc.code}: {_body_of(exc)!r}") from None
+
+
+def flush_cache(base: str) -> None:
+    """Without a timeout the scheduler refuses while the last turn's requests are still in its running batch (they
+    are finished on the client side one scheduler iteration earlier: box job 0673, 400 'Cache not flushed because
+    there are pending requests'); with ?timeout= it defers the flush until idle."""
+    body = http(f"{base}/flush_cache?timeout={FLUSH_WAIT_S}", {}, timeout=FLUSH_WAIT_S + 30).decode(errors="replace")
+    if "Cache flushed" not in body:
+        raise HttpStatusError(f"flush_cache: unexpected response {body[:200]!r}")
+
+
+def check_tree(arm: str) -> str | None:
+    """None if `arm` can start from TREE, else why not (no server is launched)."""
+    if arm == "image" or os.environ.get("RH_TEST_PYTHONPATH"):
+        return None
+    if not glob.glob(os.path.join(TREE, TREECORE_SO)):
+        return (f"RH_TREE={TREE} has no bundled Rust TreeCore ({TREECORE_SO}); build the overlay "
+                "(make_overlay.py / jobs.sh) instead of the source-only tree")
+    return None
+
+
+def generate_payload(prompt: list, max_new: int, logprob: bool) -> dict:
+    """The /generate body (schema-checked against the image's api_contract by image_api_check.py)."""
+    return {"input_ids": prompt, "stream": True, "return_logprob": logprob,
+            "sampling_params": {"max_new_tokens": max_new, "ignore_eos": True, "temperature": 0.0}}
+
+
+def profile_payload(prof_dir: str, pid: str) -> dict:
+    """The /start_profile body (constructed as the image's ProfileReq by image_api_check.py)."""
+    return {"output_dir": prof_dir, "num_steps": 24, "activities": ["CPU", "GPU"], "with_stack": True,
+            "record_shapes": False, "profile_id": pid, "profile_prefix": pid}
 
 
 def stream_generate(base: str, prompt: list, max_new: int, logprob: bool, timeout: float) -> dict:
     """POST /generate with stream=True; TTFT = first chunk carrying an output id (client side, like a judge)."""
-    payload = {"input_ids": prompt, "stream": True, "return_logprob": logprob,
-               "sampling_params": {"max_new_tokens": max_new, "ignore_eos": True, "temperature": 0.0}}
+    payload = generate_payload(prompt, max_new, logprob)
     req = urllib.request.Request(f"{base}/generate", data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json"})
     t0 = time.perf_counter()
     ttft, ids, lps, meta = None, [], [], {}
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    try:
+        r = urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.HTTPError as exc:
+        raise HttpStatusError(f"generate -> HTTP {exc.code}: {_body_of(exc)!r}") from None
+    with r:
         for raw in r:
             line = raw.decode().strip()
             if not line.startswith("data:"):
@@ -106,15 +160,24 @@ def stream_generate(base: str, prompt: list, max_new: int, logprob: bool, timeou
                 new = new[len(ids):]
             if new and ttft is None:
                 ttft = time.perf_counter() - t0
-            ids.extend(new)
             if logprob:
+                # --incremental-streaming-output: output_token_logprobs is sliced like output_ids (a delta per chunk,
+                # tokenizer_manager._slice_streaming_output_meta_info); entries are [logprob, token id, text]
                 lp = meta.get("output_token_logprobs") or []
-                if len(lp) > len(lps):  # meta lists may be cumulative or delta; keep the longest consistent view
-                    lps = lp if len(lp) == len(ids) else lps + lp
+                if len(lp) == len(ids) + len(new) and len(lp) > len(new):
+                    lps = list(lp)  # a cumulative view
+                else:
+                    lps.extend(lp)
+            ids.extend(new)
     wall = time.perf_counter() - t0
+    lp_err = None
+    if logprob:
+        if len(lps) != len(ids) or any(int(x[1]) != t for x, t in zip(lps, ids)):
+            lp_err = f"logprobs {len(lps)} for {len(ids)} ids (or token ids differ)"
     return {"ids": ids, "ttft": ttft, "wall": wall, "n": len(ids), "verify_ct": meta.get("spec_verify_ct"),
             "accept_len": meta.get("spec_accept_length"), "cached": meta.get("cached_tokens"),
-            "prompt_tokens": meta.get("prompt_tokens"), "logprobs": [x[0] for x in lps] if logprob else None}
+            "prompt_tokens": meta.get("prompt_tokens"), "logprobs": [x[0] for x in lps] if logprob else None,
+            "logprob_error": lp_err}
 
 
 class Smi:
@@ -209,9 +272,7 @@ def run_rung(base, c, turns, prompt_len, seed, profile, prof_dir, tag, logprob, 
             def prof():
                 time.sleep(delay)
                 try:
-                    http(f"{base}/start_profile", {"output_dir": prof_dir, "num_steps": 24, "activities": ["CPU", "GPU"],
-                                                   "with_stack": True, "record_shapes": False, "profile_id": pid,
-                                                   "profile_prefix": pid}, timeout=120)
+                    http(f"{base}/start_profile", profile_payload(prof_dir, pid), timeout=120)
                 except Exception as exc:  # noqa: BLE001
                     errs.append(f"start_profile: {type(exc).__name__}: {exc}")
             prof_thread = threading.Thread(target=prof)
@@ -230,6 +291,9 @@ def run_rung(base, c, turns, prompt_len, seed, profile, prof_dir, tag, logprob, 
         bad = [i for i, o in enumerate(outs) if o["n"] != 220]
         if bad:
             raise RuntimeError(f"c={c} turn {t}: conversations {bad} returned {[outs[i]['n'] for i in bad]} tokens, not 220")
+        lp_bad = [f"conv {i}: {o['logprob_error']}" for i, o in enumerate(outs) if o["logprob_error"]]
+        if lp_bad:
+            raise RuntimeError(f"c={c} turn {t}: " + "; ".join(lp_bad[:3]))
         per_turn.append({"turn": t, "wall": wall, "t_start": t0, "profiled": bool(profile and t == 1), "outs": outs})
         prompts = [prompts[i] + outs[i]["ids"] + convs[i]["users"][t] for i in range(c)]
         print(f"  c={c:2d} turn {t}: wall {wall:6.1f}s ttft med {sorted(o['ttft'] for o in outs)[c // 2] * 1e3:7.1f} ms "
@@ -309,7 +373,7 @@ def validate(res: dict, *, arm: str, expected_layers: int, rungs: list, turns: i
         if len(r["turns"]) != turns:
             errs.append(f"c={r['c']}: {len(r['turns'])} turns != {turns}")
         for t in r["turns"]:
-            if len(t["outs"]) != r["c"] or any(o is None or o["n"] != 220 for o in t["outs"]):
+            if len(t["outs"]) != r["c"] or any(o is None or o["n"] != 220 or o.get("logprob_error") for o in t["outs"]):
                 errs.append(f"c={r['c']} turn {t['turn']}: incomplete outputs")
     return errs
 
@@ -347,6 +411,7 @@ def main() -> int:
     res = {"arm": args.arm, "tag": args.tag, "model": args.model, "args": vars(args), "t0": time.time(),
            "expected_layers": expected_layers, "layout": LAYOUT_OF.get(args.arm),
            "no_hicache": os.environ.get("RH_NO_HICACHE") == "1", "rungs": [], "repeat": [], "traces": {},
+           "tree": None if args.arm == "image" else TREE,
            "ok": False, "rc": None, "errors": []}
 
     def on_signal(signum, _frame):
@@ -360,6 +425,9 @@ def main() -> int:
     port = args.port
     base = f"http://127.0.0.1:{port}"
     try:
+        why = check_tree(args.arm)
+        if why:
+            raise RuntimeError(why)
         cmd = [sys.executable, "-m", "sglang.launch_server"] + judge_flags(args.model, port)
         if res["no_hicache"]:  # deviation from the judge flags, only if the box lacks host RAM
             cmd.remove("--enable-hierarchical-cache")
@@ -369,12 +437,12 @@ def main() -> int:
         print(f"[{name}] healthy after {res['startup_s']:.0f}s", flush=True)
         for k in range(args.passes):
             if k:
-                http(f"{base}/flush_cache", {}, timeout=120)
+                flush_cache(base)
             for c in rungs:
                 run_rung(base, c, args.turns, args.prompt, args.seed, c in prof_rungs and k == 0, prof_dir,
                          f"{name}_p{k}", args.logprob, 1800, res["rungs"])
         for c in rep:
-            http(f"{base}/flush_cache", {}, timeout=120)
+            flush_cache(base)
             run_rung(base, c, args.turns, args.prompt, args.seed, False, prof_dir, f"{name}_rep", args.logprob, 1800,
                      res["repeat"])
         pids = [f"{name}_p0_c{c}" for c in prof_rungs]

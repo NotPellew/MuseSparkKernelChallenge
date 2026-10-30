@@ -1,5 +1,37 @@
 # Single-H200 serving rehearsal + c1b MoE port (2026-10-29/30)
 
+**Revision 3 (2026-10-30 09:05Z), after the first box run (jobs 0669-0677, nothing measured end to end):**
+1. 0671 (every "our tree" arm): the server died in the radix cache with `rust_tree_core.mem_cache is not bundled or
+   cached, and Rust extension build mode is 'never'`. serving/sglang is a source-only checkout; the image builds
+   SGLang's 4 Rust extensions into its installed package and sets `SGLANG_RUST_BUILD_MODE=never`. Fix:
+   `make_overlay.py` builds the tree those arms run (`RH_TREE`): a copy of the image's installed `python/sglang`
+   (bundled `.so` + `_version.py`), `patch_c1b.diff` applied with `git apply` (the real submission artifact), every
+   other repo entry symlinked to the image's tree. It refuses unless every file equals our reviewed tree and the
+   TreeCore bindings + the port import in a fresh interpreter; `rehearse.py` refuses a tree without the bundled
+   TreeCore before launching. `test_overlay_image.sh` (judge image, local): TEST_OVERLAY OK, with controls (source
+   tree reproduces 0671; the image's STOCK package without its `.so` fails too; a corrupt patch is refused).
+2. 0673 (rh-det-image): every `/generate` returned 200; the 400 was `/flush_cache` between passes. The server log says
+   `Cache not flushed because there are pending requests. #running-req: 16`: the client holds all 220 streamed tokens
+   one scheduler iteration before the requests leave the running batch. Fix: `/flush_cache?timeout=120` (the route's
+   own parameter: SchedulerFlushWrapper defers until idle), the response is checked, and every HTTP error now carries
+   the server's response body. Found while reading the same run: the logprob accumulation kept 1 of 220 values
+   (incremental streaming slices `output_token_logprobs` per chunk like `output_ids`); now accumulated per chunk,
+   checked against the token ids, and a mismatch fails the turn. `image_api_check.py` (judge image, local, CPU):
+   both request bodies pass the route's own contract gate and request classes, the image's SchedulerFlushWrapper
+   reproduces the 0673 refusal at timeout 0 and defers-then-succeeds with a timeout: IMAGE_API OK.
+3. **Nov 5 submission path**: the patch touches 4 .py files, not rust/, setup.py, the Rust loader or any env, and the
+   failure needs (tree without the built `.so`) AND (build mode `never`) whether patched or not (control B). Applied to
+   the image's installed tree (what the overlay reproduces) it imports cleanly (MEASURED). On a fresh checkout the
+   documented `pip install -e sglang/python --no-deps` does NOT build the extensions (MEASURED: 5 s, 7.6 KB editable
+   wheel, then the same ModuleNotFoundError), so stock itself could not start that way under `never`; with
+   `SGLANG_RUST_BUILD_MODE=auto` a fresh tree cargo-builds the TreeCore at first load in 53 s and works (MEASURED,
+   judge image, 6 CPUs). Whatever the judge does to start stock starts ours identically. NOT verified: the judge's
+   actual install procedure (unknown); the first `okc serve check` shows it.
+Box facts from that run (MEASURED, H200): rh-portcheck PORT_CHECK OK incl. all 5 fault cases; all 62 shard62 layers took
+the fast path (layout wgs, first layer 2.4 s incl. a cached build, then ~0.3 s each, copies 0.8438 GiB/layer);
+kernel graph replay ours (split builds) vs stock Marlin: T1 24 vs 88 us, T8 71 vs 160, T16 114 vs 225, T32 107 vs
+166, T128 163 vs 407, T256 224 vs 594 (port-check timing harness, not a pre-registered rule).
+
 **Revision 2 (2026-10-29 23:50Z), after Kimi's review (`dev/research/review_serving_port_kimi_2026-10-29.md`) and
 KernelLab zzn / zzo / zzp:** the port's default layout is `wgs` (one weight copy; `split` is opt-in and not released);
 the candidate arm is `ourswgs`; D1-D7 are now code in `summarize.py` (§4) with non-zero exits; `rehearse.py` writes
@@ -83,6 +115,9 @@ within the kernel's own noise, `out/port_check_local.log`).
 | `port_check.py` local sm_120 (regenerated port) | PORT_CHECK OK (29 cases) |
 | `image_check.sh` (judge image, sm_120): Marlin comparison 8/8 rows (gate), fault injection: wrong norm class, eps 1e-6, inexact gain, build error -> None, 6 checkpoint tensors untouched, layer output **bit-identical to stock Marlin** (stock Marlin is bitwise reproducible across separate repacks at T=8) | PORT_CHECK OK |
 | `check_patch.py` | CLEAN, 234,141 B (31.8 %), longest added line 367 |
+| revision 3: `test_rehearse.py` (29 cases, +6: flush with ?timeout= between passes, delta and cumulative logprobs, dropped logprob, flush refused, /generate 400 body, tree without TreeCore) | **TEST_REHEARSE OK (29 cases)** |
+| revision 3: `image_api_check.py` (judge image, CPU) | **IMAGE_API OK** |
+| revision 3: `test_overlay_image.sh` (judge image, CPU, 3 controls) | **TEST_OVERLAY OK** |
 | judge-image import of the patched tree | IMPORT_OK, default layout wgs |
 
 Review notes kept as constraints (not bugs under the judge flags): N1 the per-device scratch is shared by every

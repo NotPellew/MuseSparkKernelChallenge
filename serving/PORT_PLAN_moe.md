@@ -29,6 +29,11 @@ What changed against the r19 plan below:
    > ~119 GiB on the rehearsal model, so its arm is not released). c1b's packed and fat copies are never read
    (placeholders; split == full within the kernel's own noise). The extension build runs in a child process under a
    deadline (1200 s): a compiler hang or stale build lock falls back to stock instead of hanging the server.
+11. **Install path (2026-10-30, box job 0671)**: SGLang's Rust extensions (radix-cache TreeCore and 3 more) live as
+   built `.so` files inside the image's installed package; the image sets `SGLANG_RUST_BUILD_MODE=never`. The patch
+   changes none of that, so it must be applied to a tree that has them (the image's install), exactly as stock needs.
+   A fresh checkout + `pip install -e --no-deps` does not build them (MEASURED); build mode `auto` builds the TreeCore
+   at first load in ~53 s (MEASURED). The rehearsal runs an overlay of the image's install + the patch.
 10. **Wording correction (review N2)**: §5 item 3 below says the post-expert RMSNorm removes the gate/up gain
    "exactly". It does not quite (eps != 0, top-8 mixing of different per-expert gains); the port's claim is only that
    it reproduces stock Marlin's collapsed-scale math, which it does (same column, same BF16 rounding).

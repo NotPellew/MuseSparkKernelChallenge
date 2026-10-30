@@ -17,6 +17,14 @@ MODE=${1:?mode}; ARG=${2:-}
 mkdir -p "$OUT"
 echo "RH_JOB $MODE $ARG start $(date -u +%FT%TZ) host $(hostname)"
 
+overlay() {
+  # the image's installed SGLang + patch_c1b.diff (bundled Rust extensions included); the source-only serving/sglang
+  # tree cannot start a server (0671). Built once per patch md5 under $RH/overlay, re-verified by every job.
+  local pm; pm=$(md5sum "$R/out/patch_c1b.diff" | cut -c1-8)
+  python3 $R/make_overlay.py --patch "$R/out/patch_c1b.diff" --out "$RH/overlay/$pm" || { echo "RH_FAIL overlay"; exit 15; }
+  export RH_TREE=$RH/overlay/$pm/python
+}
+
 preflight() {
   # sync gate: every file this job runs must be the reviewed one
   md5sum -c --quiet "$R/MD5SUMS" || { echo "RH_FAIL md5 mismatch vs $R/MD5SUMS (stale sync?)"; exit 10; }
@@ -42,15 +50,18 @@ case $MODE in
       python3 $R/make_shard.py --out "$d" --layers "$n" || { echo "RH_FAIL make_shard $n"; exit 13; }
       echo "make_shard $n: $((SECONDS - t0)) s" | tee -a "$OUT/prep/host.txt"
     done
+    overlay
     du -sh "$RH"/* | tee -a "$OUT/prep/host.txt"
     ;;
   portcheck)
     preflight
-    PYTHONPATH=$PWD/serving/sglang/python TORCH_CUDA_ARCH_LIST=9.0a python3 -u $R/port_check.py --h200 --out "$OUT/portcheck/port_check.json" 2>&1 | tee "$OUT/portcheck.log"
+    overlay
+    PYTHONPATH=$RH_TREE TORCH_CUDA_ARCH_LIST=9.0a python3 -u $R/port_check.py --h200 --out "$OUT/portcheck/port_check.json" 2>&1 | tee "$OUT/portcheck.log"
     rc=${PIPESTATUS[0]}; grep -q "PORT_CHECK OK" "$OUT/portcheck.log" || rc=1; exit $rc
     ;;
   arm)
     preflight
+    overlay
     [[ -f $RH/shard62/DONE ]] || { echo "RH_FAIL no $RH/shard62 (run prep)"; exit 14; }
     [[ $ARG == stock || $ARG == ourswgs || $ARG == ours ]] || { echo "RH_FAIL arm $ARG"; exit 2; }
     python3 -u $R/rehearse.py --model "$RH/shard62" --arm "$ARG" --rungs 1,4,16,32 --turns 3 --prompt 4096 \
@@ -59,6 +70,7 @@ case $MODE in
     ;;
   det)
     preflight
+    overlay
     [[ -f $RH/shard2/DONE ]] || { echo "RH_FAIL no $RH/shard2 (run prep)"; exit 14; }
     rc=0
     for s in s0 s1; do  # two server starts, each with two passes over the same prompts (flush_cache between)

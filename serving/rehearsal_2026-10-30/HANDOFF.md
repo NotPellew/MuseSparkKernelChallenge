@@ -4,6 +4,16 @@ Owner: T3 implementation sub-agent, 2026-10-29 21:35-22:15 UTC. PC only: no box,
 the serving/sglang index untouched: the patch is `git diff` + `git diff --no-index` for the new file).
 Plan, rules, can/can't, box-minute estimate: README.md. Do not re-derive; read it.
 
+## Revision 3 (2026-10-30 09:05Z): the first box run's two tooling failures (details: README.md top)
+
+* 0671 Rust TreeCore missing in the source-only tree -> make_overlay.py (image install + git apply patch_c1b.diff),
+  jobs.sh `overlay` in prep / portcheck / arm / det (`RH_TREE`), rehearse.py `check_tree` refuses a tree without it.
+* 0673 `/flush_cache` 400 (race with the scheduler's running batch, not the request schema) -> `?timeout=120`;
+  HTTP error bodies logged; logprob accumulation fixed (was 1 of 220).
+* New files: make_overlay.py, image_api_check.py, test_overlay_image.sh. Tests: test_rehearse 29, image_api OK,
+  overlay OK; summarize / port_tail / offline unchanged and still OK.
+* Nov 5: our patch does not cause or change this; see README revision 3 item 3.
+
 ## Revision 2 (2026-10-29 23:00Z): Kimi review + KernelLab zzn / zzo / zzp acceptance list, all items done
 
 1. One final result.json write after every check; ok=false + error whenever rc != 0 (rehearse.py `validate`).
@@ -33,15 +43,16 @@ released. The extension build runs in a deadline-bounded child process (S4). New
 |---|---|---|
 | make_port.py | 4d03b10f | c1b -> port module generator (asserts c1b 832a2eae; `--check` = up to date) |
 | port_tail.py | 7e4b0b9c | SGLang side appended by make_port.py (prepare_layer, FastMoe, bounded build, self-test, reference) |
-| port_check.py | 4c321044 | kernel-path check: local / `--with-sglang` (judge image on sm_120) / `--h200`; Marlin gate + faults |
+| port_check.py | 3cbc6b20 | kernel-path check: local / `--with-sglang` (judge image on sm_120) / `--h200`; Marlin gate + faults |
 | image_check.sh / image_smoke.py | c8a1d2ab / fcc0ac2a | judge image on the local card (with and without our kernels) |
 | build_check.sh / warm_port.py / sass_compare.sh | 68e77b2a / 88fdf782 / b2984b2b | judge-image build + SASS identity vs c1b |
 | make_shard.py | 24751160 | shard62 / shard2 checkpoints (target + DFlash2 drafter, one-rank shapes) |
-| rehearse.py | 042a3f3b | one arm = one server; validate-then-write-once, group kill, profiler join, trace checks |
+| rehearse.py | 23c8e793 | one arm = one server; validate-then-write-once, group kill, profiler join, trace checks |
 | analyze_trace.py / summarize.py | 01f31522 / 1eee565e | step split / D1-D7 decisions + exit codes |
-| jobs.sh | f5deb744 | box entry points (md5 gate, preflight, stale-lock cleanup, summary rc accumulation) |
-| test_offline.py / test_summarize.py / test_rehearse.py / test_port_tail.py | 7ed53300 / c8fe5e9a / 1af130cd / 5b024493 | PC tests |
-| MD5SUMS | 8c6d0602 | what jobs.sh verifies on the box |
+| jobs.sh | 7f7c52a5 | box entry points (md5 gate, preflight, stale-lock cleanup, summary rc accumulation) |
+| test_offline.py / test_summarize.py / test_rehearse.py / test_port_tail.py | 7ed53300 / c8fe5e9a / d96b23fa / 5b024493 | PC tests |
+| make_overlay.py / image_api_check.py / test_overlay_image.sh | 08785cb0 / 9c2f6bdd / 28520e5d | revision 3: the image-install + patch overlay; request schema vs the image API; overlay test |
+| MD5SUMS | 5c1d2420 | what jobs.sh verifies on the box |
 | ref/RadixArk_Muse-Spark-Open-DFlash2_safetensors_header.json | sha256 cc74b21a | the released drafter's tensor list (HTTP range read, repo ungated) |
 | out/patch_c1b.diff | 10598d57 | the serving patch as it stands (CLEAN) |
 

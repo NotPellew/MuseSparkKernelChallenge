@@ -53,9 +53,11 @@ DEV = torch.device("cuda")
 
 
 def load_port():
-    if H200:  # the real import path of the patched tree (PYTHONPATH=serving/sglang/python)
+    if H200:  # the real import path of the patched tree (PYTHONPATH = the overlay or serving/sglang/python)
+        import hashlib
         import sglang.srt.layers.moe.muse_spark_fast_moe as mod
-        assert os.path.samefile(mod.__file__, PORT), mod.__file__
+        same = hashlib.md5(open(mod.__file__, "rb").read()).digest() == hashlib.md5(open(PORT, "rb").read()).digest()
+        assert same, f"imported port {mod.__file__} differs from {PORT}"
         return mod
     text = open(PORT, encoding="utf-8").read()
     text = text.replace('name=f"sgl_msfm_c1b_{tag}_sm{arch}"', 'name=f"pc_{tag}_sm{arch}"', 1)

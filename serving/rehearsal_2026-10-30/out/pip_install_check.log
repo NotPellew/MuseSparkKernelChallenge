@@ -1,0 +1,67 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+WARNING: The NVIDIA Driver was not detected.  GPU functionality will not be available.
+   Use the NVIDIA Container Toolkit to start this container with GPU support; see
+   https://docs.nvidia.com/datacenter/cloud-native/ .
+
++ cp -a /src /tmp/s
++ rm -rf /tmp/s/.git
++ cd /tmp/s/python
++ t0=0
++ CARGO_BUILD_JOBS=4
++ pip install -e . --no-deps --no-build-isolation
++ rc=0
++ echo 'PIP_RC 0 after 5 s'
++ tail -15 /tmp/pip.log
+PIP_RC 0 after 5 s
+Building wheels for collected packages: sglang
+  Building editable for sglang (pyproject.toml): started
+  Building editable for sglang (pyproject.toml): finished with status 'done'
+  Created wheel for sglang: filename=sglang-0.0.0-0.editable-py3-none-any.whl size=7620 sha256=c1744f1fe4f5a25cdc7d65357d2aa36d8c8070af71f0e30b91d648eeca2c627b
+  Stored in directory: /tmp/pip-ephem-wheel-cache-ul3fdhcf/wheels/4a/63/83/ff2f6e26ebc2497e56ff281a8d9c9ba6f75c886e39bb700879
+Successfully built sglang
+Installing collected packages: sglang
+  Attempting uninstall: sglang
+    Found existing installation: sglang 0.0.0.dev0
+    Uninstalling sglang-0.0.0.dev0:
+      Successfully uninstalled sglang-0.0.0.dev0
+Successfully installed sglang-0.0.0
+
+[notice] A new release of pip is available: 26.2.1 -> 26.2.2
+[notice] To update, run: pip install --upgrade pip
++ find /tmp/s/python/sglang -name '*.so'
++ sed 's/^/built: /'
++ cd /tmp
++ python3 -c '
+import sglang, os
+print('\''sglang from'\'', sglang.__file__)
+from sglang.srt.mem_cache.rust_tree_core.extension import bindings
+print('\''RUST_TREE_CORE_OK'\'', bindings.__file__)
+import sglang.srt.layers.moe.muse_spark_fast_moe as f
+print('\''PORT_OK'\'', f.DEFAULT_LAYOUT)
+'
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+  File "/tmp/s/python/sglang/srt/mem_cache/rust_tree_core/extension.py", line 33, in <module>
+    bindings = load_tree_core_extension()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/s/python/sglang/srt/mem_cache/rust_tree_core/extension.py", line 24, in load_tree_core_extension
+    return load_rust_extension(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/s/python/sglang/srt/rust_extensions/loader.py", line 144, in load_rust_extension
+    raise ModuleNotFoundError(
+ModuleNotFoundError: sglang.srt.mem_cache.rust_tree_core.mem_cache is not bundled or cached, and Rust extension build mode is 'never'
+sglang from /tmp/s/python/sglang/__init__.py

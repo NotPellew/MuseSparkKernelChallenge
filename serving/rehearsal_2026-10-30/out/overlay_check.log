@@ -1,0 +1,9 @@
+== CUDA ==
+OVERLAY_OK /ovl/o1 IMPORTS_OK /ovl/o1.tmp/python/sglang/__init__.py /ovl/o1.tmp/python/sglang/srt/mem_cache/rust_tree_core/mem_cache.cpython-312-x86_64-linux-gnu.so wgs never
+control A: the source-only tree (box job 0671) must fail to load the TreeCore
+ModuleNotFoundError: sglang.srt.mem_cache.rust_tree_core.mem_cache is not bundled or cached, and Rust extension build mode is 'never'
+control B: the image STOCK package without its bundled .so (no patch) fails too: not patch-specific
+FileNotFoundError: Rust workspace for sglang.srt.mem_cache.rust_tree_core.mem_cache was not found at /tmp/stock/rust
+control C: a truncated patch is refused and leaves nothing behind
+OVERLAY_FAIL RuntimeError: git apply --check failed: error: corrupt patch at line 38
+TEST_OVERLAY OK
