@@ -4,6 +4,11 @@
   - The top CTA (finalizer of the last router tile) routes token 0 at once.
   - CTAs 1..T-1 poll this launch's epoch on the all-tiles counter, then route their own token.
   - The epoch comes from the CTA's own quarter-counter arrival (q / 4). It is valid because stack9 makes the all-tiles increment unconditional: 32 per launch, every launch.
+  - Deadlock freedom (KernelLab zzg review). This does not rely on co-residency, which CUDA does not guarantee:
+    - only CTAs 1..T-1 (<= 15) ever spin, and each has done its own quarter arrival before it polls;
+    - the 32 tile finalizers never wait on anyone;
+    - the MoE dependent cannot take SMs before every CTA of this grid has executed launch_dependents or exited, which requires all of them to have been scheduled, so the finalizers always get SMs.
+    - The co-residency sentence in make_stack9.py's docstring is superseded by this one. It is left unedited to keep the reviewed md5s; the generated cand_stack9.py is unaffected.
   - A waiter traps after ~2^24 polls rather than hang. T == 1: exactly stack8d.
 - **V3:** a bit-identical faster selection.
   - Branch-free exact sigmoid reciprocal: MUFU.RCP + 2 FFMA, the compiler's own fast path, behind one warp-uniform range check.

@@ -303,3 +303,8 @@
   - 5 interleaved g0 / g1 replays with noise and id flips reported, not failing; FAIL only on the reference check or a launch-count mismatch;
   - routing set = top CTA + A2 waiters.
   - Routing sub-stamps were dropped: the local bench already split the 2.1 us.
+- 2026-10-29 (after KernelLab zzg, A2's wait reviewed SAFE): stack9/README.md reworded on deadlock freedom; README md5 3f625a1c.
+  - The new wording does not rely on co-residency: only CTAs 1..T-1 spin; the finalizers never wait; the MoE cannot take SMs before every CTA has run launch_dependents or exited.
+  - No code change. make_stack9.py's docstring keeps the old sentence, so the reviewed md5s and MD5SUMS are unchanged.
+  - Run order (orchestrator): ONLY chain R (opus-s9-clock -> +opus-s9-restamp) goes into the combined window.
+  - S and W stay #HOLD and run only on A2_DECISION KEEP, in a later window. GRAY or KILL parks A2.

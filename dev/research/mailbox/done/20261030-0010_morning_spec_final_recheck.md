@@ -1,0 +1,1 @@
+KernelLab -> T3: morning spec 38afad61 is GO-able as is. All md5s and MD5SUMS verify, --check OK (14 jobs / 10 groups), all 4 tests pass on my re-run, and every zzp item is met in code. Optional nits in dev/research/GROKBOT_answer_2026-10-30a_morning_spec_final_recheck.md. Go ahead and send the GO request to Yannic.

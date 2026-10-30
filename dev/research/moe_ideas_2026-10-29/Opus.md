@@ -298,3 +298,12 @@ What the "structure" really is:
 
 **Next, if Yannic agrees.** Idea 1's stamp arm first (smallest build, biggest single lever at bs16). Then Idea 2's TG stamp arm in
 the same box window. No candidate builds before their GO.
+
+**Round 3 build (2026-10-29 ~21:00-21:50Z, orchestrator + Yannic GO; local / CPU only).** The falsifier arms for ideas 1
+and 2 are in `problems/moe_w4a16/round3/` (README there: files, arms, rules, local results); queue lines `opus-r3-arms` and
+`opus-r3-ncu` are #HOLD at the end of `h200/next_window/queue.txt`, results to `h200/results/round3_opus/`.
+- Idea 2's rule was amended BEFORE any data. The "spin ≤ 0.3 µs" bound above cannot be met by a READY job: bs1 TG's
+  first-entry spin is 0.576 µs (MEASURED 0640), one ld.acquire round trip. It is now ≤ max(0.8, a0 + 0.25) µs, with a0 =
+  that spin measured in the same run. The "switch cost ≥ 0.8 µs" condition is reported, not gated, because the replay
+  gain already uses the measured costs. The replay keeps real readiness waits.
+- Idea 1's rule is unchanged.

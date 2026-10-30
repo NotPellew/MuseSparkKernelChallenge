@@ -1,0 +1,52 @@
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr2_okc_nw8_okc_tiny1_okc_split1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr2_okc_nw8_okc_tiny1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk1_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr2_okc_nw8_okc_tiny1_okc_epi40_okc_fast12_okc_l2h0_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_ur1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr2_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr_okc_nw8_okc_tiny1_okc_split1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr_okc_nw8_okc_tiny1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk1_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr_okc_nw8_okc_tiny1_okc_epi40_okc_fast12_okc_l2h0_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_ur1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_krr_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+rm: cannot remove '/tmp/okc_rr_torch_ext/okc_moe_w4a16_c1b_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_-lineinfo_okc_prmtsc1_okc_dq71_sm90a/lock': Permission denied
+extract  cand_mc.py
+extract  cand_push_c1b.py
+compile  10 unique device TUs, jobs=2
+  ok    moe_tiny2             7.7s  2 kernels
+  ok    moe_tiny              7.8s  2 kernels
+  ok    moe_mid               7.7s  2 kernels
+  ok    moe_main_wgs         15.3s  2 kernels
+  ok    moe_main_fallback    12.4s  2 kernels
+  ok    moe_tiny              7.7s  2 kernels
+  ok    moe_tiny2             7.8s  2 kernels
+  ok    moe_mid               7.7s  2 kernels
+  ok    moe_main_wgs         14.8s  2 kernels
+  ok    moe_main_fallback    12.6s  2 kernels
+WARN  cand_mc.py vs cand_push_c1b.py  51.7s
+
+static
+  PASS  size  244938 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_push_c1b.py
+  base PASS  size  234607 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             2 kernels     7.8s    183 KiB source
+  PASS  moe_tiny2            2 kernels     7.7s    183 KiB source
+  PASS  moe_mid              2 kernels     7.7s    183 KiB source
+  PASS  moe_main_wgs         2 kernels    15.3s    183 KiB source
+  PASS  moe_main_fallback    2 kernels    12.4s    183 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  24053 MBAR 121 FENCE  22 BAR  64 ARR  69 HG 512 LDS  626 LDG  271 STG 405 SMAX  0 cta  1 lda  64 war   3
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  24053 MBAR 121 FENCE  22 BAR  64 ARR  69 HG 512 LDS  626 LDG  271 STG 405 SMAX  0 cta  1 lda  64 war   3
+  (8 kernels identical to base, 2 shown)
+
+flags
+  WARN  fence              moe_main_wgs  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  MEMBAR 113->121
+  WARN  fence              moe_main_wgs  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 21->22
+  WARN  fence              moe_main_wgs  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  MEMBAR 113->121
+  WARN  fence              moe_main_wgs  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 21->22
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/mc/cand_mc.preflight.json
