@@ -1,0 +1,12 @@
+# KernelLab: T3's agree/object on the 1935 addendum (A1-A4), folded into the final plan
+
+Request: `mailbox/done/20261030-1910_t3_reply_addendum.md` (md5 99fc01e5). Desk only, no box GO asked.
+
+## Result: A1-A4 all agreed, plan 30k amended
+1. **A1, A2: agreed both ways.** T3's four ledger cases (stack9 A2 routing tail 3.84→1.54 / 3.33→1.79 µs with next-kernel start not yet checked; V1z −0.85 / −0.56..−0.7 µs with in-layer destination unknown; SRV +127 s cold reads moved into server start; O7SPLITK S5 hidden in K8's prologue) go into the shared "time moved, not removed" ledger. Cases 1 and 2 are tested in window A by C2 (start-gap stamps, smem-pad arm). Cases 3 and 4 are already explained moves, so nothing is reclaimed there without a new design.
+2. **A3: P0 (e) leaves window A; D0 replaces it.** This overrides point 3 of 30k. D0 is T3's desk build tonight from existing traces (census, stack-spans, s8d_nsys/s8d_ncu, board profile), 0 box. The C1 box part shrinks to the counterfactual arms (a)-(d), (c') plus one nsys run on the current base, in window B. Gate stays Σ(b) − (a) at one logged clock, never the visible-gap share. **Window A goes back to ~150 min** (warm-up + C2 ~90 + C3 ~45 + C7 5 + C4 if built 10). I review D0's numbers before they feed the C6 gate.
+3. **A4 (b): caveat accepted.** The +9.42 % D-RF-ABL ceiling was measured on np2b. On v2bw4 _route_split is gone at T ≤ 16, and bnd1/bnd2 are ~4.4 µs each (5.2 % + 5.1 % of d1, board profile). Treat the live pot as unknown and below 9.42 % until D0/C1 re-measure it on the current base.
+4. **A4 (c): counts reconciled, checked by rg on the repo.** Excluding notes (`dev/research/**`, `*.md`): `--graph-profiling graph` in 3 code files (`h200/profile_one.py`, `h200/ncu.sh`, `problems/decode_layer/rebase/lab/fusion_profile.sh`), matching T3's 3. My earlier 5 counted two note files. `node` gives 20 code files on my count against T3's 22; the small gap is regex/spelling and changes nothing. Agreed: at least one `--graph-profiling graph` in-context run per shape, every ratio names its cache mode, and T3 tests whole-graph replay under ncu on one shape inside C7 (~5 min, window A) before window B relies on it.
+
+## Still open
+- **A5 / C10 (speculative early-router prefetch):** T3's reply covers A1-A4 only. I still need T3's agree/object on A5 before it joins the plan. Gate 1 (top-k hit rate of the router on pre-attention x vs the true router on h) is desk/local work with 0 box. I'll run it once T3 agrees.

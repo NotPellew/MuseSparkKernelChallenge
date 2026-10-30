@@ -408,3 +408,15 @@
 #HOLD rh-det-ours|25m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh det ourswgs   # OPTIONAL
 #HOLD +rh-summary|5m|cpu|-|bash serving/rehearsal_2026-10-30/jobs.sh summary   # D1-D7 (chained to rh-det-ours)
 #HOLD rh-summary-final|5m|x|-|bash serving/rehearsal_2026-10-30/jobs.sh summary   # same summary FIFO after every GPU job whatever their exit codes
+
+# --- Window A 2026-10-31 (combined plan 30k, C2): decode A/B retry, commands BYTE-IDENTICAL to 0696-0702 (KernelLab-reviewed;
+#     cut off by the 11:18Z preemption). Fresh labels (suffix -a). Warm-up first, "+" chained.
+#HOLD t3-dab-warm-a|15m|x|problems/decode_layer/stack/stack9 problems/decode_layer/stack/stack10 problems/decode_layer/stack/stamp problems/decode_layer/stack/repro|bash problems/decode_layer/stack/s8d_jobs.sh smoke def   # decode warm-up (cold-prepare rule)
+#HOLD +t3-s9-gate-a|25m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh gate def
+#HOLD +t3-s9-ab-a|35m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh ab def   # stack9 vs stack8d, 6 blocks, A/A
+#HOLD +t3-s10-smoke-a|15m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh smoke def
+#HOLD +t3-s10-gate-a|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh gate def
+#HOLD +t3-s10-ab-a|45m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh ab def   # 6 blocks x 3 arms: A/A, s10 vs s8d, s10 vs s9
+#HOLD t3-s10-bitid-a|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh bitid def   # INFO ONLY: tokens-per-local-expert histogram T8 / T16 (+ s10 vs s9 floats)
+#HOLD t3-c7-ncuclock-a|15m|x|h200/spec/c7_ncuclock|bash h200/spec/c7_ncuclock/c7.sh   # C7 (K6): ncu clock base vs none + graph vs node profiling on stack8d T1; reading rule in h200/spec/c7_ncuclock/README.md
+#HOLD t3-v1zpad-a|15m|x|problems/moe_w4a16/round3z problems/moe_w4a16/round2 dev/probes/feed_probe_2026-10-29 problems/moe_w4a16/reference.py problems/moe_w4a16/checks.py problems/moe_w4a16/nvfp4.py h200/profile_one.py h200/replica_core.py|bash problems/moe_w4a16/round3z/jobs_r3z.sh   # V1z smem-pad arm (C2): V1n/V1z/V1zp(pad back to 214784)/V1zq(180224) bs8+16, 2x150 rounds + stamps; rule in round3z/README.md; ~6-9 box-min
