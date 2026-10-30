@@ -66,4 +66,8 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.
-- B1.3 skew stress: landed (266f851c etc.), awaiting review. FT-1, FT-2 + phase, build_table: building.
+- **B1.3 skew stress: OK** (KernelLab zy: md5s match, MD5SUMS + MD5SUMS_skew verify, selftest re-run OK, the replicate / local_start / U-case / ROUTE_SCALE logic checked against reference.py).
+  - Non-blocking: (1) the selftest's `peak` injector isn't exercised (R8 INCONCLUSIVE untested).
+  - (2) A possible false STOP if the query copy fails and static smem ≠ 0. **Moot by data:** moe_fused static smem = 0.000 MB in the s8d nsys trace (StcSMem column), so the profiler value = dynamic only.
+  - (3) nvcc build flakes → exit 4, never a false pass.
+- Still building: FT-1 (Opus), FT-2 + phase (Sonnet), build_table (Sonnet).
