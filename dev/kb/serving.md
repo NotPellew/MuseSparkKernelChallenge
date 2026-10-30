@@ -174,3 +174,9 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
     5. attention (~6 %);
     6. the draft-head vocab GEMM + sampler (likely 0 under real TP8 vocab sharding).
   - Still open: a c1 profile with the router forced serial (direct contention); no c4 profile.
+- **Serving desk list for Nov 5+ (agreed T3 + KernelLab, 2026-10-30):**
+  1. post_expert_proj +3.3 µs after our MoE = time moved: check the MoE-end vs post_expert_proj-start overlap in the existing traces (a PDL tail?), then a local L2-flush microbench.
+  2. A low-smem fused router for c ≥ 16 (saving ~0.9-1.2 ms / step; a high-smem one leaves ~5-8 µs / layer exposed). SGLang's `router_gemm` is NOT a drop-in (fp32 [K, N] copy, untimed on H200).
+  3. MoE A2 (larger-N / dequant once for split hot experts at bs128 / 256, ~11 µs / layer at bs256 CLAIMED): parked for the kernel track, a serving candidate via co-build.
+  4. Next box window with serving: a c1 profile with the router forced serial + a c4 profile.
+- MoE math closures (MEASURED, KernelLab 2220 + T3 re-check of sass_loops.py): c1b is already fragment-native, **15.4 vector ops / NVFP4 word ≈ floor + 0.5 overhead**, so a repack is ≤ 0.3 µs (closed); scale-LUT 61 vs 18.1 instr / word (closed).
