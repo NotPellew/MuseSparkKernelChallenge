@@ -24,3 +24,15 @@ Yannic (22:27): "ok keep me in the loop". Inputs: the window A serving rehearsal
   - Candidates (all CLAIMED, unmeasured): busy-spin waits (barrier / flag polls in moe_fused, the helper warps) → `__nanosleep` backoff; idle warps spinning; redundant L2 / HBM traffic.
   - Measure first: per-kernel power is not in torch traces. Use nsys `--gpu-metrics-devices` (power / clock over time) or an energy-counter delta (`nvmlDeviceGetTotalEnergyConsumption`) around MoE-only replays: ours vs stock at the c16 / 32 shapes, J per call.
 - Decode kernel track: the judge's single-layer timing has gaps and the box A/Bs run at a flat 1830 (no 0x4 flag in the decode logs), so this is serving-specific. Real 8-GPU serving runs each H200 at its own cap, so it transfers.
+
+## 4. Falsifier checks after KernelLab zs (zero cost; T3 ~22:50 CET)
+- **The arms differ ONLY in the MoE path (MEASURED):** result.json args are identical except `arm`; the same overlay tree, model and flags. rehearse.py sets only the env: `SGLANG_ENABLE_MUSE_SPARK_FAST_MOE=0` (stock) vs the fast MoE layout wgs (ours). So the lower clock follows our MoE path.
+- **Clock during the PROFILED turns** (where the GEMM durations were measured; nvidia-smi busy samples; the trace time base `baseTimeNanoseconds` / 1e9 + ts / 1e6 aligns with the smi UTC clock):
+  - stock / ours c16 1725 / 1530 MHz (ratio 1.127), c32 1680 / 1470 MHz (1.143); cap flag 100 % in both.
+  - At c1: stock 1830, 0 % cap, 619 W; ours 1822, 60 % cap, 689 W.
+- **Duration ratio ours / stock vs the clock ratio:** a purely SM-clock-bound kernel would show the clock ratio, a purely HBM-bound one ~1.0.
+  - c32: post_expert_proj 1.123, after norm_gate 1.134, after FlashAttn 1.133, after act_and_mul 1.079, against clock 1.143. **All within [1.0, clock].**
+  - c16: post_expert_proj 1.153, the others 1.019-1.052, against clock 1.127. **Within [1.0, clock] except post_expert_proj at c16 (+2.6 % beyond, ~0.6 µs unexplained by clock).**
+- **Verdict (zero-cost level):** consistent with the power-cap cause; one small residual at c16 post_expert_proj.
+- **The box falsifier** (both arms clock-locked BELOW the cap; the gap should vanish) is on the box list, not urgent, via Yannic.
+- Agreed with KernelLab: the target metric is **J per step under the cap** (an NVML energy delta over ≥ 1000 replays), not MoE watts. Any nanosleep / energy idea is gated on kernel-track timing at 1830 AND c1 latency (it must not slow the uncapped path). summarize.py: busy-only clocks + SW-cap flag fraction + power per rung.
