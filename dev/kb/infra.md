@@ -399,3 +399,4 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
 - **2026-10-30 11:18Z: likely a spot PREEMPTION mid-batch.** ssh timed out while Nebius still said RUNNING; ~2 min later the state was STOPPED with no stop from us. The keeper then saw 'STOPPED with 6 jobs pending' and tried a START (blocked only by the next HOLD_START).
   - Lessons: preemptible windows can die mid-A/B, so keep long A/B chains short or split them into independent groups.
   - When a VM stops unexpectedly, kill the watcher and re-arm HOLD_START at once, or the keeper restarts it for the pending jobs.
+  - **FIXED as the keeper default (KernelLab 30d):** on an unexpected STOPPED with jobs pending and no fresh WANT_BOX, the keeper re-arms HOLD_START, logs 'UNEXPECTED STOP ... NOT restarted' and exits. Only a fresh WANT_BOX (set by release_batch around its own start) allows a keeper start.
