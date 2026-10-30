@@ -38,7 +38,8 @@ Order (KernelLab 2137): the two direct A/Bs first, then the stack10 W blocks, th
    - Gates: CEIL ≥ 1.0 µs at T1 and T8; IDLE window ≥ 1.75 µs from the issue point (after ~all CTAs reach S4); NO-MOVE moe exit_max ≤ +0.2 µs. Stop if un warm vs cold < 1.0 µs.
 7. **MoE module A/A** (the ~0.4 µs bs16 module-identity effect seen in 0703): 4 renamed byte-identical c1b copies, Latin square over ≥ 3 processes (rotate load order and slot), bs8 + bs16, the max pairwise spread reported. Then make a module A/A arm mandatory in round3 / r3_run.py.
 8. **FT-2:** bf16 r13 hybrid + prefill hard2b, the same passes (~30-35 min).
-9. C10 gate 2 (speculative early-router prefetch) only if C1 shows a real MoE ramp; C8 bf16 small-m bytes sweep.
+9. (Later, serving) the rehearsal shard variant with top-1 local routing (or top-8 over 256 with 224 experts dropped), to falsify the EP8-rescaled MoE estimate (KernelLab 30zj). Desk rescale first: dev/research/serving_ep8_rescale_2026-10-30.md.
+10. C10 gate 2 (speculative early-router prefetch) only if C1 shows a real MoE ramp; C8 bf16 small-m bytes sweep.
 
 ## Desk items (no box)
 - U01 static-steal check on `h200/results/v3p_2026-10-30/v3p_cta_h200_p{1,2}.npz`, pre-registered in `dev/probes/v3p_2026-10-30/STATIC_STEAL_CHECK.md`.
