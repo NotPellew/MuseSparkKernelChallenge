@@ -1,0 +1,51 @@
+===== 0671-nw-rh-wgs lane=x gpu=all timeout=45m start 2026-10-30T08:26:50Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ serving/rehearsal_2026-10-30/jobs.sh\ arm\ ourswgs\ \ \ #\ OPTIONAL:\ one-weight-copy\ layout\ \(the\ only\ one\ that\ fits\ the\ real\ model\)\;\ then\ rerun\ rh-summary 
+RH_JOB arm ourswgs start 2026-10-30T08:26:50Z host b7a5181724b9
+NVIDIA H200, 1830 MHz, 1980 MHz, 3201 MHz, 0 MiB, 143771 MiB, 700.00 W
+torch 2.14.1+cu130 cuda 13.0 image sglang /sgl-workspace/sglang-muse-spark/python/sglang/__init__.py
+[ourswgs] rc=1 ok=False fast=62/62 fallback=0 layouts=['wgs'] traces=0/3
+[ourswgs] ERROR RuntimeError: server exited rc=-9 after 309s (see server.log)
+[ourswgs] ERROR rungs [] != [1, 4, 16, 32]
+[ourswgs] ERROR repeat rungs [] != [16]
+---- server.log tail ----
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/managers/scheduler.py", line 5950, in run_scheduler_process
+    scheduler = Scheduler(server_args, port_args)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/managers/scheduler.py", line 566, in __init__
+    result = kv_cache_builder.build_kv_cache(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/kv_cache_builder.py", line 382, in build_kv_cache
+    tree_cache = create_tree_cache(tree_context)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/registry.py", line 251, in create_tree_cache
+    cache = default_radix_cache_factory(ctx)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/registry.py", line 154, in default_radix_cache_factory
+    return create_unified_radix_cache(ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/registry.py", line 199, in create_unified_radix_cache
+    cache = (cache_class or UnifiedRadixCache)(params)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/unified_radix_cache.py", line 219, in __init__
+    self.tree_core = create_tree_core(
+                     ^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/unified_cache/tree_core_registry.py", line 189, in create_tree_core
+    return factory(params, components)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/unified_cache/tree_core_registry.py", line 166, in _rust_tree_core_factory
+    from sglang.srt.mem_cache.rust_tree_core.adapter import RustUnifiedTreeCore
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/rust_tree_core/adapter.py", line 31, in <module>
+    from sglang.srt.mem_cache.rust_tree_core.extension import bindings
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/rust_tree_core/extension.py", line 33, in <module>
+    bindings = load_tree_core_extension()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/mem_cache/rust_tree_core/extension.py", line 24, in load_tree_core_extension
+    return load_rust_extension(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/okc/MuseSparkKernelChallenge/serving/sglang/python/sglang/srt/rust_extensions/loader.py", line 144, in load_rust_extension
+    raise ModuleNotFoundError(
+ModuleNotFoundError: sglang.srt.mem_cache.rust_tree_core.mem_cache is not bundled or cached, and Rust extension build mode is 'never'
+
+[2026-10-30 08:32:04] Received sigquit from a child process. It usually means the child failed.
+[2026-10-30 08:32:04] kill_process_tree called: parent_pid=2134, include_parent=True, pid=2134
+===== 0671-nw-rh-wgs end 2026-10-30T08:32:06Z rc=1

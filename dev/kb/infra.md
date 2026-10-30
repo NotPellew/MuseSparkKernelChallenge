@@ -388,3 +388,8 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
   - Confirmed by the r2c jobs (n=120, min = max = 1830) and by the stamp clock job (exit 4).
   - So EVERY past box timing ran at 1830 MHz. A/B ratios are valid, but absolute us are not 1980-equivalent. The judge's clock was never measured.
   - Probes now use stability rules (median >= 1800, steady) instead of a 1950 floor.
+- **2026-10-30 morning window lessons (jobs 0664-0677):**
+  - **Cold first decode prepare, AGAIN:** the morning spec had no decode warm-up line, so the stack8d stamp copy prepared cold (267 s) and ran O1 OFF / RR OFF, which invalidated the re-stamp comparison. RULE: every spec with ANY decode job puts `t3-s8d-warm` (s8d_jobs.sh smoke def) first in queue order. release_batch.sh should check this.
+  - **Queue order is not strictly id order across groups:** 0666 ran before 0664. Never rely on queue position for warm-up; chain with '+' where order matters.
+  - **A false LOGS_MISSING:** jobs cancelled while queued never write a log. batch_watch should treat cancelled + empty log as complete.
+  - **Serving:** the vendored serving/sglang tree is source-only and lacks the image's compiled Rust extensions (rust_tree_core). Every "our tree" server died at startup. A determinism request got HTTP 400 from the image server. Both are sent to the builder.
