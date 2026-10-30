@@ -410,4 +410,9 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
 - **2026-10-30 11:18Z: likely a spot PREEMPTION mid-batch.** ssh timed out while Nebius still said RUNNING; ~2 min later the state was STOPPED with no stop from us. The keeper then saw 'STOPPED with 6 jobs pending' and tried a START (blocked only by the next HOLD_START).
   - Lessons: preemptible windows can die mid-A/B, so keep long A/B chains short or split them into independent groups.
   - When a VM stops unexpectedly, kill the watcher and re-arm HOLD_START at once, or the keeper restarts it for the pending jobs.
+  - **2026-10-30 19:56Z, window A release: a STALE job from the preempted batch ran first.** The box worker's job state lives on the VM disk, so on the next start it resumed 0702 (s10-bitid, never chained, still `queued` after the 11:18Z preemption). It ran ahead of window A's 0703+ (lower id = first), cold (before the decode warm-up).
+    - Caught at once from the `devbox: queue: 3 queued` line and killed with `cancel --force` after 1m50s. Not part of the approved batch.
+    - release_batch.sh only checks the LOCAL queue.txt.
+    - **TODO (proposed to KernelLab):** after the start and before the unhold, list the box's queued/running jobs. Any job there at that moment is stale by definition. Cancel it with --force and log it.
+    - Until then, read the `devbox: queue:` line of every release and cancel strays by hand.
   - **FIXED as the keeper default (KernelLab 30d):** on an unexpected STOPPED with jobs pending and no fresh WANT_BOX, the keeper re-arms HOLD_START, logs 'UNEXPECTED STOP ... NOT restarted' and exits. Only a fresh WANT_BOX (set by release_batch around its own start) allows a keeper start.
