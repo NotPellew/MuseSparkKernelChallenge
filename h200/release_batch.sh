@@ -20,6 +20,7 @@
 #  3. map each label to its job id via the NEWEST #QUEUED line (a label can recur, 2026-10-29).
 #  4. start batch_watch DETACHED (a T3 restart must not kill it). It waits, fetches every dir and the logs, re-arms
 #     HOLD_START and stops the VM.
+#  0b. (T3 2026-10-31) the labels sit in queue.txt in GRP order and every '+' matches (the flush chains in file order).
 # EDIT ONLY BY WRITING A NEW FILE AND mv-ING IT.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -45,6 +46,21 @@ for g in "${GRP[@]}"; do for l in $g; do
 done; done
 dups=$(printf '%s\n' "${LABELS[@]}" | sort | uniq -d)
 [[ -z "$dups" ]] || { echo "labels listed twice in the spec: $dups"; bad=1; }
+# File order + '+' chains (T3 2026-10-31): next_window_flush.sh enqueues the pending lines in FILE order and a '+' line
+# waits for the job enqueued just before it. So the labels must sit in queue.txt in GRP order (dev/tools/queue_block.py),
+# a '+' in the spec must be a '+' line in queue.txt and vice versa, and a group's first label must not be '+'.
+lastln=0; lastlab=""
+for g in "${GRP[@]}"; do first=1; for w in $g; do
+  l=${w#+}; ln=$(grep -n -E "^#HOLD [+]?${l//./\\.}\|" "$Q" | head -1 | cut -d: -f1)
+  if [[ -z "$ln" ]]; then first=0; continue; fi
+  if (( ln <= lastln )); then echo "label $l (queue line $ln) is not below $lastlab (line $lastln): queue.txt order != GRP order"; bad=1; fi
+  lastln=$ln; lastlab=$l
+  qp=0; if sed -n "${ln}p" "$Q" | grep -q -E "^#HOLD [+]"; then qp=1; fi
+  sp=0; if [[ "$w" == +* ]]; then sp=1; fi
+  if (( qp != sp )); then echo "label $l: '+' in the spec=$sp but in queue.txt line $ln=$qp (they must match)"; bad=1; fi
+  if (( first && sp )); then echo "label $l: a group's first label cannot be '+' (it would wait on the previous group's job)"; bad=1; fi
+  first=0
+done; done
 pend=$(grep -c -v -E '^\s*(#|$)' "$Q")
 [[ $pend == 0 ]] || { echo "$pend line(s) already pending (not #HOLD / #QUEUED) in $Q: they would run too. Hold or remove them first."; grep -n -v -E '^\s*(#|$)' "$Q" | cut -c1-120; bad=1; }
 for d in "${RDIRS[@]}"; do [[ "$d" == h200/results/* ]] || { echo "RDIR $d is not under h200/results/"; bad=1; }; done

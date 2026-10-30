@@ -401,7 +401,13 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
   - Probes now use stability rules (median >= 1800, steady) instead of a 1950 floor.
 - **2026-10-30 morning window lessons (jobs 0664-0677):**
   - **Cold first decode prepare, AGAIN:** the morning spec had no decode warm-up line, so the stack8d stamp copy prepared cold (267 s) and ran O1 OFF / RR OFF, which invalidated the re-stamp comparison. RULE: every spec with ANY decode job puts `t3-s8d-warm` (s8d_jobs.sh smoke def) first in queue order. release_batch.sh should check this.
-  - **Queue order is not strictly id order across groups:** 0666 ran before 0664. Never rely on queue position for warm-up; chain with '+' where order matters.
+  - ~~Queue order is not strictly id order across groups: 0666 ran before 0664.~~ **CORRECTED 2026-10-31 (T3, MEASURED from the job logs'
+    own start / end stamps in h200/results/morning_2026-10-30/joblog_*):** 0664 08:14:31-08:15:01, 0665 08:15:03-08:15:39, 0666 08:15:41-08:15:47,
+    0667 08:15:50-08:20:55, 0668 08:20:57-08:21:55 = strict id order. The old reading came from watch.log, whose `rc=` lines are the watcher's
+    POLL times. The worker is FIFO by id for exclusive jobs (remote_dev.sh header), and the flush enqueues in queue.txt FILE order, so the file
+    order is the run order. '+' is still needed where a job must not run after a FAILED predecessor (fail-stop), e.g. the A/B after the warm-up.
+    release_batch.sh `--check` (0b, 2026-10-31) now fails when the spec's labels are not in GRP order in queue.txt or a '+' differs
+    (dev/tools/queue_block.py moves the lines into one ordered block).
   - **A false LOGS_MISSING:** jobs cancelled while queued never write a log. batch_watch should treat cancelled + empty log as complete.
   - **Serving:** the vendored serving/sglang tree is source-only and lacks the image's compiled Rust extensions (rust_tree_core). Every "our tree" server died at startup. A determinism request got HTTP 400 from the image server. Both are sent to the builder.
 - **2026-10-30 09:58Z: keeper vs release race.** The keeper re-armed HOLD_START in the same second release_batch lifted it, so the start failed with rc 7 (nothing billed). release_batch now touches h200/WANT_BOX before lifting HOLD_START and removes it right after the start attempt.
