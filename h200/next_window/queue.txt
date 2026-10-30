@@ -328,11 +328,16 @@
 #QUEUED 0666-nw-opus-s9-clock 08:14Z opus-s9-clock|5m|x|problems/decode_layer/stack/stack9 problems/decode_layer/stack/stamp problems/decode_layer/stack/repro|bash problems/decode_layer/stack/stamp/stamp_jobs.sh clock   # SM clock UNDER LOAD (stability rule >= 1800 MHz); exit 4 = skip the re-stamp
 #QUEUED 0667-nw-opus-s9-restamp 08:14Z +opus-s9-restamp|20m|x|-|bash problems/decode_layer/stack/stamp/stamp_jobs.sh restamp   # stack8d + stack9 stamp copies at T 1/2/4/8/16, 30 cold replays each; prints A2_DECISION (raw us)
 # --- 2026-10-30 08:50Z Opus decode lane: chain S = PROVISIONAL KEEP (orchestrator). FIRST in the window: opus-s9-warm (stack8d smoke = decode warm-up, then the same-run re-stamp, diagnostic only: the line's rc is the warm-up's) -> +smoke -> +bitid -> +def-gate -> +def-ab. stack9/warm_restamp.sh 1fe625b3; every other md5 as in the 21:21Z header (stack9/MD5SUMS 30a7e24d, stamp/MD5SUMS e676a884).
-#HOLD opus-s9-warm|30m|x|problems/decode_layer/stack/stack9 problems/decode_layer/stack/stamp problems/decode_layer/stack/repro|bash problems/decode_layer/stack/stack9/warm_restamp.sh   # decode warm-up (the first prepare after a VM start is cold: 267 s, O1 / RR fallback) + re-stamp both halves warm -> A2_DECISION (does not gate S)
+#HOLD opus-s9-warm|30m|x|problems/decode_layer/stack/stack9 problems/decode_layer/stack/stack10 problems/decode_layer/stack/stamp problems/decode_layer/stack/repro|bash problems/decode_layer/stack/stack9/warm_restamp.sh   # decode warm-up (the first prepare after a VM start is cold: 267 s, O1 / RR fallback) + re-stamp both halves warm -> A2_DECISION (does not gate S)
 #HOLD +opus-s9-smoke|15m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh smoke def   # harness smoke: 2 back-to-back reps at verify 1 full, stack9 default file
 #HOLD +opus-s9-bitid|25m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh bitid def   # stack9 vs stack8d, O1 on AND off, T 1/2/3/4/5/8/8f/9/12/16 in one process: ids bit-identical, outputs within stack8d noise, reference OK
 #HOLD +opus-s9-def-gate|25m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh gate def   # gate_vj + soak_vj 300 + soak_change 150; [path] O1 ON + the check's own [o1] O1 on line; md5 stamped
 #HOLD +opus-s9-def-ab|35m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh ab def   # stack9 vs stack8d, A/A v_aa_s8d.py, 6 blocks order-alternating (a stacking component: kept for the stack with the MoE round-3 winner)
+# --- 2026-10-30 09:13Z Opus decode lane: STACK10 = stack9 + V1z (WS tiny MoE TINY2 / MID: skinny-only dynamic smem, Rethinking Opus; + module-name length fix). '+' from stack9's chain (stack10 is stack9 + V1z). md5: stack10/cand_stack10.py 1c7a451e (make_stack10.py ed01a099), repro/s10_o1on.py eae0543f, s10_o1off.py 73719bd9, bitid10.py 5ce65789, s10_jobs.sh 5df13cef, stack10/MD5SUMS f295a5be. Preflight vs stack9 PASS, device code IDENTICAL; TINY2 / MID builds warm, staged in stack10/ext_cache.
+#HOLD +opus-s10-smoke|15m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh smoke def   # harness smoke, stack10 default file
+#HOLD +opus-s10-bitid|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh bitid def   # stack10 vs stack9, O1 on AND off, one process; + HIST tokens per local expert at T8 / T8f / T16 (V1z pays only above ~3)
+#HOLD +opus-s10-def-gate|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh gate def   # gate_vj + soak_vj 300 + soak_change 150
+#HOLD +opus-s10-def-ab|45m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh ab def   # 6 blocks x 3 arms: A/A (stack8d vs v_aa_s8d), stack10 vs stack8d, stack10 vs stack9 DIRECT (T8 / T16 paired)
 # --- W: ONLY on a stack9 A/B win (CI low < 1.0 vs stack8d); otherwise leave held. Both O1 states, as every prepare-time switch.
 #HOLD opus-s9-on-gate|25m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh gate on   # O1 forced ON
 #HOLD +opus-s9-on-judge|40m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh judge on 1000   # judge-like soak d1 s/f + v1 s/f
@@ -341,6 +346,14 @@
 #HOLD opus-s9-off-gate|25m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh gate off   # O1 forced OFF (the consumer-finalize path, as T 9..16)
 #HOLD +opus-s9-off-judge|40m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh judge off 1000   # judge-like soak on the OFF path
 #HOLD +opus-s9-off-san|20m|x|-|bash problems/decode_layer/stack/stack9/s9_jobs.sh san off   # synccheck on the OFF path
+# --- W10: ONLY on a stack10 A/B win (vs stack8d, and vs stack9 at T8 / T16); otherwise leave held. Both O1 states.
+#HOLD opus-s10-on-gate|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh gate on
+#HOLD +opus-s10-on-judge|40m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh judge on 1000
+#HOLD +opus-s10-on-b2bv1f|30m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh b2bv1f on 3000
+#HOLD +opus-s10-on-san|20m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh san on
+#HOLD opus-s10-off-gate|25m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh gate off
+#HOLD +opus-s10-off-judge|40m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh judge off 1000
+#HOLD +opus-s10-off-san|20m|x|-|bash problems/decode_layer/stack/stack10/s10_jobs.sh san off
 # --- 2026-10-29 21:42Z KernelLab zzj: R1-lite (integer complementary A/B cut, bs8/16). GO: V1r-V1n <= -0.4 us at bs16 and <= +0.3 at bs8 in both processes + unit stamps = ceil; STOP > -0.2 at bs16 or > +0.5 at bs8. #HOLD. Release: WARM problems/moe_w4a16/r1cut/warm_r1.py all
 #QUEUED 0668-nw-kl-r1-arms 08:14Z kl-r1-arms|15m|x|problems/moe_w4a16/r1cut problems/moe_w4a16/round3 problems/moe_w4a16/round2 dev/probes/feed_probe_2026-10-29 problems/moe_w4a16/reference.py problems/moe_w4a16/checks.py problems/moe_w4a16/nvfp4.py h200/replica_core.py|bash problems/moe_w4a16/r1cut/jobs_r1.sh arms   # R1-lite (KernelLab zzj): V1n / V1s / V1r (OKC_R1C=1) / V1rs at bs8/16, 2 processes x 150 interleaved rounds, read-only flush, ref checks, regs, unit-count stamps, SM clock every 200 ms -> h200/results/r1cut/decide.txt. md5 r1_c1b 810016dd r1_run ef3fc148 jobs_r1 036f5e53 make_r1 5de95a65 test_decide_r1 a597cb02 (zzm INVALID-precedence fix)
 # --- 2026-10-29 22:13Z T3 serving: SINGLE-H200 SGLANG REHEARSAL (Yannic 22:33 CET: part of the NEXT box run), drafter ON, c1b MoE port vs stock Marlin + determinism. #HOLD.

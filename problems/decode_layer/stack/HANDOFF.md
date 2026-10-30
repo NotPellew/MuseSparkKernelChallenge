@@ -308,3 +308,58 @@
   - No code change. make_stack9.py's docstring keeps the old sentence, so the reviewed md5s and MD5SUMS are unchanged.
   - Run order (orchestrator): ONLY chain R (opus-s9-clock -> +opus-s9-restamp) goes into the combined window.
   - S and W stay #HOLD and run only on A2_DECISION KEEP, in a later window. GRAY or KILL parks A2.
+
+## 2026-10-30 08:48Z: re-stamp 0667 judged (desk)
+1. Under the pre-registered same-run rule: **INVALID** (no A2_DECISION).
+   - The stack8d half ran on the cold first prepare (267 s), and stack8d's prepare deadlines fell back to O1 OFF / RR OFF ([path] line).
+   - So slot 2 had no routing CTA, and STAMP_CMP had no stack8d data. Not GRAY and not KILL.
+   - stack9's own "LEVER_A GRAY" uses the old single-routing-CTA rule, which does not apply to stack9.
+   - Side finding (MEASURED): a cold first decode prepare makes stack8d silently drop to O1 OFF / RR OFF on the lab box. Every window needs a decode warm-up line before timing or stamping.
+2. Cross-night (0662 stack8d vs 0667 stack9; both 1830 MHz, same stamp method; NOT a same-run comparison, confounded).
+   - Routing tail D = latest routing-CTA end - median CTA end:
+
+| T | stack8d D (us) | stack9 D (us) | reduction (us) |
+|---|---|---|---|
+| 1 | 2.30 | 1.28 | -1.02 |
+| 2 | 2.30 | 1.41 | -0.89 |
+| 4 | 2.30 | 1.28 | -1.02 |
+| 8 | 3.84 | 1.54 | -2.30 |
+| 16 | 3.07 | 1.79 | -1.28 |
+
+   - Both T8 and T16 clear the 1.0 us KEEP line about 2x; the pre-registered expectation was ~0.95 / ~7.9.
+   - Routing-set "last" share fell to 47-77 % (7 % at T16), and the margin over the next-latest CTA (S) fell to 0 / 0.26 / 0 us at T1 / T8 / T16.
+     - So the routing tail is no longer the fused kernel's end; a further routing lever is worth ~0 (+0.02 %).
+   - Routing work: T1 2.14 -> 1.76 us (V3 alone, -18 %); T8 3.62 -> 1.66 us.
+   - Estimated stack9 gain over stack8d (DERIVED; kernel-end reduction = min(routing reduction, S_old) - S_new):
+     - T1 min(0.38 routing-work cut, 0.78) = 0.38; T8 2.19 - 0.26 = 1.93; T16 0.74 - 0 = 0.74 us.
+     - Decode: 0.38 x 0.217 + 1.93 x 0.164 + 0.74 x 0.108 = **+0.48 % best, ~+0.26 % realistic** (x 0.55). Pre-registered was +0.29 / +0.16.
+   - Caveat: the unstamped graph times (stamp_drv g0), 0662 -> 0667, are T1 +0.80, T8 -0.80, T16 +0.24 us (cross-night, noise around +-1 us).
+     - They neither confirm nor refute the gain. Only a same-run A/B does.
+3. Recommendation for the next window:
+   - Warm-up first: `bash problems/decode_layer/stack/s8d_jobs.sh smoke def`.
+   - Then run S (smoke -> bitid -> def gate -> A/B vs stack8d). The A/B answers the only question that matters (decode time). With 0645's CI width (+-0.06 %), a +0.26 % effect is resolvable.
+   - Optional (+~5 min): rerun the re-stamp (both halves, same run, warm) to close the falsifier formally. It is diagnostic and does not gate S.
+   - Under the orchestrator's rule S needs KEEP. INVALID + cross-night KEEP-level tails = my call: provisional KEEP.
+4. V1z (skinny-only MoE smem budget, -0.85 us at bs8): yes, stack it.
+   - It touches the MoE (K7); stack9 touches the fused pooler + router (K6) tail. Different kernels, expected additive: T8 ~0.85 x 0.164 = +0.14 % if the decode MoE behaves like the standalone one.
+   - Possible interaction (CLAIMED): if V1z's smaller smem lets MoE CTAs co-reside with the last fused CTAs, the MoE prologue overlaps stack9's waiters. That would help, not hurt.
+   - Plan: port V1z onto the stack9 base as stack10, with its own bitid (the MoE path); add it as a second arm next to stack9 in the same window's A/B vs stack8d (the A/A stays v_aa_s8d).
+- 08:50Z: chain S restaged (PROVISIONAL KEEP, orchestrator).
+  - First line: `opus-s9-warm` (stack9/warm_restamp.sh 1fe625b3) = the stack8d smoke as decode warm-up, then stamp_jobs.sh restamp (both halves, same warm run).
+    - The line's rc is the warm-up's; a re-stamp failure prints "RESTAMP FAILED (diagnostic only)" and does not gate S.
+  - Then: +opus-s9-smoke -> +bitid -> +def-gate -> +def-ab (queue lines 331-335). W stays held.
+  - ESTIMATE ~13 + ~37 = ~50 box min.
+- stack10 (stack9 + V1z): WAITING for the Rethinking session's transfer check and exact edit (file:line, smem bytes per build), forwarded by the orchestrator. Nothing built yet.
+
+## 2026-10-30 09:13Z: STACK10 BUILT (stack9 + V1z) and staged #HOLD (queue lines 337-340 + W10 350-356); see stack10/README.md
+- md5:
+  - stack10/cand_stack10.py 1c7a451e (make_stack10.py ed01a099; V1z edits pinned 85073cb4 / c01f94ae / f8f6636b);
+  - repro/s10_o1on.py eae0543f / s10_o1off.py 73719bd9 (make_force.py af066040, key s10; earlier copies unchanged);
+  - bitid10.py 5ce65789, s10_jobs.sh 5df13cef, stack10/MD5SUMS f295a5be.
+- Preflight vs stack9 PASS, device code identical.
+- BUG FIXED: the V1z edit as forwarded fails to import in decode. The MID module name is 202 characters, beyond CPython's 200-character PyInit lookup. Names over 190 characters now get a hashed tail.
+- Lines:
+  - opus-s9-warm now also syncs stack10.
+  - Chain: warm -> S (s9 smoke / bitid / def-gate / def-ab) -> +s10 smoke -> +bitid (+HIST) -> +def-gate -> +def-ab (3 arms: A/A, vs stack8d, vs stack9 direct).
+  - W10 is held until a win.
+- Box min ESTIMATE: warm + re-stamp ~13, S ~37, stack10 ~49 (smoke 2, bitid 4, gate 6, A/B 3 arms ~37) = ~99 min. W / W10 (+~30 each) only on wins.
