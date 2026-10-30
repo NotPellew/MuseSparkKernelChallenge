@@ -33,3 +33,24 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 - After all BUILDING jobs land + KernelLab's md5 review: write `h200/batches/windowB_2026-10-31.spec` (groups in the order above, RDIRS incl. s10v_def_ab / f1_spans / skew / m1 / a1 / ft1 dirs), `release_batch.sh --check`, then ONE GO question to Yannic with the fresh price.
 - The box queue was empty after window A (0702 cancelled, the rest finished); release_batch's stale-job cancel (the agreed TODO) is not built yet, so read the `devbox: queue:` line at release and cancel strays by hand, as in window A.
 - md5 of this spec file: see the note that announces it (computed after writing).
+
+## ADDENDUM 1 (T3, ~23:05 CET): Yannic's lowest-level per-operation timing table (t262u + correction t264u)
+**What it is:** ONE table per current best candidate (all 5 problems + decode stack10 / v2bw4), at the judge shapes: every kernel, every phase inside the big kernels (loads, dequant, MMA, epilogue / store, barriers / waits, atomics / merge) and every launch gap. Per row: measured µs (clean pass), the phase-split source, byte + FLOP floor (which binds), verdict (≤ ~5 % over floor = optimal, else time to gain µs and %), why lost (a causal test result or "untested hypothesis"; never stall-only or bandwidth-only), needed?, how to cut (change, est. µs, rule risk), time-moved flag. Sorted by time to gain.
+
+**Measurements that produce it (all in window B now):**
+| source | gives | job | status | box min |
+|---|---|---|---|---|
+| P1 clean timing | kernel + layer µs (the ONLY time numbers) | FT-1 (decode, MoE, attention) + **FT-2 (bf16, prefill)** | FT-1 BUILDING (Opus); **FT-2 BUILDING (Sonnet high, started 23:0x)** | in FT-1 / FT-2 |
+| P2 nsys node trace | per-kernel exclusive µs (both PDL credit rules), launch gaps, overlap | FT-1 / FT-2 | BUILDING | in FT-1 / FT-2 |
+| stamps (in-graph globaltimer) | phase µs where builds exist: decode via the stack9 stamp build (device code = stack10's, V1z is host-only), MoE via the c1b STP stamps; attention sd1 / sv1 via A1 | FT-1 + A1 | BUILDING | in FT-1 / A1 |
+| **NEW: all-kernel phase pass** | the phase split for EVERY kernel at EVERY judge shape: ncu node mode `--clock-control none` SourceCounters / PC sampling + WarpStateStats, SASS-class → phase attribution, phase µs = sample share × the P1 clean kernel µs (labelled "ncu-proportion × clean time") | `h200/spec/ft_phase/`, all 5 problems + stack10 | **BUILDING (same Sonnet builder as FT-2)** | ~40 (estimate; the builder caps it) |
+| P4 nvidia-smi | busy-only clock, SW-cap fraction (context for every row) | all | in FT-1 / FT-2 | 0 |
+
+**Updated estimate:** ≈ 150 (the original list) + FT-2 ≈ 35 + phase pass ≈ 40 → **≈ 225 box-min actual (≈ 3.75 h)**; at **$4.49 / GPU-h ≈ $17 expected**, ≈ $40 if every line ran to its budget. The order stays: warm-up → B1.1 → B1.2 → B1.3 → core arms → FT-2 → phase pass → **FT-1 last** (its base-clock subset).
+
+**The table pipeline (desk, after the run; Yannic's correction t264u):**
+1. `build_table.py` (to build): COPIES every number (measured µs, floors, % of total) from the raw files by script, each citing its file + pass (clean / nsys / ncu / stamps / smi). No agent writes or edits a number.
+2. ≥ 3 blind sub-agents on DIFFERENT models (proposal: Opus, Kimi K3.1 Pro, DeepSeek V4.1; each blind to the others and to KernelLab) + KernelLab independently. They write ONLY, per row: the timing reason (or "at floor"), cuttable or not / needed or not, and what would have to happen to cut it.
+3. Merge: all agree = confirmed; any disagreement → listed with each agent's reasoning + a causal test to settle it; **never a majority vote.**
+
+**T3 pushback on cost (proposed, for Yannic's call):** at full resolution the table has well over 1,000 rows (decode alone: 12 shapes × ~8 kernels × ~5 phases × 2 candidates). Four reasoning passes over every row would be very expensive and mostly repetitive, because the cause of a kernel phase is usually the same across shapes. Proposal: the NUMERIC table stays complete (script); the agents reason once per **kernel-phase across shapes** (per-shape numbers in columns), ~50-100 rows per problem, plus any shape whose numbers deviate (a different binding floor or a > 2× excess ratio) as its own row.
