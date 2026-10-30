@@ -152,3 +152,10 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
 - **Read the rehearsal with its two built-in deviations** (make_shard.py docstring; KernelLab 30-2158 flag):
   1. Accept = 1.0046 in both arms, identical to 6 digits, **by construction**: the shard has random (well-formed) weights, so the DFlash drafter's acceptance is ~0 (1 token per verify step). Spec decode is ON (DFLASH, 8 draft tokens), so the rehearsal measures the per-step cost of the spec-decode pipeline, not acceptance or tokens per step.
   2. Routing is top-8 of the 32 LOCAL experts: **8 local routes per token instead of ~1 under the judge's EP8**. The MoE share (57-68 %) and D6 MOE-FIRST are therefore inflated against real 8-GPU serving. The step ratio vs stock holds for this load, but don't size serving levers by the rehearsal's MoE share without correcting for EP8 routing.
+- **EP8-corrected budget (desk, 2026-10-30, `dev/research/serving_ep8_rescale_2026-10-30.md`, Sonnet at high effort; methods A = bytes ratio, B = the judge MoE shapes × 62 layers; verify width 8 confirmed):**
+  - Ours, corrected MoE share (B): **c1 31 %, c4 ~41 %, c16 47 %, c32 46 %** (the rehearsal said 57-68 %).
+  - Ours / stock step ratio corrected: c1 0.62-0.73, c16-32 0.54-0.66.
+  - **MOE-FIRST holds at c ≥ 4 only.** At c = 1, dense target_gemm (5.6 ms, 42 %) is the largest.
+  - Next levers (ours): target_gemm 5.6-7.4 ms (25-42 %), target_other 1.9-3.1 ms, attention 1.0-2.1 ms. MoE headroom to its floor 1.8-6.9 ms.
+  - **Audit before ranking dense GEMM:** an fp32 / TF32 cutlass GEMM costs 1.4 ms per step at c1 (~10 %), plus a second vocab-sized GEMM ~0.8-1.1 ms (probably the draft head).
+  - DERIVED with stated uncertainties (uniform routing, synthetic skew, no communication). The falsifier is the top-1-local-routing shard variant.
