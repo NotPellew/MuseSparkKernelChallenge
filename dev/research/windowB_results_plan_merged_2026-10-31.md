@@ -41,3 +41,7 @@
    - **T3 amendment:** fetch the early dirs (s8d_def_gate, s10v_def_ab, s10_on / off_gate, s10_skew) while group 4-6 (F1 / M1 / A1) runs, never during the FT-1 P1 clean-timing groups (16-24). A host-side rsync next to clean timing is avoidable noise.
    - The fetch is read-only: `h200/remote_dev.sh fetch`.
 3. **Everything else:** no conflict. T3's B6 and the running FT-1 phase-split builder are added (D7, D8).
+
+## Frozen before any window-B table existed (2026-10-31 ~01:10 CET)
+- D4 reviewer prompt `dev/research/timing_table/agent_kit/PROMPT.md` **341e38fb**: rev 3, KernelLab 31g + 31i, "freeze OK".
+- P4 validity rule `dev/research/timing_table/P4_VALIDITY_RULE.md` d75243ad + `tools/p4_validity.py` **d6ec8217**: KernelLab 31h / 31i agree, incl. busy = util > 0.

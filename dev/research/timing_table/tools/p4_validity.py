@@ -101,7 +101,9 @@ def main():
     if a.json:
         Path(a.json).write_text(json.dumps({"rule": "P4 validity, pre-registered 2026-10-31 (KernelLab 31h)", "min_util": MIN_UTIL,
                                             "min_busy": MIN_BUSY, "logs": res}, indent=1))
-    sys.exit(0)
+    # KernelLab 31i: nonzero exit when any log is INVALID (1) or only INSUFFICIENT (2); the logs have no header (nvidia-smi
+    # noheader), so columns are matched per line by unit (MHz / 0x / %), which `parse` already enforces
+    sys.exit(1 if any(r['verdict'] == 'INVALID' for r in res) else 2 if any(r['verdict'] == 'INSUFFICIENT' for r in res) else 0)
 
 
 if __name__ == "__main__":
