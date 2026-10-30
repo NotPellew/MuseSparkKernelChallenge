@@ -9,7 +9,8 @@
 # Queue order (file order = enqueue order = run order for exclusive jobs, MEASURED 10-30 job logs): decode warm-up -> B1.1
 # direct A/B stack10 vs v2bw4 ("+": only after a good warm-up) -> B1.2 W10 blocks ON / OFF -> B1.3 skew stress -> core arms
 # F1 / M1 / A1 -> FT-2 + phase bf16 / prefill -> FT-1 p0 -> guarded phase jobs -> FT-1 P1 / P1s / P2 groups -> the three FT-1 P3
-# groups (their base-clock subset never precedes clean timing; ft1.sh also re-applies up's clock lock after it, must-fix 4) -> report.
+# groups (their base-clock subset never precedes clean timing; ft1.sh also re-applies up's clock lock after it, must-fix 4) -> report
+# -> the power-study (b) tail: J0 warm (cpu lane), J2 waitbench (D1), J1 smoke (KernelLab 31c; ~10 min; sizes window C).
 # Reorder (run once, after FT-1 lands; moves the #HOLD lines into one block at the end of queue.txt, bytes kept,
 # adds the '+' to t3-s10v-ab-b):
 #   python3 dev/tools/queue_block.py --header "# --- Window B 2026-10-31 RELEASE ORDER (h200/batches/windowB_2026-10-31.spec)" \
@@ -41,10 +42,11 @@ GRP=( "t3-dab-warm-b +t3-s10v-ab-b"                                             
       "t3-ft1-moe-p1-b" "t3-ft1-moe-p1s-b" "t3-ft1-moe-p2-b"                               # 20-22 FT-1 MoE P1 / P1s / P2
       "t3-ft1-att-p1-b" "t3-ft1-att-p2-b"                                                  # 23-24 FT-1 attention P1 / P2
       "t3-ft1-dec-p3-b" "t3-ft1-moe-p3-b" "t3-ft1-att-p3-b"                                # 25-27 FT-1 P3 (ncu; base subset last in each)
-      "t3-ft1-report-b" )                                                                  # 28 FT-1 report (CPU) LAST
+      "t3-ft1-report-b"                                                                    # 28 FT-1 report (CPU)
+      "b-pcap-warm" "b-pcap-waitbench" "b-pcap-smoke" )                                    # 29-31 power (b) TAIL (KernelLab 31c): J0 cpu warm, J2 waitbench = D1, J1 smoke (~10 min; ungated: same-run relative)
 RDIRS=( h200/results/s8d_def_gate h200/results/s10v_def_ab h200/results/s10_on_gate h200/results/s10_off_gate
         h200/results/s10_skew h200/results/f1_spans h200/results/m1_moe_ncu h200/results/a1_attn_stamps
-        h200/results/floors_b h200/results/ft2 h200/results/ft_phase h200/results/ft1 )
+        h200/results/floors_b h200/results/ft2 h200/results/ft_phase h200/results/ft1 h200/results/power_cap_b )
 WARM=()
 CLOCK_GROUPS=( 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 )
 # FT-1 landing checks (T3 2026-10-31 ~00:15 CET): moe-p1s writes round2_opus1/stp_h200_pft1a / pft1b.json (never p1 / p2;

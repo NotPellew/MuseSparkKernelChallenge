@@ -188,13 +188,15 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
   - Rule: rehearsal clock checks must use BUSY samples only (the median over all samples hid this).
 - **POWER-CAP RESEARCH MERGED (2026-10-31, `dev/research/power_cap_2026-10-30/power_merge.md`; blind studies a / b / c):**
   - **MEASURED local (5070 Ti, b):** our TMA-ring wait (`mbar_wait`, a hint-less `try_wait` loop) costs 9.9 mW per waiting warp, as much as a hot spin. With CUTLASS's suspend hint (0x989680) it costs 0.26 mW.
-    - Effect in c1b: −7 to −11 % energy per call at unchanged µs, replicated. Box file `b_work/c1b_bw2.py` (9f5529cb), sm_90a preflight PASS.
+    - Effect in c1b: −7 to −11 % ABOVE-IDLE energy per call (≈ 6-7 % of board energy), µs +0.14-0.16 % (inside local noise; box J6 must test it), replicated. Box file `b_work/c1b_bw2.py` (9f5529cb), sm_90a preflight PASS.
+    - The decode stack's MoE uses the same hint-less wait (stack10 `mbar_wait` :6146, 8 sites; a bounded spin at :923 needs its own decision). Only its bf16-projection rings use `mbar_wait_sleep` (KernelLab 31c, code-checked).
     - The nanosleep backoff (bw1) is worse: saves less and adds +0.38 µs at bs1.
     - Dequant + MMA are NOT waste: removing them saved nothing, the warps spin instead.
   - DERIVED: ours already uses 19-28 % less energy per serving step than stock. The lever is waste inside our MoE, not "match stock".
   - **UNTESTED on H200:** whether Hopper's hint-less `try_wait` spins hot. Box 0527's 13 % issue hints it may already suspend. Test: b's J2 waitbench (8 min).
   - Falsifier (c): same-clock lock 1400 MHz on the host (never via `up`), 8 ratios, decision table GO ≤ 1.02 / NO-GO > 1.03 / else INCONCLUSIVE / INVALID. Pre-registered step-down to 1300 only if INVALID on power / 0x4.
-  - Proposed as window "C" (~1-1.7 h), not in window B. It needs a host-lock release helper first, because `release_batch` calls `up`, which re-applies 1980.
+  - Next: b's J0 warm + J2 waitbench + J1 smoke as a ~10-min TAIL on window B (no clock lock). Window "C" is sized by J2: the falsifier only (~30-45 min) if Hopper already suspends, else + the energy arms (~1-1.7 h).
+    It needs a host-lock release helper first, because `release_batch` calls `up`, which re-applies 1980. D2 = a 60-90 s loaded probe at 1400 BEFORE the pair (1300 if not valid).
 - Wait-shift #2 falsifier checks (zero cost): the arms differ ONLY in the MoE path (env). During the profiled turns the clocks are stock / ours 1725 / 1530 (c16), 1680 / 1470 (c32). **Every GEMM's ours / stock duration ratio lies within [1.0, clock ratio]**, except post_expert_proj at c16 (+2.6 % residual). Consistent with the power cap. Box falsifier (both arms clock-locked below the cap) pending via Yannic. **Metric = J per step under the cap** (NVML energy delta, ≥ 1000 replays); energy ideas are gated on 1830 MHz kernel-track timing + c1 latency. summarize.py TODO: busy-only clocks, cap-flag fraction, power per rung.
 - **Router plan gates (agreed T3 + KernelLab zt, 2026-10-30):**
   - **R-a** (stock router_gemm, T ≤ 8 = c1): id agreement vs fp64 must be **≥ stock's agreement vs fp64 at every batch size tested**; report **flipped top-k ids per 10k tokens** (not only a %).

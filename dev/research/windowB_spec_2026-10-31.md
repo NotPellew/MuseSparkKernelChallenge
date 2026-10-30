@@ -178,6 +178,26 @@ C1 causal arms (SOL stream, null-compute per sk2 + all-four-null-in-place, moe c
 - **Queue + spec:** the new line sits in the release block after `t3-a1-b`. `--check` on the real queue: **spec OK, 36 jobs in 29 groups**, clock-gated 7-28. Batch spec **1b9ce828**.
 - **Estimate now:** ≈ 218 box-min + ~10 start / fetch ≈ **3.8 h ≈ $15** at $3.89 (23:01Z spot); ≈ $17 if the FT-1 guard fires.
 
+## ADDENDUM 7 (T3, 2026-10-31 ~00:50 CET): power-study tail on window B (KernelLab 31c; Yannic decides at the GO)
+- **3 lines appended after the FT-1 report** (power study b): `b-pcap-warm` (J0, cpu lane, compiles the bw1 / bw2 builds), `b-pcap-waitbench` (J2 = D1, ~8 min), `b-pcap-smoke` (J1, ~2 min).
+  - J2 answers whether Hopper's hint-less `try_wait` spins hot. That sizes window C: the falsifier only (~30-45 min) if Hopper already suspends.
+  - No clock lock and no interaction with B's gates; ungated (same-run relative). Output `h200/results/power_cap_b` (in RDIRS).
+  - Script md5s, never run on the box (the smoke is the test):
+
+    | file | md5 |
+    |---|---|
+    | box_jobs.sh | fbf9bbca |
+    | box_energy.py | 3ead6a10 |
+    | box_warm.py | d5de0519 |
+    | waitbench.py | 374dce33 |
+    | nvml_energy.py | f2043095 |
+    | c1b_bw1 | 7f300b4a |
+    | c1b_bw2 | 9f5529cb |
+
+- **KernelLab 31c's "waitbench_out.json summary is empty": REFUTED by measurement.** The committed and on-disk file has a full summary (12 modes). The per-rep dump writes rows without a summary, so a mid-run read sees none. No writer change.
+- **`--check` on the real queue: spec OK, 39 jobs in 32 groups**, clock-gated 7-28; the tail (29-31) is ungated. Batch spec **7cd61178**.
+- **Estimate:** ≈ 228 box-min + ~10 ≈ **3.97 h ≈ $15.5** at $3.89 (23:01Z spot); ≈ $17.5 if the FT-1 guard fires.
+
 ## Review status (as of ~23:15 CET)
 - READY subset: OK (KernelLab zv; nits fixed → np2f_spans.sh 89e86362, +opus-s10-off-b2bv1f).
 - **M1 + A1: OK** (KernelLab zx: md5s verified, the A1 audit PASS reproduced). Known risk (non-blocking): ncu may refuse the cooperative moe_fused under kernel replay. **Fallback: `--replay-mode application`** (not wired in; if M1 reports "NO tensor-core loop found", rerun with it in a later window). A1 tables read as an ordering / phase map, not additive µs.
