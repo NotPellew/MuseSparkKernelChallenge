@@ -25,10 +25,10 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Active: Sonnet HIGH KPERM3 v3 fixes and Kimi prepare_fast generic review. Formal RTAB design completed,
-independently sealed, remains a PROPOSAL/HELD. One worker slot is reserved for the next concrete READY FOR
-REVIEW corrected-base/gate or harness release; partial files are not a handoff. BOTH rnx3 reviews NEEDS FIX,
-merged repairs with KernelLab. RTAB Option B remains prerequisite; no new data/timing or numeric risk approval.
+Active: Sonnet HIGH KPERM3 v3 fixes, Kimi prepare_fast generic review, NEW Sol J2v4/alyggv4 independent review.
+J2v4 concrete handoff received and read13:47 CET, using reserved slot; root plus those three workers fills limit.
+No hardware release pending review. rnx4/gate repair handoff still awaited; don't review partial files. Formal
+RTAB design independently sealed/HELD, no KernelLab seal yet; OptionB and no numeric risk approval remain.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -263,6 +263,17 @@ New recovery work (full task IDs, different prefixes):
   have NOT been read there. Base/J2 repairs retain priority. KernelLab will write/seal its own plan after that
   handoff, return path+hash BEFORE reading Sol, then compare in a separate merged/objection document. No
   comparison or owner-risk choice is claimed complete; RTAB held. No reply/action requested now.
+- **RUNNING**,13:48 CET: NEW Sol6.1 xhigh J2v4/alyggv4 independent F1-F7 re-review, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A89013731-7d18-4fd0-b544-1577453db7ed`.
+  Owns only `dev/research/portable_jobs_2026-10-31/review_j2v4_alygg77v4_sol.md` plus CPU scratch; no edits/
+  GPU/build/SSH/VM/queue/okc/git. Actualreader/SQLite/profile/semanticpolicy/XML/floor/clock/release boundaries.
+  New j2v4 MD5SUMS_v4 f9fa68a3621b15cddbfa35bc5e75f1ea; ADDENDUM3 802b0607e088ddc5344f03a8ea40ff3a;
+  alyggv4 manifest2bdd49441cfddd217f630cc142c613d3; packageMD5SUMS f2664a62bf2e69ac9ad8cc5b2490d734.
+  Author27/27 regressions and CPUselftest only. Oldv3 remains intact. Wholefilediagnostic only; no portablebase
+  qualification or TBDcandidate release.14,400s failstop ceiling vs27,420s fullcapsuccess envelope explicit.
+  Existing GO authorizes reviewed boundedattempt, no repeated approval forcap/margin. Review actualstartguard:
+  outerqueue15,300 vs advertisedneed15,270 +stop900, conservative actualstart must cover realoutercap/cleanup.
+  Priceunder$2/P4readback/warmup/freshdir/exactruntime closure remain rootpreflight. No jobqueued/VMstart.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
