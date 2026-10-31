@@ -20,6 +20,10 @@ Every delegate writes its result to the deliverable path below, so a result surv
    **Latest steering, 11:11 CET:** Yannic asked to restart the most promising one or two research agents.
    T3 selected Opus only; Sonnet and Fable remain interrupted. Do not automatically resume the remaining research
    agents from the older priority list. Existing implementation and box-result collection continue.
+6. **Latest steering, 11:23-11:30 CET:** Yannic authorized work on promising mechanisms and useful continuous H200
+   testing. Root delegates implementation and executes H200 tests. Sonnet HIGH is preferred for kernel changes.
+   Blind research must not receive current implementation lanes/priorities or other agents' conclusions. Root's
+   steering of Opus mixed these roles; the added proof task was withdrawn and the continuation is not blind evidence.
 
 Provider notes:
 - DeepSeek via Cursor hit its $1 monthly cap (resets Nov 1 UTC); use OpenCode Go (`opencode` / `opencode-go/deepseek-v4.1-flash`, variant max).
@@ -45,10 +49,20 @@ New recovery work (full task IDs, different prefixes):
 - **RESUMED**, 11:11 CET, Yannic's explicit research selection: existing Opus research thread `cce6f69c`,
   OpenCode `anthropic/claude-opus-5-5`, max, continuation task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A916c4ab2-b955-4e7a-874a-d8da94053843`.
-  Deliverable `dev/research/ideas_visuals_2026-10-31/opus_v2.md` + its existing scratch. Continue the independent
-  report, prioritising WGS scale decoding and portable FP32-router integration; no new implementation or H200 runs.
+  Deliverable `dev/research/ideas_visuals_2026-10-31/opus_v2.md` + its existing scratch. Finish the original research
+  report only; no implementation or H200 runs. Root supplied implementation context and priorities in steering;
+  this continuation must be marked influenced, not blind/independent. The original earlier report remains separate.
   Existing non-portable dead-column microbench results are diagnostics only; no rerun to fill a report section.
   Sonnet `3586dc67` and Fable `bc127322` remain interrupted under the latest request.
+- **RUNNING**, 11:26 CET: NEW Sonnet 5.5 HIGH implementation, `claude-cybrex1`, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A16ef8610-df14-4f77-b15c-2fbf25c417de`.
+  Owns `problems/decode_layer/kperm3_portable/` and `dev/kb/kperm3_portable_2026-10-31.md`; KPERM3 only.
+  Early mapping/pack/decode/preflight package first, full decode candidate only on corrected hash-pinned rnx2w.
+  No edits to KernelLab's base, no old nonportable candidate, no H200/okc/git by worker. Root runs H200 packages.
+  This is implementation, distinct from the interrupted Sonnet research task above.
+- **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
+  No separate proof implementer has been started. Scope correction was delivered to the existing Opus run;
+  preserve provenance of any material produced before correction. Future implementation must use a separate brief.
 
 Restarts of the runs killed by the first account's usage limit (Yannic 10-31 ~11:05: restart them properly). These have a
 different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c87da193157f%3Adelegate-task%3A`
@@ -95,8 +109,19 @@ its task ID; completion wakes this thread. Local jobs retain the current 8 GB ca
 - 11:18 results note sends 0762-0765 findings and asks KernelLab to reconcile 0765's guard-compatible H200 launch
   and P1 positive-control expectation before any revised spec/review/new run. P1 should stay clean, not be caught.
   No automatic retry. Valid per-job P4 receipts remain required for future timing; old startup gate FAIL is not a waiver.
+- 11:28 note conveys new implementation GO and requests the next ready reviewed/sealed root-run command separately
+  from the full desk bundle. Root executes H200; KernelLab retains corrected base + job fixes and must not duplicate
+  Sonnet's KPERM3 implementation. Its description of an Opus proof add-on is superseded by the withdrawal above.
 
 ## Box (`okc-h200p`; never the stale `okc-h200` alias)
+
+Root infrastructure readback, 11:30 CET: driver advertises 1830 MHz SM / 3201 MHz memory as a supported pair.
+Existing `clock_gate.sh --sm 1830 --mem 3201 --tol 0`, under the exclusive run lock with a fresh state directory,
+returned **MEASURED PASS on five idle reads** (1830 MHz each). Evidence:
+`h200/results/clock_readback_20261031T103012Z/clock_gate` and `clock_gate.log` (remote originals copied locally).
+It exited after idle success: no loaded sample or per-timing-job P4 telemetry was collected. No clock lock was changed.
+This does not waive busy-sample/P4 checks or certify any future A/B; old requested-target1980 results remain separate.
+
 | job | what | result |
 |---|---|---|
 | 0761-J1_portable_cold | cold prepare + correctness, rnx then rn | `J1 VERDICT FAIL (rnx rc 1, rn rc 1)`: gate G3 (path line / "skipped at" / "stopped at" in the prepare log); rnx cold prepare 342.5 s. Analysis requested from KernelLab. |
