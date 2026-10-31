@@ -30,6 +30,24 @@ Kimi prepare_fast review completed NEEDS FIX; its freed slot goes back to implem
 Root plus those three workers fills limit. No hardware release; rnx4/gate handoff awaited, no partial-file review.
 Formal RTAB design independently sealed/HELD; no KernelLab seal or numeric risk approval yet, OptionB remains.
 
+**NEXT FREE SLOT: NEW independent cross-vendor integrity v5 review**, no duplicate implementation. Handoff
+`GROKBOT_answer_2026-10-31_1350_integrity_v5.md`3596be3f953dc3eebc5721c704ea1eef; unread pointer consumed.
+Files `dev/canaries/canary_guard_v5.py`, `canary_v5.py`, `integrity_matrix_v5.py`, `test_integrity_v5_r2.py`,
+`INTEGRITY_V5_SPEC.md`, `MD5SUMS_integrity_v5`c689e23d37351d8e8d230e6fa75f90e1; local receipts in
+`dev/research/integrity_v5_local_2026-10-31/`. Do not requeue0765 or run before actual independent review.
+Review scope: both guard contexts/attestation/import/copy/judge ancestry fail-closed, proposed shell command
+including `--explain` rc under set-e, BASE/P1 must CLEAN vsC1-C6 CAUGHT, NO_FLOOR informational, device-correct
+H200/5070 floors, complete ordered rows/status/timing/exception/sticky-error coverage and transitive closure,
+real local receipt limits, cold prepare vs1500s and total attempt envelope, fresh dirs and external job context.
+No GPU needed for review. Do not count local o10k smoke as stack10/H200 acceptance. Remote /.dockerenv/cache/
+launcher identities remain root preflight only once package ready. Sol J2v4 reviewer steered with ONLY hardware
+floor-selection fact to check its actual SOL path; no duplicate integrity review commissioned yet.
+The handoff repeats a fresh-GO requirement from1118; review/ready work must be completed first. Current standing
+GO endsMonday02UTC; no integrity release is claimed and no authority decision/question is needed at this stage.
+Once rnx4/new gates have a complete handoff, exact-source reviews remain another priority; partial files ignored.
+
+The numbered rnx3/J2v3 dispatch entries below are HISTORICAL and completed; do not launch them again.
+
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
    proofs; require exact candidate-specific layout/backend/validation/late-compiler/finite-budget/no-JIT gates.
