@@ -1,0 +1,51 @@
+# KPERM3 (portable WGS scale sharing): generator, checks, H200 package (Sonnet 5.5 implementation sub-agent, 2026-10-31)
+
+Everything lives in `problems/decode_layer/kperm3_portable/` (MD5SUMS there lists every file). Status: **experimental, partial evidence, NO H200 result, NO candidate.**
+The only generated files are `fixtures/FIXTURE_*` (compile / unit receipts; never timed, queued or submitted). The generator refuses `--role candidate` until the
+corrected WGS-only successor of rnx2w is pinned in `ALLOWED_BASES.json` (now empty). rnx2/rnx2w (6e47bc19 / ae0e81fb) are review-NEED-FIX snapshots, used as fixtures only.
+
+## What KPERM3 is here
+Inside each 256-K WGS stage the K columns are permuted so that, for one lane quad t and k16 step j, all four load groups use scale block 4t+j: one 8-byte scale load
+per stage, the scale pair is built once and reused 4x. It is one coupled mapping: (1) nibble order of the w13 and w2 codes, (2) scale bytes stored [warp][g][t][j][h],
+(3) phase-A x gather (four 4-byte pair loads per 16-byte chunk instead of one 16-byte load), (4) gate/up row order of w13 so the phase-A epilogue (which stores at its
+usual position) writes the intermediate in exactly the K order phase B reads. Norm weights/gains are attached to w2 output rows (unchanged); the SwiGLU pairs
+gate/up of the SAME logical column. Credit: design and instruction-count result from alygg77/okc-muse-spark-kernels @ 6cae49a (Apache-2.0); reimplemented against our
+audited source; our fences (global-proxy fence after the xA/xB stores, WAR fence + __syncwarp before the weight-slot release), zero-job handling, FP32 router, BF16
+boundaries and the one-WGS-layout rule are not touched. Same packed size as before (no extra storage, no second layout).
+
+## Artifacts (full md5 in MD5SUMS)
+- `make_kperm3.py` df0a2f6eeb01ca4795c40e2942400ead + `kperm3_ast.py` f28fe042b04428143654b286db7aeda8: deterministic generator; AST extraction (never imports a candidate);
+  every anchor must match exactly once inside the node it names; post-conditions; handles 1 or 2 w13 `_wgs_copy` call sites; own MoE extension cache name `_kp3_`.
+  `st["kperm3"]` (decode-stack bases) = path-gate key, 1 only when the layer takes the wgs_only layout.
+- `check_cpu.py` 3a8b3f4e562c5257795f06fa9dbdd547, `fx_decode.py` c20b8c56eceff59e46dae4451c90b9ad, `run_receipts.sh`, `receipts/`.
+- Fixtures (experimental): rnx2w -> `FIXTURE_cand_stack10rnx2w_kperm3.py` 55bf2f5e558b5e23ad86f328352cba82 (sha256 735c6b385a4b2e7b2b9105b17c9922deddc58489aa442e2443ef65de339cffb7),
+  also from stack10, rnx, rnx2, c1b (c1b = the serving-port body, standalone MoE).
+- H200 package (`h200_pkg/`, nothing run): `PREREG_KPERM3.md` f0a648962314e61ed5755d363a18b09b, `gate1_h200.sh`, `probe_states.py`, `build_receipt.py`, `gate2_prejudge.sh`,
+  `make_expect_b.py`, `make_ab_manifest.sh`, `bandwidth_report.py`, `experts_per_shape.py`, `seal.py`, `PINS_gate{1,2}.json`.
+
+## Evidence (all MEASURED locally; label = what it does NOT show)
+- CPU (`receipts/cpu_{rnx2w,stack10,c1b}.json`, 28/28 each): permutation bijection; scale-block property for all (t, j, load group); CUDA gather formula == python map at all 256 positions;
+  bitwise code and scale roundtrip of the packed stream read exactly as the stage loop reads it (transcribed decoder validated on the BASE packer first); every element sees
+  sf[row, col//16]; full two-phase pipeline (gather, permuted rows, SwiGLU at position, permuted-K phase B) equals the logical expert to 1e-15 relative; one-hot on all 4096 inputs and all 4096
+  phase-B positions bitwise; adversarial scales/codes; 4 mutations (no row perm, no gather perm, base scale layout, base packers) all detected. Layout level only.
+- Device decode (`receipts/fx_decode_rnx2w.json`, sm_120 ALU only): the real load/dq4/scale-build/bmul2 statements of both stage loops, line-pinned from the CUDA strings:
+  KPERM3-on-KPERM3-pack == BASE-on-BASE-pack in all 2,097,152 bf16 bits; both equal e2m1*e4m3*2^-62 (the epilogue's TWO62) with exact zeros. Does not cover wgmma, barriers, fences, timing.
+- sm_90a compile (`receipts/preflight_*.log`, judge nvcc 13.0, preflight.py PASS, flags []): moe_fused (rnx2w fixture vs base) regs 96/96, spill 0/0, stack 0, MBAR 145, FENCE 53, BAR 61,
+  ARR 66, HGMMA 512 unchanged; instr 24556 -> 23423, LDS 602 -> 506, LDG 269 -> 293 (+24: the gather), lds-after-arrive 64 -> 32. stack10: 23638 -> 22431; c1b: 23568 -> 22361.
+  Instruction counts are compiler evidence, not time (a stage that is HBM-bound can hide them; the A/B reports effective bandwidth vs the byte floor for that reason).
+  Opus's separate static census (ours 325 vs upstream 295 stage-loop instructions) is a diagnostic; exact-295 parity is not a goal and not a correctness argument.
+
+## Not done / blockers
+- Corrected base: KernelLab's repairs for rnx2/rnx2w (review `stack10rnx2_review_kimi_2026-10-31.md`) pending; then pin it in ALLOWED_BASES.json, regenerate with `--role candidate`, run gate 1.
+- Nothing ran on an H200. Gate 1 / gate 2 / A/B need a fresh Yannic GO and independent review of the package (not claimed here).
+- The decode estimate (~0.6 %, CLAIMED for the old path) is below the 1 % decode band: the J2v2 rule will most likely give UNRESOLVED/EQUIVALENT; pre-registered, valid result.
+- J2v2 `routes` section / expect for the corrected successor must come from its owner; `make_expect_b.py` refuses templates.
+- Not covered by this change and still needed for a serving port: c1b-based `make_port.py` must regenerate with the same deltas (the c1b fixture shows the anchors apply unchanged).
+
+## Serving-portability argument
+The change is weights-only relayout in prepare (lossless permutation of existing NVFP4 nibbles and scale bytes, same bytes, one WGS layout) plus an in-kernel gather of the same bf16 activations
+in permuted order; no precision change, no new layout copy, no harness-only input, no state across calls. SGLang's `prepare_layer` of the port builds the same WGS copy via `_wgs_copy` / `_kperm_*`.
+Router FP32 T<=8, no norm before TP allreduce and the BF16 boundaries are outside the touched code. Fallback (scale bytes outside the PRMT range) keeps the base's exact fallback and st['kperm3']=0.
+
+## Do not
+Use `FIXTURE_*` anywhere as a candidate; claim the instruction count as a speedup; promote exact-295 parity; edit the base files; relax any gate after outcomes.

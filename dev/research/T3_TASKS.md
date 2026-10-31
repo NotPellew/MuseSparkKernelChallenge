@@ -78,7 +78,7 @@ New recovery work (full task IDs, different prefixes):
   adoption gate or accepted impossibility result follows. Evidence passed to Sonnet implementation only.
   Existing non-portable dead-column microbench results are diagnostics only; no rerun to fill a report section.
   Sonnet `3586dc67` and Fable `bc127322` remain interrupted under the latest request.
-- **RUNNING**, 11:26 CET: NEW Sonnet 5.5 HIGH implementation, `claude-cybrex1`, task
+- **COMPLETE / PACKAGE UNDER REVIEW**, result read 12:19 CET: Sonnet 5.5 HIGH KPERM3 implementation, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A16ef8610-df14-4f77-b15c-2fbf25c417de`.
   Owns `problems/decode_layer/kperm3_portable/` and `dev/kb/kperm3_portable_2026-10-31.md`; KPERM3 only.
   Early mapping/pack/decode/preflight package first, full decode candidate only on corrected hash-pinned rnx2w.
@@ -87,9 +87,22 @@ New recovery work (full task IDs, different prefixes):
   KernelLab's 1145 static-count check adds both-arm byte-floor/bandwidth reporting to the timing package;
   root relayed this to the implementation lane. Logical effective BW must be distinguished from physical DRAM
   counters; static instruction cuts may be hidden by HBM. No new runtime evidence or early-package delay implied.
+  Handoff `dev/kb/kperm3_portable_2026-10-31.md` MD5 `a3b081db48913a012676515ebf6d9031`; package MD5SUMS
+  `8e8e7fc89bb5b6ce5a879339f12694cf`. ALLOWED_BASES remains empty: NO candidate, fixtures never timed/queued.
+  Agent reports CPU28/28 on three bases, sm120 decode2,097,152 bit matches and sm90a preflight PASS/no spill.
+  These are partial local mapping/compiler receipts, not H200/race/speed qualification. Corrected base still blocked.
+- **RUNNING**, 12:20 CET: Sol xhigh independent KPERM3 generator + gate1/gate2/A-B-adapter review, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A03aa27eb-e9ba-49eb-8c79-081d8be12664`.
+  Owns `dev/research/kperm3_portable_review_sol_2026-10-31.md`; source/CPU only, no GPU/SSH/queue/okc/git.
+- **RUNNING**, 12:21 CET: NEW separate Sonnet HIGH implementation/proof task for exact scaled-FP4 decoding,
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Af90609ae-44b7-4bcc-8d8a-1f6615820153`.
+  Owns `dev/research/exact_scaled_decode_2026-10-31/` and `dev/kb/exact_scaled_decode_2026-10-31.md`.
+  CPU-only first milestone: actual packed-path exact-bit proof/mutations and full-stage instruction/live-register
+  cost versus KPERM3. No blind-research claim, researcher steering, GPU/H200/queue/okc/git or candidate generation.
+  This is the previously authorized promising mechanism in a fresh implementation brief, not the withdrawn Opus add-on.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
-  No separate proof implementer has been started. Scope correction was delivered to the existing Opus run;
-  preserve provenance of any material produced before correction. Future implementation must use a separate brief.
+  At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
+  no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
 - **COMPLETE / NEEDS FIX**, result read 11:50 CET: Sol 6.1 xhigh release review of J2v2 + alygg77 v2, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A7098f280-623f-4179-ad8a-cc2183dd825e`.
   Owns only `dev/research/portable_jobs_2026-10-31/review_j2v2_alygg77v2_sol.md`, read-only source/CPU review.
