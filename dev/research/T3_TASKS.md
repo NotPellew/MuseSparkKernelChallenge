@@ -25,10 +25,10 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Three reviews are now RUNNING: Kimi corrected-base, Sol v3 harness, and NEW Sol KPERM3 v2 package review
-(started13:00 CET after KPERM3 fixes completed). Root plus those three workers fills the four-agent limit.
-Next free slot: prepare_fast successor adaptation/review after corrected-base findings. Do not poll running
-workers or activate an unqualified approved-base policy.
+Three reviews are now RUNNING: independent Kimi and Sol corrected-base reviews, plus Sol KPERM3 v2 package
+review. J2v3 review completed NEEDS FIX at13:09 CET; findings returned to KernelLab harness owner. Its freed slot
+now supplies the required second vendor base review. Root plus those three workers fills the four-agent limit.
+Next: resolve base findings, then prepare_fast successor adaptation/review. Do not poll or approve unqualified bases.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -195,11 +195,23 @@ New recovery work (full task IDs, different prefixes):
   regressions, reconcile item3 with successor's already-removed warm bank/probe semantics, then independent
   review. APPROVED_BASES stays empty until qualified. Diagnostic spec remains DRAFT; timing/profiler/clock
   omissions in draft are not approved exceptions to Yannic's standing both-arm profiling rule.
-- **RUNNING**,12:56 CET: NEW Sol6.1 xhigh J2v2 v3 / alygg77 v3 release-harness review, task
+- **COMPLETE / NEEDS FIX**, result read13:09 CET: Sol6.1 xhigh J2v2 v3 / alygg77 v3 release-harness review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A983b18ef-650f-4d08-8047-afdf3c0ae4f9`.
   Owns only `portable_jobs_2026-10-31/review_j2v2_alygg77v3_sol.md` plus isolated CPU proofs; old B1-B3/S1-S3,
   real route/closure/nsys/parent/timeout boundaries, not only author23/23 fixtures. No edits/GPU/SSH/queue/okc/git.
   Integration note: prepare_fast future Lt build extraction is not a current arm or permission to weaken identity.
+  Report e62de7d313cb1199242597092f9e9548. CPU65 checks/23regressions reproduced, release closure unchanged.
+  B2 SOL executed closure RESOLVED including actual unpinned submission unreachable proof. B1/B3/S1/S2profile/
+  S3 release remain: F1 actual alygg compose_selection list vs .items reader fails beforecapture; F2 missingpreceding
+  flush accepted and real MEMSET/MEMCPY graphactivities omitted; F3 bad profiler poststate/prepare/trace/iters
+  accepted; F4 semanticpolicy vs tuner-noise fingerprints/per-shape trace gaps; F5 all48 laneSVGs malformed XML;
+  F6 queue/wait/floor provenance/profileclocks incomplete; F7 fullsuccess envelope/SOL cap/actualstart GOend guard
+  absent. No GPU qualification or release. KernelLab owns fixes; no duplicate code worker.
+- **RUNNING**,13:10 CET: NEW independent second-vendor Sol6.1 xhigh rnx3w+J1b/J3v2 review, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A48e8d6e5-ca5d-4cc7-95f0-7b01a890bb30`.
+  Owns only `dev/research/stack10rnx3_review_sol_2026-10-31.md` plus isolated CPU proofs. Same exact pins/F1-F6/
+  KEEP constraints; explicitly do not read current Kimi review or exchange conclusions before report hash sealed.
+  No GPU/build/SSH/queue/H200/okc/git. Source/gates vs hardware qualification separate; no ALLOWED_BASES changes.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
