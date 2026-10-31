@@ -23,6 +23,31 @@ keeper timer/service stopped. No automatic restart is authorized. Local implemen
 Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mailbox confirmation:
 `20261031-1207_vm_stopped_fresh_go_required.md`.
 
+## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
+
+On the next worker completion, allocate the freed slot to priority1 below. One inventory at 12:39 CET found three
+implementation workers active (KPERM3 fixes, exact-decode proof, prepare_fast), so root plus those workers fills
+the four-agent concurrency limit. Do not poll them or cancel useful work just to create a review slot.
+
+1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
+   Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
+   proofs; require exact candidate-specific layout/backend/validation/late-compiler/finite-budget/no-JIT gates.
+   Handoff `GROKBOT_answer_2026-10-31_1237_rnx3_kimi_fixes.md`. Verified rnx3w
+   `d9f6ed5e3b1bc4e093e32eff4a319453`, rnx3 `e4a5e63147b2b72db74016f9ed676997` (diagnostic only).
+   MD5SUMS_stack10r3 plus j1b_v2/ and j3_cold_v2/ manifests define the closure. This is a new exact-source review,
+   not permission to enable any ALLOWED_BASES entry or run a job. Another vendor review remains a release prerequisite.
+2. **New Sol re-review task** for J2v2 v3 + alygg77 v3, never a continuation of the old Sol review. Prior report
+   `portable_jobs_2026-10-31/review_j2v2_alygg77v2_sol.md`; full fix map
+   `GROKBOT_answer_2026-10-31_1232_j2v2_alygg77_v3_ready.md`. Verified MD5SUMS_v3
+   `bb8064896cd3baae24575cd79ee9cead`; alygg v3 manifest `9338d72e4fb41dadc8a17e57059bb12d`.
+   Check B1-B3/S1-S3 with actual route readers/closure/profile schema/ledger and23/23 old-fails/new-passes fixtures.
+   Old MD5SUMS is v2 history and intentionally does not match edited shared files; require versioned v3 release.
+   Review the raised15300s queue cap against concrete success budgets/current GO deadline, allowed-policy route
+   drift versus stable causal arms, and the deliberately unpinned fallback submission.py read: reject unsealed
+   executed dependencies, not just pin comments. J2/J2' candidate manifests remain TBD, no release from a harness PASS.
+
+No new review delegate is claimed started by these pending rows. VM stays off until a concrete package is cleared.
+
 ## Recovery after a context handoff or a provider switch (do this first)
 1. Read this thread's current provider without changing it. At recovery on 10-31 11:07 CET it is `codex` /
    `gpt-6.1-sol`, xhigh. Preserve the user's provider choice. The first Claude account (`claudeAgent`) remains
