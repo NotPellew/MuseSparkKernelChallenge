@@ -31,11 +31,18 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Active: Sonnet HIGH OpenCode prepare_fast v2 repairs plus independent Kimi and Sol rnx4w/base+J1b/J3v3 reviews.
-Integrityv5 completed NEEDS FIX; fixes and proposed core batch-hours/cost returned to KernelLab. J2v4 fixes plus
-newbudget seal also owned there. Root plus three workers fills limit. Next: resolve base/harness review findings,
-seal full normal/fallback/stress/directSGLang-comparison package, then run ready core batches. KPERM3v3/RTAB
-remain held behind Monday serving go/no-go evidence; no candidate/hardware qualification yet.
+LATEST USER PRIORITY: today/tomorrow maximize useful short H200 optimization experiments: reduce operations,
+instructions, memory cost and idle/launch/synchronization time; explore documented and undocumented mechanisms.
+The12-14.5GPUh estimate was a PROPOSED reservation, NOT runnable jobs. Both localqueues confirmed0active lines
+at13:16UTC; no reviewed released job was waiting. Do not confuse planned hours with ready work again.
+Active: Kimi first rnx4 review; NEW Sonnet HIGH short-experiment builder; NEW Astra ULTRA BLIND ideation.
+Full serving-readiness implementation and redundant second-vendor rnx4 review were cancelled via task_cancel
+for this reprioritization, preserving artifacts. prepare_fast v2 completed/held. Root plus3workers fillslimit.
+NEXT: deliver ONE small reviewable causal test first, use freed reviewer slot for its scoped review, root executes
+ready H200 tests under existing weekendGO. Individual controlled diagnostics need not wait for full candidate/
+J2/integrity/serving acceptance. No experimental result is qualification; official correctness/portability/rules,
+clock/profile evidence for performance claims and final board/serving qualification still apply. RTAB formalheld.
+
 
 **COMPLETE / NEEDS FIX: integrity v5 independent review** (report/task below), no duplicate implementation. Handoff
 `GROKBOT_answer_2026-10-31_1350_integrity_v5.md`3596be3f953dc3eebc5721c704ea1eef; unread pointer consumed.
@@ -281,12 +288,16 @@ New recovery work (full task IDs, different prefixes):
   and skipsenv/global cleanup; F3 baremd5 approval/no versionedtoolbinding +base double-readTOCTOU; F4latefailure
   omittedfromtopbuilds_err despite schedulererror. CPU55+2expectedfailures reproduced and six diagnosticpairs
   byteidentical, existingbase/packagepins unchanged. Genericfutureemission/diagnosticdraft NOTREADY; noGPU.
-- **RUNNING**,13:51 CET: Sonnet HIGH OpenCode prepare_fast v2 repair continuation, task
+- **COMPLETE / REVIEW PENDING**, read14:17 CET: Sonnet HIGH OpenCode prepare_fast v2 repair continuation, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A451dbab1-34eb-4102-a0c7-da0555b561f6`.
   Owns only prepare_fast/ +KB, NEW v2 package/seals, preserve v1. Fix allF1-F4 with actualboundary deterministic
   negatives/validcontrols, full invokedloaderidentity preserved. CPU-only; no compiler/GPU/H200/SSH/queue/okc/git.
   Emptyapprovalpolicy/no candidate; rnx4 reviewedhandoff required before successor adaptation. No base/shared/
   J2 edits or opportunistic approval; oldbase expectedfailures remain unqualified. Estimates remain CLAIMED.
+  Delivered v2/REVIEW_FINDING_MAP.md read; author103CPUtests+2oldbaseexpectedfailures on3.14/3.12,
+  v1preserved, v2MD5SUMSdc583b155e4df1354d47b472c242506a. Allfourfixes claimed, not independentlyaccepted.
+  Emptyapproval/no candidate. rnx3/rnx4 exactanchors explicitlyFAIL, so successorport stillneeded; deferred
+  behind immediateH200 exploration. No GPU/compiler/runtime/SASS claim. KB6abc99aab19c48fe099fed25840d8f1d.
 - **COMPLETE / PROPOSAL HELD**, read13:38 CET: Sol6.1 xhigh prospective formal RTAB contract/power-budget design, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A5827c6a1-fd36-4cb5-8901-6a100b89b73f`.
   Owns `dev/research/rtab_formal_design_sol_2026-10-31.md` and scoped math scripts/receipts in
@@ -356,12 +367,32 @@ New recovery work (full task IDs, different prefixes):
   Owns only `dev/research/stack10rnx4_review_kimi_2026-10-31.md` plus CPU scratch. Union ofbothprevious rnx3
   reports, actual exceptioncleanup/compilererrors/testisolation/rc/strictmatrix/receipt/phase/hook/runtime seals,
   one-layout/lawfulbackend/BF16/FP32/TP/Lt preservation, independent regeneration. Author72/72 notacceptance.
-  No fixes/GPU/build/SSH/H200/queue/okc/git; reportsealed before futurecurrentreviewcomparison. Nextfree slotSol.
-- **RUNNING**,14:11 CET: NEW independent second-vendor Sol6.1 xhigh rnx4w/rnx4+J1b/J3v3 review, task
+  No fixes/GPU/build/SSH/H200/queue/okc/git; reportsealed before comparison. Completion frees a slot for a
+  scoped experiment review; final second-vendor base review is deferred under the new user priority.
+- **CANCEL REQUESTED / REPLACED**,14:20 CET: second-vendor Sol6.1 xhigh rnx4w/rnx4+J1b/J3v3 review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A81e8ed5e-21ce-4bf6-a861-1b281f61e7a5`.
   Owns only `dev/research/stack10rnx4_review_sol_2026-10-31.md` plus CPU scratch, exact1358pins andunion
   ofbothold rnx3findings. Do notread currentKimi report before ownseal; no fixes/GPU/build/SSH/queue/okc/git.
   Source/gate/mode/hardware readiness separate. No ALLOWED_BASES promotion; rootruns only releasedpackages.
+  task_cancel issued after user shifted immediate objective to exploration; preserve any partialreport/proofs,
+  no PASS/completion inferred. Kimi first review continues. Freshnewreview needed later for finalqualification.
+- **CANCEL REQUESTED / REPLACED**,14:20 CET: newly started serving_readiness fullpackage implementation,
+  task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A667f86e0-478b-4b7d-890d-360cca499383`.
+  Briefowned only serving_readiness/+KB. Cancelled via task_cancel for user's new high-throughput experiment
+  priority; preserve partialartifacts, no readiness/qualification claimed. Replaced by narrower test-pack below.
+- **RUNNING**,14:21 CET: NEW Sonnet5.5 HIGH shortH200 experiment builder,
+  task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A9f5159d4-4d6a-4a39-9966-983b9d0b13df`.
+  Owns dev/research/h200_explore_2026-10-31/ +dev/kb/h200_explore_2026-10-31.md. Existing reviewed/preflighted
+  causalbench FIRST; one10-30minute bounded microbenchmark/operator A/B+A/A, CPUchecked/preregistered/pinned,
+  rootruncommand/limitation, botharmnsys and clean graph/P4 for timing claims. Thenincremental6-8shorttest pack,
+  no giantserving framework/no need optionalwholecandidatequalification for scopedoperator diagnostics.
+  No base/shared/board edits, git/GPU/H200/queue/okc. Rootruns only reviewedreadyjobs; no rollout/submitclaims.
+- **RUNNING**,14:21 CET: NEW AstraULTRA BLIND hard-problem research,
+  task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A5a3b4027-6add-49f2-a806-7ebdde566929`.
+  Owns only dev/research/h200_blind_ideas_astra_2026-10-31.md. Baseline/spec/publicprimarysources only;
+  NO activeoptimizedcandidate/ledger/mailbox/otheragentconclusions/currentpriority reading. Newoperations/idle
+  mechanisms, portable/legal scope, causalcontrol/falsifier/bytesops/time moved, predictions CLAIMED. No coding/
+  reviews/experiments/GPU/H200/git. Seal independentreport before compare. Don't steer with implementation.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
