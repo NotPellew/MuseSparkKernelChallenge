@@ -144,7 +144,7 @@ function block(svg, F, sh, y0, X, W, LEFT){
           <circle cx="${xc}" cy="${py + rowH / 2}" r="2.6" fill="var(--ink)"/><circle cx="${xc}" cy="${y + rowH / 2}" r="2.6" fill="var(--bg)" stroke="var(--ink)"/>
           <rect x="${xc - 4}" y="${Math.min(py, y)}" width="8" height="${2 * rowH + gapR}" fill="transparent"/></g>`); }
       else if (k.gap > 0){ const xa = X(pr.end), xb = X(k.start);
-        out.push(`<g class="hv" data-tip="${esc(`<b>Idle ${f(k.gap)} µs</b> between #${pr.pos} and #${k.pos}: no kernel resident. ${tag('trace')} No PDL at T = ${sh.T} (PDL_MAX_T = 32). ${tag('source')}`)}">
+        out.push(`<g class="hv" data-tip="${esc(`<b>Idle ${f(k.gap)} µs</b> between #${pr.pos} and #${k.pos}: no kernel resident. ${tag('trace')} No PDL at T = ${sh.T} (PDL_MAX_T = 32). ${tag('source')} PDL on at these boundaries was tested: NOISE, no measurable gain (KB D-RF-PDLX: −0.10 / −0.04 / +0.09 % vs A/A +0.10 %).`)}">
           <rect x="${xa}" y="${yS - 4}" width="${Math.max(2, xb - xa)}" height="${2 * rowH + gapR + 8}" fill="var(--idle)" opacity=".22"/>
           <line x1="${(xa + xb) / 2}" x2="${(xa + xb) / 2}" y1="${py + rowH / 2}" y2="${y + rowH / 2}" stroke="var(--idle)" stroke-width="1.2" stroke-dasharray="2 2"/>
           <text x="${(xa + xb) / 2}" y="${yS - 7}" text-anchor="middle" style="fill:var(--idle);font-size:10px">${f(k.gap,2)}</text>

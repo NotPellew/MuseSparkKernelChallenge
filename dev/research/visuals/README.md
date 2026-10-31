@@ -58,19 +58,22 @@ python3 -B dev/research/visuals/build/build_pages.py                          # 
 ## Outputs (md5)
 | path | md5 | bytes |
 |---|---|---|
-| `build/build_pages.py` | `2d81f86141fdc2e02268317d0aaa4e24` | 54298 |
+| `build/build_inline.py` | `450e1cf8b9e0a180761e7621505827ca` | 34980 |
+| `build/build_pages.py` | `37eebffb2ebeb59be71e2ac2e18f046e` | 54698 |
 | `build/extract.py` | `cbd818796866dda7b66ab029f8a4edae` | 12992 |
 | `build/model.py` | `31e45240ca63bdfa9578a232c813111f` | 25642 |
 | `data/check_final_tables.json` | `5ae56bb2eae08df9833e2aa88b2fd261` | 1656 |
+| `data/check_inline.json` | `860113fcfc745219e6fc99f20124b63f` | 1408 |
 | `data/floors_board.json` | `32af5be44b4ebc5f7ba183056b5104f9` | 134899 |
 | `data/floors_cand.json` | `439c9f57e37357f0818fcb30487cfb14` | 130353 |
 | `data/model.json` | `b00de881ad10121d0624cc52e521505d` | 1117002 |
 | `data/trace_board.json` | `173076a5e1568dd094284aad8bd48e5e` | 86503 |
 | `data/trace_cand.json` | `fa82c2602c4c36918c910d2230482996` | 88189 |
-| `index.html` | `7285cfa899398823799658bec14532b7` | 18003 |
+| `index.html` | `60b4d4f767be95a3dbca71d258005d80` | 18278 |
+| `inline.html` | `64808b7e0a9371d6ac1d363247a49ece` | 88983 |
 | `kernels.html` | `128a4f175d9bde949f1d51e82de4b92b` | 860146 |
 | `lifecycle.html` | `2a635f09bfcbfdd6e562c3e475cde3ac` | 866022 |
-| `timeline.html` | `4c36d5ad3705a273d30b0ccbba190395` | 868406 |
+| `timeline.html` | `c67c5ab0022163592c5f1d0dfbef6a6f` | 868531 |
 
 ## inline.html (compact page for the chat frame)
 `inline.html` (88,060 characters, limit 512,000 per page; target < 450,000): one page of 728 px width, theme CSS variables only (no fixed
@@ -87,7 +90,7 @@ python3 -B dev/research/visuals/build/build_inline.py --check      # CPU only; w
 
 | path | md5 | bytes |
 |---|---|---|
-| `inline.html` | `288c1a7b73e86351878dfe34b46ebc93` | 88858 |
-| `build/build_inline.py` | `47f4d8638d44b34fcd3eef998e4cb56c` | 34831 |
-| `data/check_inline.json` | `292f7a4b53046e821fd5e8b1d4964da9` | 1408 |
+| `inline.html` | `64808b7e0a9371d6ac1d363247a49ece` | 88983 |
+| `build/build_inline.py` | `450e1cf8b9e0a180761e7621505827ca` | 34980 |
+| `data/check_inline.json` | `860113fcfc745219e6fc99f20124b63f` | 1408 |
 | input `data/model.json` | `b00de881ad10121d0624cc52e521505d` | 1117002 |

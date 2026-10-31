@@ -183,7 +183,8 @@ def timeline_html(shapes):
             src = next(c["text"] for k in a["kernels"] for c in k["causes"]["before"] if "PDL_MAX_T" in c["text"])
             thr = re.search(r"PDL_MAX_T = (\d+)", src).group(1)
             note = (f"T = {sh['T']} &gt; PDL_MAX_T = {thr}: no PDL, every kernel starts after an idle gap "
-                    f"({len(gaps)} gaps in stack10, Σ {f2(a['idle_total'])} µs; v2bw4 Σ {f2(b['idle_total'])} µs) {tag('trace')}")
+                    f"({len(gaps)} gaps in stack10, Σ {f2(a['idle_total'])} µs; v2bw4 Σ {f2(b['idle_total'])} µs) {tag('trace')} "
+                    f"PDL on at these boundaries was tested: noise, no measurable gain (KB D-RF-PDLX: −0.10 / −0.04 / +0.09 % vs A/A +0.10 %).")
         dc = a["clean_us"] - b["clean_us"]
         stats = (f"nsys span stack10 {f2(a['span'])} vs v2bw4 {f2(b['span'])} µs ({a['span'] - b['span']:+.2f}) · "
                  f"clean P1 {f2(a['clean_us'])} vs {f2(b['clean_us'])} µs ({dc:+.2f}, {100 * dc / b['clean_us']:+.2f} %) · "
