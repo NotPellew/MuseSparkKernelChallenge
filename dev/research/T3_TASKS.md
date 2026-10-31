@@ -4,12 +4,14 @@ T3 keeps this file current: add a row when it starts a delegate or a box job, an
 Every delegate writes its result to the deliverable path below, so a result survives even if its wake-up is lost.
 
 ## Recovery after a context handoff or a provider switch (do this first)
-1. `t3_thread_configure` (no arguments) shows this thread's provider. It must be one that is not rate-limited.
-   Until Nov 2 08:00 CET use `claude-cybrex1` / `claude-opus-5-5`; the first account (`claudeAgent`) is at its weekly limit.
+1. Read this thread's current provider without changing it. At recovery on 10-31 11:07 CET it is `codex` /
+   `gpt-6.1-sol`, xhigh. Preserve the user's provider choice. The first Claude account (`claudeAgent`) remains
+   limited; Claude continuations use their existing `claude-cybrex1` or OpenCode assignment.
 2. `t3_queue list`: queued runs keep the provider they were requested on. A stale run on a rate-limited provider flips the
    whole thread back to it when it starts (10-31 10:48 CET: run 1306 did this; Yannic's "Continue" then failed).
    Read such a run's text (`t3_queue read`), note what it says, then `t3_queue cancel` it.
-3. For every open row below: check its deliverable file; if it is missing, call `task_status` with the full task ID.
+3. For every open row below: check its deliverable file and recover its terminal result once. Do not poll a running
+   delegate: its completion wakes T3. A partially written deliverable is not a completed result.
 4. Read every file in `dev/research/mailbox/to_t3/`.
 5. **If runs failed on a usage limit, restart them one after another, not in a burst (Yannic 10-31).** Start the next only
    after the previous one finished, preferably on a provider that is not limited. Priority order for today's set:
@@ -26,9 +28,16 @@ Task ID prefix: `node:delegated-task:command%3Amcp%3A0f290333-964f-4a37-912f-7a8
 
 | started (CET) | task ID suffix | model | job | deliverable |
 |---|---|---|---|---|
-| 10-31 10:40 | `9a687e10-ba8a-4a79-8213-6c729e903b60` | Fable 5.1 xhigh (claude-cybrex1) | sealed T3 plan from the six-agent ideation (blind vs KernelLab's) | `dev/research/ideas_visuals_2026-10-31/PLAN_T3_fable.md` + md5 |
-| 10-31 10:49 | `711c7442-f786-49ad-a1f5-380136210696` | Sol 6.1 xhigh (codex) | wire sol_gate v2.1.1 into the box result path | `h200/sol_check.py` (proposed) + report in its reply |
-| 10-31 10:58 | `c2a7bdb7-9637-4e94-a891-82366d12bd80` | DeepSeek V4.1 Flash max (opencode) | blind check of B2 / B3 on stack10 | `dev/research/b2b3_blind_check_deepseek_2026-10-31.md` |
+| recovered 10-31 11:07 | see interrupted continuations below | | No delegate from the original prefix remains open | |
+
+New recovery work (full task IDs, different prefixes):
+- **RUNNING**, 11:08 CET: collect existing box jobs 0762-0765, Sol 6.1 xhigh, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Ae5c42855-e5ee-4d7d-9111-e28aac55c823`.
+  Deliverable `dev/kb/recovery_box0762_0765_2026-10-31.md`; wait on those jobs, no new runs, queue changes or retries.
+- **RESUMED**, 11:08 CET: existing Idea 2 implementation thread `54934d48`, provider `claude-cybrex1`, Opus 5.5 high;
+  continuation task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A3acbdc1b-0fce-4ad2-8f86-797d59671321`.
+  Deliverable remains `problems/decode_layer/rtab/README.md` + local logs. This is the only resumed Claude recovery.
+  On completion, collect its terminal result and resume the Opus ideation finish next. Do not poll either task.
 
 Restarts of the runs killed by the first account's usage limit (Yannic 10-31 ~11:05: restart them properly). These have a
 different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c87da193157f%3Adelegate-task%3A`
@@ -40,9 +49,17 @@ different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c
 | 10-31 11:00 | `cce6f69c-7959-46e5-840c-d575787b5695` | Opus 5.5 max (opencode anthropic) | finish Opus ideation: §4 microbench + portability (`3955092b`) | `dev/research/ideas_visuals_2026-10-31/opus_v2.md` |
 | 10-31 11:00 | `3586dc67-e395-42bd-a42c-72e9a23b987d` | Sonnet 5.5 max (opencode anthropic) | finish Sonnet ideation: completeness + portability (`9454583d`) | `dev/research/ideas_visuals_2026-10-31/sonnet_v2.md` |
 
+Recovery 10-31 11:07 CET: all four restart tasks above were **interrupted**, not running. The existing
+implementation continuation `54934d48` was resumed at 11:08 (new task ID above); do not relaunch the other three in parallel. Next order: Opus finish,
+Sonnet finish, Fable ideation. The T3 plan is already complete and needs no restart. Read the resume tool result for
+its task ID; completion wakes this thread. Local jobs retain the current 8 GB cap, overriding stale 12 GB commands.
+
 ## Done or failed (results read by T3)
 | task ID suffix | model | result |
 |---|---|---|
+| `9a687e10-ba8a-4a79-8213-6c729e903b60` | Fable 5.1 | COMPLETE, result read 11:07 CET. `PLAN_T3_fable.md` sealed `eb5eb4d7316c4cfbf43fff187624fc8c`. KernelLab plan still absent; do not compare before its seal. One-layout and D1 rules remain binding over any plan proposal. |
+| `711c7442-f786-49ad-a1f5-380136210696` | Sol 6.1 | COMPLETE, result read 11:07 CET. Opt-in `h200/sol_check.py` `a6b94a2e44a61e5e5ff1da818bff282f`; report `dev/kb/h200_sol_wiring_2026-10-31.md`. Agent reports 47 CPU tests passed; no box execution. Existing alygg job writes `b*.json` but merger expects `block_*.json`: fix before using merged output. |
+| `c2a7bdb7-9637-4e94-a891-82366d12bd80` | DeepSeek Flash | COMPLETE, result read 11:07 CET. B2/B3 CONFIRMED in `b2b3_blind_check_deepseek_2026-10-31.md`; attention output and MoE w2 output also require BF16-boundary coverage. Extra reviewer, not a sole acceptance review. |
 | `31ae7fe3-9a75-43d2-9c85-f0a4cbeb5cb2` | Sol 6.1 | J1/J2 review `dev/research/portable_jobs_2026-10-31/review_sol.md` (3b2db551): NEEDS FIX, 6 blockers |
 | `27d84bd9-1cd5-4c29-9b40-a503b7b9c0eb` | Sonnet 5.5 | visuals cite D-RF-PDLX; `build_inline.py --check` ok |
 | `950cf2b1-3742-44d6-9492-c48acde4c86f` | DeepSeek (Cursor) | FAILED: Cursor monthly cap; relaunched as `c2a7bdb7` |
@@ -54,8 +71,15 @@ different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c
 - J1/J2 fixed per review 3b2db551; J2 parametrised (candidate path + md5) for rnx2 / rnx2w.
 - Box-ready job lines: item 2 bf16_proj sm_90a, item 2 prefill candidate, integrity_v4 on rnx.
 - Blind plan `dev/research/ideas_visuals_2026-10-31/PLAN_kernellab.md` + md5.
+- 11:07 recovery ack: jobs 0762-0765 already queued; no duplicate queueing. Current J2 is held pending J2v2 fixes
+  and a new review. Include SOL opt-in before final exit. Cold-prepare guard must avoid entering unbounded JIT work;
+  timing a cold Marlin call afterward alone cannot enforce the 300 s prepare limit.
 
 ## Box (`okc-h200p`; never the stale `okc-h200` alias)
 | job | what | result |
 |---|---|---|
 | 0761-J1_portable_cold | cold prepare + correctness, rnx then rn | `J1 VERDICT FAIL (rnx rc 1, rn rc 1)`: gate G3 (path line / "skipped at" / "stopped at" in the prepare log); rnx cold prepare 342.5 s. Analysis requested from KernelLab. |
+| 0762-j1b-judgelike | warm SGLang cache, fresh ext/triton; final prepared-state correctness | Queued by previous turn, exclusive. Recovery snapshot: one running / three queued across 0762-0765. No terminal result collected yet. |
+| 0763-item2-bf16-sm90a | bf16 r13hybrid correctness sweep | Already queued, shared; do not duplicate. |
+| 0764-item2-prefill-hard2b | prefill hard2b correctness sweep | Already queued, shared; do not duplicate. |
+| 0765-integrity-v4-stack10 | integrity canary matrix, includes graph timing | Already queued, exclusive; diagnostic on existing board file, not candidate acceptance. |
