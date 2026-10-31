@@ -46,12 +46,15 @@ New recovery work (full task IDs, different prefixes):
   continuation task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A3acbdc1b-0fce-4ad2-8f86-797d59671321`.
   Deliverable remains `problems/decode_layer/rtab/README.md` + local logs. This is the resumed implementation task.
   Collect its terminal result on completion; Opus research was separately resumed below. Do not poll either task.
-- **RESUMED**, 11:11 CET, Yannic's explicit research selection: existing Opus research thread `cce6f69c`,
+- **COMPLETE**, result collected 11:39 CET: existing Opus research thread `cce6f69c`,
   OpenCode `anthropic/claude-opus-5-5`, max, continuation task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A916c4ab2-b955-4e7a-874a-d8da94053843`.
-  Deliverable `dev/research/ideas_visuals_2026-10-31/opus_v2.md` + its existing scratch. Finish the original research
-  report only; no implementation or H200 runs. Root supplied implementation context and priorities in steering;
-  this continuation must be marked influenced, not blind/independent. The original earlier report remains separate.
+  Deliverable `dev/research/ideas_visuals_2026-10-31/opus_v2.md`, full MD5 verified
+  `67f7e6ee2b32e3ab8d23b4de5ebb1830`; original `opus.md` unchanged at `6a6bda2b2b47074af0dec9ab27e718b7`.
+  Continuation explicitly marked influenced/not blind. No add-on proof work, new GPU, H200 or okc execution.
+  New CPU census: `opus_scratch/stage_loops.py` and `.out`; representative loop 325 vs upstream 295 instructions,
+  PRMT 16 vs 4, LDS 8 vs 5; compiler evidence only, not a runtime win. Source-loop variants differ; no exact-count
+  adoption gate or accepted impossibility result follows. Evidence passed to Sonnet implementation only.
   Existing non-portable dead-column microbench results are diagnostics only; no rerun to fill a report section.
   Sonnet `3586dc67` and Fable `bc127322` remain interrupted under the latest request.
 - **RUNNING**, 11:26 CET: NEW Sonnet 5.5 HIGH implementation, `claude-cybrex1`, task
@@ -63,6 +66,11 @@ New recovery work (full task IDs, different prefixes):
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   No separate proof implementer has been started. Scope correction was delivered to the existing Opus run;
   preserve provenance of any material produced before correction. Future implementation must use a separate brief.
+- **RUNNING**, 11:40 CET: Sol 6.1 xhigh cross-vendor release review of J2v2 + alygg77 v2, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A7098f280-623f-4179-ad8a-cc2183dd825e`.
+  Owns only `dev/research/portable_jobs_2026-10-31/review_j2v2_alygg77v2_sol.md`, read-only source/CPU review.
+  No H200/okc/git; root executes released jobs. Review distinguishes harness-ready from candidate/run-ready;
+  rnx2 manifest is still TBD, so a clean harness review alone cannot release that job.
 
 Restarts of the runs killed by the first account's usage limit (Yannic 10-31 ~11:05: restart them properly). These have a
 different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c87da193157f%3Adelegate-task%3A`
@@ -112,6 +120,10 @@ its task ID; completion wakes this thread. Local jobs retain the current 8 GB ca
 - 11:28 note conveys new implementation GO and requests the next ready reviewed/sealed root-run command separately
   from the full desk bundle. Root executes H200; KernelLab retains corrected base + job fixes and must not duplicate
   Sonnet's KPERM3 implementation. Its description of an Opus proof add-on is superseded by the withdrawal above.
+- KernelLab 1137: J2v2 MD5SUMS `b88deb0d2d47310cc09a0d8ddc868707` and alygg77 v2 job `8624f58a`
+  READY FOR REVIEW; assigned Sol review above, nothing queued. keep2 A/A fix addresses pybind Context collision;
+  old renamed-A/A receipts are suspect until reviewed. rnx2/w must retain the two Lt extension sources.
+  KernelLab corrected its plan seal time to 11:11:59 CET; MD5 `8fcf3fd55c75693f47b2c642b69232c2` unchanged.
 
 ## Box (`okc-h200p`; never the stale `okc-h200` alias)
 
