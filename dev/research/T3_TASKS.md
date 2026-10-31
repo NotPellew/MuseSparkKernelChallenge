@@ -31,17 +31,93 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
+2026-10-31 14:21 UTC /15:21 CET: Solreceiptanalysis COMPLETE batch0766_0768_results_sol.md.
+XP1SASS90/32emulation/540distinctcapturedarmsizes+5patterns passed; then torch.sum(flush,out=sink) TypeError.
+XP2static16arms+192distincteagerchecks passed, sameCPUreproducedTypeError BEFOREgraphchecks. BothwarmINVALID.
+XP3query0/attrs1,ordinarygranted0/compressedgranted1,64MiBroundtriptrue: validGRANTEDeligibility, notengagement/speed.
+VM rootconfirmedSTOPPED14:17:38UTC, HOLDarmed; no reruns. Rootsharedexactcause with bothversionedbuilders.
+NEW SonnetHIGH XP3v2builder taskded67b2a-58b9-42e7-98d7-a4fa64d0884b, ownsONLYxp3_v2/ and ownKB.
+Active3builders: XP1v2ClaudeSonnetHIGH, XP2v2OpenCodeSonnetHIGH, XP3v2ClaudeSonnetHIGH. No newresearch/reviewslotuntilcompletion.
+Sourcepins/reviews/releasedcommands/resultsreport are milestone; fulltimings remainHELD pendingnewseals/reviews.
+Atmostonestart/hour: laststart14:10UTC; nextattempt noearlier15:10UTC (sourcevmctlrules exacttimestamp governs).
+
+
+2026-10-31 14:17 UTC /15:17 CET: all0766-0768 terminal; originalwatcherfetchrc23 traced to XP3resulttempdir0700.
+Rootchowned ONLYexactXP3results, rsyncrecoveredrc0 (all3treesnowlocal); transport_recovery.json hashes allXP3files.
+OriginalLOGS_MISSINGretained. HOLD_START armed; rootconfirmed VM STOPPED afterwatcherstoprc0 at14:17:38UTC (3.15/24h daily).
+Receiptcollector steeredwith recoveryfacts, noGPUrerun. Warmv2/fulltimingbuildersstillversionedonly. No latencyquoted.
+
+
+2026-10-31 14:15 UTC /15:15 CET: rootreleased3 reviewed diagnostics, clockPASS1830/3201 at14:13:16UTC,
+actualnvcc13.0.88. Jobs0766XP1warm rc3(warmchildrc1),0767XP3probe rc0(rawreceiptneedsmanualadjudication),
+0768XP2warm rc3. No reruns, no performanceclaims. Watcher fetching allrawresults beforeVMstop; VMstillRUNNING14:15:52UTC.
+NEW Solreceiptcollector backgroundtask bc7f52d9-e060-4707-9c86-0380eeeb5228 (fullprefixstandarddelegate-task)
+report dev/research/h200_explore_2026-10-31/batch0766_0768_results_sol.md; LOCALreadonlyreceipts, noGPU/remoteactions.
+SonnetXP1 fullv2 continuation ead53f3c-7402-4f1d-86f2-37a91d3f7b54 and OpenCodeSonnetXP2v2 continuation
+459df0bf-a23c-4866-9e50-f6435fde28c3 running versionedrepairsonly; sealedv1/common/runtimepins preserved.
+Bothbuilders steered with actualfailedwarmstatus toreadfetchedlogs, notinterpretunknowncause. Root+3workersfull.
+No warmtiming may bequoted. Nextrootwake: consumeanalysis, confirmVMstopped/HOLDarmed and publishactualoutcomes.
+
+
+2026-10-31 14:10-14:12 UTC /15:10-15:12 CET: XP1warmv2review RUN-READY db35b4b69c5f0af12ccc46c3fe58d288;
+XP3probe RUN-READY with manualerroradjudication; XP2warm RUN-READY fixednumericalscreenonly (unsounduniversalbound).
+OneVMstart requested14:10UTC at refreshed1.09USD/GPUh (<2); VM RUNNING, containerup inprogress. No commits/push duringup.
+Rootbatch explore_warm_probe_20261031.spec has3 independentexclusivegroups, freshOUTs,16m/10m/15mqueuecaps.
+All3fulltimingjobs remainHELD, warmtimingsignored. Actualdevice GPU-417689ee-46b6-51d4-c501-50c17841a7c8 H200,
+driver580.173.02, supported1830/3201 verified. Rootwillset/readback supportedpair afterlegacyup finishesbeforeunhold.
+Operationalreviewpayloadcopies in h200/batches/: XP3 onlyresultparent relocated; XP2 innerpayloadverbatim.
+No GPUdiagnostic has completed yet; no reported speedup. Stopwhenthese readyjobsdrain, no keepalive.
+
+
+2026-10-31 14:03 UTC / 15:03 CET: XP1 warmv2 delivered, manifest712d30f883bcb43049c86bb9ddd6db55.
+NEW scoped Sol6.1xhigh release review:
+node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A71f1c175-043d-465d-94bd-7369e9cd0890
+Report xp1_warm_v2_review_sol.md; only F1 containment+exactwarm receipts/closure, not fulltimingF2-F8.
+Builder idle; nextfullXP1v2 waits slot. Active3reviews: XP1warmv2,XP2,XP3. HELDrootbatch prepared:
+h200/batches/xp1_warm_v2_20261031.spec /t3-xp1-warm-v2 /freshxp1_warm_v2_20261031_attempt1 /16mqueue.
+Readonly VM STOPPED; laststart11:03UTC, laststop11:07UTC, daily3.04/24h. Spotquote14:01UTC effective
+1.09USD/GPUh (<2); REFRESH at actualrelease. No VMstart allowed merelyforreview. Warmhas no speedverdict.
+
+
+2026-10-31 14:00 UTC / 15:00 CET: XP1 review COMPLETE/HOLD as packaged. Report xp1_review_sol.md
+md5a3450a32a328ad801ffcb157f61d6fe0. F1 whole-attempt cleanup/deadline blocks standalone warm release;
+no CUDA-source blocker found. F2-F8 interpretation gaps (profile mandatory+coverage, strictfinite/completeness,
+actualemptygraph/gross samples, clocks/windows, streamtrace, closure/.soidentity, fullAA SASS) keep headlineHELD.
+Existing t3-xp1-alu-v1 stays#HOLD; no GPU result. SonnetHIGH implementation continuation started:
+node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A51539371-d694-4309-af0a-a5f41e9a79fa
+FIRST deliver minimal sealed warm-only supervisor+CPU resistantdescendant proof, unchangedv1 build+warm;
+report milestone before fulltimingv2 repairs. XP1v1/common/XP3 preserved; nextnewreview needed for repair.
+Active: Sonnet repair, SolXP2review, SolXP3review. No new XP5 start while these fillslots.
+
+
+2026-10-31 13:58 UTC / 14:58 CET: XP2 builder completed; no GPU run. NEW Sol6.1 xhigh scoped review:
+node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Ae664263b-9ebe-4fa8-954a-083ab00e8894
+Report dev/research/h200_explore_2026-10-31/xp2_review_sol.md. Separate first warm/numerical attempt from full
+performance-claim readiness. Prereg114f0a2eaa7874d0d70dfe9f318f8b8d. Review externalP4 closure, indexing,
+reference/bound, firsthardware launch, timing/profiling/cleanup and realisticcaps. Root corrects stale builder
+queue alias okc-h200 to okc-h200p. No attention integration before hardware result. At dispatch all3worker slots were reviews; XP1 since completed and its builder resumed (see latestentry). No polling; completions wake root. VM has not been started for these experiments.
+
+
+2026-10-31 13:57 UTC / 14:57 CET: XP3 delivered, compile/CPU-only; full manifest
+640eda2ee675151778fd60ceb99c7faa, prereg1487f9462ca6bd1ab396cada999178d6.
+NEW background Sol6.1 xhigh review task:
+node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A08d5019f-3439-4b13-804e-df5b0bd7415c
+Report dev/research/h200_explore_2026-10-31/xp3_review_sol.md. Separate probe-only build/availability/roundtrip
+verdict and full timing verdict. Probe may clear independently of XP1 timing. No GPU/operational actions by reviewer.
+XP3 builder idle; XP5 implementation waits for a free slot. Read1448 KernelLab ack: their lane owns J2v5/integrityv6
+and potential kl_short diagnostic only; no overlap with XP directories. No reply requested.
+
+
 LATEST USER PRIORITY: today/tomorrow maximize useful short H200 optimization experiments: reduce operations,
 instructions, memory cost and idle/launch/synchronization time; explore documented and undocumented mechanisms.
 The12-14.5GPUh estimate was a PROPOSED reservation, NOT runnable jobs. Both localqueues confirmed0active lines
 at13:16UTC; no reviewed released job was waiting. Do not confuse planned hours with ready work again.
-XP1 is BUILT/CPU+compilechecked and under NEW scoped Sol review; heldrootrelease prepared, drycheckPASS.
-Active: SolXP1review, OpenCodeSonnetXP2builder, SonnetXP3compression continuation. Remaining Kimi rnx4 review
-cancelrequested via task_cancel to prioritize experiments; preservepartialproofs, no qualificationPASS inferred.
-Rootplus3workers fillslimit. Held label t3-xp1-alu-v1 /h200/batches/xp1_explore_20261031.spec /freshOUT
-h200/results/xp1_alu_20261031_attempt1. No VMstart/remotequeue yet. Onscopedreviewclearance root refreshesprice,
-startsonebatch, asserts supported1830/3201 underhostrunlock (legacyup1980notaccepted), runsapprovedscope.
-No extra candidate/base/J2 qualification prerequisite for this independent synthetic operator experiment.
+Current after batch0766-0768: rootexecuted XP1warmv2, XP3probeonly, XP2warmonly under scopedreviews.
+XP1/XP2warm INVALID from torch.sum APIerror after boundednumericalpasses; XP3GRANTEDeligibility+64MiBroundtrip.
+No timing/speed claim. VM confirmedSTOPPED14:17:38UTC, HOLDarmed; laststart14:10UTC, one/hourrule remains.
+Active: SonnetXP1v2 repair, OpenCodeSonnetXP2v2 repair, SonnetXP3v2 builder; allversioned, oldseals preserved.
+Fulltimingjobs HELD until newseals/reviews. No additional base/J2 qualification prerequisite for isolateddiagnostics.
+Root refreshesprice<2 and applies supported1830/3201 readback before a distinct approvedfuturebatch.
 NEXT: deliver ONE small reviewable causal test first, use freed reviewer slot for its scoped review, root executes
 ready H200 tests under existing weekendGO. Individual controlled diagnostics need not wait for full candidate/
 J2/integrity/serving acceptance. No experimental result is qualification; official correctness/portability/rules,
