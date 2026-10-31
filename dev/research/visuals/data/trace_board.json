@@ -1,0 +1,3920 @@
+{
+ "side": "board",
+ "file": "v2bw4",
+ "path": "problems/decode_layer/np2rr_v2b/cand_v2bw4.py",
+ "sqlite": "h200/results/ft1/decode/p2/nsys_board.sqlite",
+ "streams_in_db": [
+  7,
+  18,
+  22,
+  26,
+  30,
+  34,
+  38,
+  42,
+  46,
+  50,
+  54,
+  58,
+  62
+ ],
+ "sync_records_in_db": 3639,
+ "shapes": [
+  {
+   "idx": 0,
+   "tag": "d1s",
+   "T": 1,
+   "label": "batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1",
+   "text": "batch 1, ctx 80000, layer sliding, page 1, dist soft",
+   "load": "decode 1",
+   "weight": 46,
+   "span": 72.144,
+   "span_p10": 71.392,
+   "span_p90": 72.64,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)3, (int)1, (int)4, (int)2, (int)6, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,3,1,4,2>",
+     "dur": 9.696,
+     "exA": 9.696,
+     "exB": 9.024,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 9.696,
+     "dur_p10": 9.6,
+     "dur_p90": 9.952,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 76,
+      "smem": 167760,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "qkv"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)1, (bool)0, (int)13>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 5.76,
+     "exA": 5.088,
+     "exB": 3.136,
+     "gap": 0.0,
+     "ovl": 0.672,
+     "start": 9.024,
+     "end": 14.784,
+     "dur_p10": 5.568,
+     "dur_p90": 5.92,
+     "start_p10": 8.896,
+     "start_p90": 9.216,
+     "launch": {
+      "block": [
+       128,
+       1,
+       1
+      ],
+      "grid": [
+       32,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 102,
+      "smem": 58368,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,4,1,4,1>",
+     "dur": 6.56,
+     "exA": 3.92,
+     "exB": 5.808,
+     "gap": 0.0,
+     "ovl": 2.624,
+     "start": 12.176,
+     "end": 18.72,
+     "dur_p10": 6.336,
+     "dur_p90": 6.784,
+     "start_p10": 12.0,
+     "start_p90": 12.384,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 82,
+      "smem": 75328,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "o"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.056,
+     "exA": 4.336,
+     "exB": 2.56,
+     "gap": 0.0,
+     "ovl": 0.736,
+     "start": 17.984,
+     "end": 23.072,
+     "dur_p10": 4.992,
+     "dur_p90": 5.152,
+     "start_p10": 17.792,
+     "start_p90": 18.208,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 92,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)8, (int)1, (int)6, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,4,1,8,1>",
+     "dur": 21.36,
+     "exA": 18.848,
+     "exB": 20.912,
+     "gap": 0.0,
+     "ovl": 2.496,
+     "start": 20.592,
+     "end": 42.0,
+     "dur_p10": 20.8,
+     "dur_p90": 21.76,
+     "start_p10": 20.32,
+     "start_p90": 20.8,
+     "launch": {
+      "block": [
+       544,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 90,
+      "smem": 211152,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "pooler+router"
+    },
+    {
+     "pos": 5,
+     "name": "void okc::moe_fused<(bool)0>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 22.992,
+     "exA": 22.56,
+     "exB": 21.76,
+     "gap": 0.0,
+     "ovl": 0.448,
+     "start": 41.52,
+     "end": 64.48,
+     "dur_p10": 22.752,
+     "dur_p90": 23.552,
+     "start_p10": 40.64,
+     "start_p90": 41.888,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 145,
+      "smem": 214912,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 6,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)1, (int)1, (int)8, (int)2, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,1,1,8,2>",
+     "dur": 4.656,
+     "exA": 3.408,
+     "exB": 3.872,
+     "gap": 0.0,
+     "ovl": 1.232,
+     "start": 63.248,
+     "end": 67.808,
+     "dur_p10": 4.576,
+     "dur_p90": 4.736,
+     "start_p10": 62.432,
+     "start_p90": 63.648,
+     "launch": {
+      "block": [
+       416,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 69,
+      "smem": 118320,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "unpooler"
+    },
+    {
+     "pos": 7,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.056,
+     "exA": 4.32,
+     "exB": 5.056,
+     "gap": 0.0,
+     "ovl": 0.736,
+     "start": 67.12,
+     "end": 72.144,
+     "dur_p10": 4.992,
+     "dur_p90": 5.12,
+     "start_p10": 66.304,
+     "start_p90": 67.552,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 101,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.52,
+    "head_p10": 2.784,
+    "head_p90": 3.744,
+    "flush_us": 122.7205,
+    "host_lead_us": 2098.1355000000003,
+    "host_lead_min_us": 86.506,
+    "graph_launch_api_us": 7.548,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 1,
+   "tag": "d1f",
+   "T": 1,
+   "label": "batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1",
+   "text": "batch 1, ctx 80000, layer full, page 1, dist soft",
+   "load": "decode 1",
+   "weight": 16,
+   "span": 84.2725,
+   "span_p10": 83.168,
+   "span_p90": 84.864,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)3, (int)1, (int)4, (int)2, (int)6, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,3,1,4,2>",
+     "dur": 9.824,
+     "exA": 9.824,
+     "exB": 9.056,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 9.824,
+     "dur_p10": 9.568,
+     "dur_p90": 10.432,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 76,
+      "smem": 167760,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "qkv"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)1, (bool)0, (int)11>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 11.728,
+     "exA": 10.96,
+     "exB": 8.848,
+     "gap": 0.0,
+     "ovl": 0.768,
+     "start": 9.056,
+     "end": 20.768,
+     "dur_p10": 11.456,
+     "dur_p90": 12.096,
+     "start_p10": 8.928,
+     "start_p90": 9.568,
+     "launch": {
+      "block": [
+       128,
+       1,
+       1
+      ],
+      "grid": [
+       252,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 126,
+      "smem": 58368,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,4,1,4,1>",
+     "dur": 6.736,
+     "exA": 3.84,
+     "exB": 6.032,
+     "gap": 0.0,
+     "ovl": 2.912,
+     "start": 17.872,
+     "end": 24.592,
+     "dur_p10": 6.496,
+     "dur_p90": 7.104,
+     "start_p10": 17.568,
+     "start_p90": 18.944,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 82,
+      "smem": 75328,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "o"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 4.96,
+     "exA": 4.256,
+     "exB": 2.56,
+     "gap": 0.0,
+     "ovl": 0.704,
+     "start": 23.936,
+     "end": 28.864,
+     "dur_p10": 4.896,
+     "dur_p90": 5.056,
+     "start_p10": 23.52,
+     "start_p90": 24.8,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 92,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)8, (int)1, (int)6, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,4,1,8,1>",
+     "dur": 20.065,
+     "exA": 17.6485,
+     "exB": 19.681,
+     "gap": 0.0,
+     "ovl": 2.4,
+     "start": 26.48,
+     "end": 46.7045,
+     "dur_p10": 19.777,
+     "dur_p90": 21.185,
+     "start_p10": 26.112,
+     "start_p90": 27.712,
+     "launch": {
+      "block": [
+       544,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 90,
+      "smem": 211152,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "pooler+router"
+    },
+    {
+     "pos": 5,
+     "name": "void okc::moe_fused<(bool)0>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 29.936,
+     "exA": 29.536,
+     "exB": 28.224,
+     "gap": 0.0,
+     "ovl": 0.416,
+     "start": 46.3045,
+     "end": 76.641,
+     "dur_p10": 29.76,
+     "dur_p90": 31.264,
+     "start_p10": 45.729,
+     "start_p90": 47.744,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 145,
+      "smem": 214912,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 6,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)1, (int)1, (int)8, (int)2, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,1,1,8,2>",
+     "dur": 4.672,
+     "exA": 3.104,
+     "exB": 3.904,
+     "gap": 0.0,
+     "ovl": 1.696,
+     "start": 75.0085,
+     "end": 79.857,
+     "dur_p10": 4.512,
+     "dur_p90": 5.312,
+     "start_p10": 74.145,
+     "start_p90": 75.936,
+     "launch": {
+      "block": [
+       416,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 69,
+      "smem": 118320,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "unpooler"
+    },
+    {
+     "pos": 7,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.04,
+     "exA": 4.336,
+     "exB": 5.04,
+     "gap": 0.0,
+     "ovl": 0.704,
+     "start": 79.137,
+     "end": 84.2725,
+     "dur_p10": 4.992,
+     "dur_p90": 5.28,
+     "start_p10": 78.144,
+     "start_p90": 79.809,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 101,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.424,
+    "head_p10": 2.688,
+    "head_p90": 3.648,
+    "flush_us": 123.392,
+    "host_lead_us": 2269.1040000000003,
+    "host_lead_min_us": 97.27,
+    "graph_launch_api_us": 7.3425,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 2,
+   "tag": "d16s",
+   "T": 16,
+   "label": "batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic",
+   "text": "batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft",
+   "load": "decode 16",
+   "weight": 46,
+   "span": 141.472,
+   "span_p10": 140.608,
+   "span_p90": 142.976,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void sk2_kernel<(int)1, (int)16, (int)3, (int)1, (int)4, (int)2, (int)5, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,16,3,1,4,2>",
+     "dur": 10.048,
+     "exA": 10.048,
+     "exB": 9.296,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 10.048,
+     "dur_p10": 9.888,
+     "dur_p90": 10.688,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 71,
+      "smem": 182080,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "qkv"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)1, (bool)0, (int)1>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 8.736,
+     "exA": 8.048,
+     "exB": 6.176,
+     "gap": 0.0,
+     "ovl": 0.768,
+     "start": 9.296,
+     "end": 18.064,
+     "dur_p10": 8.448,
+     "dur_p90": 9.408,
+     "start_p10": 9.12,
+     "start_p90": 9.856,
+     "launch": {
+      "block": [
+       128,
+       1,
+       1
+      ],
+      "grid": [
+       16,
+       16,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 123,
+      "smem": 58368,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,16,4,1,4,1>",
+     "dur": 6.592,
+     "exA": 3.936,
+     "exB": 5.824,
+     "gap": 0.0,
+     "ovl": 2.624,
+     "start": 15.424,
+     "end": 22.0,
+     "dur_p10": 6.4,
+     "dur_p90": 7.2,
+     "start_p10": 15.296,
+     "start_p90": 16.096,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 80,
+      "smem": 91712,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "o"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.152,
+     "exA": 4.368,
+     "exB": 2.56,
+     "gap": 0.0,
+     "ovl": 0.768,
+     "start": 21.28,
+     "end": 26.4805,
+     "dur_p10": 5.024,
+     "dur_p90": 5.28,
+     "start_p10": 21.024,
+     "start_p90": 22.496,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       16,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 92,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)8, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,16,4,1,8,1>",
+     "dur": 21.296,
+     "exA": 18.6885,
+     "exB": 20.9765,
+     "gap": 0.0,
+     "ovl": 2.56,
+     "start": 23.808,
+     "end": 45.344,
+     "dur_p10": 21.088,
+     "dur_p90": 22.432,
+     "start_p10": 23.584,
+     "start_p90": 25.152,
+     "launch": {
+      "block": [
+       544,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 84,
+      "smem": 219328,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "pooler+router"
+    },
+    {
+     "pos": 5,
+     "name": "void okc::moe_fused<(bool)0>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 78.368,
+     "exA": 78.064,
+     "exB": 76.9605,
+     "gap": 0.0,
+     "ovl": 0.288,
+     "start": 45.024,
+     "end": 123.504,
+     "dur_p10": 77.696,
+     "dur_p90": 79.04,
+     "start_p10": 44.576,
+     "start_p90": 46.721,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 152,
+      "smem": 214912,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 6,
+     "name": "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,16,4,1,4,1>",
+     "dur": 14.688,
+     "exA": 13.264,
+     "exB": 14.192,
+     "gap": 0.0,
+     "ovl": 1.408,
+     "start": 122.0965,
+     "end": 136.896,
+     "dur_p10": 14.496,
+     "dur_p90": 15.456,
+     "start_p10": 121.345,
+     "start_p90": 123.393,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 84,
+      "smem": 112336,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "unpooler"
+    },
+    {
+     "pos": 7,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.12,
+     "exA": 4.544,
+     "exB": 5.12,
+     "gap": 0.0,
+     "ovl": 0.496,
+     "start": 136.304,
+     "end": 141.472,
+     "dur_p10": 5.024,
+     "dur_p90": 5.184,
+     "start_p10": 135.456,
+     "start_p90": 137.92,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       16,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 98,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.328,
+    "head_p10": 2.592,
+    "head_p90": 3.488,
+    "flush_us": 123.72800000000001,
+    "host_lead_us": 2910.6324999999997,
+    "host_lead_min_us": 96.556,
+    "graph_launch_api_us": 7.128500000000001,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 3,
+   "tag": "d16f",
+   "T": 16,
+   "label": "batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic",
+   "text": "batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft",
+   "load": "decode 16",
+   "weight": 16,
+   "span": 204.43200000000002,
+   "span_p10": 203.488,
+   "span_p90": 206.112,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void sk2_kernel<(int)1, (int)16, (int)3, (int)1, (int)4, (int)2, (int)5, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,16,3,1,4,2>",
+     "dur": 10.176,
+     "exA": 10.176,
+     "exB": 9.744,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 10.176,
+     "dur_p10": 10.048,
+     "dur_p90": 11.552,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 71,
+      "smem": 182080,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "qkv"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)1, (bool)1, (int)0>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 89.728,
+     "exA": 89.264,
+     "exB": 87.056,
+     "gap": 0.0,
+     "ovl": 0.496,
+     "start": 9.744,
+     "end": 99.776,
+     "dur_p10": 88.672,
+     "dur_p90": 90.912,
+     "start_p10": 9.504,
+     "start_p90": 11.168,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       264,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 128,
+      "smem": 62464,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,16,4,1,4,1>",
+     "dur": 6.368,
+     "exA": 3.84,
+     "exB": 5.904,
+     "gap": 0.0,
+     "ovl": 2.512,
+     "start": 97.136,
+     "end": 103.6485,
+     "dur_p10": 5.92,
+     "dur_p90": 7.328,
+     "start_p10": 96.448,
+     "start_p90": 97.888,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 80,
+      "smem": 91712,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "o"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.248,
+     "exA": 4.8,
+     "exB": 2.912,
+     "gap": 0.0,
+     "ovl": 0.464,
+     "start": 103.216,
+     "end": 108.304,
+     "dur_p10": 5.088,
+     "dur_p90": 5.376,
+     "start_p10": 102.241,
+     "start_p90": 104.352,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       16,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 92,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)8, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,16,4,1,8,1>",
+     "dur": 21.184,
+     "exA": 18.848,
+     "exB": 20.784,
+     "gap": 0.0,
+     "ovl": 2.352,
+     "start": 106.2085,
+     "end": 127.152,
+     "dur_p10": 20.736,
+     "dur_p90": 21.312,
+     "start_p10": 105.185,
+     "start_p90": 107.2,
+     "launch": {
+      "block": [
+       544,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 84,
+      "smem": 219328,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "pooler+router"
+    },
+    {
+     "pos": 5,
+     "name": "void okc::moe_fused<(bool)0>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 59.2005,
+     "exA": 58.8005,
+     "exB": 57.872,
+     "gap": 0.0,
+     "ovl": 0.416,
+     "start": 126.752,
+     "end": 186.049,
+     "dur_p10": 57.888,
+     "dur_p90": 61.088,
+     "start_p10": 125.953,
+     "start_p90": 128.064,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 152,
+      "smem": 214912,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 6,
+     "name": "void sk2_kernel<(int)1, (int)16, (int)4, (int)1, (int)4, (int)1, (int)5, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,16,4,1,4,1>",
+     "dur": 14.816,
+     "exA": 13.52,
+     "exB": 14.56,
+     "gap": 0.0,
+     "ovl": 1.296,
+     "start": 184.785,
+     "end": 199.4565,
+     "dur_p10": 14.432,
+     "dur_p90": 15.168,
+     "start_p10": 183.68,
+     "start_p90": 185.569,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 84,
+      "smem": 112336,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "unpooler"
+    },
+    {
+     "pos": 7,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.168,
+     "exA": 4.944,
+     "exB": 5.168,
+     "gap": 0.0,
+     "ovl": 0.24,
+     "start": 199.264,
+     "end": 204.432,
+     "dur_p10": 5.088,
+     "dur_p90": 5.824,
+     "start_p10": 198.081,
+     "start_p90": 200.481,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       16,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 98,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.6,
+    "head_p10": 3.008,
+    "head_p90": 3.808,
+    "flush_us": 123.713,
+    "host_lead_us": 3639.446,
+    "host_lead_min_us": 97.717,
+    "graph_launch_api_us": 7.513,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 4,
+   "tag": "d32s",
+   "T": 32,
+   "label": "batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic",
+   "text": "batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft",
+   "load": "decode 32",
+   "weight": 46,
+   "span": 163.6005,
+   "span_p10": 161.856,
+   "span_p90": 165.408,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)3, (int)1, (int)4, (int)2, (int)4, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,3,1,4,2>",
+     "dur": 11.4885,
+     "exA": 11.4885,
+     "exB": 11.0245,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 11.4885,
+     "dur_p10": 11.232,
+     "dur_p90": 12.672,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 100,
+      "smem": 219184,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "qkv"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)1, (bool)0, (int)1>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 10.512,
+     "exA": 10.048,
+     "exB": 8.64,
+     "gap": 0.0,
+     "ovl": 0.464,
+     "start": 11.0245,
+     "end": 21.6485,
+     "dur_p10": 10.272,
+     "dur_p90": 11.968,
+     "start_p10": 10.752,
+     "start_p90": 12.448,
+     "launch": {
+      "block": [
+       128,
+       1,
+       1
+      ],
+      "grid": [
+       8,
+       32,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 123,
+      "smem": 58368,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)2, (int)2, (int)2, (int)2, (int)3, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,2,2,2,2>",
+     "dur": 6.4,
+     "exA": 4.544,
+     "exB": 6.208,
+     "gap": 0.0,
+     "ovl": 1.824,
+     "start": 19.8245,
+     "end": 26.2245,
+     "dur_p10": 6.336,
+     "dur_p90": 6.72,
+     "start_p10": 19.36,
+     "start_p90": 21.216,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 78,
+      "smem": 100016,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "o"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.056,
+     "exA": 4.816,
+     "exB": 2.848,
+     "gap": 0.0,
+     "ovl": 0.32,
+     "start": 25.9685,
+     "end": 31.1525,
+     "dur_p10": 4.993,
+     "dur_p90": 5.6,
+     "start_p10": 25.632,
+     "start_p90": 27.489,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       32,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 92,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)2, (int)2, (int)2, (int)2, (int)5, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,2,2,2,2>",
+     "dur": 16.416,
+     "exA": 14.16,
+     "exB": 15.8565,
+     "gap": 0.0,
+     "ovl": 2.208,
+     "start": 29.0405,
+     "end": 46.0,
+     "dur_p10": 16.224,
+     "dur_p90": 17.376,
+     "start_p10": 28.416,
+     "start_p90": 30.305,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 78,
+      "smem": 161984,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "pooler"
+    },
+    {
+     "pos": 5,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)1, (int)1, (int)8, (int)1, (int)4, (bool)0, (bool)1, (int)4, (int)3, float, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,1,1,8,1>",
+     "dur": 5.632,
+     "exA": 5.136,
+     "exB": 4.96,
+     "gap": 0.0,
+     "ovl": 0.48,
+     "start": 45.616,
+     "end": 51.216,
+     "dur_p10": 5.472,
+     "dur_p90": 5.824,
+     "start_p10": 44.288,
+     "start_p90": 46.304,
+     "launch": {
+      "block": [
+       320,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 91,
+      "smem": 215392,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "router"
+    },
+    {
+     "pos": 6,
+     "name": "_route_split",
+     "short": "_route_split",
+     "dur": 4.624,
+     "exA": 3.936,
+     "exB": 4.192,
+     "gap": 0.0,
+     "ovl": 0.72,
+     "start": 50.576,
+     "end": 55.184,
+     "dur_p10": 4.544,
+     "dur_p90": 4.768,
+     "start_p10": 49.28,
+     "start_p90": 51.328,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       32,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 40,
+      "smem": 64,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 7,
+     "name": "void okc::moe_fused<(bool)0>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 90.752,
+     "exA": 90.336,
+     "exB": 85.7925,
+     "gap": 0.0,
+     "ovl": 0.416,
+     "start": 54.768,
+     "end": 145.328,
+     "dur_p10": 89.472,
+     "dur_p90": 91.552,
+     "start_p10": 53.472,
+     "start_p90": 55.617,
+     "launch": {
+      "block": [
+       576,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 96,
+      "smem": 231168,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 8,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)4, (int)2, (int)2, (int)2, (int)3, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,4,2,2,2>",
+     "dur": 18.624,
+     "exA": 13.488,
+     "exB": 18.08,
+     "gap": 0.0,
+     "ovl": 4.928,
+     "start": 140.2085,
+     "end": 159.0405,
+     "dur_p10": 17.984,
+     "dur_p90": 19.2,
+     "start_p10": 139.008,
+     "start_p90": 142.464,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 116,
+      "smem": 149408,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "unpooler"
+    },
+    {
+     "pos": 9,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.088,
+     "exA": 4.592,
+     "exB": 5.088,
+     "gap": 0.0,
+     "ovl": 0.512,
+     "start": 158.4805,
+     "end": 163.6005,
+     "dur_p10": 5.056,
+     "dur_p90": 5.184,
+     "start_p10": 156.737,
+     "start_p90": 160.256,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       32,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 98,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 1.84,
+    "head_p10": 1.728,
+    "head_p90": 2.048,
+    "flush_us": 126.1765,
+    "host_lead_us": 3174.788,
+    "host_lead_min_us": 90.714,
+    "graph_launch_api_us": 8.745000000000001,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 5,
+   "tag": "d32f",
+   "T": 32,
+   "label": "batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic",
+   "text": "batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft",
+   "load": "decode 32",
+   "weight": 16,
+   "span": 320.017,
+   "span_p10": 319.233,
+   "span_p90": 321.249,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)3, (int)1, (int)4, (int)2, (int)4, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,3,1,4,2>",
+     "dur": 11.232,
+     "exA": 11.232,
+     "exB": 10.848,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 11.232,
+     "dur_p10": 11.072,
+     "dur_p90": 11.424,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 100,
+      "smem": 219184,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "qkv"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)1, (bool)1, (int)0>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 170.817,
+     "exA": 170.417,
+     "exB": 168.4165,
+     "gap": 0.0,
+     "ovl": 0.4,
+     "start": 10.848,
+     "end": 181.697,
+     "dur_p10": 170.336,
+     "dur_p90": 171.968,
+     "start_p10": 10.624,
+     "start_p90": 11.168,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       264,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 128,
+      "smem": 62464,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)2, (int)2, (int)2, (int)2, (int)3, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,2,2,2,2>",
+     "dur": 6.576,
+     "exA": 4.032,
+     "exB": 6.272,
+     "gap": 0.0,
+     "ovl": 2.496,
+     "start": 179.265,
+     "end": 185.904,
+     "dur_p10": 6.4,
+     "dur_p90": 6.88,
+     "start_p10": 178.656,
+     "start_p90": 180.544,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 78,
+      "smem": 100016,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "o"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.12,
+     "exA": 4.8,
+     "exB": 2.896,
+     "gap": 0.0,
+     "ovl": 0.304,
+     "start": 185.6,
+     "end": 190.7205,
+     "dur_p10": 5.024,
+     "dur_p90": 5.312,
+     "start_p10": 184.961,
+     "start_p90": 186.881,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       32,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 92,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)2, (int)2, (int)2, (int)2, (int)5, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,2,2,2,2>",
+     "dur": 16.288,
+     "exA": 14.08,
+     "exB": 15.728,
+     "gap": 0.0,
+     "ovl": 2.192,
+     "start": 188.5285,
+     "end": 204.8645,
+     "dur_p10": 16.064,
+     "dur_p90": 16.448,
+     "start_p10": 187.936,
+     "start_p90": 189.761,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 78,
+      "smem": 161984,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "pooler"
+    },
+    {
+     "pos": 5,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)1, (int)1, (int)8, (int)1, (int)4, (bool)0, (bool)1, (int)4, (int)3, float, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,1,1,8,1>",
+     "dur": 5.632,
+     "exA": 5.088,
+     "exB": 4.992,
+     "gap": 0.0,
+     "ovl": 0.56,
+     "start": 204.304,
+     "end": 209.8725,
+     "dur_p10": 5.536,
+     "dur_p90": 5.824,
+     "start_p10": 203.584,
+     "start_p90": 205.345,
+     "launch": {
+      "block": [
+       320,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 91,
+      "smem": 215392,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "router"
+    },
+    {
+     "pos": 6,
+     "name": "_route_split",
+     "short": "_route_split",
+     "dur": 4.576,
+     "exA": 3.904,
+     "exB": 4.112,
+     "gap": 0.0,
+     "ovl": 0.64,
+     "start": 209.2485,
+     "end": 213.7925,
+     "dur_p10": 4.512,
+     "dur_p90": 4.64,
+     "start_p10": 208.512,
+     "start_p90": 210.593,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       32,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 40,
+      "smem": 64,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 7,
+     "name": "void okc::moe_fused<(bool)0>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 88.689,
+     "exA": 88.209,
+     "exB": 83.664,
+     "gap": 0.0,
+     "ovl": 0.48,
+     "start": 213.3285,
+     "end": 302.193,
+     "dur_p10": 87.808,
+     "dur_p90": 89.6,
+     "start_p10": 212.64,
+     "start_p90": 214.721,
+     "launch": {
+      "block": [
+       576,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 96,
+      "smem": 231168,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 8,
+     "name": "void sk2_kernel<(int)2, (int)32, (int)4, (int)2, (int)2, (int)2, (int)3, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)0, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<2,32,4,2,2,2>",
+     "dur": 18.416,
+     "exA": 13.456,
+     "exB": 17.888,
+     "gap": 0.0,
+     "ovl": 4.896,
+     "start": 297.313,
+     "end": 315.425,
+     "dur_p10": 17.984,
+     "dur_p90": 18.784,
+     "start_p10": 296.32,
+     "start_p90": 298.049,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 116,
+      "smem": 149408,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "unpooler"
+    },
+    {
+     "pos": 9,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.136,
+     "exA": 4.608,
+     "exB": 5.136,
+     "gap": 0.0,
+     "ovl": 0.544,
+     "start": 314.8645,
+     "end": 320.017,
+     "dur_p10": 5.088,
+     "dur_p90": 5.248,
+     "start_p10": 314.049,
+     "start_p90": 316.065,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       32,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 98,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 1.856,
+    "head_p10": 1.728,
+    "head_p90": 2.048,
+    "flush_us": 125.728,
+    "host_lead_us": 4988.6085,
+    "host_lead_min_us": 110.591,
+    "graph_launch_api_us": 9.353,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 6,
+   "tag": "v1s",
+   "T": 8,
+   "label": "batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8",
+   "text": "batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft",
+   "load": "verify 1",
+   "weight": 46,
+   "span": 109.71199999999999,
+   "span_p10": 108.96,
+   "span_p90": 110.944,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)3, (int)1, (int)4, (int)2, (int)6, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,3,1,4,2>",
+     "dur": 9.92,
+     "exA": 9.92,
+     "exB": 9.472,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 9.92,
+     "dur_p10": 9.728,
+     "dur_p90": 10.688,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 76,
+      "smem": 167760,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "qkv"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)8, (bool)0, (int)15>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 8.576,
+     "exA": 8.208,
+     "exB": 5.024,
+     "gap": 0.0,
+     "ovl": 0.448,
+     "start": 9.472,
+     "end": 18.304,
+     "dur_p10": 8.16,
+     "dur_p90": 9.312,
+     "start_p10": 9.344,
+     "start_p90": 10.4,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       33,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 96,
+      "smem": 94208,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,4,1,4,1>",
+     "dur": 7.488,
+     "exA": 3.872,
+     "exB": 7.216,
+     "gap": 0.0,
+     "ovl": 3.568,
+     "start": 14.48,
+     "end": 22.2085,
+     "dur_p10": 6.88,
+     "dur_p90": 8.128,
+     "start_p10": 14.304,
+     "start_p90": 15.648,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 82,
+      "smem": 75328,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "o"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.184,
+     "exA": 4.88,
+     "exB": 2.912,
+     "gap": 0.0,
+     "ovl": 0.32,
+     "start": 21.9045,
+     "end": 27.072,
+     "dur_p10": 5.12,
+     "dur_p90": 5.312,
+     "start_p10": 21.312,
+     "start_p90": 22.528,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       8,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 92,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)8, (int)1, (int)6, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,4,1,8,1>",
+     "dur": 19.872,
+     "exA": 17.696,
+     "exB": 19.392,
+     "gap": 0.0,
+     "ovl": 2.208,
+     "start": 24.864,
+     "end": 44.96,
+     "dur_p10": 19.616,
+     "dur_p90": 20.736,
+     "start_p10": 24.224,
+     "start_p90": 25.632,
+     "launch": {
+      "block": [
+       544,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 90,
+      "smem": 211152,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "pooler+router"
+    },
+    {
+     "pos": 5,
+     "name": "void okc::moe_fused<(bool)0>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 56.6085,
+     "exA": 56.176,
+     "exB": 55.792,
+     "gap": 0.0,
+     "ovl": 0.448,
+     "start": 44.512,
+     "end": 100.8805,
+     "dur_p10": 55.776,
+     "dur_p90": 57.505,
+     "start_p10": 43.52,
+     "start_p90": 45.601,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 145,
+      "smem": 214912,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 6,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)1, (int)1, (int)8, (int)2, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,1,1,8,2>",
+     "dur": 4.656,
+     "exA": 3.856,
+     "exB": 4.3205,
+     "gap": 0.0,
+     "ovl": 0.832,
+     "start": 100.1445,
+     "end": 104.7515,
+     "dur_p10": 4.544,
+     "dur_p90": 4.832,
+     "start_p10": 99.456,
+     "start_p90": 101.376,
+     "launch": {
+      "block": [
+       416,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 69,
+      "smem": 118320,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "unpooler"
+    },
+    {
+     "pos": 7,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.088,
+     "exA": 4.768,
+     "exB": 5.088,
+     "gap": 0.0,
+     "ovl": 0.336,
+     "start": 104.608,
+     "end": 109.712,
+     "dur_p10": 5.056,
+     "dur_p90": 5.184,
+     "start_p10": 103.84,
+     "start_p90": 105.92,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       8,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 101,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.76,
+    "head_p10": 3.008,
+    "head_p90": 3.936,
+    "flush_us": 123.68,
+    "host_lead_us": 2545.0795,
+    "host_lead_min_us": 101.289,
+    "graph_launch_api_us": 7.3825,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 7,
+   "tag": "v1f",
+   "T": 8,
+   "label": "batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8",
+   "text": "batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft",
+   "load": "verify 1",
+   "weight": 16,
+   "span": 129.488,
+   "span_p10": 128.545,
+   "span_p90": 130.977,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)3, (int)1, (int)4, (int)2, (int)6, (bool)1, (bool)0, (int)1, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,3,1,4,2>",
+     "dur": 9.952,
+     "exA": 9.952,
+     "exB": 9.44,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 9.952,
+     "dur_p10": 9.792,
+     "dur_p90": 10.144,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       96,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 76,
+      "smem": 167760,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "qkv"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)8, (bool)0, (int)11>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 15.1365,
+     "exA": 14.656,
+     "exB": 11.888,
+     "gap": 0.0,
+     "ovl": 0.496,
+     "start": 9.44,
+     "end": 24.608,
+     "dur_p10": 15.008,
+     "dur_p90": 15.488,
+     "start_p10": 9.28,
+     "start_p90": 9.664,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       252,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 111,
+      "smem": 94208,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)4, (int)1, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,4,1,4,1>",
+     "dur": 7.12,
+     "exA": 3.808,
+     "exB": 6.784,
+     "gap": 0.0,
+     "ovl": 3.264,
+     "start": 21.36,
+     "end": 28.448,
+     "dur_p10": 6.912,
+     "dur_p90": 7.36,
+     "start_p10": 21.056,
+     "start_p90": 21.665,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 82,
+      "smem": 75328,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "o"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.088,
+     "exA": 4.768,
+     "exB": 2.88,
+     "gap": 0.0,
+     "ovl": 0.352,
+     "start": 28.0805,
+     "end": 33.264,
+     "dur_p10": 5.024,
+     "dur_p90": 5.248,
+     "start_p10": 27.904,
+     "start_p90": 28.64,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       8,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 92,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)4, (int)1, (int)8, (int)1, (int)6, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)1>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,4,1,8,1>",
+     "dur": 20.0165,
+     "exA": 17.856,
+     "exB": 19.6165,
+     "gap": 0.0,
+     "ovl": 2.24,
+     "start": 30.9925,
+     "end": 51.184,
+     "dur_p10": 19.712,
+     "dur_p90": 21.12,
+     "start_p10": 30.753,
+     "start_p90": 31.584,
+     "launch": {
+      "block": [
+       544,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 90,
+      "smem": 211152,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "pooler+router"
+    },
+    {
+     "pos": 5,
+     "name": "void okc::moe_fused<(bool)0>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 69.5525,
+     "exA": 69.1685,
+     "exB": 68.8805,
+     "gap": 0.0,
+     "ovl": 0.384,
+     "start": 50.8,
+     "end": 120.752,
+     "dur_p10": 68.8,
+     "dur_p90": 70.816,
+     "start_p10": 50.208,
+     "start_p90": 52.128,
+     "launch": {
+      "block": [
+       288,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 145,
+      "smem": 214912,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 6,
+     "name": "void sk2_kernel<(int)1, (int)8, (int)1, (int)1, (int)8, (int)2, (int)4, (bool)1, (bool)0, (int)2, (int)1, __nv_bfloat16, (bool)1, (bool)0>(CUtensorMap_st, const unsigned char *, const __nv_bfloat16 *, T12 *, const int2 *, int, unsigned int, int, int, int, int, unsigned long long *, const unsigned char *, float *, float *, int *, int, const __nv_bfloat16 *, float *, const float *, const int *, int *, int *, float *)",
+     "short": "sk2<1,8,1,1,8,2>",
+     "dur": 4.656,
+     "exA": 3.968,
+     "exB": 4.384,
+     "gap": 0.0,
+     "ovl": 0.672,
+     "start": 120.032,
+     "end": 124.688,
+     "dur_p10": 4.544,
+     "dur_p90": 4.736,
+     "start_p10": 118.945,
+     "start_p90": 121.377,
+     "launch": {
+      "block": [
+       416,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 69,
+      "smem": 118320,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "unpooler"
+    },
+    {
+     "pos": 7,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.12,
+     "exA": 4.864,
+     "exB": 5.12,
+     "gap": 0.0,
+     "ovl": 0.288,
+     "start": 124.4,
+     "end": 129.488,
+     "dur_p10": 5.056,
+     "dur_p90": 5.248,
+     "start_p10": 123.329,
+     "start_p90": 125.857,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       8,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 101,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.616,
+    "head_p10": 2.976,
+    "head_p90": 3.872,
+    "flush_us": 123.6165,
+    "host_lead_us": 2788.6435,
+    "host_lead_min_us": 99.213,
+    "graph_launch_api_us": 7.5585,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 8,
+   "tag": "v16s",
+   "T": 128,
+   "label": "batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic",
+   "text": "batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft",
+   "load": "verify 16",
+   "weight": 46,
+   "span": 242.9925,
+   "span_p10": 241.281,
+   "span_p90": 244.577,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void qb_4d509bcf5bddaa48::qb_kernel<(int)64, (int)36, (int)128, (int)3, (int)8, (int)539, (int)5, (bool)0>(CUtensorMap_st, CUtensorMap_st, __nv_bfloat16 *, int, unsigned long long *)",
+     "short": "qb_4d509bcf5bddaa48::qb_kernel",
+     "dur": 13.824,
+     "exA": 13.824,
+     "exB": 13.824,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 13.824,
+     "dur_p10": 13.76,
+     "dur_p90": 14.048,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       108,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 90,
+      "smem": 221328,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)8, (bool)0, (int)3>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 11.712,
+     "exA": 11.712,
+     "exB": 11.712,
+     "gap": 0.448,
+     "ovl": 0.0,
+     "start": 14.304,
+     "end": 26.096,
+     "dur_p10": 11.52,
+     "dur_p90": 12.736,
+     "start_p10": 14.208,
+     "start_p90": 14.528,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       8,
+       16,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 115,
+      "smem": 94208,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void ol_projection<(int)128, (int)128, (int)4, (int)3, (int)1, (int)1, (int)1>(CUtensorMap_st, CUtensorMap_st, const unsigned char *, __nv_bfloat16 *, int)",
+     "short": "ol_projection",
+     "dur": 6.496,
+     "exA": 6.496,
+     "exB": 6.496,
+     "gap": 0.704,
+     "ovl": 0.0,
+     "start": 26.816,
+     "end": 33.3285,
+     "dur_p10": 6.432,
+     "dur_p90": 6.624,
+     "start_p10": 26.56,
+     "start_p90": 27.648,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 90,
+      "smem": 196672,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.344,
+     "exA": 5.344,
+     "exB": 5.344,
+     "gap": 0.416,
+     "ovl": 0.0,
+     "start": 33.8245,
+     "end": 39.232,
+     "dur_p10": 5.344,
+     "dur_p90": 5.409,
+     "start_p10": 33.664,
+     "start_p90": 34.72,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 82,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "nvjet_sm90_tss_80x64_64x11_1x2_h_bz_TNN",
+     "short": "nvjet_sm90_tss_80x64_64x11_1x2_h_bz_TNN",
+     "dur": 24.352,
+     "exA": 24.352,
+     "exB": 24.352,
+     "gap": 0.416,
+     "ovl": 0.0,
+     "start": 39.76,
+     "end": 64.368,
+     "dur_p10": 23.936,
+     "dur_p90": 25.12,
+     "start_p10": 39.456,
+     "start_p90": 40.544,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       2,
+       58,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 219468,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 5,
+     "name": "_route",
+     "short": "_route",
+     "dur": 5.0885,
+     "exA": 5.0885,
+     "exB": 5.0885,
+     "gap": 0.384,
+     "ovl": 0.0,
+     "start": 64.752,
+     "end": 69.8245,
+     "dur_p10": 5.056,
+     "dur_p90": 5.248,
+     "start_p10": 64.032,
+     "start_p90": 65.504,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 48,
+      "smem": 64,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 6,
+     "name": "void okc::moe_fused<(bool)1>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 144.8,
+     "exA": 144.8,
+     "exB": 144.8,
+     "gap": 0.496,
+     "ovl": 0.0,
+     "start": 70.3685,
+     "end": 215.2325,
+     "dur_p10": 143.649,
+     "dur_p90": 146.304,
+     "start_p10": 69.76,
+     "start_p90": 71.232,
+     "launch": {
+      "block": [
+       576,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 96,
+      "smem": 231168,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 7,
+     "name": "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT",
+     "short": "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT",
+     "dur": 20.784,
+     "exA": 20.784,
+     "exB": 20.784,
+     "gap": 0.704,
+     "ovl": 0.0,
+     "start": 215.9845,
+     "end": 236.6405,
+     "dur_p10": 20.576,
+     "dur_p90": 21.153,
+     "start_p10": 214.369,
+     "start_p90": 217.601,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       2,
+       64,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 213268,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 8,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.92,
+     "exA": 5.92,
+     "exB": 5.92,
+     "gap": 0.288,
+     "ovl": 0.0,
+     "start": 236.9765,
+     "end": 242.9925,
+     "dur_p10": 5.792,
+     "dur_p90": 6.848,
+     "start_p10": 235.361,
+     "start_p90": 238.752,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 64,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.552,
+    "head_p10": 3.136,
+    "head_p90": 3.84,
+    "flush_us": 126.336,
+    "host_lead_us": 4078.728,
+    "host_lead_min_us": 94.047,
+    "graph_launch_api_us": 9.543,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 9,
+   "tag": "v16f",
+   "T": 128,
+   "label": "batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic",
+   "text": "batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft",
+   "load": "verify 16",
+   "weight": 16,
+   "span": 318.928,
+   "span_p10": 318.017,
+   "span_p90": 320.161,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "void qb_4d509bcf5bddaa48::qb_kernel<(int)64, (int)36, (int)128, (int)3, (int)8, (int)539, (int)5, (bool)0>(CUtensorMap_st, CUtensorMap_st, __nv_bfloat16 *, int, unsigned long long *)",
+     "short": "qb_4d509bcf5bddaa48::qb_kernel",
+     "dur": 13.824,
+     "exA": 13.824,
+     "exB": 13.824,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 13.824,
+     "dur_p10": 13.728,
+     "dur_p90": 13.985,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       108,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 90,
+      "smem": 221328,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)8, (bool)1, (int)0>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 101.9685,
+     "exA": 101.9685,
+     "exB": 101.9685,
+     "gap": 0.416,
+     "ovl": 0.0,
+     "start": 14.24,
+     "end": 116.432,
+     "dur_p10": 100.897,
+     "dur_p90": 103.008,
+     "start_p10": 14.176,
+     "start_p90": 15.232,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       264,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 80,
+      "smem": 114688,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void ol_projection<(int)128, (int)128, (int)4, (int)3, (int)1, (int)1, (int)1>(CUtensorMap_st, CUtensorMap_st, const unsigned char *, __nv_bfloat16 *, int)",
+     "short": "ol_projection",
+     "dur": 6.848,
+     "exA": 6.848,
+     "exB": 6.848,
+     "gap": 0.576,
+     "ovl": 0.0,
+     "start": 117.024,
+     "end": 123.8085,
+     "dur_p10": 6.752,
+     "dur_p90": 6.944,
+     "start_p10": 115.745,
+     "start_p90": 117.92,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 90,
+      "smem": 196672,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 5.472,
+     "exA": 5.472,
+     "exB": 5.472,
+     "gap": 0.448,
+     "ovl": 0.0,
+     "start": 124.3045,
+     "end": 129.7925,
+     "dur_p10": 5.44,
+     "dur_p90": 5.568,
+     "start_p10": 123.137,
+     "start_p90": 125.376,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 82,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "nvjet_sm90_tss_80x64_64x11_1x2_h_bz_TNN",
+     "short": "nvjet_sm90_tss_80x64_64x11_1x2_h_bz_TNN",
+     "dur": 23.936,
+     "exA": 23.936,
+     "exB": 23.936,
+     "gap": 0.448,
+     "ovl": 0.0,
+     "start": 130.2085,
+     "end": 154.273,
+     "dur_p10": 23.648,
+     "dur_p90": 24.288,
+     "start_p10": 129.057,
+     "start_p90": 131.424,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       2,
+       58,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 219468,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 5,
+     "name": "_route",
+     "short": "_route",
+     "dur": 5.12,
+     "exA": 5.12,
+     "exB": 5.12,
+     "gap": 0.32,
+     "ovl": 0.0,
+     "start": 154.609,
+     "end": 159.793,
+     "dur_p10": 5.088,
+     "dur_p90": 5.28,
+     "start_p10": 153.249,
+     "start_p90": 155.872,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 48,
+      "smem": 64,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 6,
+     "name": "void okc::moe_fused<(bool)1>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 130.545,
+     "exA": 130.545,
+     "exB": 130.545,
+     "gap": 0.416,
+     "ovl": 0.0,
+     "start": 160.2085,
+     "end": 290.817,
+     "dur_p10": 129.6,
+     "dur_p90": 131.488,
+     "start_p10": 158.881,
+     "start_p90": 161.376,
+     "launch": {
+      "block": [
+       576,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 96,
+      "smem": 231168,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 7,
+     "name": "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT",
+     "short": "nvjet_sm90_tst_128x64_64x8_1x2_h_bz_NNT",
+     "dur": 20.688,
+     "exA": 20.688,
+     "exB": 20.688,
+     "gap": 0.704,
+     "ovl": 0.0,
+     "start": 291.505,
+     "end": 312.305,
+     "dur_p10": 20.448,
+     "dur_p90": 21.024,
+     "start_p10": 289.921,
+     "start_p90": 292.865,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       2,
+       64,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 213268,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 8,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 5.952,
+     "exA": 5.952,
+     "exB": 5.952,
+     "gap": 0.288,
+     "ovl": 0.0,
+     "start": 312.593,
+     "end": 318.928,
+     "dur_p10": 5.888,
+     "dur_p90": 7.168,
+     "start_p10": 310.753,
+     "start_p90": 314.273,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 64,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.744,
+    "head_p10": 3.232,
+    "head_p90": 3.936,
+    "flush_us": 125.536,
+    "host_lead_us": 4976.4725,
+    "host_lead_min_us": 99.748,
+    "graph_launch_api_us": 9.001999999999999,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 10,
+   "tag": "v32s",
+   "T": 256,
+   "label": "batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic",
+   "text": "batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft",
+   "load": "verify 32",
+   "weight": 46,
+   "span": 324.51300000000003,
+   "span_p10": 323.457,
+   "span_p90": 325.601,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN",
+     "short": "nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN",
+     "dur": 18.08,
+     "exA": 18.08,
+     "exB": 18.08,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 18.08,
+     "dur_p10": 17.824,
+     "dur_p90": 19.36,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       128,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 225652,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)8, (bool)0, (int)3>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 14.896,
+     "exA": 14.896,
+     "exB": 14.896,
+     "gap": 0.256,
+     "ovl": 0.0,
+     "start": 18.336,
+     "end": 33.232,
+     "dur_p10": 14.784,
+     "dur_p90": 15.072,
+     "start_p10": 18.016,
+     "start_p90": 19.616,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       4,
+       32,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 115,
+      "smem": 94208,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void rl_early_projection<(int)256, (int)64, (int)5, (int)7, (int)1, (int)1, (int)1>(CUtensorMap_st, CUtensorMap_st, const unsigned char *, __nv_bfloat16 *, int)",
+     "short": "rl_early_projection",
+     "dur": 8.8,
+     "exA": 8.8,
+     "exB": 8.8,
+     "gap": 0.48,
+     "ovl": 0.0,
+     "start": 33.808,
+     "end": 42.56,
+     "dur_p10": 8.736,
+     "dur_p90": 9.344,
+     "start_p10": 33.344,
+     "start_p90": 35.136,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 154,
+      "smem": 204880,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 9.504,
+     "exA": 9.504,
+     "exB": 9.504,
+     "gap": 0.416,
+     "ovl": 0.0,
+     "start": 43.056,
+     "end": 52.576,
+     "dur_p10": 9.44,
+     "dur_p90": 9.536,
+     "start_p10": 42.624,
+     "start_p90": 44.48,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 82,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "nvjet_sm90_tss_144x64_64x8_1x1_v_bz_TNN",
+     "short": "nvjet_sm90_tss_144x64_64x8_1x1_v_bz_TNN",
+     "dur": 30.864,
+     "exA": 30.864,
+     "exB": 30.864,
+     "gap": 0.416,
+     "ovl": 0.0,
+     "start": 53.008,
+     "end": 84.48,
+     "dur_p10": 30.561,
+     "dur_p90": 32.0,
+     "start_p10": 52.512,
+     "start_p90": 54.56,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       128,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 229636,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 5,
+     "name": "_route",
+     "short": "_route",
+     "dur": 6.336,
+     "exA": 6.336,
+     "exB": 6.336,
+     "gap": 0.256,
+     "ovl": 0.0,
+     "start": 84.72,
+     "end": 91.008,
+     "dur_p10": 6.272,
+     "dur_p90": 6.56,
+     "start_p10": 83.713,
+     "start_p90": 85.76,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 48,
+      "smem": 64,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 6,
+     "name": "void okc::moe_fused<(bool)1>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 198.385,
+     "exA": 198.385,
+     "exB": 198.385,
+     "gap": 0.4,
+     "ovl": 0.0,
+     "start": 91.5365,
+     "end": 289.889,
+     "dur_p10": 197.184,
+     "dur_p90": 199.809,
+     "start_p10": 90.464,
+     "start_p90": 92.544,
+     "launch": {
+      "block": [
+       576,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 96,
+      "smem": 231168,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 7,
+     "name": "nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coopA_NNN",
+     "short": "nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coo",
+     "dur": 25.184,
+     "exA": 25.184,
+     "exB": 25.184,
+     "gap": 0.704,
+     "ovl": 0.0,
+     "start": 290.593,
+     "end": 315.841,
+     "dur_p10": 24.832,
+     "dur_p90": 25.728,
+     "start_p10": 289.633,
+     "start_p90": 291.617,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       128,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 213220,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 8,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 8.416,
+     "exA": 8.416,
+     "exB": 8.416,
+     "gap": 0.256,
+     "ovl": 0.0,
+     "start": 316.097,
+     "end": 324.513,
+     "dur_p10": 8.32,
+     "dur_p90": 8.48,
+     "start_p10": 315.105,
+     "start_p90": 317.28,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 64,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.584,
+    "head_p10": 3.008,
+    "head_p90": 3.648,
+    "flush_us": 128.192,
+    "host_lead_us": 5091.672500000001,
+    "host_lead_min_us": 101.037,
+    "graph_launch_api_us": 8.2725,
+    "n": 24,
+    "n_api": 24
+   }
+  },
+  {
+   "idx": 11,
+   "tag": "v32f",
+   "T": 256,
+   "label": "batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic",
+   "text": "batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft",
+   "load": "verify 32",
+   "weight": 16,
+   "span": 501.39300000000003,
+   "span_p10": 499.393,
+   "span_p90": 504.065,
+   "used": 24,
+   "dropped": 0,
+   "streams": [
+    7
+   ],
+   "kernels": [
+    {
+     "pos": 0,
+     "name": "nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN",
+     "short": "nvjet_sm90_tst_72x64_64x12_1x1_v_bz_TNN",
+     "dur": 18.096,
+     "exA": 18.096,
+     "exB": 18.096,
+     "gap": 0.0,
+     "ovl": 0.0,
+     "start": 0.0,
+     "end": 18.096,
+     "dur_p10": 17.728,
+     "dur_p90": 19.232,
+     "start_p10": 0.0,
+     "start_p90": 0.0,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       128,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 225652,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 1,
+     "name": "void <unnamed>::attn_kernel<(int)8, (bool)1, (int)0>(<unnamed>::Params)",
+     "short": "attn_kernel",
+     "dur": 194.4,
+     "exA": 194.4,
+     "exB": 194.4,
+     "gap": 0.288,
+     "ovl": 0.0,
+     "start": 18.4,
+     "end": 213.009,
+     "dur_p10": 193.344,
+     "dur_p90": 196.353,
+     "start_p10": 18.016,
+     "start_p90": 19.584,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       264,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 80,
+      "smem": 114688,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "attention"
+    },
+    {
+     "pos": 2,
+     "name": "void rl_early_projection<(int)256, (int)64, (int)5, (int)7, (int)1, (int)1, (int)1>(CUtensorMap_st, CUtensorMap_st, const unsigned char *, __nv_bfloat16 *, int)",
+     "short": "rl_early_projection",
+     "dur": 8.736,
+     "exA": 8.736,
+     "exB": 8.736,
+     "gap": 0.544,
+     "ovl": 0.0,
+     "start": 213.649,
+     "end": 222.353,
+     "dur_p10": 8.672,
+     "dur_p90": 8.928,
+     "start_p10": 212.192,
+     "start_p90": 215.201,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       128,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 154,
+      "smem": 204880,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 3,
+     "name": "_boundary1",
+     "short": "_boundary1",
+     "dur": 9.424,
+     "exA": 9.424,
+     "exB": 9.424,
+     "gap": 0.416,
+     "ovl": 0.0,
+     "start": 222.817,
+     "end": 232.1925,
+     "dur_p10": 9.344,
+     "dur_p90": 9.568,
+     "start_p10": 221.312,
+     "start_p90": 224.321,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 82,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 4,
+     "name": "nvjet_sm90_tss_144x64_64x8_1x1_v_bz_TNN",
+     "short": "nvjet_sm90_tss_144x64_64x8_1x1_v_bz_TNN",
+     "dur": 30.976,
+     "exA": 30.976,
+     "exB": 30.976,
+     "gap": 0.448,
+     "ovl": 0.0,
+     "start": 232.6245,
+     "end": 264.0805,
+     "dur_p10": 30.688,
+     "dur_p90": 31.936,
+     "start_p10": 231.168,
+     "start_p90": 234.433,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       128,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 229636,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 5,
+     "name": "_route",
+     "short": "_route",
+     "dur": 6.336,
+     "exA": 6.336,
+     "exB": 6.336,
+     "gap": 0.288,
+     "ovl": 0.0,
+     "start": 264.3045,
+     "end": 270.6245,
+     "dur_p10": 6.304,
+     "dur_p90": 6.496,
+     "start_p10": 262.56,
+     "start_p90": 265.985,
+     "launch": {
+      "block": [
+       256,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 48,
+      "smem": 64,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    },
+    {
+     "pos": 6,
+     "name": "void okc::moe_fused<(bool)1>(okc::Params)",
+     "short": "okc::moe_fused",
+     "dur": 195.9205,
+     "exA": 195.9205,
+     "exB": 195.9205,
+     "gap": 0.416,
+     "ovl": 0.0,
+     "start": 271.0405,
+     "end": 466.929,
+     "dur_p10": 194.849,
+     "dur_p90": 196.672,
+     "start_p10": 269.377,
+     "start_p90": 272.929,
+     "launch": {
+      "block": [
+       576,
+       1,
+       1
+      ],
+      "grid": [
+       132,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 96,
+      "smem": 231168,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "experts"
+    },
+    {
+     "pos": 7,
+     "name": "nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coopA_NNN",
+     "short": "nvjet_sm90_tst_128x128_64x6_1x1_v_bz_coo",
+     "dur": 25.136,
+     "exA": 25.136,
+     "exB": 25.136,
+     "gap": 0.672,
+     "ovl": 0.0,
+     "start": 467.601,
+     "end": 492.785,
+     "dur_p10": 24.8,
+     "dur_p90": 26.048,
+     "start_p10": 465.409,
+     "start_p90": 470.081,
+     "launch": {
+      "block": [
+       384,
+       1,
+       1
+      ],
+      "grid": [
+       1,
+       128,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 168,
+      "smem": 213220,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "dense_group"
+    },
+    {
+     "pos": 8,
+     "name": "_boundary2",
+     "short": "_boundary2",
+     "dur": 8.384,
+     "exA": 8.384,
+     "exB": 8.384,
+     "gap": 0.256,
+     "ovl": 0.0,
+     "start": 493.041,
+     "end": 501.393,
+     "dur_p10": 8.32,
+     "dur_p90": 8.448,
+     "start_p10": 491.137,
+     "start_p90": 495.681,
+     "launch": {
+      "block": [
+       512,
+       1,
+       1
+      ],
+      "grid": [
+       256,
+       1,
+       1
+      ],
+      "launch_type": 1,
+      "regs": 64,
+      "smem": 16384,
+      "stream": 7
+     },
+     "launch_variants": 1,
+     "role_ft1": "glue"
+    }
+   ],
+   "host": {
+    "head_us": 3.616,
+    "head_p10": 3.104,
+    "head_p90": 3.744,
+    "flush_us": 128.1445,
+    "host_lead_us": 7121.030000000001,
+    "host_lead_min_us": 117.15,
+    "graph_launch_api_us": 8.734,
+    "n": 24,
+    "n_api": 24
+   }
+  }
+ ]
+}

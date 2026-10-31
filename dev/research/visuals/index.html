@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Decode visuals · overview</title><style>
+:root{color-scheme:light;--bg:#fcfcfb;--panel:#f3f2ef;--ink:#0b0b0b;--ink2:#52514e;--ink3:#7a7974;--rule:#dddbd5;--grid:#ecebe7;
+--qkv:#2a78d6;--attention:#eb6834;--o:#1baf7a;--pooler:#eda100;--experts:#6250d6;--unpooler:#008300;--glue:#8a8984;
+--idle:#e34948;--pdl:#2a78d6;--timed:#e34948;--ours:#2a78d6;--harness:#8a8984;--magenta:#e87ba4;}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--bg:#1a1a19;--panel:#242422;--ink:#f0efec;
+--ink2:#c3c2b7;--ink3:#97968e;--rule:#3a3936;--grid:#2c2c2a;--qkv:#3987e5;--attention:#d95926;--o:#199e70;--pooler:#c98500;
+--experts:#9085e9;--unpooler:#008300;--glue:#8f8e88;--idle:#e66767;--pdl:#3987e5;--timed:#e66767;--ours:#3987e5;--harness:#8f8e88;--magenta:#d55181;}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1a1a19;--panel:#242422;--ink:#f0efec;--ink2:#c3c2b7;--ink3:#97968e;--rule:#3a3936;
+--grid:#2c2c2a;--qkv:#3987e5;--attention:#d95926;--o:#199e70;--pooler:#c98500;--experts:#9085e9;--unpooler:#008300;--glue:#8f8e88;
+--idle:#e66767;--pdl:#3987e5;--timed:#e66767;--ours:#3987e5;--harness:#8f8e88;--magenta:#d55181;}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;gap:18px;align-items:baseline;padding:12px 22px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--bg);z-index:5}
+header b{font-size:15px}header a{color:var(--ink2);text-decoration:none}header a.on{color:var(--ink);font-weight:600;border-bottom:2px solid var(--ink)}
+header .sp{flex:1}button.theme{background:none;border:1px solid var(--rule);color:var(--ink2);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{padding:16px 22px 60px;max-width:1500px}h1{font-size:20px;margin:6px 0 4px}h2{font-size:16px;margin:26px 0 6px}h3{font-size:14px;margin:16px 0 4px}
+p,li{color:var(--ink2);max-width:1100px}.muted{color:var(--ink3)}code{font-size:12.5px;background:var(--panel);padding:1px 4px;border-radius:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.ctl label{color:var(--ink2);font-size:13px}
+.seg button,.ctl select{background:var(--panel);color:var(--ink);border:1px solid var(--rule);padding:4px 9px;cursor:pointer;font:inherit;font-size:13px}
+.seg button{border-radius:0;margin-right:-1px}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on{background:var(--ink);color:var(--bg)}.ctl select{border-radius:6px}
+table{border-collapse:collapse;font-size:12.5px;margin:6px 0}th,td{padding:4px 7px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{color:var(--ink2);font-weight:600;background:var(--bg);cursor:default}th.s{cursor:pointer}td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.k{cursor:pointer}tr.k:hover td{background:var(--panel)}tr.det td{background:var(--panel)}
+.tag{display:inline-block;font-size:10.5px;padding:0 5px;border-radius:8px;border:1px solid var(--rule);color:var(--ink2);margin-right:5px;white-space:nowrap}
+.tag.trace{border-color:var(--qkv);color:var(--ink)}.tag.stamps{border-color:var(--o)}.tag.source{border-color:var(--experts)}
+.tag.computed{border-color:var(--ink3)}.tag.judge,.tag.log{border-color:var(--unpooler)}.tag.inference{border-style:dashed;border-color:var(--attention)}
+.tag.hypothesis,.tag.mechanism{border-style:dotted;border-color:var(--pooler)}.tag.notmeasured{border-color:var(--idle);border-style:dashed}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--ink2);margin:6px 0}
+.cards{display:flex;flex-wrap:wrap;gap:12px}.card{background:var(--panel);border-radius:10px;padding:12px 14px;min-width:220px;flex:1}
+.card .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.card .l{color:var(--ink2);font-size:12.5px}
+.causes{display:grid;grid-template-columns:repeat(3,minmax(260px,1fr));gap:14px;padding:6px 2px}.causes h4{margin:2px 0 4px;font-size:12.5px}
+.causes ul{margin:0;padding-left:16px}.causes li{margin:0 0 4px;font-size:12.5px;color:var(--ink)}
+#tip{position:fixed;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12px;
+max-width:440px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:none;z-index:20}#tip b{font-size:12.5px}
+svg text{fill:var(--ink);font:11px system-ui,sans-serif}svg .t2{fill:var(--ink2)}svg .t3{fill:var(--ink3)}
+.scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--bg)}
+.boxlink{display:block;padding:14px;border:1px solid var(--rule);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--panel)}
+.boxlink:hover{border-color:var(--ink3)}.boxlink b{font-size:15px}.boxlink span{display:block;color:var(--ink2);margin-top:4px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+</style></head><body><header><b>NotPellew decode layer · visuals</b><a href="index.html" class="on">Overview</a><a href="timeline.html" class="">Timeline (per decode step)</a><a href="kernels.html" class="">Per kernel</a><a href="lifecycle.html" class="">Lifecycle incl. prepare()</a><span class="sp"></span>
+<button class="theme" title="toggle light / dark">◐</button></header><main><h1>How our decode layer executes, kernel by kernel</h1>
+<p>Built by script from the measured FT-1 run of 2026-10-31 (window B, H200) and the judge / box prepare logs. Files: <b>stack10</b>
+(<code>problems/decode_layer/stack/stack10/cand_stack10.py</code>) and the board file <b>v2bw4</b> (<code>problems/decode_layer/np2rr_v2b/cand_v2bw4.py</code>). Every number on these pages
+comes from <code>data/model.json</code>, which the scripts in <code>build/</code> computed from the inputs listed in <code>README.md</code>.</p>
+<div class="grid3">
+<a class="boxlink" href="timeline.html"><b>1 · Timeline per decode step</b><span>Circuit-style lane diagram of one CUDA-graph replay per scored shape: host enqueue, the L2 flush, the graph's kernels on the GPU stream, PDL dependencies, idle gaps in µs. Compare stack10 and v2bw4 on one time axis.</span></a>
+<a class="boxlink" href="kernels.html"><b>2 · Per kernel</b><span>All 204 kernel rows (12 shapes × 2 files): exec, wait before, wait after, each with its cause and a label saying whether it is from the trace or an inference; exec vs the H200 floor with the bound type.</span></a>
+<a class="boxlink" href="lifecycle.html"><b>3 · Lifecycle incl. prepare()</b><span>Harness → prepare() (builds, repack, checks, warm-up) → graph capture → timed replays. The judge's timed boundary, ours vs harness, measured prepare() steps of 6 runs.</span></a></div>
+<h2>Three facts the trace shows first</h2><ul>
+<li>Every timed replay runs on <b>one CUDA stream</b> (stream 7): there are no cross-stream event waits in the decode graph. The "waits" are programmatic-dependent-launch (PDL) overlaps and launch gaps. <span class="tag trace">from trace</span></li>
+<li>At T ≤ 32 tokens (d1, d16, d32, v1) the chain has <b>no idle time</b>: each kernel launches early and overlaps its predecessor. At T = 128 / 256 (v16, v32) PDL is off by design (<code>PDL_MAX_T = 32</code>) and every kernel follows a 0.22–0.72 µs idle gap (median per position). <span class="tag trace">from trace</span><span class="tag source">from source</span></li>
+<li>The host enqueues each replay ≥ 77 µs before the GPU starts it, so the GPU never waits for the host in this run. <span class="tag trace">from trace</span></li></ul>
+<h2>Shapes (µs; click a tag for its timeline)</h2>
+<table><tr><th rowspan="2">tag</th><th rowspan="2">load</th><th rowspan="2">layer</th><th rowspan="2">T</th><th rowspan="2">weight</th><th colspan="2">stack10</th><th colspan="2">v2bw4</th><th rowspan="2">SOL</th><th colspan="2">stack10</th><th colspan="2">v2bw4</th></tr>
+<tr><th>nsys span</th><th>clean P1</th><th>nsys span</th><th>clean P1</th><th>idle</th><th>PDL overlap</th><th>idle</th><th>PDL overlap</th></tr><tr><td><a href='timeline.html?shape=0'>d1s</a></td><td>decode 1</td><td>sliding</td><td class='n'>1</td><td class='n'>46</td><td class='n'>68.27</td><td class='n'>68.06</td><td class='n'>72.14</td><td class='n'>72.94</td><td class='n'>40.02</td><td class='n'>0.00</td><td class='n'>6.74</td><td class='n'>0.00</td><td class='n'>8.94</td></tr><tr><td><a href='timeline.html?shape=1'>d1f</a></td><td>decode 1</td><td>full</td><td class='n'>1</td><td class='n'>16</td><td class='n'>80.05</td><td class='n'>80.62</td><td class='n'>84.27</td><td class='n'>85.95</td><td class='n'>44.18</td><td class='n'>0.00</td><td class='n'>7.39</td><td class='n'>0.00</td><td class='n'>9.60</td></tr><tr><td><a href='timeline.html?shape=2'>d16s</a></td><td>decode 16</td><td>sliding</td><td class='n'>16</td><td class='n'>46</td><td class='n'>141.42</td><td class='n'>141.86</td><td class='n'>141.47</td><td class='n'>142.51</td><td class='n'>76.72</td><td class='n'>0.00</td><td class='n'>9.06</td><td class='n'>0.00</td><td class='n'>8.91</td></tr><tr><td><a href='timeline.html?shape=3'>d16f</a></td><td>decode 16</td><td>full</td><td class='n'>16</td><td class='n'>16</td><td class='n'>202.74</td><td class='n'>201.87</td><td class='n'>204.43</td><td class='n'>202.98</td><td class='n'>137.46</td><td class='n'>0.00</td><td class='n'>7.73</td><td class='n'>0.00</td><td class='n'>7.78</td></tr><tr><td><a href='timeline.html?shape=4'>d32s</a></td><td>decode 32</td><td>sliding</td><td class='n'>32</td><td class='n'>46</td><td class='n'>163.52</td><td class='n'>163.58</td><td class='n'>163.60</td><td class='n'>163.12</td><td class='n'>84.50</td><td class='n'>0.00</td><td class='n'>12.45</td><td class='n'>0.00</td><td class='n'>11.87</td></tr><tr><td><a href='timeline.html?shape=5'>d32f</a></td><td>decode 32</td><td>full</td><td class='n'>32</td><td class='n'>16</td><td class='n'>320.19</td><td class='n'>320.02</td><td class='n'>320.02</td><td class='n'>317.71</td><td class='n'>208.10</td><td class='n'>0.00</td><td class='n'>12.99</td><td class='n'>0.00</td><td class='n'>12.51</td></tr><tr><td><a href='timeline.html?shape=6'>v1s</a></td><td>verify 1</td><td>sliding</td><td class='n'>8</td><td class='n'>46</td><td class='n'>105.68</td><td class='n'>105.95</td><td class='n'>109.71</td><td class='n'>110.16</td><td class='n'>62.29</td><td class='n'>0.00</td><td class='n'>6.48</td><td class='n'>0.00</td><td class='n'>8.16</td></tr><tr><td><a href='timeline.html?shape=7'>v1f</a></td><td>verify 1</td><td>full</td><td class='n'>8</td><td class='n'>16</td><td class='n'>126.05</td><td class='n'>125.63</td><td class='n'>129.49</td><td class='n'>129.74</td><td class='n'>66.44</td><td class='n'>0.00</td><td class='n'>6.64</td><td class='n'>0.00</td><td class='n'>7.70</td></tr><tr><td><a href='timeline.html?shape=8'>v16s</a></td><td>verify 16</td><td>sliding</td><td class='n'>128</td><td class='n'>46</td><td class='n'>242.02</td><td class='n'>243.86</td><td class='n'>242.99</td><td class='n'>241.84</td><td class='n'>126.61</td><td class='n'>3.49</td><td class='n'>0.00</td><td class='n'>3.86</td><td class='n'>0.00</td></tr><tr><td><a href='timeline.html?shape=9'>v16f</a></td><td>verify 16</td><td>full</td><td class='n'>128</td><td class='n'>16</td><td class='n'>320.02</td><td class='n'>319.62</td><td class='n'>318.93</td><td class='n'>319.07</td><td class='n'>188.68</td><td class='n'>3.62</td><td class='n'>0.00</td><td class='n'>3.62</td><td class='n'>0.00</td></tr><tr><td><a href='timeline.html?shape=10'>v32s</a></td><td>verify 32</td><td>sliding</td><td class='n'>256</td><td class='n'>46</td><td class='n'>324.72</td><td class='n'>325.31</td><td class='n'>324.51</td><td class='n'>324.61</td><td class='n'>143.81</td><td class='n'>3.18</td><td class='n'>0.00</td><td class='n'>3.18</td><td class='n'>0.00</td></tr><tr><td><a href='timeline.html?shape=11'>v32f</a></td><td>verify 32</td><td>full</td><td class='n'>256</td><td class='n'>16</td><td class='n'>502.32</td><td class='n'>501.44</td><td class='n'>501.39</td><td class='n'>494.54</td><td class='n'>267.18</td><td class='n'>3.39</td><td class='n'>0.00</td><td class='n'>3.33</td><td class='n'>0.00</td></tr></table>
+<p class="muted">nsys span = first kernel start → last kernel end, median of 24 replays (FT-1 P2, SM 1830 MHz). clean P1 = CUDA-event graph replay minus the replay overhead, no profiler (FT-1 P1, SM 1830 MHz). SOL = the reference's speed_of_light_ns. The judge box ran at 1980 MHz (<code>h200/replica_core.py JUDGE_HW / JUDGE_FACTS</code>).</p>
+<h2>Labels used everywhere</h2><div class="legend"><span><span class="tag trace">from trace</span>nsys CUPTI kernel / runtime records</span>
+<span><span class="tag stamps">from stamps</span>in-graph globaltimer stamps (stack10 stamp copy)</span>
+<span><span class="tag source">from source</span>candidate file, line cited</span><span><span class="tag computed">computed</span>arithmetic on measured numbers</span>
+<span><span class="tag judge">judge</span><span class="tag log">log</span>okc profile / prepare log</span>
+<span><span class="tag inference">inference</span>my reading, not measured</span><span><span class="tag hypothesis">hypothesis</span>KB 'why', untested</span>
+<span><span class="tag mechanism">mechanism, not cause</span>ncu / gpu-metrics</span><span><span class="tag notmeasured">not measured</span></span></div>
+<h2>Definitions</h2><ul>
+<li><b>exec</b> = rule-A exclusive time: from max(own start, predecessor end) to own end. PDL overlap is credited to the earlier kernel; Σ exec + Σ idle = replay span exactly (FT-1's <code>ft1_trace.attribute</code>).</li>
+<li><b>wait before</b>: first kernel = graph head (flush end → first start); otherwise idle gap if the GPU was empty, else the PDL pre-wait window (time resident before the predecessor ended).</li>
+<li><b>wait after</b> = idle GPU time until the next kernel starts (0 under PDL; the overlapped successor is named).</li>
+<li><b>floor</b> = max(min bytes / 4.8 TB/s, FLOPs / 989 TFLOP/s) from the reference formula (<code>dev/research/timing_table</code> pipeline with the window-B final config; identical to the final tables on their 5 shapes, extended here to 12). Bound type = which term wins. "Achievable" = the same bytes at the measured single-kernel stream curve.</li></ul></main><div id="tip"></div>
+<script type="application/json" id="model">{}</script><script>
+const M = JSON.parse(document.getElementById('model').textContent);
+const FILES = ['stack10', 'v2bw4'];
+const ROLES = ['qkv', 'attention', 'o', 'pooler+router', 'pooler', 'router', 'experts', 'unpooler', 'glue'];
+const RVAR = {'qkv':'--qkv','attention':'--attention','o':'--o','pooler+router':'--pooler','pooler':'--pooler','router':'--pooler',
+              'experts':'--experts','unpooler':'--unpooler','glue':'--glue'};
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const rc = r => `var(${RVAR[r] || '--glue'})`;
+const f = (x, d=2) => (x === null || x === undefined || Number.isNaN(x)) ? '–' : Number(x).toFixed(d);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TAGTXT = {trace:'from trace', stamps:'from stamps', source:'from source', computed:'computed', judge:'judge', log:'log',
+                inference:'inference', hypothesis:'hypothesis', mechanism:'mechanism, not cause', notmeasured:'not measured'};
+const tag = t => `<span class="tag ${t}">${TAGTXT[t] || t}</span>`;
+function causeList(cs){ return '<ul>' + cs.map(c => `<li>${tag(c.tag)}${esc(c.text)}</li>`).join('') + '</ul>'; }
+function causeGrid(k){
+  return `<div class="causes"><div><h4>Wait before: ${f(k.wait_before)} µs <span class="muted">(${k.wait_before_kind})</span></h4>${causeList(k.causes.before)}</div>
+  <div><h4>Wait after: ${k.wait_after === null ? 'end of replay' : f(k.wait_after) + ' µs idle'}</h4>${causeList(k.causes.after)}</div>
+  <div><h4>Exec ${f(k.exA)} µs vs floor ${k.floor.nom ? f(k.floor.nom) + ' µs (' + k.floor.bind + ')' : 'no floor'}</h4>${causeList(k.causes.exec)}</div></div>`;
+}
+const tip = document.getElementById('tip');
+function showTip(e, html){ tip.innerHTML = html; tip.style.display = 'block'; moveTip(e); }
+function moveTip(e){ const w = tip.offsetWidth, h = tip.offsetHeight; let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14; tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+function hideTip(){ tip.style.display = 'none'; }
+function legendRoles(){ return '<div class="legend">' + ['qkv','attention','o','pooler+router','experts','unpooler','glue'].map(r =>
+  `<span><span class="sw" style="background:${rc(r)}"></span>${r === 'pooler+router' ? 'pooler + router (router alone at d32: same colour, labelled)' : r}</span>`).join('') + '</div>'; }
+document.querySelector('button.theme').onclick = () => { const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark'; if (window.redraw) window.redraw(); };
+function seg(el, opts, cur, cb){ el.innerHTML = opts.map(([v, t]) => `<button data-v="${v}" class="${v == cur ? 'on' : ''}">${t}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { el.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); cb(b.dataset.v); }); }
+function niceStep(range, px){ const raw = range / Math.max(1, px / 70); const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 5, 10]) if (m * p >= raw) return m * p; return 10 * p; }
+</script></body></html>
