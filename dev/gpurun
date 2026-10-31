@@ -10,9 +10,13 @@ cap=${OKC_MEM:-8G}
 # and never checks whether its owner is alive, so a build killed mid-way (timeout, OOM, cap) makes every later load of
 # that extension sleep forever (the hung local_moe_probe.py). A real build here takes minutes; locks older than 30 min
 # next to a build.ninja are dead.
-find /tmp ~/.cache/torch_extensions -maxdepth 3 -name lock -type f -mmin +30 2>/dev/null | while read -r f; do
-  if [[ -f "$(dirname "$f")/build.ninja" ]]; then rm -f "$f"; fi
-done || true
+# Isolated jobs can preserve all unrelated build locks. This only skips housekeeping;
+# the GPU lock, memory/swap caps and scope below remain mandatory and unchanged.
+if [[ ${OKC_SKIP_STALE_LOCK_CLEANUP:-0} != 1 ]]; then
+  find /tmp ~/.cache/torch_extensions -maxdepth 3 -name lock -type f -mmin +30 2>/dev/null | while read -r f; do
+    if [[ -f "$(dirname "$f")/build.ninja" ]]; then rm -f "$f"; fi
+  done || true
+fi
 slice=()
 systemctl --user cat okc.slice >/dev/null 2>&1 && slice=(--slice=okc.slice)
 if [[ ${OKC_NOLOCK:-0} == 1 ]]; then
