@@ -25,10 +25,10 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Active: independent Kimi and Sol corrected-base reviews, plus Sonnet HIGH KPERM3 v3 fixes. KPERM3 v2 review
-completed NEEDS FIX at13:14 CET; a new implementation continuation owns the ten repairs. J2v3 findings are with
-KernelLab harness owner. Root plus those three workers fills the four-agent limit. Next: resolve base findings,
-then prepare_fast successor adaptation/review. Do not poll or approve unqualified bases.
+Active: Sonnet HIGH KPERM3 v3 fixes, Kimi prepare_fast generic review, and Sol formal RTAB design/power-budget
+analysis. BOTH corrected-base reviews completed NEEDS FIX; their merged repairs are with KernelLab, preserving
+reviewed versions. Root plus those three workers fills the four-agent limit. RTAB Option B selected by Yannic:
+formal non-inferiority remains a prerequisite; no new data/timing until risk margin/power/budget agreed.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -108,9 +108,10 @@ New recovery work (full task IDs, different prefixes):
   H1 NOT RUN-READY. Prospective K4-R margins/power/budget unresolved; no new seal or confirmation data authorized.
   KernelLab's 1235 response agrees hard gates and checks the non-inferiority math, but objects to formal D as a
   timing precondition because no justified margin/feasible block budget exists. User choice requested under
-  AGENTS.md planning-disagreement rule: bounded scoped validation (recommended) or keep formal non-inferiority
-  prerequisite. Concrete card `dev/research/rtab_k4r_decision_2026-10-31.md`; no dependent RTAB implementation,
-  seal, data collection or timing until resolved. Neither option relaxes official hard checks or releases the old H1.
+  AGENTS.md planning-disagreement rule. Yannic has now selected **formal non-inferiority (Option B)**; bounded
+  validation is not selected. Card `dev/research/rtab_k4r_decision_2026-10-31.md` updated. Hold RTAB until an
+  engineering excess-risk margin, tail event, power/independent-block count and budget are justified and agreed.
+  No new RTAB implementation/seal/data/timing or old-failure reinterpretation; official hard checks unchanged.
 - **COMPLETE**, result collected 11:39 CET: existing Opus research thread `cce6f69c`,
   OpenCode `anthropic/claude-opus-5-5`, max, continuation task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A916c4ab2-b955-4e7a-874a-d8da94053843`.
@@ -187,11 +188,16 @@ New recovery work (full task IDs, different prefixes):
   Root defers Sequence B H200 work until cheaper code or actual pipe evidence; overall direction remains OPEN.
   No GPU/H200 execution/candidate generated. KB md5 2fcc6083eaa8c7014b3f5423685028b7; README
   607f470806259caa775d3df56aea01f1; MD5SUMS f18e16f567a7735484b04346e44d69e9.
-- **RUNNING**, 12:47 CET: NEW Kimi K3.1 Pro max corrected-base/gate review, task
+- **COMPLETE / NEEDS FIX**, read13:20 CET: Kimi K3.1 Pro max corrected-base/gate review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Ad137a932-aab2-4faa-b294-dc4de69ee61e`.
   Owns only `dev/research/stack10rnx3_review_kimi_2026-10-31.md` plus isolated CPU proofs. Exact rnx3w/rnx3
   pins and j1b_v2/j3_cold_v2 closure above; all old F1-F6, KEEP/BF16/FP32/Lt identity, actual parser/hook/fallback
   boundaries. No source edits/GPU/SSH/queue/okc/git. This review does not release hardware or approve base policy.
+  Report MD5 b0cdac9edd150d056426c2d3034b9500, SHA256 a505ba3b910ce52e671f16ba3c7ae5e50dc6da320d66068287378d4bd153b414.
+  F1/F2/F6 source/CPU resolved. R1 TEST_ONLY J3PASS/no candidate +ignored driver rc; R2 missing preregs;
+  R3 finalstate/receipt mismatch and missing diagnostic perT map; R4 admitted BFP compilefailure qualifies;
+  R5 duplicatecase rows accepted; R6 phase/budget contradictions; R7 incompatible JIT hook accepted/unpinned;
+  R8 stalegluev2comments. No source promotion/hardware readiness. KernelLab owns versioned base/gate fixes.
 - **COMPLETE / FIXTURE-ONLY**, result read12:57 CET: Sonnet HIGH (OpenCode Anthropic) prepare-speedup implementation, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A2038d8de-ad7e-4602-8375-89ead522c63b`.
   Owns `problems/decode_layer/prepare_fast/` and `dev/kb/prepare_fast_2026-10-31.md`. Implements accepted items1+3:
@@ -222,11 +228,30 @@ New recovery work (full task IDs, different prefixes):
   accepted; F4 semanticpolicy vs tuner-noise fingerprints/per-shape trace gaps; F5 all48 laneSVGs malformed XML;
   F6 queue/wait/floor provenance/profileclocks incomplete; F7 fullsuccess envelope/SOL cap/actualstart GOend guard
   absent. No GPU qualification or release. KernelLab owns fixes; no duplicate code worker.
-- **RUNNING**,13:10 CET: NEW independent second-vendor Sol6.1 xhigh rnx3w+J1b/J3v2 review, task
+- **COMPLETE / NEEDS FIX**, read13:22 CET: independent second-vendor Sol6.1 xhigh rnx3w+J1b/J3v2 review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A48e8d6e5-ca5d-4cc7-95f0-7b01a890bb30`.
   Owns only `dev/research/stack10rnx3_review_sol_2026-10-31.md` plus isolated CPU proofs. Same exact pins/F1-F6/
   KEEP constraints; explicitly do not read current Kimi review or exchange conclusions before report hash sealed.
   No GPU/build/SSH/queue/H200/okc/git. Source/gates vs hardware qualification separate; no ALLOWED_BASES changes.
+  Report a5740b90da1b0182b06217ee17c7834b sealed before current-review comparison. F1/F2/F6 source/CPU pass.
+  Additional R1 exception/budget paths raise with owned compiler alive; R2 pipeline/driver/scorer rc ignored;
+  R3 incompatible actual JIT aliases accepted; R4 TEST_ONLY promoted; R5 independentstate/printedJSON/planned
+  coverage/budget contradictions and warmOVER accepted; R6 broadprefixwaiver/duplicate/SKIPPED evidencepass.
+  Wholejob envelope/loaderclosure needed; actual RR execution OFF for WGS-only despite np_rr_ok flag.
+  Both reports merged to KernelLab, no duplicate base worker or qualification receipt.
+- **RUNNING**,13:21 CET: NEW Kimi K3.1 Pro max prepare_fast generic scheduler/generator review, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Aeb6ff584-6214-40af-8875-dfd45f41f902`.
+  Owns only `dev/research/prepare_fast_review_kimi_2026-10-31.md` plus CPU scratch; no source fixes/GPU/build/
+  H200/queue/okc/git. Lifecycle, effective loaderidentity, deterministic actual boundary proofs, approval/ASTguards,
+  item3 fallbackpreservation and diagnostic draft limits. No old-base promotion/successor emission.
+- **RUNNING**,13:23 CET: NEW Sol6.1 xhigh prospective formal RTAB contract/power-budget design, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A5827c6a1-fd36-4cb5-8901-6a100b89b73f`.
+  Owns `dev/research/rtab_formal_design_sol_2026-10-31.md` and scoped math scripts/receipts in
+  `dev/research/rtab_formal_design_2026-10-31/`. No RTAB implementation/device data/prereg edits/hardware/git.
+  Independent plan sealed before new KernelLab plan comparison; margin/cutoffs cannot be chosen from old
+  outcomes or statistical convenience. Deliver explicit unapproved engineering-risk options/necessary ownerinput,
+  valid paired/stratified error control, power/cost sensitivities and feasible/inconclusive branches. Choice B remains
+  HELD until agreement; a proposal/math proof is not permission to collect data or time.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.

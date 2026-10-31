@@ -44,4 +44,8 @@ process/prepare work and can remain INCONCLUSIVE; current local outcomes cannot 
 - A choice is not a release approval. Root executes only READY reviewed batches under the current H200 GO window.
   No RTAB job is queued and no VM restart is authorized by this document alone.
 
-Decision pending: A or B. Other implementation lanes continue independently.
+DECISION RECORDED 2026-10-31 12:24:12 UTC: Yannic selected **Option B — keep formal non-inferiority**.
+RTAB stays HELD until the excess-risk margin, power/independent-block count and larger experiment budget are
+justified, reviewed and agreed before new data. No Option A substitution, margin approval, new prereg, data or
+hardware release is implied. Old K4 remains FAIL. Other implementation lanes continue independently.
+T3 assigned a prospective design/power-budget task; it cannot select the owner's acceptable risk for them.
