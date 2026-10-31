@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Weekend standing GO (Yannic 2026-10-31 ~10:05 CET): "If the price does not move you can have the box the whole weekend no pauses".
+# Weekend standing GO (Yannic 2026-10-31 ~10:05 CET): "If the price does not move you can have the box the whole weekend no pauses",
+# then (~10:15 CET): "Keep it up at under 2$/h" -> the guard now lapses only when the price reaches OKC_WEEKEND_MAX_PRICE (2.00).
 # Run every 15 min by the okc-weekend-keepalive user timer while h200/WEEKEND_GO exists (armed by the orchestrator):
-#  1. PRICE GUARD: the eu-north1 H200 spot price must stay at OKC_WEEKEND_PRICE (0.79 USD/GPU-h, the price at the GO). On any change:
+#  1. PRICE GUARD: the eu-north1 H200 spot price must stay BELOW OKC_WEEKEND_MAX_PRICE (2.00 USD/GPU-h). At or above it:
 #     re-arm h200/HOLD_START, drop h200/WANT_BOX + h200/WEEKEND_GO, re-enable the idle watchdog, log PRICE MOVED. Running jobs are
 #     NOT killed; the orchestrator asks Yannic right away.
 #  2. Otherwise keep the box available: touch h200/WANT_BOX (the keeper may restart it after a preemption, at most once an hour)
@@ -12,7 +13,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 UNTIL=${OKC_WEEKEND_UNTIL:-2026-11-02T06:00:00Z}
-PRICE_OK=${OKC_WEEKEND_PRICE:-0.79}
+MAX_PRICE=${OKC_WEEKEND_MAX_PRICE:-2.00}
 LOG=h200/results/vmctl.log
 ts() { date -u +%Y-%m-%dT%H:%M:%S+00:00; }
 lapse() {  # lapse REASON
@@ -31,8 +32,8 @@ for it in d.get("items",[]):
     if it.get("compute_instance",{}).get("platform")=="gpu-h200-sxm" and it.get("region")=="eu-north1":
         print(it["price"]["value"]); break' 2>/dev/null)
 if [[ -z "$price" ]]; then echo "$(ts) weekend-keepalive: price lookup failed (state kept; next check in 15 min)" >> "$LOG"; exit 0; fi
-if ! python3 -c "import sys; sys.exit(0 if abs(float('$price')-float('$PRICE_OK'))<1e-9 else 1)"; then
-  lapse "PRICE MOVED: eu-north1 H200 spot $price != $PRICE_OK (weekend GO lapses; ask Yannic)"; exit 0
+if ! python3 -c "import sys; sys.exit(0 if float('$price') < float('$MAX_PRICE') else 1)"; then
+  lapse "PRICE MOVED: eu-north1 H200 spot $price >= $MAX_PRICE (weekend GO lapses; ask Yannic)"; exit 0
 fi
 touch h200/WANT_BOX
 st=$(bash h200/vmctl.sh status 2>/dev/null | awk '{print $2}')

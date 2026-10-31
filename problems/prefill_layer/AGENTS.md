@@ -32,3 +32,7 @@ That is to say: submissions should follow the spirit of the challenge. We reserv
 Good luck and have fun!
 
 Final review reruns the top entries on the scored shapes and on nearby ones. Positions come from the scored shapes; an entry that's much slower on the nearby shapes gets a closer look.
+
+---
+
+Team NotPellew: our standing running instructions (roles, submit rule D1, box rules, evidence, legality) are in the lower section of the root `AGENTS.md` (`../../AGENTS.md`).
