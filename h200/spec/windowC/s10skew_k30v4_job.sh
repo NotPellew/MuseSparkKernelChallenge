@@ -17,6 +17,8 @@
 # Verdict line: "S10SKEWK30V4 VERDICT PASS|FAIL|INVALID ...". Exit 0 when a verdict (PASS or FAIL) was reached, 3 for INVALID, 1 for a setup failure.
 # Results: h200/results/s10_skew_k30v4/ (warmup.log, run.log, compare.log, scorer.log, schedule.json, pt/). The job never deletes or reuses a
 #   results dir: a non-empty $OUT is a setup failure (a rerun after INVALID needs Yannic's GO and a fresh S10K30_OUT).
+# Timeouts (KernelLab review nit 0852): warm_build <= 900 s + run <= 1800 s (warm-up child <= 1200 s inside it) + compare / scorer ~1 min
+# < the queue line's 60m, so a hang still ends with a VERDICT line (INVALID).
 # Test hooks (CPU test only): S10K30_TEST=1 skips the box-only setup (MD5SUMS, ext_cache installs, nvidia-smi, warm builds); S10K30_FAKE="0.05,0.05"
 # runs the driver on fabricated CPU sides (no warm-up child: the fake path returns first); S10K30_OUT / S10K30_TIMEOUT move the output dir /
 # the run timeout. The md5 pins always apply.
@@ -61,7 +63,7 @@ if [ "${S10K30_TEST:-0}" != 1 ]; then
 fi
 # the driver: warm-up child (G3, -> $OUT/warmup.log), then the scored process (fail-fast path check after every prepare), 48 files
 echo "== run $(date -u +%T)"
-timeout ${S10K30_TIMEOUT:-2700} python3 -u $DR --out "$OUT" --seed "$SEED" --k 30 --phase run ${S10K30_FAKE:+--fake-run $S10K30_FAKE} > "$OUT/run.log" 2>&1; rr=$?
+timeout ${S10K30_TIMEOUT:-1800} python3 -u $DR --out "$OUT" --seed "$SEED" --k 30 --phase run ${S10K30_FAKE:+--fake-run $S10K30_FAKE} > "$OUT/run.log" 2>&1; rr=$?
 echo "run rc=$rr $(date -u +%T)"; grep -E "^\[skewrr\]" "$OUT/run.log" | cut -c1-260 | tail -40
 [ -f "$OUT/warmup.log" ] && { echo "-- warmup.log:"; grep -E "^\[warmup\]" "$OUT/warmup.log" | cut -c1-220; }
 [ $rr = 124 ] && echo "run TIMEOUT: missing files make the run INVALID"
