@@ -63,14 +63,28 @@ New recovery work (full task IDs, different prefixes):
   Early mapping/pack/decode/preflight package first, full decode candidate only on corrected hash-pinned rnx2w.
   No edits to KernelLab's base, no old nonportable candidate, no H200/okc/git by worker. Root runs H200 packages.
   This is implementation, distinct from the interrupted Sonnet research task above.
+  KernelLab's 1145 static-count check adds both-arm byte-floor/bandwidth reporting to the timing package;
+  root relayed this to the implementation lane. Logical effective BW must be distinguished from physical DRAM
+  counters; static instruction cuts may be hidden by HBM. No new runtime evidence or early-package delay implied.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   No separate proof implementer has been started. Scope correction was delivered to the existing Opus run;
   preserve provenance of any material produced before correction. Future implementation must use a separate brief.
-- **RUNNING**, 11:40 CET: Sol 6.1 xhigh cross-vendor release review of J2v2 + alygg77 v2, task
+- **COMPLETE / NEEDS FIX**, result read 11:50 CET: Sol 6.1 xhigh release review of J2v2 + alygg77 v2, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A7098f280-623f-4179-ad8a-cc2183dd825e`.
   Owns only `dev/research/portable_jobs_2026-10-31/review_j2v2_alygg77v2_sol.md`, read-only source/CPU review.
   No H200/okc/git; root executes released jobs. Review distinguishes harness-ready from candidate/run-ready;
   rnx2 manifest is still TBD, so a clean harness review alone cannot release that job.
+  Report MD5 `54d4b92557e80fc9fd4fdd3b2e937403`. Both packages NOT RUN-READY: B1 incomplete actual-route gates,
+  B2 incomplete pre-load/final SOL dependency closure (CPU mutation false PASS), B3 invalid nsys totals accepted.
+  S1 per-operation wait/floor/lane deliverable, S2 independent receipt revalidation, S3 timeout/profile reserve remain.
+  keep2 A/A source and actual CPU pybind-loader proof PASS. No H200 actions. Findings returned to KernelLab owner.
+- **RUNNING**, 11:52 CET: Kimi K3.1 Pro max independent source/CPU review of rnx2/rnx2w and J3/warm-J1b, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A0faebf5d-33c2-49d9-b2ec-a2263c31cef8`.
+  Owns `dev/research/stack10rnx2_review_kimi_2026-10-31.md`. No GPU/SSH/queue/okc/git.
+  Delivered base hashes: rnx2 `6e47bc19e6871d9d35e0a66f95344e15`, rnx2w `ae0e81fbe59dafdd818c769df12174a2`;
+  verify B1/S1/B2/B3, prepare admission vs real bounds, loader legality, one-layout fallback and exact job expects.
+  Second vendor source review still needed before the planned candidate-gate release. Sonnet got the new snapshot
+  as an UNREVIEWED dependency, not a qualification receipt; no H200 candidate job queued.
 
 Restarts of the runs killed by the first account's usage limit (Yannic 10-31 ~11:05: restart them properly). These have a
 different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c87da193157f%3Adelegate-task%3A`
@@ -124,6 +138,9 @@ its task ID; completion wakes this thread. Local jobs retain the current 8 GB ca
   READY FOR REVIEW; assigned Sol review above, nothing queued. keep2 A/A fix addresses pybind Context collision;
   old renamed-A/A receipts are suspect until reviewed. rnx2/w must retain the two Lt extension sources.
   KernelLab corrected its plan seal time to 11:11:59 CET; MD5 `8fcf3fd55c75693f47b2c642b69232c2` unchanged.
+- KernelLab 1142 delivered rnx2/rnx2w + generator/test and proposed J3 cold + warm J1b lines. BUILT/local tests
+  are not source/runtime qualification. Kimi review assigned; explicit known budget exceptions and loader subprocess
+  behavior require review. Cold/warm expect policies must match WGS-only state; no blind queueing of supplied lines.
 
 ## Box (`okc-h200p`; never the stale `okc-h200` alias)
 
