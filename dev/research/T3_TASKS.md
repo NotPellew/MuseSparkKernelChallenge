@@ -3,7 +3,16 @@
 T3 keeps this file current: add a row when it starts a delegate or a box job, and mark it when the result has been read.
 Every delegate writes its result to the deliverable path below, so a result survives even if its wake-up is lost.
 
-## CURRENT BOX AUTHORITY — Yannic 2026-10-31 12:05 CET (via KernelLab)
+## CURRENT BOX AUTHORITY — latest direct GO, 2026-10-31
+
+Yannic now authorizes H200 work **whenever a reviewed package is ready, until Monday 2026-11-02 02:00 UTC
+(03:00 CET)**. No repeated fresh-GO question inside that window. Existing price cap below $2/GPU-h, review/path/
+clock gates and one-start-attempt-per-hour rule remain; no extra rental or idle keepalive is authorized.
+VM is STOPPED. Keep HOLD_START armed and keepalive/keeper disabled or stopped while no released batch is ready.
+Root alone starts/queues/executes a ready batch; record it and its pins first. Do not restart merely because work
+is being built/reviewed. Stop when ready work drains or the GO window ends; obtain new authority after expiry.
+
+### Historical shutdown receipt — superseded only as to the fresh-GO requirement
 
 The weekend standing GO is revoked. If idle, stop `okc-h200p`; let any running job finish first.
 Every next box batch needs a **fresh GO from Yannic**, including J3 cold, J1b on rnx2/rnx2w, J2v2, alygg77 v2,
@@ -62,11 +71,15 @@ New recovery work (full task IDs, different prefixes):
   Root decision: original K4 failure stays a failure, no H1 timing/reinterpretation. Ordering diagnosis is plausible
   and under independent source/CPU review. Proposed K4' is not accepted/sealed; future validation needs a new
   prereg and fresh/held-out data, reviewed statistics and WGS-only portable-base coverage. VM remains STOPPED.
-- **RUNNING**, 12:12 CET: Sol 6.1 xhigh review of RTAB K4 diagnosis, proposed replacement criterion and H1 contract,
+- **COMPLETE / NEEDS FIX**, result read 12:25 CET: Sol xhigh RTAB K4 and H1 review,
   task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Afc2067c2-2786-42c8-bc0d-b6fda2e3aa04`.
   Owns only `dev/research/rtab_k4_review_sol_2026-10-31.md`; no source/prereg edits, GPU/SSH/queue/okc/git.
   Assess control outcome uncertainty, table/reference correctness and single-process deviation; propose a precise
   new contract, not a retroactive pass. No automatic local rerun or H200 release; fresh Yannic GO remains required.
+  Report `dev/research/rtab_k4_review_sol_2026-10-31.md`: 11 findings, including profiled primary timing,
+  K4 failure still followed by timing, incomplete/NaN/foreign results accepted, imbalanced single-process order,
+  fail-open clocks/profiling/seals and overstated table/grid1 coverage. Original K4 FAIL/S2 acceptance incomplete;
+  H1 NOT RUN-READY. Prospective K4-R margins/power/budget unresolved; no new seal or confirmation data authorized.
 - **COMPLETE**, result collected 11:39 CET: existing Opus research thread `cce6f69c`,
   OpenCode `anthropic/claude-opus-5-5`, max, continuation task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A916c4ab2-b955-4e7a-874a-d8da94053843`.
@@ -91,15 +104,29 @@ New recovery work (full task IDs, different prefixes):
   `8e8e7fc89bb5b6ce5a879339f12694cf`. ALLOWED_BASES remains empty: NO candidate, fixtures never timed/queued.
   Agent reports CPU28/28 on three bases, sm120 decode2,097,152 bit matches and sm90a preflight PASS/no spill.
   These are partial local mapping/compiler receipts, not H200/race/speed qualification. Corrected base still blocked.
-- **RUNNING**, 12:20 CET: Sol xhigh independent KPERM3 generator + gate1/gate2/A-B-adapter review, task
+- **COMPLETE / NEEDS FIX**, result read 12:29 CET: Sol xhigh independent KPERM3 package review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A03aa27eb-e9ba-49eb-8c79-081d8be12664`.
   Owns `dev/research/kperm3_portable_review_sol_2026-10-31.md`; source/CPU only, no GPU/SSH/queue/okc/git.
+  COMPLETE 12:29 CET: report `1026a5e6882f633d209df939d0d59830`, no delivered mapping defect found and independent
+  emitted-gather CPU mutation/boundary proofs pass. Nine findings: fixture/qualification bypass, unchecked soaks,
+  sanitizer rc/prerequisite gaps, detached path qualification, incomplete seals, stale compiler receipts, weak expect
+  policy, generator optional-anchor/node guards, and incomplete bandwidth/re-read coverage. All gates NOT RUN-READY.
+- **RUNNING**, 12:30 CET: Sonnet HIGH KPERM3 fix continuation (same implementation ownership), task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A3911ba1e-ccc0-4369-b751-d5dac6afd07e`.
+  Fix all nine findings in versioned package/helper copies inside kperm3_portable; preserve old prereg/receipts,
+  proven mapping and empty approved-base policy. No edits to shared soak/sanitizer/base/J2v2 files, no H200/okc/git.
 - **RUNNING**, 12:21 CET: NEW separate Sonnet HIGH implementation/proof task for exact scaled-FP4 decoding,
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Af90609ae-44b7-4bcc-8d8a-1f6615820153`.
   Owns `dev/research/exact_scaled_decode_2026-10-31/` and `dev/kb/exact_scaled_decode_2026-10-31.md`.
   CPU-only first milestone: actual packed-path exact-bit proof/mutations and full-stage instruction/live-register
   cost versus KPERM3. No blind-research claim, researcher steering, GPU/H200/queue/okc/git or candidate generation.
   This is the previously authorized promising mechanism in a fresh implementation brief, not the withdrawn Opus add-on.
+- **RUNNING**, 12:27 CET: Sonnet HIGH (OpenCode Anthropic) prepare-speedup implementation, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A2038d8de-ad7e-4602-8375-89ead522c63b`.
+  Owns `problems/decode_layer/prepare_fast/` and `dev/kb/prepare_fast_2026-10-31.md`. Implements accepted items1+3:
+  bounded scheduling batch/env lifecycle and no eager Marlin bank/probe, preserving complete validation and one
+  valid backend/layout. No H200/okc/git. Fixtures/generator only until corrected approved successor; no new candidate
+  from known-bad old snapshots. Item2 header diet deferred (Lt Context/cache identity risk); item4 deferred; item5 rejected.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
