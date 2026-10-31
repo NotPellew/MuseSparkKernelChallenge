@@ -3,6 +3,17 @@
 T3 keeps this file current: add a row when it starts a delegate or a box job, and mark it when the result has been read.
 Every delegate writes its result to the deliverable path below, so a result survives even if its wake-up is lost.
 
+## CURRENT BOX AUTHORITY — Yannic 2026-10-31 12:05 CET (via KernelLab)
+
+The weekend standing GO is revoked. If idle, stop `okc-h200p`; let any running job finish first.
+Every next box batch needs a **fresh GO from Yannic**, including J3 cold, J1b on rnx2/rnx2w, J2v2, alygg77 v2,
+and integrity v5. A completed review alone is not permission to restart or queue.
+Root verified remote queue `running=0 queued=0`, stopped the worker/container and requested the VM stop.
+`HOLD_START` is armed; `WANT_BOX` and `WEEKEND_GO` removed. Weekend keepalive timer disabled/stopped;
+keeper timer/service stopped. No automatic restart is authorized. Local implementation/reviews may continue.
+Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mailbox confirmation:
+`20261031-1207_vm_stopped_fresh_go_required.md`.
+
 ## Recovery after a context handoff or a provider switch (do this first)
 1. Read this thread's current provider without changing it. At recovery on 10-31 11:07 CET it is `codex` /
    `gpt-6.1-sol`, xhigh. Preserve the user's provider choice. The first Claude account (`claudeAgent`) remains
