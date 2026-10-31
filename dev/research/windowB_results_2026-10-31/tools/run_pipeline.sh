@@ -14,6 +14,7 @@ python3 $R/tools/run_all.py | tee $R/logs/run_all.log
 python3 $R/tools/gates.py
 python3 $R/tools/gate_implied.py > $R/logs/gate_implied.log
 python3 $R/tools/mark_p4.py
+python3 $R/tools/prefill_dropped_share.py
 python3 $R/tools/floors_compare.py > /dev/null
 TZ=UTC python3 $R/tools/floors_pass_split.py > /dev/null
 python3 $R/tools/f1_perkernel.py && python3 $R/tools/f1_sums.py > /dev/null

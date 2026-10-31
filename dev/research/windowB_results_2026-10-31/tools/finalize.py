@@ -26,6 +26,21 @@ TABLES = {   # final name -> (out_final subdir, build_table table name without s
 }
 SUFFIX = "__final"
 NA_G1 = "n/a by construction (actual != SOL basis)"
+RESID_LABEL = "descriptive, cross-pass (includes stamp overhead and A/A noise up to 1.7 %)"
+# KernelLab 31v rulings 1 (P2 nsys node source label; stamp residual rows = descriptive, cross-pass): TEXT-ONLY relabels of the generated cells, no number changes
+RELABEL = [
+    ("(kernel_clean_us = P2 node duration of the cand side)",
+     "(kernel_clean_us source = P2 nsys node: node duration of the cand side, unstamped arm; not a P1 clean time)"),
+    ("clean event time (unstamped arm) minus the stamped phases' sum",
+     f"P2 nsys node time (unstamped arm) minus the stamped phases' sum; {RESID_LABEL}"),
+    (":: clean event time minus stamped window", f":: P2 nsys node time minus stamped window ({RESID_LABEL})"),
+]
+
+
+def relabel(text):
+    for a, b in RELABEL:
+        text = text.replace(a, b)
+    return text
 FINAL = R / "final"
 
 
@@ -268,6 +283,11 @@ def main():
             r["p4_status"] = p4_cell(" ; ".join(x for x in (r["clean_source"], r["phase_split_source"]) if x))
         for r in agt:
             r["p4_status"] = p4_cell(r.get("sources", ""))
+        for r in num + agt:                       # label-only: P2 nsys node source + "descriptive, cross-pass" (after p4_cell, which reads the source paths)
+            for k, v in r.items():
+                if isinstance(v, str) and v:
+                    r[k] = relabel(v)
+        n_resid = sum(1 for r in num if r["op_type"] == "residual")
         def ins(cols):
             i = cols.index("why_lost")
             return cols[:i] + ["p4_status"] + cols[i:]
@@ -287,6 +307,14 @@ def main():
         if name == "bf16":
             block += ["- Gate 2 (nsys span vs P1 clean within 3 %): the label stays `SPLIT DISTORTED` in all 30 shapes; `offset_us` (P1 - nsys span) is a column of `_shape_totals.csv`; "
                       "the regression over the 30 shapes is in the README and `bf16_offset_regression.json`."]
+        if n_resid:
+            block += [f"- Stamp residual rows (`op_type` residual, {n_resid}): `kernel_clean_us` of the stamp entries = the **P2 nsys node** duration of the cand side (unstamped arm; FT-1 P1 has whole-graph times only, no per-kernel time; "
+                      "the FT-1 GATE_NSYS agreement (24/24 within 3 %) holds at whole-graph level, not per kernel). The residual = P2 nsys node - (PDL wait + work) of the stamped window compares two passes: "
+                      f"{RESID_LABEL}. It is not an unexplained or reclaimable time."]
+        if name == "prefill":
+            block += ["- Role `attn`: the regex `attn_prep_kernel<` (tt/roles.py) maps every template instantiation to `attn`, i.e. `<1>` as well as `<2>` (same family as `attn_prep2_kernel`: same call site, arguments and output layout; MEASURED in README section 3); "
+                      "in this trace only `<2>` ran. Rows of the ncu-share phases that the grouping does not emit (members of a group row, and ncu blocks not found in kernels_n.csv) are in the SEPARATE descriptive file "
+                      "`prefill_dropped_share_rows.csv` (outside this CSV, not part of `table_md5`)."]
         block += ["- `p4_status` (CSV column before the free-text columns; md: look up the source path in the list below): P4 clock-validity status of the pass behind each number; "
                   "`VALID` / `INVALID` come from the frozen tools/p4_validity.py on the pass's own nvidia-smi log; `P4 not evaluable` = no log, or a format the frozen tool cannot read. Never read `P4 not evaluable` as VALID.",
                   "- Pass status behind this table:"]
@@ -295,7 +323,7 @@ def main():
         for kind in ("numeric", "agent"):
             p = d / f"{tname}_{kind}.md"
             t = p.read_text().split("\n", 1)
-            (FINAL / f"{name}_{kind}.md").write_text(t[0] + "\n\n" + "\n".join(block) + "\n" + (t[1] if len(t) > 1 else ""))
+            (FINAL / f"{name}_{kind}.md").write_text(relabel(t[0] + "\n\n" + "\n".join(block) + "\n" + (t[1] if len(t) > 1 else "")))
 
     # ---- extra files
     (FINAL / "bf16_offset_regression.json").write_text(json.dumps(bf16_off, indent=1))
@@ -314,6 +342,7 @@ def main():
     (FINAL / "p4_status.json").write_text(json.dumps(dict(
         rule="P4 clock validity (frozen tools/p4_validity.py d6ec8217); 'P4 not evaluable' = no log or a format the tool cannot read (KernelLab 31r ruling 5)",
         tables=p4_tables, floors_b_per_pass=pass_split["main"], measurement_only_jobs=measurement_p4()), indent=1))
+    shutil.copy(R / "out_final/prefill_dropped_share_rows.csv", FINAL / "prefill_dropped_share_rows.csv")    # descriptive, outside the agent CSV (tools/prefill_dropped_share.py)
     shutil.copy(R / "floors_compare.md", FINAL / "floors_curves.md")
     shutil.copy(R / "floors_pass_split.txt", FINAL / "floors_pass_p4.md")
     manifest()
@@ -322,8 +351,11 @@ def main():
 
 def manifest():
     L = ["# MANIFEST: dev/research/windowB_results_2026-10-31/final/ (md5 of every file; written by tools/finalize.py, rebuilt by tools/run_pipeline.sh)", "",
-         "`table_md5` of the blind reviewers' prompt = the md5 of the `*_agent.csv` of the table under review.", "",
-         "| file | md5 | bytes |", "|---|---|---|"]
+         "`table_md5` of the blind reviewers' prompt = the md5 of the `*_agent.csv` of the table under review (listed first):", "",
+         "| table | `table_md5` (= md5 of `<table>_agent.csv`) |", "|---|---|"]
+    L += [f"| {n} | {md5(FINAL / (n + '_agent.csv'))} |" for n in TABLES]
+    L += ["", "`prefill_dropped_share_rows.csv` is DESCRIPTIVE and lies outside every agent CSV (ncu-share rows the grouping does not emit; not part of any `table_md5`).", "",
+          "| file | md5 | bytes |", "|---|---|---|"]
     for f in sorted(FINAL.glob("*")):
         if f.name != "MANIFEST.md":
             L.append(f"| {f.name} | {md5(f)} | {f.stat().st_size} |")

@@ -25,5 +25,5 @@
 
 no-op launch (tt-noop-v1): USED = window B graphfloor 0.476 us (modes {'0': 0.631, '1': 0.484, '2': 0.476}: 0 plain, 1 PDL, 2); NOT used = earlier cited 0.55 us (k-graphfloor job 0204, raw file not in repo)
 
-gemm_rate (bf16 cuBLAS, h200/results/floors_b/gemm_rate.json): window P4 INVALID per the KernelLab ruling; not wired into any table.
+gemm_rate (bf16 cuBLAS, h200/results/floors_b/gemm_rate.json): window P4 INSUFFICIENT (8 < 10 busy samples, frozen tool); the samples present are clock-perturbed (SM 1440-1830 MHz, SW power cap in 3/8 busy samples); unused, not wired into any table.
 

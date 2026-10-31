@@ -47,7 +47,7 @@ for n, v in main.items():
     txt.append(f"| {n} | {v['file'].split('[', 1)[1][:-1]} | {v['samples_in_window']} | {v['n_busy']} | "
                f"{'-'.join('%g' % x for x in v['busy_sm_range']) if v['busy_sm_range'] else '-'} | {v.get('mem_min', '-')}-{v.get('mem_max', '-')} | {v['busy_slowdown_samples']} | {v['verdict']} |")
 txt += ["", "Reading used by the final tables (KernelLab 31r ruling 2): graphfloor VALID -> `tt_noop` 0.476 us used; bw INSUFFICIENT -> `tt_stream` stays the job-0245 curve; "
-        "gemm INVALID by the ruling (clock content in its window: SM range and slowdown-bit samples above; the frozen tool's own verdict for the slice is the INSUFFICIENT shown, < 10 busy samples) -> not used.",
+        "gemm INSUFFICIENT (8 < 10 busy samples, frozen tool; KernelLab 31v wording); the samples present are clock-perturbed (SM 1440-1830 MHz, SW power cap in 3/8 busy samples: see the table above), so it could not count even with more samples -> unused.",
         "", "Sensitivity (descriptive): all stamps moved by +0.99 s (the stamps are truncated to the second): " +
         "; ".join(f"{n} busy {v['n_busy']} {v['verdict']}" for n, v in shifted.items()), ""]
 (ROOT / "dev/research/windowB_results_2026-10-31/floors_pass_split.txt").write_text("\n".join(txt))

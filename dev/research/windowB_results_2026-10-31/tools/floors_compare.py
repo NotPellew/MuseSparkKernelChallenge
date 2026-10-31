@@ -14,6 +14,6 @@ for mb in sorted(pa):
     L.append(f"| {mb:g} | {pa[mb]:.4f} | {pb.get(mb, float('nan')):.4f} | {pb.get(mb, float('nan'))/pa[mb]:.3f} |")
 nA = json.load(open(ROOT / "dev/research/timing_table/measured_floors_earlier/tt_noop.json")); nB = json.load(open(ROOT / "h200/results/floors_b/tt_noop.json"))
 L += ["", f"no-op launch (tt-noop-v1): USED = window B graphfloor {nB['noop_us']} us (modes {nB['modes']}: 0 plain, 1 PDL, 2); NOT used = earlier cited {nA['noop_us']} us (k-graphfloor job 0204, raw file not in repo)", "",
-      "gemm_rate (bf16 cuBLAS, h200/results/floors_b/gemm_rate.json): window P4 INVALID per the KernelLab ruling; not wired into any table.", ""]
+      "gemm_rate (bf16 cuBLAS, h200/results/floors_b/gemm_rate.json): window P4 INSUFFICIENT (8 < 10 busy samples, frozen tool); the samples present are clock-perturbed (SM 1440-1830 MHz, SW power cap in 3/8 busy samples); unused, not wired into any table.", ""]
 (R / "floors_compare.md").write_text("\n".join(L) + "\n")
 print("\n".join(L))
