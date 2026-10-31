@@ -35,9 +35,11 @@ LATEST USER PRIORITY: today/tomorrow maximize useful short H200 optimization exp
 instructions, memory cost and idle/launch/synchronization time; explore documented and undocumented mechanisms.
 The12-14.5GPUh estimate was a PROPOSED reservation, NOT runnable jobs. Both localqueues confirmed0active lines
 at13:16UTC; no reviewed released job was waiting. Do not confuse planned hours with ready work again.
-Active: Kimi first rnx4 review; NEW Sonnet HIGH short-experiment builder; NEW Astra ULTRA BLIND ideation.
-Full serving-readiness implementation and redundant second-vendor rnx4 review were cancelled via task_cancel
-for this reprioritization, preserving artifacts. prepare_fast v2 completed/held. Root plus3workers fillslimit.
+Active: Kimi first rnx4 review; Sonnet HIGH xp1/short-pack builder; NEW OpenCode Sonnet HIGH xp2 softmax-pair
+builder. Astra blind ideation completed/sealed, handed ONLY to implementation lanes. Root plus3workers fillslimit.
+Full serving-readiness implementation and redundant second-vendor rnx4 review were cancelled via task_cancel,
+artifacts preserved. prepare_fastv2 held. First finished experimental package gets the next scoped review slot;
+optional wholecandidate work must not delay that. No experimental package is released yet.
 NEXT: deliver ONE small reviewable causal test first, use freed reviewer slot for its scoped review, root executes
 ready H200 tests under existing weekendGO. Individual controlled diagnostics need not wait for full candidate/
 J2/integrity/serving acceptance. No experimental result is qualification; official correctness/portability/rules,
@@ -387,12 +389,24 @@ New recovery work (full task IDs, different prefixes):
   rootruncommand/limitation, botharmnsys and clean graph/P4 for timing claims. Thenincremental6-8shorttest pack,
   no giantserving framework/no need optionalwholecandidatequalification for scopedoperator diagnostics.
   No base/shared/board edits, git/GPU/H200/queue/okc. Rootruns only reviewedreadyjobs; no rollout/submitclaims.
-- **RUNNING**,14:21 CET: NEW AstraULTRA BLIND hard-problem research,
+- **COMPLETE / SEALED BLIND**, read14:31 CET: AstraULTRA hard-problem research,
   task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A5a3b4027-6add-49f2-a806-7ebdde566929`.
   Owns only dev/research/h200_blind_ideas_astra_2026-10-31.md. Baseline/spec/publicprimarysources only;
   NO activeoptimizedcandidate/ledger/mailbox/otheragentconclusions/currentpriority reading. Newoperations/idle
   mechanisms, portable/legal scope, causalcontrol/falsifier/bytesops/time moved, predictions CLAIMED. No coding/
   reviews/experiments/GPU/H200/git. Seal independentreport before compare. Don't steer with implementation.
+  Report f311a8aa130014bfe9b9283835012994, nine independent mechanisms: narrow transposedWGMMA,
+  unscaledE2M1registerdecode, pairedtile softmaxrescale, pageaddresslookahead, separateK/Vrelease, pairedgateup
+  fusion, PDLweightpreamble, clusterdecodedtileshare, exactBF16hardwarecompression. No hardwaremeasurements.
+  Derived padding/savedops are notlatency/speedclaims. Root read/comparison AFTERseal only; no followup steering.
+  Builder1 received report afterseal for lateritems, keepxp1first; oldscaleddecode/SwiGLU findings filter duplicates.
+- **RUNNING**,14:32 CET: NEW OpenCode Sonnet5.5 HIGH xp2 paired-tile softmax consumer microbenchmark,
+  task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Aed24e71c-ea21-4256-808d-7138d95a3d67`.
+  Owns ONLY h200_explore_2026-10-31/xp2_softmax_pair/ +dev/kb/xp2_softmax_pair_2026-10-31.md.
+  Sameprecomputed scores/V/state andtwo-score storage, grouping1vs2; d64/Q8,Q64/Bkey64. Reference/adversarial
+  numericalchecks first, BF16outputboundary; tinyconsumer-onlyclaim, no fullattentionwin. Minimal10-20min
+  sealedrootjob with A/A+cleanbalancedgraphs+botharmnsys/P4/source/actualpath/strictcounts, no sharedcommon edits.
+  No GPU/H200/SSH/queue/okc/git. Independent of firstbuilder's common/xp1 (underconstruction, notready).
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
@@ -492,3 +506,9 @@ This does not waive busy-sample/P4 checks or certify any future A/B; old request
 | 0763-item2-bf16-sm90a | bf16 r13hybrid correctness sweep | MEASURED correctness PASS, all 4,335 rows ok+finite, exact coverage verified; rc=0 alone is not the verdict. Eager only, no performance acceptance. Evidence: recovery report section 0763. |
 | 0764-item2-prefill-hard2b | prefill hard2b correctness sweep | MEASURED correctness PASS, all 102 rows candidate ok+finite; eager two-case suite, no performance acceptance. Shared-lane prepare timing diagnostics are not clean graph timings. Evidence: recovery report section 0764. |
 | 0765-integrity-v4-stack10 | integrity canary matrix, includes graph timing | rc=1 before base import: canary execution-context guard rejects remote launch. Semantic INVALID / UNTESTED, no rows or candidate prepare. P1 expected outcome also needs correction. Evidence: recovery report section 0765. No rerun. |
+
+## Read-only box preflight receipt (not a release)
+
+2026-10-31 ~13:33UTC: vmctl status reports STOPPED, started-today3.04h. HOLD_START remains armed; no WANT_BOX/
+WEEKEND_GO. Nebius billing spot-price CLI live quote for gpu-h200-sxm /eu-north1 is $0.79/GPU-h, below$2 cap.
+Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work performed by this check. No keepalive.
