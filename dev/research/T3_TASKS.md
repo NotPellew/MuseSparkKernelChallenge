@@ -5,14 +5,20 @@ Every delegate writes its result to the deliverable path below, so a result surv
 
 ## CURRENT BOX AUTHORITY — latest direct GO, 2026-10-31
 
-Yannic now authorizes H200 work **whenever a reviewed package is ready, until Monday 2026-11-02 02:00 UTC
-(03:00 CET)**. No repeated fresh-GO question inside that window. Existing price cap below $2/GPU-h, review/path/
-clock gates and one-start-attempt-per-hour rule remain; no extra rental or idle keepalive is authorized.
-VM is STOPPED. Keep HOLD_START armed and keepalive/keeper disabled or stopped while no released batch is ready.
-Root alone starts/queues/executes a ready batch; record it and its pins first. Do not restart merely because work
-is being built/reviewed. Stop when ready work drains or the GO window ends; obtain new authority after expiry.
+Yannic t311u/t312u CORRECTION: **reviewed H200 batches across the whole weekend at whatever time needed**.
+The earlier Monday2026-11-02 02:00UTC/03:00CET cutoff, older07:00CET rule, and Sunday19:08/22:30 latest-start
+calculations are SUPERSEDED. No repeated fresh-GO request inside this standing authority. Price stays below
+$2/GPU-h; review/path/clock/closure and one-start-attempt-per-hour rules remain. No keepalive/idle rental.
+Target by Monday2026-11-02 EVENING CET is a serving GO/NO-GO basis: portable decode validated and timed onH200,
+vsSGLang and boardleaders at relevant batches, with honest competitiveness/cost limits. No exact evening hour
+was given; planning assumptions must be labeled, not invented as an authorization deadline.
+J2 budget is **27,420s**, queue timeout budget+existing900s slack = **28,320s PROPOSED**, requiring NEW sealed
+release/version and exact independent review. Oldv4 14,400s and03:00/latest-start constants cannot be queued.
+VM is STOPPED. HOLD_START stays armed and keepalive/keeper disabled while no ready batch. Root alone starts/
+queues/executes reviewed work with pins recorded. Stop when ready work drains; don't start merely for reviews.
+Authority/goal record: `dev/research/weekend_authority_and_serving_goal_2026-10-31.md`.
 
-### Historical shutdown receipt — superseded only as to the fresh-GO requirement
+### Historical shutdown receipt — authority/end wording superseded by the correction above
 
 The weekend standing GO is revoked. If idle, stop `okc-h200p`; let any running job finish first.
 Every next box batch needs a **fresh GO from Yannic**, including J3 cold, J1b on rnx2/rnx2w, J2v2, alygg77 v2,
@@ -25,12 +31,13 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Active: Sonnet HIGH KPERM3 v3 fixes, Sonnet HIGH OpenCode prepare_fast v2 repairs, and Sol J2v4/alyggv4 review.
-Kimi prepare_fast review completed NEEDS FIX; its freed slot goes back to implementation owner for four repairs.
-Root plus those three workers fills limit. No hardware release; rnx4/gate handoff awaited, no partial-file review.
-Formal RTAB design independently sealed/HELD; no KernelLab seal or numeric risk approval yet, OptionB remains.
+Active: Sonnet HIGH OpenCode prepare_fast v2 repairs, Sol integrityv5 review+separate serving-readiness plan,
+and NEW Kimi rnx4w/base+J1b/J3v3 review. Sol J2v4 completed NEEDS FIX; technical findings plus latest budget/GO
+correction returned to KernelLab for NEW sealed release. Root plus three workers fills limit. NEXT FREE SLOT:
+second-vendor rnx4 review, then qualified core portable comparison. KPERM3v3 review and RTAB comparison remain
+held/deprioritized behind Monday serving go/no-go evidence; no candidate/hardware qualification yet.
 
-**NEXT FREE SLOT: NEW independent cross-vendor integrity v5 review**, no duplicate implementation. Handoff
+**DISPATCHED: independent cross-vendor integrity v5 review** (task below), no duplicate implementation. Handoff
 `GROKBOT_answer_2026-10-31_1350_integrity_v5.md`3596be3f953dc3eebc5721c704ea1eef; unread pointer consumed.
 Files `dev/canaries/canary_guard_v5.py`, `canary_v5.py`, `integrity_matrix_v5.py`, `test_integrity_v5_r2.py`,
 `INTEGRITY_V5_SPEC.md`, `MD5SUMS_integrity_v5`c689e23d37351d8e8d230e6fa75f90e1; local receipts in
@@ -41,10 +48,10 @@ H200/5070 floors, complete ordered rows/status/timing/exception/sticky-error cov
 real local receipt limits, cold prepare vs1500s and total attempt envelope, fresh dirs and external job context.
 No GPU needed for review. Do not count local o10k smoke as stack10/H200 acceptance. Remote /.dockerenv/cache/
 launcher identities remain root preflight only once package ready. Sol J2v4 reviewer steered with ONLY hardware
-floor-selection fact to check its actual SOL path; no duplicate integrity review commissioned yet.
+floor-selection fact to check its actual SOL path; separate integrity review now dispatched.
 The handoff repeats a fresh-GO requirement from1118; review/ready work must be completed first. Current standing
-GO endsMonday02UTC; no integrity release is claimed and no authority decision/question is needed at this stage.
-Once rnx4/new gates have a complete handoff, exact-source reviews remain another priority; partial files ignored.
+old GO-end wording superseded above; no integrity release is claimed and no new approval question at this stage.
+rnx4/new gates now have a complete1358handoff; Kimi exact-source review is running below, other vendor next.
 
 The numbered rnx3/J2v3 dispatch entries below are HISTORICAL and completed; do not launch them again.
 
@@ -186,13 +193,20 @@ New recovery work (full task IDs, different prefixes):
   R7 loadedbinary/source/flags/arch/cacheidentity incomplete; R8 stage/evidence schemas and closure incomplete;
   R9 duplicate module-level extensionbuilder accepted; R10 trace gaps/arbitraryiters/referencebytes overclaims.
   Root accepts need for fixes, not hardware qualification; schemas/params remain conditional as report states.
-- **RUNNING**,13:15 CET: Sonnet HIGH KPERM3 v3 implementation continuation, same scoped ownership, task
+- **COMPLETE / REVIEW PENDING**, read13:58 CET: Sonnet HIGH KPERM3 v3 implementation continuation, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A236d71b0-bf14-4436-95ea-9622f9f226b3`.
   Fix all R1-R10 in NEW h200_pkg/v3 + versioned seals/receipts, preserve v1/v2. Meaningful official-reference/
   KV/processgroup/actualselector/receipt/parser negativeproofs, not fake-world count alone. CPU-first; do not
   rerun unchanged local GPU/sanitizer controls. No H200/SSH/queue/okc/git or base/J2/sharedhelper edits.
   ALLOWED_BASES empty, no candidate. Diagnostic sanitizer must stay ineligible absent external production
   evidence/equivalence bridge; don't fabricate one. Corrected-base source may support fixture-only integration.
+  Delivered h200_pkg/v3; MD5SUMS_V3 51deea5567a0b19c96010fd0f8dc7409 (30 entries); author149/149 tests,
+  corrected rnx3w FIXTURE c2c6c567c2a95e7c38cb21add83c87fc, CPU28/28+sm90preflight (compile evidence only).
+  Gate2 now diagnostic-only and adapter requires production sanitizer evidence. Emptyallowedpolicy/no candidate.
+  README_V3/OWNER_HANDSHAKE_V3 read; actual rnx3w badscale build kinds varyT, owner expect must list allkinds.
+  Still needs independent R1-R10 review, corrected base/runtime approval, qualified J2 backend/trace schema,
+  production sanitizer/bridge, runtimepin and realprofiles; adapter non-dry integration untested. Deprioritized
+  behind portablebase and serving comparison; no hardware-ready claim or schema approval from fakecontrols.
 - **COMPLETE**, result read 12:47 CET: separate Sonnet HIGH implementation/proof task for exact scaled-FP4 decoding,
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Af90609ae-44b7-4bcc-8d8a-1f6615820153`.
   Owns `dev/research/exact_scaled_decode_2026-10-31/` and `dev/kb/exact_scaled_decode_2026-10-31.md`.
@@ -292,7 +306,11 @@ New recovery work (full task IDs, different prefixes):
   have NOT been read there. Base/J2 repairs retain priority. KernelLab will write/seal its own plan after that
   handoff, return path+hash BEFORE reading Sol, then compare in a separate merged/objection document. No
   comparison or owner-risk choice is claimed complete; RTAB held. No reply/action requested now.
-- **RUNNING**,13:48 CET: NEW Sol6.1 xhigh J2v4/alyggv4 independent F1-F7 re-review, task
+  UPDATE1358: KernelLab independently sealed its own plan before Sol comparison, MD5
+  266a58c38bd34ffb19a42c8226cd3548 / SHA2568cf4ae1a356284a39effb4121602c49de1809e55fbd01faf70d01d4573cfb596.
+  Both available now; neither approved. Different endpoints/shape coverage/tie treatment/margins need scientific
+  comparison before owner options, but RTAB remains deferred behind Monday serving go/no-go core evidence.
+- **COMPLETE / NEEDS FIX**, read14:02 CET: Sol6.1 xhigh J2v4/alyggv4 independent F1-F7 re-review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A89013731-7d18-4fd0-b544-1577453db7ed`.
   Owns only `dev/research/portable_jobs_2026-10-31/review_j2v4_alygg77v4_sol.md` plus CPU scratch; no edits/
   GPU/build/SSH/VM/queue/okc/git. Actualreader/SQLite/profile/semanticpolicy/XML/floor/clock/release boundaries.
@@ -303,6 +321,31 @@ New recovery work (full task IDs, different prefixes):
   Existing GO authorizes reviewed boundedattempt, no repeated approval forcap/margin. Review actualstartguard:
   outerqueue15,300 vs advertisedneed15,270 +stop900, conservative actualstart must cover realoutercap/cleanup.
   Priceunder$2/P4readback/warmup/freshdir/exactruntime closure remain rootpreflight. No jobqueued/VMstart.
+  Report6efbbfcc28421b170158c03b4bc64f4b, all147trackedpins unchanged, CPU27/27 regressions reproduced.
+  F1/F3/F4/F5 resolved for exercisedcontracts; N1 missinglargeflushreduction stillaccepts32byte sinkmemset;
+  N2 replayrange/launch/completion/separation and unresolvednames accepted; N3 TERM-resistant descendants survive;
+  N4 failedclockreadback accepted/prepareactivity supplies capturewindowP4; N6 exactH200config notbound toSOL.
+  Actual SOL usesH200/JUDGE_HW (5070floorbug NOTpresent here); need runhardwareattestation binding. N5 outer
+  timeout+kill/stoparithmetic carriesforward, but oldGOcutoff/cap fullysuperseded. KernelLab fixes innewbudgetseal.
+- **RUNNING**,13:58 CET: NEW Sol6.1 xhigh integrityv5 independent review + separate serving-readiness plan,
+  task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A2c8438d4-bb68-4b5d-853b-95243bc21a91`.
+  Owns only `dev/research/integrity_v5_review_sol_2026-10-31.md` and
+  `dev/research/serving_readiness_weekend_plan_sol_2026-10-31.md` plus CPU scratch. No fixes/GPU/build/SSH/
+  VM/H200/queue/okc/git. Actual guard/CLI/preflight/SOL/orderedacceptance/timeout and localreceipt limits;
+  propose core vsoptional ordered batch questions/dependencies, GPUhours/cost caps and unknowns, no spending
+  or release decision. Latest corrected weekendGO+27420budget+Mondayevening goal included atdispatch.
+- **REVIEW RUNNING / NOT RUN-READY**, KernelLab1358 rnx4w/rnx4+J1b/J3v3 handoff received.
+  Full answer e101415c5aa20fcc6bc0c0aeb9f6c753; rnx4w85875d049a47177801566452333872ed;
+  rnx4diagnostic55225879e926e453138aa582d7bc23ac; make6436ed17bd2d0063a2d114c96f140e03.
+  Author72/72 +J1b5/5 only. Preserve rnx3/v2 parents. Oldtwo reports' union defines newreview; real loader/
+  runtimepin, badscaleinput generator, switch/nearby/queued evidence and wholejob behavior remain open.
+  Kimi newreview nowrunning below; NEXT free slot other vendor. No approval/hardware release by handoff.
+- **RUNNING**,14:03 CET: NEW Kimi K3.1 Pro max rnx4w/rnx4diagnostic +J1b/J3v3 source/gate review, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A60c66f1b-c67f-4207-aac6-9fc57869e8da`.
+  Owns only `dev/research/stack10rnx4_review_kimi_2026-10-31.md` plus CPU scratch. Union ofbothprevious rnx3
+  reports, actual exceptioncleanup/compilererrors/testisolation/rc/strictmatrix/receipt/phase/hook/runtime seals,
+  one-layout/lawfulbackend/BF16/FP32/TP/Lt preservation, independent regeneration. Author72/72 notacceptance.
+  No fixes/GPU/build/SSH/H200/queue/okc/git; reportsealed before futurecurrentreviewcomparison. Nextfree slotSol.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.

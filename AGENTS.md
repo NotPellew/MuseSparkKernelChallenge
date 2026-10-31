@@ -75,9 +75,11 @@ Everything above this line is the organizers' text, kept byte-identical. This se
 - **Deadlines:** the kernel problems close Nov 4, 11:59 pm PT (Nov 5, 08:59 CET). The serving track runs Nov 5-19 and is the only one with cash prizes. There is no official Q&A channel (only a legal-disputes contact and the unofficial Guild board), so the final manual review is a known risk: where a rule is ambiguous, take the conservative reading.
 
 ### Box (H200 dev VM)
-- **Weekend standing GO (Yannic 10-31):** "box all weekend, no pauses" while the eu-north1 spot price stays **under $2/GPU-h**. It ends Monday 07:00 CET.
-  - `h200/weekend_keepalive.sh` (user timer, every 15 min) is the price guard and keepalive. At $2 or more it re-arms `h200/HOLD_START` and T3 asks Yannic.
-  - Outside such a GO: batch mode, Yannic's GO per batch, HOLD_START armed between batches, VM stopped right after.
+- **Weekend standing GO (Yannic 10-31, t311u/t312u correction):** reviewed H200 batches may run across the whole weekend at whatever time is needed while the eu-north1 spot price stays **under $2/GPU-h**. The earlier Monday 03:00 / 07:00 CET GO-end and derived Sunday latest-start rules are superseded.
+  - No keepalive or idle VM: keep the keepalive/keeper disabled, `HOLD_START` armed between batches, and stop the VM when reviewed work drains. T3 checks the price before queueing; at $2 or more, hold and ask Yannic.
+  - Target by **Monday 2026-11-02 evening CET:** a portable decode candidate validated/timed on H200 against SGLang and board leaders across relevant batches, sufficient for a serving-track competitiveness/cost go/no-go. This is a planning target, not a new exact-hour authorization expiry.
+  - **J2 budget decision:** 27,420 s (full declared stage-cap sum), with queue timeout raised by the existing slack; issue a NEW sealed version and independently review its exact release before running. Never edit old seals in place.
+  - Outside the standing GO: Yannic's GO per batch. Current review/path/clock/closure requirements and one-start-attempt-per-hour remain binding.
 - At most **one start attempt per hour**. No git commit / push during a release's `up` sync.
 - **Every A/B, timing or gate job follows `h200/spec/RUN_TEMPLATE.md`:**
   - a sealed pre-registration;
