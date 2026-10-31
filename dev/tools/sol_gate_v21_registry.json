@@ -1,0 +1,27 @@
+{
+ "version": "2.1",
+ "_doc": "sol_gate v2.1 registry. 'compression': lossless weight-compression declarations, one per candidate file (exact md5, checked against the real file at 'path'). min_weight_bits is a LOWER bound on HBM bits moved per BF16 weight (exception/patch lists only add bytes), so the compressed floor stays a true lower bound. 'labels' are substrings of replay side labels; a label match is used only if the file md5 verifies AND the timing row's clean_source dir has a stamp.txt naming the md5. Every entry needs a code citation. 'measured': ncu dram bytes per (file md5, shape), H200, caches flushed; used when larger than the declared floor. Merged from dev/research/kernellab_solgate_alt_2026-10-31/sol_compression.json and dev/tools/sol_gate_v2_bytes.json.",
+ "compression": [
+  {
+   "path": "h200/candidates/bf16_proj/board1030_r13hybrid/cand_r13_hybrid_frozen.py",
+   "md5": "ff4ddc0f19ab57cd4e536f549a01ca25",
+   "labels": ["r13hybrid"],
+   "track": "bf16",
+   "min_weight_bits": 12,
+   "applies_to": "BF16 layers (qkv_gate, o, pooler, unpooler); router FP32 stays nominal",
+   "citation": "cand_r13_hybrid_frozen.py:31-34 (lzk/lskc: losslessly compressed BF16 weights, 12 bits/weight, out-of-window weights patched with their own BF16 bits, verified bit for bit in prepare()); :2621-2627"
+  }
+ ],
+ "measured": [
+  {"track": "bf16", "shape": "layer=pooler load=decode 1 m=1", "side_match": "r13hybrid",
+   "cand_md5": "ff4ddc0f19ab57cd4e536f549a01ca25", "kernel": "v18s_gemv<1,1,1,1,0,0,1024,0,4096,8192,...>",
+   "dram_read_bytes": 50881792, "dram_write_bytes": 2134272,
+   "evidence_file": "h200/results/ft2/bf16/p3.raw.csv",
+   "evidence": "h200/results/ft2/bf16/p3.raw.csv (ncu, shape idx 2; dram__bytes_read.sum / dram__bytes_write.sum); raw-bf16 weight bytes 67108864"},
+  {"track": "bf16", "shape": "layer=unpooler load=decode 16 m=16", "side_match": "r13hybrid",
+   "cand_md5": "ff4ddc0f19ab57cd4e536f549a01ca25", "kernel": "dd_cap2_b_cpssm_gemv<1,2,1,2,0,0,256,0,8192,4096,...>",
+   "dram_read_bytes": 50738176, "dram_write_bytes": 2304256,
+   "evidence_file": "h200/results/ft2/bf16/p3.raw.csv",
+   "evidence": "h200/results/ft2/bf16/p3.raw.csv (ncu, shape idx 8); raw-bf16 weight bytes 67108864"}
+ ]
+}

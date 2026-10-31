@@ -1,0 +1,14 @@
+{
+ "version": 2,
+ "why": "bf16_proj small-batch rows ran below the v1 floor (t/floor 0.958). Recheck 2026-10-31: the v1 floor counts every weight at 2 bytes (reference.py:102-107, n*k*w_bytes), but board1030_r13hybrid stores those weights LOSSLESSLY at 12 bits/weight (cand_r13_hybrid_frozen.py:31-35, 2621-2627), so the kernel moves ~0.75x the bytes. Not L2 reuse (flush_mb 512 in the nsys pass, meta_nsys_n.json; ncu L2 hit 2.1% / 7.5%), not the BW figure (achievable read BW 4.11 TB/s at 61 MB, floors_b/bw_probe.json, is BELOW the 4.8 TB/s used, so 4.8 is conservative), not the timed region (nsys span = whole kernel, overhead not subtracted from kernels_n.csv). v2 floor for a matched row = max(measured HBM bytes / 4.8 TB/s, FLOPs / 989 TFLOPS); only rows with measured ncu bytes are re-floored.",
+ "entries": [
+  {"track": "bf16", "shape": "layer=pooler load=decode 1 m=1", "side_match": "r13hybrid",
+   "cand_md5": "ff4ddc0f19ab57cd4e536f549a01ca25", "kernel": "v18s_gemv<1,1,1,1,0,0,1024,0,4096,8192,...>",
+   "dram_read_bytes": 50881792, "dram_write_bytes": 2134272,
+   "evidence": "h200/results/ft2/bf16/p3.raw.csv (ncu, cache-control all, shape idx 2; dram__bytes_read.sum / dram__bytes_write.sum); raw-bf16 weight bytes 67108864"},
+  {"track": "bf16", "shape": "layer=unpooler load=decode 16 m=16", "side_match": "r13hybrid",
+   "cand_md5": "ff4ddc0f19ab57cd4e536f549a01ca25", "kernel": "dd_cap2_b_cpssm_gemv<1,2,1,2,0,0,256,0,8192,4096,...>",
+   "dram_read_bytes": 50738176, "dram_write_bytes": 2304256,
+   "evidence": "h200/results/ft2/bf16/p3.raw.csv (ncu, cache-control all, shape idx 8); raw-bf16 weight bytes 67108864"}
+ ]
+}
