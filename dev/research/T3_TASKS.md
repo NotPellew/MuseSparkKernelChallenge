@@ -35,11 +35,13 @@ LATEST USER PRIORITY: today/tomorrow maximize useful short H200 optimization exp
 instructions, memory cost and idle/launch/synchronization time; explore documented and undocumented mechanisms.
 The12-14.5GPUh estimate was a PROPOSED reservation, NOT runnable jobs. Both localqueues confirmed0active lines
 at13:16UTC; no reviewed released job was waiting. Do not confuse planned hours with ready work again.
-Active: Kimi first rnx4 review; Sonnet HIGH xp1/short-pack builder; NEW OpenCode Sonnet HIGH xp2 softmax-pair
-builder. Astra blind ideation completed/sealed, handed ONLY to implementation lanes. Root plus3workers fillslimit.
-Full serving-readiness implementation and redundant second-vendor rnx4 review were cancelled via task_cancel,
-artifacts preserved. prepare_fastv2 held. First finished experimental package gets the next scoped review slot;
-optional wholecandidate work must not delay that. No experimental package is released yet.
+XP1 is BUILT/CPU+compilechecked and under NEW scoped Sol review; heldrootrelease prepared, drycheckPASS.
+Active: SolXP1review, OpenCodeSonnetXP2builder, SonnetXP3compression continuation. Remaining Kimi rnx4 review
+cancelrequested via task_cancel to prioritize experiments; preservepartialproofs, no qualificationPASS inferred.
+Rootplus3workers fillslimit. Held label t3-xp1-alu-v1 /h200/batches/xp1_explore_20261031.spec /freshOUT
+h200/results/xp1_alu_20261031_attempt1. No VMstart/remotequeue yet. Onscopedreviewclearance root refreshesprice,
+startsonebatch, asserts supported1830/3201 underhostrunlock (legacyup1980notaccepted), runsapprovedscope.
+No extra candidate/base/J2 qualification prerequisite for this independent synthetic operator experiment.
 NEXT: deliver ONE small reviewable causal test first, use freed reviewer slot for its scoped review, root executes
 ready H200 tests under existing weekendGO. Individual controlled diagnostics need not wait for full candidate/
 J2/integrity/serving acceptance. No experimental result is qualification; official correctness/portability/rules,
@@ -364,7 +366,7 @@ New recovery work (full task IDs, different prefixes):
   Author72/72 +J1b5/5 only. Preserve rnx3/v2 parents. Oldtwo reports' union defines newreview; real loader/
   runtimepin, badscaleinput generator, switch/nearby/queued evidence and wholejob behavior remain open.
   Kimi and Sol independent reviews now running below. No approval/hardware release by handoff.
-- **RUNNING**,14:03 CET: NEW Kimi K3.1 Pro max rnx4w/rnx4diagnostic +J1b/J3v3 source/gate review, task
+- **CANCEL REQUESTED / DEFERRED**,14:48 CET: Kimi rnx4w/rnx4diagnostic +J1b/J3v3 source/gate review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A60c66f1b-c67f-4207-aac6-9fc57869e8da`.
   Owns only `dev/research/stack10rnx4_review_kimi_2026-10-31.md` plus CPU scratch. Union ofbothprevious rnx3
   reports, actual exceptioncleanup/compilererrors/testisolation/rc/strictmatrix/receipt/phase/hook/runtime seals,
@@ -382,13 +384,19 @@ New recovery work (full task IDs, different prefixes):
   task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A667f86e0-478b-4b7d-890d-360cca499383`.
   Briefowned only serving_readiness/+KB. Cancelled via task_cancel for user's new high-throughput experiment
   priority; preserve partialartifacts, no readiness/qualification claimed. Replaced by narrower test-pack below.
-- **RUNNING**,14:21 CET: NEW Sonnet5.5 HIGH shortH200 experiment builder,
+- **COMPLETE XP1 / CONTINUED XP3**, read14:42 CET: Sonnet5.5 HIGH shortH200 experiment builder,
   task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A9f5159d4-4d6a-4a39-9966-983b9d0b13df`.
   Owns dev/research/h200_explore_2026-10-31/ +dev/kb/h200_explore_2026-10-31.md. Existing reviewed/preflighted
   causalbench FIRST; one10-30minute bounded microbenchmark/operator A/B+A/A, CPUchecked/preregistered/pinned,
   rootruncommand/limitation, botharmnsys and clean graph/P4 for timing claims. Thenincremental6-8shorttest pack,
   no giantserving framework/no need optionalwholecandidatequalification for scopedoperator diagnostics.
   No base/shared/board edits, git/GPU/H200/queue/okc. Rootruns only reviewedreadyjobs; no rollout/submitclaims.
+  XP1 fullprereg/job/KB read: MD5SUMSa20b0b96c2cf1f37ee8a2634cc5a1b87; preregd12a303e246dfc4a8a263d1cef107d39.
+  Author90arms/no-spill sm90a compile and10CPUtests only; no CUDA execution. SameU N0/AAtwin controls,
+  U2/4/8,Nladder0..28,MIX0..3,six8-67MB planes; twofresh100repblocks plusseparatensys. HeadlineALU9 knee,
+  packedBF16 pipe reportonly; no realMoE/GEMV speedclaim. Staticcudart/torchcapture GPUunknown iswarmstage
+  empiricalgate, notalone a sourceblocker. Expected8-12min/honest35min, no rerolls. Scopedreview checks
+  interpretableclock/profile/rc/count/math scope and smallfixes; incompleteperformanceevidence staysINVALID.
 - **COMPLETE / SEALED BLIND**, read14:31 CET: AstraULTRA hard-problem research,
   task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A5a3b4027-6add-49f2-a806-7ebdde566929`.
   Owns only dev/research/h200_blind_ideas_astra_2026-10-31.md. Baseline/spec/publicprimarysources only;
@@ -407,6 +415,18 @@ New recovery work (full task IDs, different prefixes):
   numericalchecks first, BF16outputboundary; tinyconsumer-onlyclaim, no fullattentionwin. Minimal10-20min
   sealedrootjob with A/A+cleanbalancedgraphs+botharmnsys/P4/source/actualpath/strictcounts, no sharedcommon edits.
   No GPU/H200/SSH/queue/okc/git. Independent of firstbuilder's common/xp1 (underconstruction, notready).
+- **RUNNING**,14:43 CET: NEW Sol6.1 xhigh scoped XP1 experiment review,
+  task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Ae384d9fb-49e3-456f-b1c0-6cb15ed50da8`.
+  Owns only h200_explore_2026-10-31/xp1_review_sol.md +CPU scratch; no fixes/GPU/compile/SSH/queue/okc/git.
+  Exact13memberclosure, actual math/graph/loadedSASS/coldflush/paired estimator/numerics/P4/nsyscoverage/rc/
+  boundedcleanup. Separate readiness for boundedwarm/empiricalattempt vsvalidheadline timing; don'thold a
+  scopedwarm smoke for unrelatedfullqualification. Firstreadyrootrun priority, no giantnewframework.
+- **RUNNING**,14:48 CET: SonnetHIGH samepack continuation XP3 compression availability/control,
+  task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3Ae38fca6f-3e2f-435a-8cd4-1989ea9f6231`.
+  Owns new xp3_compression/+existingKB, reusepinnedXP1reader withoutmutatingXP1/common duringreview.
+  ActualVMMsupport/grant mustbechecked beforeidenticalBF16coldstream comparison. Unsupported =informativeSTOP,
+  no compressedpathclaim. XP1executionfixes takepriority whenreviewarrives, versionednotinplace. No GPU/H200/
+  SSH/queue/okc/git. No editsXP2. Botharmtimingcontrols iftimed; no inventedcompressionratio.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
