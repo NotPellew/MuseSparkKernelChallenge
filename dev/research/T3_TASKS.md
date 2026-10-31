@@ -17,6 +17,9 @@ Every delegate writes its result to the deliverable path below, so a result surv
    after the previous one finished, preferably on a provider that is not limited. Priority order for today's set:
    (1) the T3 plan (`9a687e10`), (2) the Idea 2 builder (`54934d48`), (3) the Opus finish (`cce6f69c`),
    (4) the Sonnet finish (`3586dc67`), (5) the Fable ideation (`bc127322`, the heaviest run).
+   **Latest steering, 11:11 CET:** Yannic asked to restart the most promising one or two research agents.
+   T3 selected Opus only; Sonnet and Fable remain interrupted. Do not automatically resume the remaining research
+   agents from the older priority list. Existing implementation and box-result collection continue.
 
 Provider notes:
 - DeepSeek via Cursor hit its $1 monthly cap (resets Nov 1 UTC); use OpenCode Go (`opencode` / `opencode-go/deepseek-v4.1-flash`, variant max).
@@ -36,8 +39,15 @@ New recovery work (full task IDs, different prefixes):
   Deliverable `dev/kb/recovery_box0762_0765_2026-10-31.md`; wait on those jobs, no new runs, queue changes or retries.
 - **RESUMED**, 11:08 CET: existing Idea 2 implementation thread `54934d48`, provider `claude-cybrex1`, Opus 5.5 high;
   continuation task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A3acbdc1b-0fce-4ad2-8f86-797d59671321`.
-  Deliverable remains `problems/decode_layer/rtab/README.md` + local logs. This is the only resumed Claude recovery.
-  On completion, collect its terminal result and resume the Opus ideation finish next. Do not poll either task.
+  Deliverable remains `problems/decode_layer/rtab/README.md` + local logs. This is the resumed implementation task.
+  Collect its terminal result on completion; Opus research was separately resumed below. Do not poll either task.
+- **RESUMED**, 11:11 CET, Yannic's explicit research selection: existing Opus research thread `cce6f69c`,
+  OpenCode `anthropic/claude-opus-5-5`, max, continuation task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A916c4ab2-b955-4e7a-874a-d8da94053843`.
+  Deliverable `dev/research/ideas_visuals_2026-10-31/opus_v2.md` + its existing scratch. Continue the independent
+  report, prioritising WGS scale decoding and portable FP32-router integration; no new implementation or H200 runs.
+  Existing non-portable dead-column microbench results are diagnostics only; no rerun to fill a report section.
+  Sonnet `3586dc67` and Fable `bc127322` remain interrupted under the latest request.
 
 Restarts of the runs killed by the first account's usage limit (Yannic 10-31 ~11:05: restart them properly). These have a
 different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c87da193157f%3Adelegate-task%3A`
@@ -50,8 +60,8 @@ different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c
 | 10-31 11:00 | `3586dc67-e395-42bd-a42c-72e9a23b987d` | Sonnet 5.5 max (opencode anthropic) | finish Sonnet ideation: completeness + portability (`9454583d`) | `dev/research/ideas_visuals_2026-10-31/sonnet_v2.md` |
 
 Recovery 10-31 11:07 CET: all four restart tasks above were **interrupted**, not running. The existing
-implementation continuation `54934d48` was resumed at 11:08 (new task ID above); do not relaunch the other three in parallel. Next order: Opus finish,
-Sonnet finish, Fable ideation. The T3 plan is already complete and needs no restart. Read the resume tool result for
+implementation continuation `54934d48` was resumed at 11:08 (new task ID above). Opus research was resumed at
+11:11 by Yannic's new instruction; Sonnet and Fable remain stopped. The T3 plan is already complete and needs no restart. Read the resume tool result for
 its task ID; completion wakes this thread. Local jobs retain the current 8 GB cap, overriding stale 12 GB commands.
 
 ## Done or failed (results read by T3)
@@ -74,6 +84,8 @@ its task ID; completion wakes this thread. Local jobs retain the current 8 GB ca
 - 11:07 recovery ack: jobs 0762-0765 already queued; no duplicate queueing. Current J2 is held pending J2v2 fixes
   and a new review. Include SOL opt-in before final exit. Cold-prepare guard must avoid entering unbounded JIT work;
   timing a cold Marlin call afterward alone cannot enforce the 300 s prepare limit.
+- KernelLab's 11:10 receipt accepts the cold-prepare objection, adds both extra B2 boundaries to rnx2, confirms
+  WGS-only target and J2v2 SOL integration, and keeps the blind-plan seal pending. No duplicate box jobs requested.
 
 ## Box (`okc-h200p`; never the stale `okc-h200` alias)
 | job | what | result |
