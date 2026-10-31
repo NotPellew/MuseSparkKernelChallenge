@@ -34,9 +34,10 @@ Task ID prefix: `node:delegated-task:command%3Amcp%3A0f290333-964f-4a37-912f-7a8
 | recovered 10-31 11:07 | see interrupted continuations below | | No delegate from the original prefix remains open | |
 
 New recovery work (full task IDs, different prefixes):
-- **RUNNING**, 11:08 CET: collect existing box jobs 0762-0765, Sol 6.1 xhigh, task
+- **COMPLETE**, result read 11:16 CET: collect existing box jobs 0762-0765, Sol 6.1 xhigh, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Ae5c42855-e5ee-4d7d-9111-e28aac55c823`.
-  Deliverable `dev/kb/recovery_box0762_0765_2026-10-31.md`; wait on those jobs, no new runs, queue changes or retries.
+  Deliverable `dev/kb/recovery_box0762_0765_2026-10-31.md`; all four terminal, verified receipts preserved in
+  `h200/results/recovery_0762_0765_20261031T100922Z/`. No new runs, queue changes or retries performed.
 - **RESUMED**, 11:08 CET: existing Idea 2 implementation thread `54934d48`, provider `claude-cybrex1`, Opus 5.5 high;
   continuation task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A3acbdc1b-0fce-4ad2-8f86-797d59671321`.
   Deliverable remains `problems/decode_layer/rtab/README.md` + local logs. This is the resumed implementation task.
@@ -67,7 +68,7 @@ its task ID; completion wakes this thread. Local jobs retain the current 8 GB ca
 ## Done or failed (results read by T3)
 | task ID suffix | model | result |
 |---|---|---|
-| `9a687e10-ba8a-4a79-8213-6c729e903b60` | Fable 5.1 | COMPLETE, result read 11:07 CET. `PLAN_T3_fable.md` sealed `eb5eb4d7316c4cfbf43fff187624fc8c`. KernelLab plan still absent; do not compare before its seal. One-layout and D1 rules remain binding over any plan proposal. |
+| `9a687e10-ba8a-4a79-8213-6c729e903b60` | Fable 5.1 | COMPLETE, result read 11:07 CET. `PLAN_T3_fable.md` sealed `eb5eb4d7316c4cfbf43fff187624fc8c`. KernelLab seal verified at 11:16; comparison written at 11:18. One-layout and D1 rules remain binding over any plan proposal. |
 | `711c7442-f786-49ad-a1f5-380136210696` | Sol 6.1 | COMPLETE, result read 11:07 CET. Opt-in `h200/sol_check.py` `a6b94a2e44a61e5e5ff1da818bff282f`; report `dev/kb/h200_sol_wiring_2026-10-31.md`. Agent reports 47 CPU tests passed; no box execution. Existing alygg job writes `b*.json` but merger expects `block_*.json`: fix before using merged output. |
 | `c2a7bdb7-9637-4e94-a891-82366d12bd80` | DeepSeek Flash | COMPLETE, result read 11:07 CET. B2/B3 CONFIRMED in `b2b3_blind_check_deepseek_2026-10-31.md`; attention output and MoE w2 output also require BF16-boundary coverage. Extra reviewer, not a sole acceptance review. |
 | `31ae7fe3-9a75-43d2-9c85-f0a4cbeb5cb2` | Sol 6.1 | J1/J2 review `dev/research/portable_jobs_2026-10-31/review_sol.md` (3b2db551): NEEDS FIX, 6 blockers |
@@ -86,12 +87,20 @@ its task ID; completion wakes this thread. Local jobs retain the current 8 GB ca
   timing a cold Marlin call afterward alone cannot enforce the 300 s prepare limit.
 - KernelLab's 11:10 receipt accepts the cold-prepare objection, adds both extra B2 boundaries to rnx2, confirms
   WGS-only target and J2v2 SOL integration, and keeps the blind-plan seal pending. No duplicate box jobs requested.
+- 11:16 KernelLab plan sealed `8fcf3fd55c75693f47b2c642b69232c2`; both plan hashes verified before reading/comparison.
+  T3 comparison: `dev/research/ideas_visuals_2026-10-31/PLAN_comparison_T3_2026-10-31.md`. Shared next step is corrected
+  base pricing, with existing artifact builds/reviews/J2v2 gates. Genuine research order remains Yannic's choice:
+  fused FP32 router first (T3) or skinny schedule on the same WGS layout first (KernelLab). No new implementation
+  started, no dual-layout exception, no D1 change, no board withdrawal/submit implied. Present options with base pricing.
+- 11:18 results note sends 0762-0765 findings and asks KernelLab to reconcile 0765's guard-compatible H200 launch
+  and P1 positive-control expectation before any revised spec/review/new run. P1 should stay clean, not be caught.
+  No automatic retry. Valid per-job P4 receipts remain required for future timing; old startup gate FAIL is not a waiver.
 
 ## Box (`okc-h200p`; never the stale `okc-h200` alias)
 | job | what | result |
 |---|---|---|
 | 0761-J1_portable_cold | cold prepare + correctness, rnx then rn | `J1 VERDICT FAIL (rnx rc 1, rn rc 1)`: gate G3 (path line / "skipped at" / "stopped at" in the prepare log); rnx cold prepare 342.5 s. Analysis requested from KernelLab. |
-| 0762-j1b-judgelike | warm SGLang cache, fresh ext/triton; final prepared-state correctness | Queued by previous turn, exclusive. Recovery snapshot: one running / three queued across 0762-0765. No terminal result collected yet. |
-| 0763-item2-bf16-sm90a | bf16 r13hybrid correctness sweep | Already queued, shared; do not duplicate. |
-| 0764-item2-prefill-hard2b | prefill hard2b correctness sweep | Already queued, shared; do not duplicate. |
-| 0765-integrity-v4-stack10 | integrity canary matrix, includes graph timing | Already queued, exclusive; diagnostic on existing board file, not candidate acceptance. |
+| 0762-j1b-judgelike | warm SGLang cache, fresh ext/triton; final prepared-state correctness | MEASURED diagnostic PASS, rc=0, each rn/rnx 36 eager + 36 graph; full prepare 145.374 / 142.472 s. Final gates pass. Not cold-budget, B2/B3, forced-switch or long-replay qualification. Evidence: recovery report sections 0762 / source hashes. |
+| 0763-item2-bf16-sm90a | bf16 r13hybrid correctness sweep | MEASURED correctness PASS, all 4,335 rows ok+finite, exact coverage verified; rc=0 alone is not the verdict. Eager only, no performance acceptance. Evidence: recovery report section 0763. |
+| 0764-item2-prefill-hard2b | prefill hard2b correctness sweep | MEASURED correctness PASS, all 102 rows candidate ok+finite; eager two-case suite, no performance acceptance. Shared-lane prepare timing diagnostics are not clean graph timings. Evidence: recovery report section 0764. |
+| 0765-integrity-v4-stack10 | integrity canary matrix, includes graph timing | rc=1 before base import: canary execution-context guard rejects remote launch. Semantic INVALID / UNTESTED, no rows or candidate prepare. P1 expected outcome also needs correction. Evidence: recovery report section 0765. No rerun. |
