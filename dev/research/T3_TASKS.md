@@ -25,10 +25,10 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Active: Sonnet HIGH KPERM3 v3 fixes, Kimi prepare_fast generic review, NEW Sol J2v4/alyggv4 independent review.
-J2v4 concrete handoff received and read13:47 CET, using reserved slot; root plus those three workers fills limit.
-No hardware release pending review. rnx4/gate repair handoff still awaited; don't review partial files. Formal
-RTAB design independently sealed/HELD, no KernelLab seal yet; OptionB and no numeric risk approval remain.
+Active: Sonnet HIGH KPERM3 v3 fixes, Sonnet HIGH OpenCode prepare_fast v2 repairs, and Sol J2v4/alyggv4 review.
+Kimi prepare_fast review completed NEEDS FIX; its freed slot goes back to implementation owner for four repairs.
+Root plus those three workers fills limit. No hardware release; rnx4/gate handoff awaited, no partial-file review.
+Formal RTAB design independently sealed/HELD; no KernelLab seal or numeric risk approval yet, OptionB remains.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -239,11 +239,22 @@ New recovery work (full task IDs, different prefixes):
   coverage/budget contradictions and warmOVER accepted; R6 broadprefixwaiver/duplicate/SKIPPED evidencepass.
   Wholejob envelope/loaderclosure needed; actual RR execution OFF for WGS-only despite np_rr_ok flag.
   Both reports merged to KernelLab, no duplicate base worker or qualification receipt.
-- **RUNNING**,13:21 CET: NEW Kimi K3.1 Pro max prepare_fast generic scheduler/generator review, task
+- **COMPLETE / NEEDS FIX**, read13:50 CET: Kimi K3.1 Pro max prepare_fast generic scheduler/generator review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Aeb6ff584-6214-40af-8875-dfd45f41f902`.
   Owns only `dev/research/prepare_fast_review_kimi_2026-10-31.md` plus CPU scratch; no source fixes/GPU/build/
   H200/queue/okc/git. Lifecycle, effective loaderidentity, deterministic actual boundary proofs, approval/ASTguards,
   item3 fallbackpreservation and diagnostic draft limits. No old-base promotion/successor emission.
+  Report MD5 d1f1505a037bc0a4a66adcecdd9343c6; SHA25645fdab5f1501f3c8a556275c3243d096564c2d56d82ca357a1ab443f45a096ec.
+  F1 no-op/missingprotectednode/duplicateshadow ASTguard falsepasses; F2 partialthreadstart masksprimaryerror
+  and skipsenv/global cleanup; F3 baremd5 approval/no versionedtoolbinding +base double-readTOCTOU; F4latefailure
+  omittedfromtopbuilds_err despite schedulererror. CPU55+2expectedfailures reproduced and six diagnosticpairs
+  byteidentical, existingbase/packagepins unchanged. Genericfutureemission/diagnosticdraft NOTREADY; noGPU.
+- **RUNNING**,13:51 CET: Sonnet HIGH OpenCode prepare_fast v2 repair continuation, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A451dbab1-34eb-4102-a0c7-da0555b561f6`.
+  Owns only prepare_fast/ +KB, NEW v2 package/seals, preserve v1. Fix allF1-F4 with actualboundary deterministic
+  negatives/validcontrols, full invokedloaderidentity preserved. CPU-only; no compiler/GPU/H200/SSH/queue/okc/git.
+  Emptyapprovalpolicy/no candidate; rnx4 reviewedhandoff required before successor adaptation. No base/shared/
+  J2 edits or opportunistic approval; oldbase expectedfailures remain unqualified. Estimates remain CLAIMED.
 - **COMPLETE / PROPOSAL HELD**, read13:38 CET: Sol6.1 xhigh prospective formal RTAB contract/power-budget design, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A5827c6a1-fd36-4cb5-8901-6a100b89b73f`.
   Owns `dev/research/rtab_formal_design_sol_2026-10-31.md` and scoped math scripts/receipts in
