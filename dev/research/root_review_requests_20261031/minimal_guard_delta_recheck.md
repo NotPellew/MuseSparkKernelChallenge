@@ -1,0 +1,16 @@
+# Independent minimal guard delta recheck
+
+Review time: 2026-10-31 20:26 UTC. Scope: the two named guard sources and the prior `minimal_host_guard_review_sol.md`; source inspection and bounded stdlib AST/predicate probes only. No Docker, systemd, network, VM, SSH, GPU, compiler, package install, production edit or Git mutation executed.
+
+**CLEAR the repaired canary source for its stated operational control; retain conditional CLEAR of the unchanged host adapter.** The prior init-only false-success finding is closed. No blocking source finding remains in this narrow delta and the previously specified trusted-root, drained/exclusive-queue, independent VM-stop-fuse envelope.
+
+Reviewed bytes (MEASURED from the files):
+
+- `h200/batches/testfirst_guard_canary_20261031.py`: md5 `02815a63f1bab00f27441dfb21018bf1`; sha256 `3505e98905b300659d355749e0592947bd3d4de81b5c4ec4cf2ce3b83fb3bd94`.
+- `h200/batches/testfirst_host_packet_20261031.py`: md5 `e1d13ce297c303cc70e10fda8fbfb305`; sha256 `3780da5ef095c70e02b2a38055f24f4085e213743704eb8395c6ec93ab5b16e7`. These match the prior conditional CLEAR exactly.
+
+The actual payload at canary line 63 ignores SIGTERM before forking, creates a session, double-forks, exits the intermediate process and emits the remaining grandchild's own namespace PID with an explicit role and flushed output. Lines 75–87 require exactly one such role and exactly one recorded host PID whose final `NSpid` component equals that emitted PID. The receipt records that host identity and its captured start time. Lines 103–105 kill and reap the Docker client, then require **that identified grandchild**, with its recorded birth identity, still to be alive. Init survival alone cannot satisfy this assertion. Lines 108–117 subsequently require the container stopped, every recorded live identity gone, the unrelated host control still alive and the timer service successful. Lines 89–100 arm and read back the absolute persistent host timer before client death.
+
+MEASURED CPU/source probes: both full sources and the extracted literal payload parse with `ast.parse`. Evaluation of the actual line-104 assertion rejects init-only survival, init-plus-original-payload survival, no survivors and reuse of the escaped host PID with a new birth; it accepts the exact escaped-grandchild birth. A synthetic `NSpid` mapping containing init, original payload and emitted grandchild selects the grandchild's host PID uniquely. These establish predicate behavior, not live Docker/systemd behavior.
+
+Concrete residuals: the new source still needs the actual isolated NO-GPU canary PASS and its matching pinned receipt; this review did not run that live control. Readiness/log sampling can fail closed if sampled before the emitted role is available; it does not recreate the init-only PASS. Preserve the prior host adapter runtime prerequisites: exact pinned main container/image, drained/exclusive ownership, actual timer readback and whole-container/host-PID cleanup, independent VM-stop fuse, and separate consumption of complete matching packet terminal artifacts, hashes and inner rc0. Any failed control remains INVALID with no retry or scope widening. This CLEAR supplies source review only, not GPU correctness, timing, serving or board acceptance.

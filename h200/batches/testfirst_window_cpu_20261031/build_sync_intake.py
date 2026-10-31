@@ -1,0 +1,136 @@
+"""One-off CPU-only current-plan transitive source/seal intake. No subprocesses."""
+import ast
+import datetime
+import hashlib
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[3]
+PLAN = ROOT / 'h200/batches/testfirst_recovery_20261031.json'
+files, rows, errors, expanded = set(), [], [], set()
+runtime_added = []
+
+
+def add(path, reason, expected=None, algorithm='md5'):
+    path = path.resolve()
+    if not path.is_relative_to(ROOT) or not path.is_file():
+        errors.append({'path': str(path), 'reason': reason, 'error': 'MISSING_OR_OUTSIDE_REPO'})
+        return
+    rel = path.relative_to(ROOT).as_posix()
+    raw = path.read_bytes()
+    actual = hashlib.new(algorithm, raw).hexdigest()
+    files.add(rel)
+    if expected is not None:
+        row = {'path': rel, 'algorithm': algorithm, 'expected': expected,
+               'actual': actual, 'matches': actual == expected, 'reason': reason}
+        rows.append(row)
+        if actual != expected:
+            errors.append(row)
+    elif reason.startswith('runtime'):
+        runtime_added.append({'path': rel, 'sha256': hashlib.sha256(raw).hexdigest(), 'reason': reason})
+    if rel in expanded:
+        return
+    expanded.add(rel)
+    if path.name.startswith(('MD5SUMS', 'ROOT_MD5SUMS')) or path.name == 'ARTIFACTS.sha256':
+        algorithm = 'sha256' if path.name == 'ARTIFACTS.sha256' else 'md5'
+        for line in raw.decode().splitlines():
+            match = re.fullmatch(r'([a-f0-9]{32}|[a-f0-9]{64})\s+\*?(.+)', line)
+            if not match:
+                continue
+            seal, name = match.groups()
+            target = path.parent / name
+            if name.startswith(('dev/', 'problems/', 'h200/')) or not target.is_file():
+                target = ROOT / name
+            add(target, rel, seal, algorithm)
+    elif path.name == 'EXTERNAL_PINS.json':
+        for name, seal in json.loads(raw).items():
+            add(ROOT / name, rel, seal, 'sha256')
+    elif path.name == 'MANIFEST.json':
+        data = json.loads(raw)
+        for section in ('files', 'external'):
+            for name, seal in data.get(section, {}).items() if isinstance(data.get(section), dict) else []:
+                if isinstance(seal, str) and re.fullmatch('[a-f0-9]{32}|[a-f0-9]{64}', seal):
+                    add(path.parent / name, rel, seal, 'md5' if len(seal) == 32 else 'sha256')
+
+
+plan_bytes = PLAN.read_bytes()
+plan = json.loads(plan_bytes)
+for job in plan['jobs']:
+    add(ROOT / job['manifest'], 'plan:' + job['label'], job['manifest_md5'])
+    for arg in job['argv']:
+        if arg.startswith(('dev/', 'problems/')) and arg.endswith(('.py', '.sh')):
+            add(ROOT / arg, 'runtime entrypoint:' + job['label'])
+
+# Explicit operational source dependencies and launcher/candidate pins omitted by
+# the J1b package MD5SUMS. SGLang compiled warm caches are remote prerequisites,
+# deliberately not copied from this local checkout.
+for name in ('h200/remote_dev.sh', 'h200/batches/testfirst_host_queued_20261031.py'):
+    add(ROOT / name, 'runtime operational wrapper')
+for name, seal in {
+    'dev/research/h200_explore_2026-10-31/xp1_warm_v2/xp1_warm_launcher.py': 'b99d7eb73536804e2844ad6baf9c07ca',
+    'problems/decode_layer/stack/stack10r/cand_stack10rnx6w.py': '57576f4278b7f570239cd0f2631bf603',
+    'problems/decode_layer/stack/stack10r/cand_stack10rnx6.py': '339a1ebc314805682291d96ea8ec5d68',
+}.items():
+    add(ROOT / name, 'runtime J1b/J3 source pin', seal)
+
+# Follow concrete repository filenames and local Python import modules only.
+# No imports execute and no directory/cache inventory is added.
+scanned = set()
+while True:
+    pending = sorted(x for x in files - scanned if Path(x).suffix in ('.py', '.sh'))
+    if not pending:
+        break
+    for rel in pending:
+        scanned.add(rel)
+        path = ROOT / rel
+        if (path.name.startswith(('test', 'make', 'gen', 'cpu', 'fake', 'selftest'))
+                or any(part in ('tests', 'root_tests', 'reviews', 'review_v1', 'review_v2')
+                       or part.startswith(('owner_intake', 'review_intake', 'i0_contact_reviews'))
+                       for part in path.parts) or rel == 'h200/remote_dev.sh'):
+            continue  # sealed proof/generator files are copied, not runtime entrypoints
+        source = path.read_text()
+        tree = None
+        if path.suffix == '.py':
+            try:
+                tree = ast.parse(source)
+            except SyntaxError:
+                continue
+            literals = [node.value for node in ast.walk(tree) if isinstance(node, ast.Constant)
+                        and isinstance(node.value, str) and '\n' not in node.value]
+        else:
+            literals = [line.split('#', 1)[0] for line in source.splitlines()]
+        for literal in literals:
+            for name in re.findall(r'(?:dev|problems|h200)/[A-Za-z0-9_./-]+\.(?:py|sh|cuh|cu|cpp|json|md)', literal):
+                if not name.startswith('h200/results/') and (ROOT / name).is_file() and name not in files:
+                    add(ROOT / name, 'runtime literal in ' + rel)
+        if tree is None:
+            continue
+        for node in ast.walk(tree):
+            names = ([a.name for a in node.names] if isinstance(node, ast.Import) else
+                     [node.module] if isinstance(node, ast.ImportFrom) and node.module else [])
+            for module in names:
+                name = module.replace('.', '/') + '.py'
+                for base in (path.parent, ROOT):
+                    candidate = base / name
+                    if candidate.is_file() and candidate.relative_to(ROOT).as_posix() not in files:
+                        add(candidate, 'runtime local import in ' + rel)
+
+listing = ROOT / 'h200/batches/testfirst_sync_files_20261031.txt'
+listing.write_text(''.join(x + '\n' for x in sorted(files)))
+report = {'generated_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          'status': 'SOURCE_PINS_MATCH' if not errors else 'SOURCE_INTAKE_BLOCKED',
+          'plan_sha256': hashlib.sha256(plan_bytes).hexdigest(), 'job_count': len(plan['jobs']),
+          'labels': [j['label'] for j in plan['jobs']], 'sync_file_count': len(files),
+          'sync_list_sha256': hashlib.sha256(listing.read_bytes()).hexdigest(),
+          'checked_pin_count': len(rows), 'mismatches_or_missing': errors, 'checks': rows,
+          'runtime_added': runtime_added,
+          'files_sha256': {x: hashlib.sha256((ROOT / x).read_bytes()).hexdigest() for x in sorted(files)},
+          'scope': 'Exact manifested transitive files plus concrete runtime source dependencies; no directory or cache sync.',
+          'remote_prerequisites': ['Current full-ID container/runtime/CUDA/clock/canary preflight.',
+             'J1b warm cache at h200/results/j1_portable/rnx/sgl with three required SGLang .so kinds; not a local sync source.',
+             'Installed external Python/runtime dependencies such as torch, numpy, triton and sglang.'],
+          'limitations': ['Static local-import and concrete-filename closure; dynamic runtime imports must be checked on the pinned container.',
+                          'Manifest-required sealed reports/fixtures are included because runtime hash checks may require them.']}
+(ROOT / 'h200/batches/testfirst_sync_intake_20261031.json').write_text(json.dumps(report, indent=2) + '\n')
+print(json.dumps({k: report[k] for k in ('status', 'job_count', 'sync_file_count', 'checked_pin_count', 'mismatches_or_missing')}))

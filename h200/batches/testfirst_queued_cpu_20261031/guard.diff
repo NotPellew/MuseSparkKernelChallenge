@@ -1,0 +1,135 @@
+--- h200/batches/testfirst_host_packet_20261031.py
++++ h200/batches/testfirst_host_queued_20261031.py
+@@ -19,12 +19,15 @@
+ RESULT.mkdir(parents=True, exist_ok=False)
+ ENV = {k:v for k,v in os.environ.items() if k not in ('DOCKER_HOST','DOCKER_CONTEXT')}
+ LIMIT = CFG['limit_s']
+-assert type(LIMIT) is int and 30 <= LIMIT <= 3600
++assert type(LIMIT) is int and 30 <= LIMIT <= 7200
+ END = T0 + LIMIT
+ WORK_END = END - 15
+ UNIT = 'okc-packet-deadline-' + str(os.getpid())
+ CID = None
+-CLIENT = None
++JOB = None
++JOBS = Path('/home/okc/okc_dev/jobs')
++QUEUE = ['sudo','-n','-u','okc','-H','env','-u','OKC_DEV_STATE','-u','OKC_DEV_NAME',
++         'OKC_DEV_LOCAL=1','bash',str(REPO/'h200/remote_dev.sh')]
+ LOCK = None
+ R = {'status':'INVALID','started_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+      'budget_s':LIMIT,'config_sha256':hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()}
+@@ -40,11 +43,21 @@
+     return p
+ 
+ 
++def job_dir(qid):
++    assert re.fullmatch(r'[0-9]{4}-'+re.escape(CFG['label']),qid) and int(qid[:4])>0,qid
++    job=(JOBS/qid).resolve(strict=True)
++    assert job.parent==JOBS and job.name==qid,job
++    assert list(JOBS.glob(qid+'*'))==[job], 'ambiguous stock job prefix'
++    return job
++
++
+ try:
+     assert os.geteuid()==0
+     assert Path('/proc/1/comm').read_text().strip()=='systemd'
+     assert CFG['purpose'] in ('raw-counters','correctness')
+     assert isinstance(CFG['argv'],list) and all(type(a) is str for a in CFG['argv']) and CFG['argv']
++    assert all(not any(c in a for c in '\n\r\0') for a in CFG['argv'])
++    assert re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,23}',CFG['label'])
+     assert re.fullmatch(r'h200/results/[A-Za-z0-9_/-]+',CFG['out']) and '..' not in CFG['out'].split('/')
+     assert not (REPO/CFG['out']).exists()
+     mp=(REPO/CFG['manifest']).resolve(strict=True)
+@@ -73,7 +86,7 @@
+     R['container_id']=CID
+     R['container_image']=info['Image']
+     R['canary_sha256']=CFG['canary_sha256']
+-    # Absolute HOST timer is created BEFORE docker-exec/import and is independent of this client.
++    # Absolute HOST timer is created BEFORE enqueue/import and is independent of this client.
+     expiry_us=int(WORK_END*1000000)
+     run(['systemd-run','--unit='+UNIT,'--on-boot='+str(expiry_us)+'us',
+          '--timer-property=AccuracySec=1ms','--timer-property=RandomizedDelaySec=0',
+@@ -88,27 +101,58 @@
+     R['absolute_workload_end_us']=expiry_us
+     R['timer_readback']=actual
+     R['kill_service_readback']=service
++    outer={'OKC_OUTER_CONTROL_READY':'1','OKC_OUTER_DEADLINE_MONOTONIC':str(expiry_us/1000000)}
++    assert all(key not in CFG.get('env',{}) or CFG['env'][key]==value for key,value in outer.items())
+     env_args=[]
+-    for key,value in CFG.get('env',{}).items():
++    for key,value in {**CFG.get('env',{}),**outer}.items():
+         assert re.fullmatch('[A-Z_][A-Z0-9_]*',key) and type(value) is str
+-        env_args.extend(['-e',key+'='+value])
+-    with (RESULT/'packet.log').open('wb') as log:
+-        CLIENT=subprocess.Popen(['docker','exec','-w',str(REPO),*env_args,CID,*CFG['argv']],
+-                                env=ENV,stdout=log,stderr=subprocess.STDOUT)
++        assert not any(c in value for c in '\n\r\0')
++        env_args.extend(['--env',key+'='+value])
++    assert time.monotonic()<WORK_END
++    R['queue_submission_uncertain']=True
++    LOCK.close();LOCK=None  # stock exclusive worker must be able to take run.lock
++    try:
++        submitted=run([*QUEUE,'queue','--label',CFG['label'],'--timeout',str(LIMIT),
++                       *env_args,'--',*CFG['argv']],check=False,cap=min(30,max(.01,WORK_END-time.monotonic())))
++    except subprocess.TimeoutExpired as e:
++        output=e.stdout.decode() if isinstance(e.stdout,bytes) else (e.stdout or '')
+         try:
+-            R['inner_client_rc']=CLIENT.wait(timeout=max(.01,WORK_END-time.monotonic()))
+-        except subprocess.TimeoutExpired:
+-            CLIENT.kill();CLIENT.wait(timeout=2)
+-            raise TimeoutError('absolute workload cutoff')
++            JOB=job_dir(output.removesuffix('\n'))
++            R['queue_id']=JOB.name
++        except (AssertionError,OSError,UnicodeError):
++            pass  # no safely identified job: never infer an ID or resubmit
++        raise
++    (RESULT/'queue.stdout').write_text(submitted.stdout)
++    (RESULT/'queue.stderr').write_text(submitted.stderr)
++    JOB=job_dir(submitted.stdout.removesuffix('\n'))
++    R['queue_id']=JOB.name
++    R['queue_submit_rc']=submitted.returncode
++    assert submitted.returncode==0
++    R['queue_submission_uncertain']=False
++    while True:
++        remaining=WORK_END-time.monotonic()
++        if remaining<=0:raise TimeoutError('absolute workload cutoff')
++        state=(JOB/'state').read_text().strip()
++        R['queue_state']=state
++        if state not in ('queued','running'):break
++        time.sleep(min(.25,remaining))
++    assert state in ('done','failed','cancelled'),state
++    rc=(JOB/'rc').read_text().strip()
++    assert re.fullmatch(r'[0-9]{1,3}',rc) and int(rc)<=255,rc
++    R['inner_client_rc']=int(rc)  # actual stock job rc, never the enqueue client's rc
+     R['workload_elapsed_s']=time.monotonic()-T0
+-    assert R['inner_client_rc']==0 and time.monotonic()<WORK_END
++    assert state=='done' and R['inner_client_rc']==0 and time.monotonic()<WORK_END
+     R['candidate_success']=True
+ except BaseException as e:
+     R['error']=type(e).__name__+': '+str(e)
+ finally:
+     # Whole-container teardown also runs after ordinary success. Only this exact full ID is targeted.
+-    if CLIENT is not None and CLIENT.poll() is None:
+-        CLIENT.kill();CLIENT.wait(timeout=2)
++    if JOB is not None and not R.get('candidate_success'):
++        try:
++            assert job_dir(JOB.name)==JOB  # stock cancel also accepts prefixes: recheck uniqueness
++            R['queue_cancel_rc']=run([*QUEUE,'cancel',JOB.name,'--force'],check=False,cap=2).returncode
++        except BaseException as e:
++            R['queue_cancel_error']=type(e).__name__+': '+str(e)
+     if CID:
+         try:
+             run(['docker','kill',CID],check=False,cap=8)
+@@ -121,6 +165,12 @@
+                 run(['systemctl','stop',UNIT+'.timer',UNIT+'.service'],check=False,cap=2)
+             except BaseException:
+                 pass
++    if JOB is not None:
++        try:
++            shutil.copyfile(JOB/'log',RESULT/'packet.log')
++        except BaseException as e:
++            R.pop('candidate_success',None)
++            R['log_error']=type(e).__name__+': '+str(e)
+     R['elapsed_s']=time.monotonic()-T0
+     if R.get('candidate_success') and R.get('container_stopped') and R['elapsed_s']<LIMIT:
+         R['status']='COMPLETED_INNER_RC0_CONTAINER_STOPPED'

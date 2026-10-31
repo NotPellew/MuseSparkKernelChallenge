@@ -1,0 +1,325 @@
+{
+  "schema": 1,
+  "status": "FOURTEEN_CPU_CLEAN_REVIEWED_GROUPS_PRICE_HELD_EXACTLY_2",
+  "minimum_start_utc": "2026-10-31T21:17:17Z",
+  "recover_first": "h200/results/bf16_i1_testfirst_v1_20261031T202212Z",
+  "never_rerun_recover_first": true,
+  "jobs": [
+    {
+      "label": "bf16-i2-sidecar-o8",
+      "limit_s": 600,
+      "purpose": "correctness",
+      "manifest": "dev/research/problem_owners_2026-10-31/bf16/i2_testfirst_v1/ARTIFACTS.sha256",
+      "manifest_md5": "b3a847431c87aeec573411a7ea46ab21",
+      "argv": [
+        "python3",
+        "dev/research/problem_owners_2026-10-31/bf16/i2_testfirst_v1/launch.py",
+        "--manifest-sha",
+        "f308c5671b05bf034dec28bd01faacf89a04307023057f579c9886707792c35e",
+        "--execute",
+        "h200/results/bf16_i2_testfirst_v1_20261031T204905Z"
+      ],
+      "out": "h200/results/bf16_i2_testfirst_v1_20261031T204905Z",
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "accept": "RootintakeCLEAR +GrokSOURCEPASS. Jointouter/inner0/finalCONTACT_PASS,2warm+6contactm8mode0/1nofallback; no speed claim."
+    },
+    {
+      "label": "rnx6-warm-v6",
+      "limit_s": 2460,
+      "purpose": "correctness",
+      "manifest": "dev/research/portable_jobs_2026-10-31/j1b_v6/MD5SUMS",
+      "manifest_md5": "63f090ec396bf0b1f8846ec827421ef2",
+      "argv": [
+        "python3",
+        "dev/research/portable_jobs_2026-10-31/j1b_v6/j1b_run_v5.py"
+      ],
+      "out": "h200/results/20261031_recovery1_rnx6_warm",
+      "env": {
+        "J1B_OUT": "h200/results/20261031_recovery1_rnx6_warm",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "6920bd7a229cc5cbb11639a96ac34add",
+      "accept": "Actual rc plus per-candidate gate PASS; rc0 also permits numerical FAIL. Not both-state/serving acceptance."
+    },
+    {
+      "label": "rnx6-cold-v6",
+      "limit_s": 3660,
+      "purpose": "correctness",
+      "manifest": "dev/research/portable_jobs_2026-10-31/j3_cold_v6/MD5SUMS",
+      "manifest_md5": "8497280152721648aa2c56e0dc8ead28",
+      "argv": [
+        "python3",
+        "dev/research/portable_jobs_2026-10-31/j1b_v6/j1b_run_v5.py"
+      ],
+      "out": "h200/results/20261031_recovery1_rnx6_cold",
+      "env": {
+        "J3_OUT": "h200/results/20261031_recovery1_rnx6_cold",
+        "J1B_RUN_JOB": "dev/research/portable_jobs_2026-10-31/j3_cold_v6/j3_job.sh",
+        "J1B_RUN_TAG": "J3",
+        "J1B_RUN_DEADLINE_S": "3600",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "6920bd7a229cc5cbb11639a96ac34add",
+      "accept": "Actual rc plus per-candidate gate PASS; rc0 alone not numeric PASS."
+    },
+    {
+      "label": "kpip-v23",
+      "limit_s": 1800,
+      "purpose": "raw-counters",
+      "manifest": "dev/research/kperm3_imad_prof_2026-10-31/v2_3/MD5SUMS",
+      "manifest_md5": "e14642cba9409abd3c97194aca984289",
+      "argv": [
+        "timeout",
+        "--signal=TERM",
+        "--kill-after=5s",
+        "1800s",
+        "env",
+        "-u",
+        "ARMS",
+        "-u",
+        "LAUNCHES",
+        "-u",
+        "DEADLINE_S",
+        "-u",
+        "ARM_TIMEOUT",
+        "-u",
+        "KPIP_FLUSH_MB",
+        "KPIP_V23_SEAL=e14642cba9409abd3c97194aca984289",
+        "OUT=h200/results/kpip_v23_attempt1",
+        "bash",
+        "dev/research/kperm3_imad_prof_2026-10-31/v2_3/run_prof_v23.sh"
+      ],
+      "out": "h200/results/kpip_v23_attempt1",
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "acfc71e857cf8577b1d5425b5d762ea3",
+      "accept": "Joint outer/inner rc0+elapsed+terminal true+RAW_COLLECTED matching all files,last stdout,closure. PC shape unavailable, no timing or mechanism claims."
+    },
+    {
+      "label": "prefill-i0-c01-v2",
+      "limit_s": 900,
+      "purpose": "correctness",
+      "manifest": "dev/research/problem_owners_2026-10-31/prefill_v2/i0_contact_v2/MD5SUMS",
+      "manifest_md5": "91fa4d74e04ee2b2259cea967ec561a6",
+      "argv": [
+        "ROOT_PINNED_CONTAINER_PYTHON",
+        "-B",
+        "dev/research/problem_owners_2026-10-31/prefill_v2/i0_contact_v2/supervisor.py",
+        "run",
+        "--output",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/prefill_i0_c01_v2_91fa4d74_20261031T203341Z",
+        "--seal-md5",
+        "91fa4d74e04ee2b2259cea967ec561a6"
+      ],
+      "out": "h200/results/prefill_i0_c01_v2_91fa4d74_20261031T203341Z",
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_manifest_md5": "3b320cb5e1b1fa1d1b7a567e80605d38",
+      "accept": "Clean outer0+supervisor0+bounded matching C01_DIAGNOSTIC_PASS_ONLY. Warm must precede diagnostic, original checker."
+    },
+    {
+      "label": "prefill-i1-clip-v2",
+      "limit_s": 900,
+      "purpose": "correctness",
+      "manifest": "dev/research/problem_owners_2026-10-31/prefill_v2/i1_clip_contact_v2/MD5SUMS",
+      "manifest_md5": "1046957d23854f4e47f998f6239bdd29",
+      "argv": [
+        "ROOT_PINNED_CONTAINER_PYTHON",
+        "-B",
+        "dev/research/problem_owners_2026-10-31/prefill_v2/i1_clip_contact_v2/supervisor.py",
+        "run",
+        "--output",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/prefill_i1_c01_v2_1046957d_20261031T210605Z",
+        "--seal-md5",
+        "1046957d23854f4e47f998f6239bdd29"
+      ],
+      "out": "h200/results/prefill_i1_c01_v2_1046957d_20261031T210605Z",
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "accept": "Clean outer/supervisor0 plus matching active-I1 bounded C01 receipt. No speed claim."
+    },
+    {
+      "label": "moe-m1-contact-v1",
+      "limit_s": 960,
+      "purpose": "correctness",
+      "manifest": "problems/moe_w4a16/first_contact_m1_v1/MD5SUMS",
+      "manifest_md5": "2c92fd612af31a2ff970da9b2c674834",
+      "argv": [
+        "python3",
+        "-B",
+        "problems/moe_w4a16/first_contact_m1_v1/packet.py",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/moe_m1_first_contact_20261031_recovery1",
+        "20261031_recovery1_moe_m1",
+        "2c92fd612af31a2ff970da9b2c674834"
+      ],
+      "out": "h200/results/moe_m1_first_contact_20261031_recovery1",
+      "env": {
+        "MOE_H200_FIRST_CONTACT": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "0daa08b51f0249e54b7be499a4654f6d",
+      "accept": "Actual outer/inner rc+official five-case OFF/M1 direct/capture/eight queued-last outputs, no2000stress/speed/judge acceptance."
+    },
+    {
+      "label": "x2-correctness-v2",
+      "limit_s": 1800,
+      "purpose": "correctness",
+      "manifest": "problems/decode_layer/porttax/x2_correctness_v2/ROOT_MD5SUMS",
+      "manifest_md5": "d326a7abeb49d3c8697cee35a6757cfe",
+      "argv": [
+        "bash",
+        "problems/decode_layer/porttax/x2_correctness_v2/run_inner.sh",
+        "d326a7abeb49d3c8697cee35a6757cfe",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/x2_v2_d326a7ab_attempt1"
+      ],
+      "out": "h200/results/x2_v2_d326a7ab_attempt1",
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "7fee914f61141436ec85899365228a76",
+      "accept": "Root inject truthful outer flag+actual VM monotonic expiry>=1500left. Joint outer/inner+result:0CORRECTNESS_PASS,4numericFAIL,3INVALID. No speed/stress/serving acceptance."
+    },
+    {
+      "label": "attention-A-numeric-v2",
+      "limit_s": 1800,
+      "purpose": "correctness",
+      "manifest": "problems/attention_decode/numeric_first_v2/MANIFEST.json",
+      "manifest_md5": "50c3ef43d6c99071077e82fc03052086",
+      "argv": [
+        "bash",
+        "problems/attention_decode/numeric_first_v2/RUN.sh",
+        "A",
+        "50c3ef43d6c99071077e82fc03052086",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/attention_numeric_A_v2_attempt1"
+      ],
+      "out": "h200/results/attention_numeric_A_v2_attempt1",
+      "env": {
+        "ATTENTION_DIAGNOSTIC_RELEASE": "50c3ef43d6c99071077e82fc03052086",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "a7b92a44a58c812bab23159a1da68042",
+      "accept": "Exact packet semantics/official numeric/newKV+queued gates and actualrc, no timing/serving claims. Actual manifest basename/schema verify at intake."
+    },
+    {
+      "label": "attention-C-numeric-v2",
+      "limit_s": 1800,
+      "purpose": "correctness",
+      "manifest": "problems/attention_decode/numeric_first_v2/MANIFEST.json",
+      "manifest_md5": "50c3ef43d6c99071077e82fc03052086",
+      "argv": [
+        "bash",
+        "problems/attention_decode/numeric_first_v2/RUN.sh",
+        "C",
+        "50c3ef43d6c99071077e82fc03052086",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/attention_numeric_C_v2_attempt1"
+      ],
+      "out": "h200/results/attention_numeric_C_v2_attempt1",
+      "env": {
+        "ATTENTION_DIAGNOSTIC_RELEASE": "50c3ef43d6c99071077e82fc03052086",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "a7b92a44a58c812bab23159a1da68042",
+      "accept": "Exact packet semantics/official numeric/newKV+queued gates and actualrc, no timing/serving claims. Actual manifest basename/schema verify at intake."
+    },
+    {
+      "label": "attention-B-numeric-v2",
+      "limit_s": 1800,
+      "purpose": "correctness",
+      "manifest": "problems/attention_decode/numeric_first_v2/MANIFEST.json",
+      "manifest_md5": "50c3ef43d6c99071077e82fc03052086",
+      "argv": [
+        "bash",
+        "problems/attention_decode/numeric_first_v2/RUN.sh",
+        "B",
+        "50c3ef43d6c99071077e82fc03052086",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/attention_numeric_B_v2_attempt1"
+      ],
+      "out": "h200/results/attention_numeric_B_v2_attempt1",
+      "env": {
+        "ATTENTION_DIAGNOSTIC_RELEASE": "50c3ef43d6c99071077e82fc03052086",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "a7b92a44a58c812bab23159a1da68042",
+      "accept": "Exact packet semantics/official numeric/newKV+queued gates and actualrc, no timing/serving claims. Actual manifest basename/schema verify at intake."
+    },
+    {
+      "label": "moe-m2-contact-v1",
+      "limit_s": 960,
+      "purpose": "correctness",
+      "manifest": "problems/moe_w4a16/first_contact_m234_v1/MD5SUMS",
+      "manifest_md5": "8f631dd0763dac9438d65969d517310f",
+      "argv": [
+        "python3",
+        "-B",
+        "problems/moe_w4a16/first_contact_m234_v1/packet.py",
+        "m2",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/moe_m2_first_contact_20261031_recovery1",
+        "20261031_recovery1_moe_m2",
+        "8f631dd0763dac9438d65969d517310f"
+      ],
+      "out": "h200/results/moe_m2_first_contact_20261031_recovery1",
+      "env": {
+        "MOE_H200_FIRST_CONTACT": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "76df40f25a78a04014c76bfa4d056f40",
+      "accept": "Independentcorrectness-only m2 OFF/selected officialdirect/capture/eightqueuedlast; outer/inner+semanticreceipt jointly. No speed claim."
+    },
+    {
+      "label": "moe-m3-contact-v1",
+      "limit_s": 960,
+      "purpose": "correctness",
+      "manifest": "problems/moe_w4a16/first_contact_m234_v1/MD5SUMS",
+      "manifest_md5": "8f631dd0763dac9438d65969d517310f",
+      "argv": [
+        "python3",
+        "-B",
+        "problems/moe_w4a16/first_contact_m234_v1/packet.py",
+        "m3",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/moe_m3_first_contact_20261031_recovery1",
+        "20261031_recovery1_moe_m3",
+        "8f631dd0763dac9438d65969d517310f"
+      ],
+      "out": "h200/results/moe_m3_first_contact_20261031_recovery1",
+      "env": {
+        "MOE_H200_FIRST_CONTACT": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "76df40f25a78a04014c76bfa4d056f40",
+      "accept": "Independentcorrectness-only m3 OFF/selected officialdirect/capture/eightqueuedlast; outer/inner+semanticreceipt jointly. No speed claim."
+    },
+    {
+      "label": "moe-m4-contact-v1",
+      "limit_s": 960,
+      "purpose": "correctness",
+      "manifest": "problems/moe_w4a16/first_contact_m234_v1/MD5SUMS",
+      "manifest_md5": "8f631dd0763dac9438d65969d517310f",
+      "argv": [
+        "python3",
+        "-B",
+        "problems/moe_w4a16/first_contact_m234_v1/packet.py",
+        "m4",
+        "/home/okc/MuseSparkKernelChallenge/h200/results/moe_m4_first_contact_20261031_recovery1",
+        "20261031_recovery1_moe_m4",
+        "8f631dd0763dac9438d65969d517310f"
+      ],
+      "out": "h200/results/moe_m4_first_contact_20261031_recovery1",
+      "env": {
+        "MOE_H200_FIRST_CONTACT": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "review_md5": "76df40f25a78a04014c76bfa4d056f40",
+      "accept": "Independentcorrectness-only m4 OFF/selected officialdirect/capture/eightqueuedlast; outer/inner+semanticreceipt jointly. No speed claim."
+    }
+  ],
+  "sum_hard_caps_s": 21360,
+  "protocol": "ONE independent clean review under TEST_FIRST. Source/review pins before launch, fresh price<2, true queue, actual clock and root host deadline/teardown, no paid waiting, stop after ready queue drains. Independent groups may fail without blocking unrelated jobs; no automatic threshold rescue.",
+  "additional_intake": [],
+  "price_guard": "fresh<2 before everyjob; no keeper; stop immediately when reviewedready list drains; no paidwaitingforreviews",
+  "last_intake_utc": "2026-10-31T21:19:32.040711+00:00"
+}
