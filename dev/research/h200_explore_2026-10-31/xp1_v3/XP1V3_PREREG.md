@@ -1,0 +1,27 @@
+# XP1 v3 pre-registration (minimal repair of the held v2 release)
+
+Written 2026-10-31 (UTC) after `xp1_v2_review_sol.md` (md5 440609220edc1dceea10ff1f9562196e), before any v2/v3 data. **DIAGNOSTIC only**; same question, design, 90 arms, 6 sizes, 100 reps, B1/B2, 16-cell H1, thresholds
+(AA 1.5 %, HIDE 1.03, profile AA 5 %, gross-EXPOSED guard 1.01, drift 10 % AND 1 us), verdict names, calibration concept (net of the null-node baseline) and 1800 s cap as `../xp1_v2/XP1V2_PREREG.md` (md5 54cbe27d6fc8aaa39e8a679d07ea98de), which is the
+base text and is pinned unchanged. Only the five review findings are repaired; old v2/v1/common/warm-v2 files and the reviews are untouched (v2 `run`, `common`, `logged` are reused as pinned files). The v2 release (manifest 8ec18c8e...) is NOT used.
+No threshold or calibration is changed after data; a failed attempt is not rerun automatically; this seal needs its own independent review before its one attempt.
+
+## Repairs (each with a CPU regression at the actual command line in `test_xp1v3_cpu.py`, 9 tests: v2 CLI first, then v3 CLI, plus valid controls)
+1. **nsys spelling (P1).** The default demangled `cuda_gpu_trace` spells the reader `xp1::alu_stream<(int)4, (int)9, (int)0, (int)0>(const int4 *, long long, unsigned int *)` (MEASURED CPU: `cu++filt` of the job-0766 symbol `_ZN3xp110alu_streamILi4ELi9ELi0ELi0EEEvPK4int4xPj`;
+   the same cast form appears in the fetched H200 CSVs `h200/results/ft2/bf16/n_cuda_gpu_trace.csv:41`, `s8d_nsys/s8d_T1_cuda_gpu_trace.csv:3`). v3 accepts exactly that spelling (and the mangled `alu_streamILi4ELi9ELi0ELi0E`); the v2 parser, run on the real spelling, finds 0 groups (CLI proof).
+   The regression fixtures take the name from `cu++filt` and the row layout from the real CSV header, not from an invented string.
+2. **Complete flush sequence (P1/P2).** The corrected `torch.sum(buf, dim=0, out=sink)` over (65536,1024) fp32 launches a `cudaMemsetAsync` of the global-reduction semaphores before `reduce_kernel` (torch 2.14.1 `Reduce.cuh:1158-1182, 1260-1266`; SOURCE-DERIVED launch: output_vec_size 4, block (32,4,1), ctas_per_output 264,
+   grid (8,264,1), 8 x 4 = 32 semaphore bytes on 132 SMs x 2048 threads/SM; the memset-then-reduce_kernel pair is OBSERVED in the fetched H200 trace `ft2/bf16/n_cuda_gpu_trace.csv:40-41`, different shape). The trace contract now PREDECLARES exactly three operations per replay, in order, nothing filtered:
+   `[CUDA memset]` (memory-op row, empty launch dims, Bytes <= 0.001 MB, <= 20 us) -> `reduce_kernel` containing `at::native::reduce_kernel<` and `sum_functor<float, float, float>` with grid exactly (8,264,1), block exactly (32,4,1) -> the scheduled `alu_stream`. A mismatch in the dims is a FAIL: if the source-derived launch is wrong on the box the attempt is INVALID
+   by design (reviewed trade-off; the per-op CSV is kept for inspection). Any other row (memcpy, other kernels, trailing rows, a missing or second memset, a uniformly missing stage) fails; the per-op table and lane diagram now include the memset and the reduce stage with gaps.
+3. **Drift (P2).** `or` -> `and` as sealed (> 10 % AND > 1 us), before/after and mid-run. CLI controls: 3.0 -> 3.4 us (13 %, 0.4 us) is valid, 3.0 -> 4.8 us is INVALID.
+4. **Trace identity (P2).** Device/context/stream must be present and identical on every row; reader grid exactly (arm grid,1,1) and block (512,1,1) in X, Y and Z; every operation must start at or after the previous one on the stream ended (non-overlap); the expected flush is the fixed predeclared sequence above, not learned from the trace. Foreign streams/contexts, negative or non-finite durations, wrong counts, wrong arm order, a trace differing from the executed schedule all fail.
+5. **Receipt identity (P2).** Numerics: exactly the 540 distinct (size, arm) pairs and exactly `random, zeros, ones, alt80, max7f` (90 arms each), strict booleans; SASS gate rows: exactly the 90 fixed arm identities; every saved `sass_full_*.txt` has its md5 RECOMPUTED, compared with the process-reported digest and across all four processes. (Checked on the real job-0766 receipts: they satisfy all of these.)
+
+## Wording corrections
+- The v2 prereg text said the manifest pins XP3 and the reviews. It does not: v2 pinned v1 code, `common/`, the warm-v2 launcher and the P4 helper (20 entries). The v3 manifest lists exactly what it pins; XP3, `xp1_warm_v2/MD5SUMS`, `xp1_v2/MD5SUMS` and the review files are separate seals that this repair leaves untouched.
+- A gross sample is the event interval of ONE graph replay (the cold-L2 flush executes before the start event); it is not "flush + replay". The baseline is a null-node graph of the same reader kernel (n16 = 0, grid 1: launch plus a minimal CTA with shuffles, a barrier and one store), not an empty graph: report gross AND adjusted ratios and do not call the adjustment proof that only fixed replay cost was removed.
+- Profile clock evidence is the sampled process window (numerics lead-in + profile), not sub-millisecond certainty.
+
+## Cost, cap, runtime
+Unchanged: expected 4-7 min (build 9.4 s and all gates < 5 s are MEASURED in job 0766; timing/profile durations are ESTIMATES), hard cap 1800 s including the 45 s cleanup reserve, queue timeout >= 1860 s, no automatic rerun, root provides locked 1830/3201, exclusive queue and the reviewed seal.
+Command: `python3 dev/research/h200_explore_2026-10-31/xp1_v3/xp1v3_launcher.py --seal <md5 of xp1_v3/MD5SUMS>` -> `h200/results/xp1v3_<UTC>/`, last line `XP1V3 VERDICT ALU9_*` or `XP1V3 INVALID ...`.
