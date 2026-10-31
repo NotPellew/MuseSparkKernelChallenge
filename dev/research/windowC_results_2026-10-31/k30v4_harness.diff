@@ -1,0 +1,360 @@
+diff --git a/h200/spec/windowC/skew10_rr.py b/h200/spec/windowC/skew10_rr.py
+index ad58ec2a..f76f2235 100644
+--- a/h200/spec/windowC/skew10_rr.py
++++ b/h200/spec/windowC/skew10_rr.py
+@@ -55,6 +55,30 @@ NEW = ["s10on", "s10off", "s10def"]
+ OLD = ["s9on", "s9off", "s8d", "s8doff"]
+ GRAPH_REPS = 2
+ SCORER = REPO / "dev/research/kl_skew_ratetest_v3.py"
++# v2 (prereg v4 validity, 2026-10-31): the path every side must run, as window B's skew10.py:288 checked it. Window C's K=30 run (job 0758) lost
++# its s10on side to a cold prepare (moe vs Marlin check 209 s > NP_CHECK_S, RR + O1 checks skipped, `no RR` path on all 180 calls) and this
++# file only recorded the path. Now: RR on for every side; O1 on at T <= 8 for the "on" / "def" sides (s9onB copies s9on: "on"), off for "off".
++EXPECT_O1 = dict(S.EXPECT_O1)
++EXPECT_O1[AA] = "on"
++WARM_TIMEOUT_S = 1200               # the warm-up child loads all sides once (window C's cold load of 8 sides took ~6 min)
++
++
++def expected_o1(side, T):
++    """O1 wanted for `side` at T tokens (RR is wanted everywhere)."""
++    return {"on": T <= 8, "off": False, "def": T <= 8}[EXPECT_O1[side]]
++
++
++def load_path_problems(sname, mod, st, Ts):
++    """Fail-fast after a side's prepare: the path its state selects at each case T vs the expected one (the same predicate the
++    `[path]` line prints: mod._np_o1_static(st, T) and st['np_rr_ok']). Returns a list of problems (empty = as expected)."""
++    bad = []
++    if not st.get("np_rr_ok"):
++        bad.append("RR off (np_rr_ok false: the RR check failed or did not run)")   # no G2 token here: this line goes to the scored run.log
++    for T in sorted(set(Ts)):
++        got, want = bool(mod._np_o1_static(st, T)), expected_o1(sname, T)
++        if got != want:
++            bad.append(f"T={T}: O1 {'on' if got else 'off'}, wanted {'on' if want else 'off'}")
++    return bad
+ 
+ 
+ # ------------------------------------------------------------------------------------------------------------ schedule
+@@ -153,14 +177,62 @@ def run_graphs(sides, datas, check, clone, copy_inplace, capture, sync, results,
+     return False
+ 
+ 
++# --------------------------------------------------------------------------------------------------------------- warm-up
++def warm_up(args, out, runner=None):
++    """v2 (prereg v4 G3): ONE throwaway child process loads every side once (prepare only; nothing measured, nothing written to pt/), so the
++    measured run's prepares find warm on-disk compile / JIT caches (KB infra 'First job after a VM restart prepares cold'). The child's
++    whole output goes to <out>/warmup.log (the scorer's --warmup-log: one '[warmup] OK <side>' line per side; its deadline lines are
++    allowed there). NOTHING of it is echoed into the scored run.log (G2 reads that log). A child that crashes or times out makes the run
++    INVALID before any data (rc 3). `runner` is a test hook: runner(cmd) -> object with returncode / stdout / stderr."""
++    cmd = [sys.executable, "-u", str(Path(__file__).resolve()), "--warm-only", "--sides", ",".join(args.sides), "--cases", ",".join(args.cases)]
++    run = runner or (lambda c: subprocess.run(c, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=WARM_TIMEOUT_S))
++    log = Path(out) / "warmup.log"
++    t0 = time.time()
++    try:
++        p = run(cmd)
++    except subprocess.TimeoutExpired as e:
++        log.write_text(f"{e.stdout or ''}\n[warmup] TIMEOUT after {WARM_TIMEOUT_S} s\n" if isinstance(e.stdout, str) else f"[warmup] TIMEOUT after {WARM_TIMEOUT_S} s\n")
++        print(f"[skewrr] WARM-UP TIMEOUT after {WARM_TIMEOUT_S} s: run INVALID, nothing measured ({log})", flush=True)
++        return 3
++    log.write_text((p.stdout or "") + (p.stderr or ""))
++    n_ok = sum(1 for x in (p.stdout or "").splitlines() if x.startswith("[warmup] OK "))
++    if p.returncode != 0:
++        print(f"[skewrr] WARM-UP FAILED (child rc {p.returncode}, {n_ok}/{len(args.sides)} sides OK): run INVALID, nothing measured ({log})", flush=True)
++        return 3
++    print(f"[skewrr] warm-up done in {time.time() - t0:.0f} s: {n_ok}/{len(args.sides)} sides OK (child process, nothing measured; {log})", flush=True)
++    return 0
++
++
++def warm_only(args):
++    """The warm-up child: load every side once like phase_run does, print its prepare time and path state, exit. 0 = every side loaded
++    (whatever its path), 3 = a load failed."""
++    import replica_core as rc
++    import skewlib
++    env = rc.gpu_env()
++    prob = rc.Problem("muse_decode_layer", small_weights=env["mem_gb"] < 40)
++    weights = prob.make_weights([])
++    Ts = [T for name, T, *_ in skewlib.CASES if name in args.cases]
++    fails, keep = 0, []
++    for sname in args.sides:
++        t0 = time.time()
++        modname = f"skew10_{sname}"
++        try:
++            side = rc.Side(modname, SIDE_FILES[sname], modname, prob, weights, rc.sandbox_dir("okc_skew10_"), clone_weights=False)
++            keep.append(side)   # resident like the measured run (the child's exit frees everything)
++            bad = load_path_problems(sname, side.mod, side.state, Ts)
++            print(f"[warmup] OK {sname} prepare {side.prepare_s:.1f} s ({time.time() - t0:.0f} s incl. import); path "
++                  f"{'as expected' if not bad else 'NOT as expected (allowed in the warm-up): ' + '; '.join(bad)}", flush=True)
++        except Exception as e:   # noqa: BLE001
++            fails += 1
++            print(f"[warmup] FAILED {sname}: {type(e).__name__}: {str(e)[:300]}", flush=True)
++    return 3 if fails else 0
++
++
+ # ------------------------------------------------------------------------------------------------------------------ run
+ def phase_run(args, out):
+     if args.fake_run:   # CPU test of the whole job (S10K30_TEST=1): fabricated sides, same files; "ALT_NEW,ALT_OLD" = alternate-row rates
+         an, ao = (float(x) for x in args.fake_run.split(","))
+         return fake_run(out, an, ao, args.k, args.seed)
+-    import torch
+-    import replica_core as rc
+-    import skewlib
+     if os.environ.get("SKEW_JUDGE_ROUTER") == "1":
+         print("[skewrr] SKEW_JUDGE_ROUTER=1 would change the inputs vs the 10-30 run: refused", flush=True)
+         return 2
+@@ -169,6 +241,11 @@ def phase_run(args, out):
+         print(f"[skewrr] {pt} already holds results: a rerun starts from an empty directory (no salvage, no resume)", flush=True)
+         return 2
+     pt.mkdir(parents=True, exist_ok=True)
++    if not args.no_warm and warm_up(args, out):   # v2: before this process touches the GPU (checks above first: no 6-min warm-up for a refused run)
++        return 3
++    import torch
++    import replica_core as rc
++    import skewlib
+     env = rc.gpu_env()
+     print(f"[skewrr] gpu {env['gpu']} torch {env['torch']} cuda {env['cuda']} mem {env['mem_gb']} GiB; K={args.k} seed={args.seed} sides={SIDES}", flush=True)
+     prob = rc.Problem("muse_decode_layer", small_weights=env["mem_gb"] < 40)
+@@ -190,6 +267,7 @@ def phase_run(args, out):
+         prob.ref.ref_front = ref_front
+     # ALL sides resident (interleaving needs it)
+     sides, load_fail = {}, {}
++    Ts = [T for _, T, *_ in wanted]
+     for sname in args.sides:
+         t0 = time.time()
+         modname = f"skew10_{sname}"
+@@ -200,18 +278,23 @@ def phase_run(args, out):
+         except Exception as e:   # noqa: BLE001
+             load_fail[sname] = f"prepare: {type(e).__name__}: {str(e)[:400]}"
+             print(f"[skewrr] {sname}: LOAD/PREPARE FAILED {load_fail[sname]}", flush=True)
++            continue
++        bad = load_path_problems(sname, sides[sname].mod, sides[sname].state, Ts)   # v2: fail fast, before any round runs
++        if bad:
++            load_fail[sname] = "WRONG PATH after prepare: " + "; ".join(bad)
++            print(f"[skewrr] {sname}: {load_fail[sname]}", flush=True)
+     try:   # KernelLab 31s: free device memory once every side is resident (8 sides at once is untested on the H200)
+         fr, tot = torch.cuda.mem_get_info()
+         print(f"[skewrr] all sides loaded: GPU free {fr / 2 ** 30:.1f} of {tot / 2 ** 30:.1f} GiB, allocated {torch.cuda.memory_allocated() / 2 ** 30:.1f} GiB", flush=True)
+     except Exception as e:   # noqa: BLE001
+         print(f"[skewrr] all sides loaded: mem_get_info failed ({type(e).__name__})", flush=True)
+-    if load_fail:   # INVALID by the pre-registration (all 48 files, no error): write the stubs and stop, no partial salvage
++    if load_fail:   # INVALID by the pre-registration (all 48 files, no error; v4: every side on its path): write the stubs and stop, no salvage
+         for sname, text in load_fail.items():
+             for name, *_ in wanted:
+                 r = new_result(sname, name)
+                 r["error"] = text
+                 torch.save(r, pt / f"{sname}__{name}.pt")
+-        print("[skewrr] RUN INVALID: a side did not load", flush=True)
++        print("[skewrr] RUN INVALID: a side did not load or is not on its expected path", flush=True)
+         return 3
+     schedules = {name: make_schedule(list(sides), name, args.k, args.seed) for name, *_ in wanted}
+     json.dump({"seed": args.seed, "k": args.k, "sides": list(sides), "rounds": schedules}, open(out / "schedule.json", "w"))
+@@ -244,14 +327,16 @@ def phase_run(args, out):
+ 
+ # -------------------------------------------------------------------------------------------------------------- compare
+ def phase_compare(args, out):
+-    """CPU only. Validity exactly as pre-registered (all side x case files, no error / trap, exactly K eager calls) + T3 (every call's reference
+-    check); path / graph / input-identity lines are descriptive."""
++    """CPU only. Validity exactly as pre-registered (all side x case files, no error / trap, exactly K eager calls; v2 / prereg v4: every eager
++    call on its side's expected path, EXPECT_O1 + RR on) + T3 (every call's reference check); path-variety / A/A-path / graph / input-identity
++    lines are descriptive."""
+     import torch
+     import skewlib
+     pt = out / "pt"
+     invalid, t3_bad, notes = [], [], []
+     total = 0
+     side_paths = {}
++    case_T = {c[0]: c[1] for c in skewlib.CASES}
+     for name, *_ in [c for c in skewlib.CASES if c[0] in args.cases]:
+         for s in args.sides:
+             f = pt / f"{s}__{name}.pt"
+@@ -273,6 +358,11 @@ def phase_compare(args, out):
+                     invalid.append(f"{s}/{name}: call {i} has no reference-check record")
+                 elif not c["chk"][0]:
+                     t3_bad.append(f"{s}/{name} call {i} (round {c.get('round')}): {c['chk'][1]}")
++            o1_want = expected_o1(s, case_T[name])   # v2 (prereg v4 validity): every eager call on the expected path, else INVALID
++            wrong = [c for c in d["eager"] if bool(c.get("o1")) != o1_want or not c.get("rr")]
++            if wrong:
++                invalid.append(f"{s}/{name}: WRONG PATH on {len(wrong)}/{len(d['eager'])} eager calls (wanted O1 {'on' if o1_want else 'off'}, "
++                               f"RR on; first: path={wrong[0].get('path')!r} o1={wrong[0].get('o1')} rr={wrong[0].get('rr')})")
+             paths = sorted({(c["path"], c["o1"], c["rr"]) for c in d["eager"]})
+             side_paths[(s, name)] = paths
+             if len(paths) != 1:
+@@ -326,7 +416,8 @@ class Fake:
+         if alt:
+             ids[0, 7] = 99
+         w = torch.full((T, 8), 0.125, dtype=torch.float32)
+-        self.state["np_last_path"], self.state["o1_last"], self.state["np_rr_last"] = "fake", False, True
++        o1 = expected_o1(self.name, T) if self.name in EXPECT_O1 else False   # v2: fabricated sides run their expected path
++        self.state["np_last_path"], self.state["o1_last"], self.state["np_rr_last"] = "fake", o1, True
+         if self.state.get("np_keep_route"):
+             self.state["np_route_last"] = (ids.clone(), w.clone())
+         return (torch.ones(T, 16).to(torch.bfloat16), torch.ones(T, 16) * (1.0 + (0.001 if alt else 0.0)), ids)
+@@ -339,6 +430,12 @@ def fake_run(out, alt_new, alt_old, k, seed, drop=None, bad_check=None, quiet=Fa
+     out = Path(out)
+     (out / "pt").mkdir(parents=True, exist_ok=True)
+     sides = {s: Fake(s, alt_new if s in NEW else alt_old, f"{s}/{seed}") for s in SIDES}
++    # v2: the log lines scorer v4 reads (G2 '[skewrr] <side>: loaded' in the run log, G3 '[warmup] OK <side>' in warmup.log), so the whole job
++    # chain (job -> driver -> compare -> scorer v4) can be tested on CPU
++    (out / "warmup.log").write_text("".join(f"[warmup] OK {s} prepare 0.0 s (FAKE side)\n" for s in sides))
++    if not quiet:
++        for s in sides:
++            print(f"[skewrr] {s}: loaded, prepare 0.0 s (FAKE side)", flush=True)
+     scheds = {}
+     for name, T, same, layer in skewlib.CASES:
+         data, info = {"T": T}, {"name": name, "T": T}
+@@ -446,6 +543,83 @@ def selftest():
+         o = run_fake(t5, 0.05, 0.05, bad_check=17)
+         rcc, line = compare(o)
+         expect("one failed reference check on one call: compare T3FAIL (1)", rcc == 1 and "T3FAIL" in line, f"[{line}]")
++        # v2 (prereg v4 validity): the path gate. Window C's failure mode first: s10on on the `no RR` path in every case
++        o = run_fake(t5, 0.05, 0.05)
++        for name, *_ in skewlib.CASES:
++            r = torch.load(o / "pt" / f"s10on__{name}.pt", weights_only=False)
++            for c in r["eager"]:
++                c["path"], c["o1"], c["rr"] = f"T={c['rids'].shape[0]} no RR", False, False
++            torch.save(r, o / "pt" / f"s10on__{name}.pt")
++        rcs, line = scorer(o)
++        rcc, line2 = compare(o)
++        expect("window C's case (s10on on the no-RR path, its rows still fabricated-normal): compare INVALID (3) by the path gate",
++               rcc == 3 and "INVALID" in line2, f"[{line2}]")
++    with tempfile.TemporaryDirectory() as t6:
++        o = run_fake(t6, 0.05, 0.05)
++        rcc, line = compare(o)
++        expect("v2: fabricated sides on their expected paths pass the path gate", rcc == 0 and "OK" in line, f"[{line}]")
++        r = torch.load(o / "pt" / "s8d__S8.pt", weights_only=False)
++        r["eager"][5]["o1"] = False   # one call of a "def" side at T=8 without O1
++        torch.save(r, o / "pt" / "s8d__S8.pt")
++        import contextlib
++        import io
++        buf = io.StringIO()
++        with contextlib.redirect_stdout(buf):
++            rcc = phase_compare(argparse.Namespace(cases=[c[0] for c in skewlib.CASES], sides=SIDES, k=30, ref_info=None), o)
++        expect("v2: ONE call of s8d at S8 with O1 off (wanted on): compare INVALID naming s8d/S8 and 1/30", rcc == 3 and "s8d/S8: WRONG PATH on 1/30" in buf.getvalue(), "")
++        r = torch.load(o / "pt" / "s9off__S16.pt", weights_only=False)
++        r["eager"][0]["o1"] = True    # an "off" side with O1 on (T=16: nobody wants O1 there)
++        torch.save(r, o / "pt" / "s9off__S16.pt")
++        buf = io.StringIO()
++        with contextlib.redirect_stdout(buf):
++            rcc = phase_compare(argparse.Namespace(cases=["S16"], sides=SIDES, k=30, ref_info=None), o)
++        expect("v2: an off side with O1 on at T=16: compare INVALID", rcc == 3 and "s9off/S16: WRONG PATH" in buf.getvalue(), "")
++    # v2: the fail-fast check after prepare, on a fabricated module / state (the real predicate is mod._np_o1_static(st, T))
++    class FakeMod:
++        @staticmethod
++        def _np_o1_static(st, T):
++            return bool(st.get("o1_ok")) and bool(st.get("np_rr_ok")) and T <= 8
++    Ts = [c[1] for c in skewlib.CASES]
++    expect("v2 fail-fast: s10def with RR + O1 ok -> no problem", load_path_problems("s10def", FakeMod, {"np_rr_ok": True, "o1_ok": True}, Ts) == [])
++    p = load_path_problems("s10on", FakeMod, {"np_rr_ok": False, "o1_ok": False}, Ts)
++    expect("v2 fail-fast: window C's s10on state (RR check skipped, O1 off) -> RR off + O1 off at T=8", len(p) == 2 and "RR off" in p[0] and "T=8" in p[1], f"{p}")
++    expect("v2 fail-fast: an off side with O1 off -> no problem", load_path_problems("s8doff", FakeMod, {"np_rr_ok": True, "o1_ok": False}, Ts) == [])
++    expect("v2 fail-fast: the A/A side s9onB is expected O1 on (copies s9on)", load_path_problems(AA, FakeMod, {"np_rr_ok": True, "o1_ok": False}, Ts) != [])
++    # v2: the warm-up child's outcome handling (the child itself needs a GPU; here a stub runner)
++    class P:
++        def __init__(self, rc, out=""):
++            self.returncode, self.stdout, self.stderr = rc, out, ""
++    ns = argparse.Namespace(sides=SIDES, cases=[c[0] for c in skewlib.CASES])
++    import contextlib
++    import io
++    import re
++    child_ok = "".join(f"[warmup] OK {sd} prepare 1.0 s (1 s incl. import); path as expected\n" for sd in SIDES) + "[np2] v18 skipped at 232s (deadline 150s)\n"
++    with tempfile.TemporaryDirectory() as tw:
++        buf = io.StringIO()
++        with contextlib.redirect_stdout(buf):
++            a = warm_up(ns, tw, runner=lambda c: P(0, child_ok))
++        wl = (Path(tw) / "warmup.log").read_text()
++        expect("v2 warm-up: child rc 0 -> 0; warmup.log holds the child's output with 8 '[warmup] OK <side>' lines (the scorer v4 G3 format)",
++               a == 0 and len(re.findall(r"^\[warmup\] OK (\S+)", wl, re.M)) == 8, f"{a}")
++        expect("v2 warm-up: NOTHING of the child (e.g. its deadline line) is echoed into the scored log", "skipped at" not in buf.getvalue() and "8/8 sides OK" in buf.getvalue(), "")
++        with contextlib.redirect_stdout(io.StringIO()):
++            b = warm_up(ns, tw, runner=lambda c: P(3, "[warmup] FAILED s9on: RuntimeError: x\n"))
++
++            def to(c):
++                raise subprocess.TimeoutExpired(c, WARM_TIMEOUT_S)
++            t = warm_up(ns, tw, runner=to)
++        cmd = []
++        with contextlib.redirect_stdout(io.StringIO()):
++            warm_up(ns, tw, runner=lambda c: (cmd.extend(c), P(0))[1])
++    expect("v2 warm-up: child rc 3 -> run INVALID (3); child timeout -> 3", (b, t) == (3, 3), f"{(b, t)}")
++    expect("v2 warm-up: the child is this file with --warm-only and the same sides / cases", "--warm-only" in cmd and cmd[cmd.index("--sides") + 1] == ",".join(SIDES), "")
++    # scorer v4 G2 reads the scored run.log: none of this file's own messages may match its deadline regex (else a false INVALID)
++    g2 = re.compile(r"skipped at|prepare deadline|stopped at")
++    own = " ".join(load_path_problems("s10on", FakeMod, {"np_rr_ok": False, "o1_ok": False}, Ts))
++    src = Path(__file__).read_text()
++    prints = [m for m in re.findall(r'print\(f?"(\[skewrr\][^"]*)"', src)]
++    expect("v2: no '[skewrr]' message of this file and no fail-fast text matches scorer v4's G2 regex", not g2.search(own) and not any(g2.search(x) for x in prints) and len(prints) > 10,
++           f"{len(prints)} print templates")
+ 
+     # a side that raises: its result carries the error, the others are unaffected, no exception escapes
+     class Boom(Fake):
+@@ -470,11 +644,15 @@ def main():
+     ap.add_argument("--ref-info", default=None, help="window B's pt dir with info__<case>.pt, to compare the inputs (descriptive)")
+     ap.add_argument("--no-graph", action="store_true")
+     ap.add_argument("--fake-run", default=None, help="TEST ONLY: run on fabricated CPU sides, 'ALT_NEW,ALT_OLD' alternate-row rates, e.g. 0.05,0.05")
++    ap.add_argument("--no-warm", action="store_true", help="skip the warm-up child (v2 default: on). Not for a pre-registered run")
++    ap.add_argument("--warm-only", action="store_true", help="internal: the warm-up child (loads every side once, measures nothing)")
+     ap.add_argument("--selftest", action="store_true")
+     args = ap.parse_args()
+     if args.selftest:
+         sys.exit(selftest())
+     args.cases, args.sides = args.cases.split(","), args.sides.split(",")
++    if args.warm_only:
++        sys.exit(warm_only(args))
+     if args.phase in ("run", "all") and args.seed is None:
+         sys.exit("--seed is required (it is part of the pre-registered job line)")
+     out = Path(args.out)
+diff --git a/h200/spec/windowC/test_skew10_rr_run.py b/h200/spec/windowC/test_skew10_rr_run.py
+index d878517b..98239d9a 100644
+--- a/h200/spec/windowC/test_skew10_rr_run.py
++++ b/h200/spec/windowC/test_skew10_rr_run.py
+@@ -32,13 +32,19 @@ class Prob:
+ LOADED = {}   # modname -> file the driver asked rc.Side to import
+ 
+ 
++BAD_RR = set()   # v2 test hook: side names whose stub prepare leaves RR off (window C's cold-prepare state)
++
++
+ class StubSide:
+     def __init__(self, role, path, modname, problem, weights, sandbox, clone_weights=True):
+         import skew10_rr as R
+         LOADED[modname] = Path(path).name
+         self.prepare_s = 0.1
+-        self.f = R.Fake(role, 0.1 if "s10" in modname else 0.1, modname)
++        sname = modname[len("skew10_"):]
++        self.f = R.Fake(sname, 0.1, modname)   # v2: the side's own name, so the stub runs its expected path
+         self.state = self.f.state
++        self.state.update(np_rr_ok=sname not in BAD_RR, o1_ok=R.EXPECT_O1[sname] != "off")
++        self.mod = types.SimpleNamespace(_np_o1_static=lambda st, T: bool(st.get("o1_ok")) and bool(st.get("np_rr_ok")) and T <= 8)
+ 
+     def call(self, static):
+         return self.f.call(static)
+@@ -72,8 +78,12 @@ skewlib.build_case = build_case
+ ok = True
+ with tempfile.TemporaryDirectory() as t:
+     out = Path(t)
+-    ns = argparse.Namespace(out=str(out), seed=20261031, k=30, cases=[c[0] for c in skewlib.CASES], sides=R.SIDES, phase="all", no_graph=False, fake_run=None, ref_info=None)
++    warm_calls = []
++    R.warm_up = lambda a, o, runner=None: (warm_calls.append(list(a.sides)), 0)[1]   # v2: the warm-up child is not run here (it needs the real sides)
++    ns = argparse.Namespace(out=str(out), seed=20261031, k=30, cases=[c[0] for c in skewlib.CASES], sides=R.SIDES, phase="all", no_graph=False, fake_run=None, ref_info=None,
++                            no_warm=False, warm_only=False)
+     r = R.phase_run(ns, out)
++    ok &= warm_calls == [R.SIDES]   # v2: exactly one warm-up, with every side, before the measured loads
+     print("phase_run rc", r)
+     ok &= r == 0
+     ok &= (out / "schedule.json").exists() and len(list((out / "pt").glob("*__*.pt"))) == 48 + 6
+@@ -92,5 +102,19 @@ with tempfile.TemporaryDirectory() as t:
+     p = subprocess.run([sys.executable, str(R.SCORER), str(out / "pt"), "--k", "30"], capture_output=True, text=True)
+     print(p.stdout.strip().splitlines()[-1])
+     ok &= p.returncode == 0
++# v2: fail-fast. A side whose prepare left RR off (window C's s10on) stops the run before any round: rc 3, stub error files, compare INVALID
++with tempfile.TemporaryDirectory() as t:
++    out = Path(t)
++    BAD_RR.add("s10on")
++    ns = argparse.Namespace(out=str(out), seed=20261031, k=30, cases=[c[0] for c in skewlib.CASES], sides=R.SIDES, phase="all", no_graph=False, fake_run=None, ref_info=None,
++                            no_warm=True, warm_only=False)
++    r = R.phase_run(ns, out)
++    d = torch.load(out / "pt" / "s10on__S8.pt", weights_only=False)
++    ok_ff = r == 3 and "WRONG PATH after prepare" in (d["error"] or "") and d["eager"] == [] and not (out / "schedule.json").exists()
++    rcc = R.phase_compare(ns, out)
++    ok_ff &= rcc == 3
++    print("fail-fast:", "ok" if ok_ff else "FAILED", "rc", r, "compare", rcc, "|", (d["error"] or "")[:120])
++    ok &= ok_ff
++    BAD_RR.clear()
+ print("TEST skew10_rr phase_run (stub)", "OK" if ok else "FAILED")
+ sys.exit(0 if ok else 1)
