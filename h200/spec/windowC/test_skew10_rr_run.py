@@ -29,9 +29,13 @@ class Prob:
         return True, "ok"
 
 
+LOADED = {}   # modname -> file the driver asked rc.Side to import
+
+
 class StubSide:
     def __init__(self, role, path, modname, problem, weights, sandbox, clone_weights=True):
         import skew10_rr as R
+        LOADED[modname] = Path(path).name
         self.prepare_s = 0.1
         self.f = R.Fake(role, 0.1 if "s10" in modname else 0.1, modname)
         self.state = self.f.state
@@ -72,9 +76,13 @@ with tempfile.TemporaryDirectory() as t:
     r = R.phase_run(ns, out)
     print("phase_run rc", r)
     ok &= r == 0
-    ok &= (out / "schedule.json").exists() and len(list((out / "pt").glob("*__*.pt"))) == 42 + 6
+    ok &= (out / "schedule.json").exists() and len(list((out / "pt").glob("*__*.pt"))) == 48 + 6
     d = torch.load(out / "pt" / "s10on__S9.pt", weights_only=False)
     ok &= len(d["eager"]) == 30 and len(d["graph"]) == 2 and d["graph_check"][0] and d["eager_check"][0]
+    ok &= len(R.SIDES) == 8 and LOADED.get("skew10_s9onB") == "v_aa_s9on.py" and LOADED.get("skew10_s9on") == "s9_o1on.py" and len(LOADED) == 8
+    print("loaded:", LOADED)
+    d = torch.load(out / "pt" / "s9onB__S9.pt", weights_only=False)
+    ok &= len(d["eager"]) == 30 and d["graph"] == []
     d = torch.load(out / "pt" / "s9on__S9.pt", weights_only=False)
     ok &= len(d["eager"]) == 30 and d["graph"] == []
     rc2 = R.phase_run(ns, out)   # a rerun into a non-empty directory must refuse

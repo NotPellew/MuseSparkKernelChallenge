@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """stack10 skew K=30 RATE TEST driver, INTERLEAVED (window C, optional group wc-s10-skew-k30).
 
-Pre-registration: dev/research/skew_ratetest_prereg_2026-10-31.md (KernelLab, md5 7bb412f6). Scorer: dev/research/kl_skew_ratetest.py (md5 a44c94a2).
+Pre-registration v2: dev/research/skew_ratetest_prereg_2026-10-31_v2.md (KernelLab, md5 5007ab3d; amends v1 7bb412f6 BEFORE any K=30 data).
+Scorer v2: dev/research/kl_skew_ratetest_v2.py (md5 b24a0463). v2 adds the A/A side s9onB (a separately loaded copy of s9on, see SIDE_FILES).
 This file is the data-taking part only; it decides nothing. It replaces problems/decode_layer/stack/stack10/skew10.py's run phase for this test and
 leaves that file (window B's) untouched: same sides, same cases (skewlib.build_case, same seeds, same default router), same per-call record
 (skew10.snap) and the same file layout the scorer reads: <out>/pt/<side>__<case>.pt = {side, case, error, trap, eager[K], graph[], eager_check,
@@ -9,7 +10,10 @@ graph_check, t_s}, <out>/pt/info__<case>.pt.
 
 What is different from skew10.py (each one is a pre-registration requirement):
   * K = 30 EAGER calls per side x case (--k, default 30).
-  * INTERLEAVED. All 7 sides are loaded and prepared first and stay resident. Per case, K rounds; in every round each side is called once, in an order
+  * 8 sides, 48 files: the seven window-B sides plus s9onB (prereg v2 change 1): repro/v_aa_s9on.py = repro/s9_o1on.py with the four extension names
+    renamed (aas9onb_, made by repro/make_aa_s9on.py), loaded as its own module under its own name like every other side, interleaved in the
+    same shuffled round-robin; the scorer keeps it OUT of OLD (it is the A/A comparator of T2).
+  * INTERLEAVED. All 8 sides are loaded and prepared first and stay resident. Per case, K rounds; in every round each side is called once, in an order
     that is shuffled per round (Fisher-Yates from random.Random("<seed>/<case>").random(), --seed is written in the queue line). No side runs as a
     block. The realised schedule is written to <out>/schedule.json, so the order does not depend on a Python version.
   * the harness reference check (prob.check = reference.check_implementation) runs on EVERY eager call of EVERY side (T3 "every call, alternate rows
@@ -43,11 +47,14 @@ sys.path.insert(0, str(REPO / "h200"))
 sys.path.insert(0, str(SK10))
 import skew10 as S  # noqa: E402  (window B's harness: SIDES, snap, CUDA_ERR, EXPECT_O1, GRAPH_SIDES; importing it runs nothing)
 
-SIDES = list(S.SIDES)               # s10on s10off s10def s9on s9off s8d s8doff (the pre-registration's 7 sides)
+AA = "s9onB"                        # prereg v2: A/A side, a renamed-extension copy of s9on (own load); not part of OLD
+SIDE_FILES = dict(S.SIDES)          # window B's seven sides (skew10.py itself stays untouched) + the A/A copy
+SIDE_FILES[AA] = SK10.parent / "repro/v_aa_s9on.py"
+SIDES = list(SIDE_FILES)            # s10on s10off s10def s9on s9off s8d s8doff s9onB (prereg v2: 8 sides)
 NEW = ["s10on", "s10off", "s10def"]
 OLD = ["s9on", "s9off", "s8d", "s8doff"]
 GRAPH_REPS = 2
-SCORER = REPO / "dev/research/kl_skew_ratetest.py"
+SCORER = REPO / "dev/research/kl_skew_ratetest_v2.py"
 
 
 # ------------------------------------------------------------------------------------------------------------ schedule
@@ -187,13 +194,13 @@ def phase_run(args, out):
         t0 = time.time()
         modname = f"skew10_{sname}"
         try:
-            sides[sname] = rc.Side(modname, S.SIDES[sname], modname, prob, weights, rc.sandbox_dir("okc_skew10_"), clone_weights=False)
+            sides[sname] = rc.Side(modname, SIDE_FILES[sname], modname, prob, weights, rc.sandbox_dir("okc_skew10_"), clone_weights=False)
             print(f"[skewrr] {sname}: loaded, prepare {sides[sname].prepare_s:.1f} s ({time.time() - t0:.0f} s incl. import); "
                   f"GPU mem {torch.cuda.memory_allocated() / 2 ** 30:.1f} GiB allocated", flush=True)
         except Exception as e:   # noqa: BLE001
             load_fail[sname] = f"prepare: {type(e).__name__}: {str(e)[:400]}"
             print(f"[skewrr] {sname}: LOAD/PREPARE FAILED {load_fail[sname]}", flush=True)
-    if load_fail:   # INVALID by the pre-registration (all 42 files, no error): write the stubs and stop, no partial salvage
+    if load_fail:   # INVALID by the pre-registration (all 48 files, no error): write the stubs and stop, no partial salvage
         for sname, text in load_fail.items():
             for name, *_ in wanted:
                 r = new_result(sname, name)
@@ -239,6 +246,7 @@ def phase_compare(args, out):
     pt = out / "pt"
     invalid, t3_bad, notes = [], [], []
     total = 0
+    side_paths = {}
     for name, *_ in [c for c in skewlib.CASES if c[0] in args.cases]:
         for s in args.sides:
             f = pt / f"{s}__{name}.pt"
@@ -261,12 +269,16 @@ def phase_compare(args, out):
                 elif not c["chk"][0]:
                     t3_bad.append(f"{s}/{name} call {i} (round {c.get('round')}): {c['chk'][1]}")
             paths = sorted({(c["path"], c["o1"], c["rr"]) for c in d["eager"]})
+            side_paths[(s, name)] = paths
             if len(paths) != 1:
                 notes.append(f"{s}/{name}: {len(paths)} different paths over the calls: {paths[:3]}")
             if any(not torch.equal(c["ids"], c["rids"]) for c in d["eager"] if "rids" in c):
                 notes.append(f"{s}/{name}: output topk_ids differ from the router's own ids in some call")
             if d.get("graph_check") is not None and not d["graph_check"][0]:
                 notes.append(f"{s}/{name}: graph reference check FAILED (descriptive): {d['graph_check'][1]}")
+    for (s, name), paths in sorted(side_paths.items()):   # the A/A copy must have taken exactly the path of the side it copies (descriptive)
+        if s == AA and (("s9on", name) in side_paths) and paths != side_paths[("s9on", name)]:
+            notes.append(f"{AA}/{name}: path {paths[:2]} differs from s9on's {side_paths[('s9on', name)][:2]} (the A/A copy ran another path)")
     if args.ref_info and Path(args.ref_info).is_dir():   # same inputs as window B's cases? (routing level; descriptive)
         for name, *_ in [c for c in skewlib.CASES if c[0] in args.cases]:
             a, b = Path(args.ref_info) / f"info__{name}.pt", pt / f"info__{name}.pt"
@@ -362,11 +374,16 @@ def selftest():
     c = make_schedule(SIDES, "S8", 30, 7)
     expect("schedule deterministic", a1 == a2)
     expect("schedule differs per case and per seed", a1 != b and a1 != c)
-    expect("every round is a permutation of the 7 sides", all(sorted(r) == sorted(SIDES) for r in a1))
+    expect("every round is a permutation of the 8 sides", all(sorted(r) == sorted(SIDES) for r in a1))
     pos = {s: [r.index(s) for r in a1] for s in SIDES}
     firsts = {s: sum(1 for r in a1 if r[0] == s) for s in SIDES}
-    expect("positions mixed (every side first at least once, mean position 2..4)", min(firsts.values()) >= 1 and all(2.0 <= sum(v) / len(v) <= 4.0 for v in pos.values()),
+    expect("8 sides incl. the A/A side s9onB; s9onB is not in NEW or OLD", len(SIDES) == 8 and AA in SIDES and AA not in NEW + OLD and sorted(NEW + OLD + [AA]) == sorted(SIDES))
+    expect("A/A copy file exists", SIDE_FILES[AA].exists(), str(SIDE_FILES[AA].relative_to(REPO)))
+    expect("positions mixed (every side first at least once, mean position 2.5..4.5 of 0..7)", min(firsts.values()) >= 1 and all(2.5 <= sum(v) / len(v) <= 4.5 for v in pos.values()),
            f"firsts={firsts}")
+    # s9onB must not be systematically before / after s9on (the A/A comparison would inherit an order effect): all 6 cases at the real seed
+    before = {c: sum(1 for r in make_schedule(SIDES, c, 30, 20261031) if r.index(AA) < r.index("s9on")) for c in ("S8", "S9", "U9", "S16", "U16", "S16F")}
+    expect("s9onB before s9on in 7..23 of 30 rounds in each case at the queue-line seed (no order effect)", all(7 <= v <= 23 for v in before.values()), f"{before}")
 
     def run_fake(tmp, alt_new, alt_old, k=30, drop=None, bad_check=None, seed=20261031):
         fake_run(tmp, alt_new, alt_old, k, seed, drop=drop, bad_check=bad_check, quiet=True)
@@ -402,6 +419,21 @@ def selftest():
         rcs, line = scorer(o)
         rcc, line2 = compare(o)
         expect("a missing side x case file: scorer INVALID (3) and compare INVALID (3)", rcs == 3 and rcc == 3 and "INVALID" in line2, f"[{line}] [{line2}]")
+        o = run_fake(t3, 0.05, 0.05, drop=(AA, "S8"))   # same dir, overwritten: the files exist except s9onB/S8
+        (o / "pt" / f"{AA}__S8.pt").unlink(missing_ok=True)
+        rcs, line = scorer(o)
+        rcc, line2 = compare(o)
+        expect("a missing A/A side file (s9onB x S8): scorer INVALID and compare INVALID", rcs == 3 and rcc == 3, f"[{line}] [{line2}]")
+        r_aa = torch.load(o / "pt" / f"{AA}__S9.pt", weights_only=False)
+        for c in r_aa["eager"]:
+            c["path"] = "other-path"
+        torch.save(r_aa, o / "pt" / f"{AA}__S9.pt")
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            phase_compare(argparse.Namespace(cases=["S9"], sides=SIDES, k=30, ref_info=None), o)
+        expect("compare notes (descriptive) when the A/A copy took another path than s9on", f"{AA}/S9: path" in buf.getvalue(), "")
         o = run_fake(t4, 0.05, 0.05, k=29)
         rcs, line = scorer(o)
         rcc, line2 = compare(o)

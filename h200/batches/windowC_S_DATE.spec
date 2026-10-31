@@ -11,7 +11,7 @@
 NAME=windowC_S_${WC_DATE:-DATE}
 GRP=( "wc-preflight" )                                            # 0 unlocked: md5s, shard62 DONE, GPU idle (~1-2 min)
 [[ ${WC_M1:-0} == 1 ]] && GRP+=( "wc-m1-app" )                    #   optional M1 fallback (ncu application replay)
-[[ ${WC_SKEW:-0} == 1 ]] && GRP+=( "wc-s10-skew-k30" )               #  optional (flat clock, unlocked): KernelLab's pre-registered K=30 skew rate test, interleaved (~5-10 min)
+[[ ${WC_SKEW:-0} == 1 ]] && GRP+=( "wc-s10-skew-k30" )               #  optional (flat clock, unlocked): KernelLab's pre-registered K=30 skew rate test v2 (8 sides incl. the A/A side s9onB), interleaved (~6-12 min ESTIMATE)
 [[ ${WC_S10V:-0} == 1 ]] && GRP+=( "wc-s10v-d32s-bal" )              #  optional (flat clock, unlocked): balanced d32-sliding-only A/B stack10 vs v2bw4 (~8-12 min)
 RDIRS=( h200/results/power_cap_1400 )
 [[ ${WC_M1:-0} == 1 ]] && RDIRS+=( h200/results/m1_moe_ncu_app )

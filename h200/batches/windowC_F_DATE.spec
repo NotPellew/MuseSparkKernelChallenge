@@ -16,7 +16,7 @@ GRP=( "wc-preflight" )                                            #  unlocked: m
 GRP+=( "wc-b-energy-cap" )                                        #  b J3 under the cap, bs128/256 (~13 min est.)
 [[ ${WC_J5:-0} == 1 ]] && GRP+=( "wc-b-nsys" )                    #  optional b J5 nsys (~5 min)
 GRP+=( "wc-b-timing" "wc-b-ab-bw2" )                              #  b J6 (~4) + J7 (~15) at the flat clock, BEFORE the lock
-[[ ${WC_SKEW:-0} == 1 ]] && GRP+=( "wc-s10-skew-k30" )               #  optional (flat clock, unlocked): KernelLab's pre-registered K=30 skew rate test, interleaved (~5-10 min)
+[[ ${WC_SKEW:-0} == 1 ]] && GRP+=( "wc-s10-skew-k30" )               #  optional (flat clock, unlocked): KernelLab's pre-registered K=30 skew rate test v2 (8 sides incl. the A/A side s9onB), interleaved (~6-12 min ESTIMATE)
 [[ ${WC_S10V:-0} == 1 ]] && GRP+=( "wc-s10v-d32s-bal" )              #  optional (flat clock, unlocked): balanced d32-sliding-only A/B stack10 vs v2bw4 (~8-12 min)
 RDIRS=( h200/results/power_cap_b h200/results/power_cap_1400 )
 [[ ${WC_M1:-0} == 1 ]] && RDIRS+=( h200/results/m1_moe_ncu_app )
