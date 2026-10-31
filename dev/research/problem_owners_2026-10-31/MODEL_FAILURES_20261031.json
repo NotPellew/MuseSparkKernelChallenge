@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "updated_at_utc": "2026-10-31T18:28:55.253984+00:00",
+  "cooldown_hours": 4,
+  "records": [
+    {
+      "provider": "claude-cybrex1",
+      "model": "claude-sonnet-5-5",
+      "failure_at_utc": "2026-10-31T18:12:30.918Z",
+      "retry_not_before_utc": "2026-10-31T22:12:30.918Z",
+      "reason": "API rate limit / shared Anthropic usage exhausted; aliases must not bypass shared quota",
+      "source": "moe owner terminal event; prepare_v1/SONNET_TERMINAL_FAILURE.json"
+    },
+    {
+      "provider": "opencode",
+      "model": "google/gemini-4-argon",
+      "failure_at_utc": "2026-10-31T18:19:35Z",
+      "retry_not_before_utc": "2026-10-31T22:19:35Z",
+      "reason": "Project monthly spending cap; newer owner failure wins",
+      "source": "prefill owner terminal event/HARNESS_ARGON_TERMINAL.json"
+    }
+  ],
+  "owner_rule": "use max(shared known failure time, own actual later failure time)+4h; report new failures to root; permanent bans override eligibility"
+}
