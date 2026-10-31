@@ -1,0 +1,285 @@
+[skewrr] warm-up done in 328 s: 8/8 sides OK (child process, nothing measured; h200/results/s10_skew_k30v4/warmup.log)
+[skewrr] gpu NVIDIA H200 torch 2.14.1+cu130 cuda 13.0 mem 139.8 GiB; K=30 seed=20261031 sides=['s10on', 's10off', 's10def', 's9on', 's9off', 's8d', 's8doff', 's9onB']
+[skew] case S8: T 8 same 8 sliding seed 5301 (try 1) local_start 0: busiest local expert 8 routes, local routes per expert [8, 8], MID jobs 2, fat experts 0, 8th/9th gap 3.4e-03
+[skew] case S9: T 9 same 9 sliding seed 5318 (try 2) local_start 64: busiest local expert 9 routes, local routes per expert [9, 9, 9], MID jobs 6, fat experts 3, 8th/9th gap 1.9e-02
+[skew] case U9: T 9 same 8 sliding seed 5318 (try 2) local_start 64: busiest local expert 8 routes, local routes per expert [8, 8, 8], MID jobs 3, fat experts 0, 8th/9th gap 1.9e-02
+[skew] case S16: T 16 same 16 sliding seed 5301 (try 1) local_start 0: busiest local expert 16 routes, local routes per expert [16, 16, 16], MID jobs 6, fat experts 3, 8th/9th gap 6.5e-03
+[skew] case U16: T 16 same 15 sliding seed 5301 (try 1) local_start 0: busiest local expert 15 routes, local routes per expert [15, 15, 15, 1], MID jobs 7, fat experts 3, 8th/9th gap 6.5e-03
+[skew] case S16F: T 16 same 16 full seed 5301 (try 1) local_start 0: busiest local expert 16 routes, local routes per expert [16, 16], MID jobs 4, fat experts 2, 8th/9th gap 1.1e-02
+[np1b] t=  54.6s builds
+[np1b] t=  55.4s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=  55.4s moe coop sweep
+[np1b] t=  61.0s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=  61.0s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.33e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=  63.3s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=  63.3s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=  63.4s o1 check
+[o1] LAB force: O1 ON (after the check)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=  63.4s warm-up
+[np1b] prepare 63.4s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 63.4s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[skewrr] s10on: loaded, prepare 63.5 s (64 s incl. import); GPU mem 7.5 GiB allocated
+[np1b] t=   0.0s builds
+[np1b] t=   0.6s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   0.6s moe coop sweep
+[np1b] t=   0.6s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   0.6s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.23e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   0.7s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   0.7s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   0.8s o1 check
+[o1] LAB force: O1 OFF (after the check)
+[path] T <= 8: O1 OFF, RR ON, router epilogue v2bw4 (consumers); T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   0.8s warm-up
+[np1b] prepare 0.8s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 0.8s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[skewrr] s10off: loaded, prepare 0.8 s (1 s incl. import); GPU mem 13.8 GiB allocated
+[np1b] t=   0.0s builds
+[np1b] t=   0.6s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   0.6s moe coop sweep
+[np1b] t=   0.6s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   0.6s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.26e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   0.7s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   0.7s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   0.8s o1 check
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   0.8s warm-up
+[np1b] prepare 0.8s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 0.8s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[skewrr] s10def: loaded, prepare 0.8 s (1 s incl. import); GPU mem 20.0 GiB allocated
+[np1b] t=   0.4s builds
+[np1b] t=   1.0s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.0s moe coop sweep
+[np1b] t=   1.0s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   1.0s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.29e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   1.1s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   1.1s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   1.2s o1 check
+[o1] LAB force: O1 ON (after the check)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   1.2s warm-up
+[np1b] prepare 1.2s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 1.2s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[skewrr] s9on: loaded, prepare 1.2 s (1 s incl. import); GPU mem 26.3 GiB allocated
+[np1b] t=   0.0s builds
+[np1b] t=   0.6s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   0.6s moe coop sweep
+[np1b] t=   0.6s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   0.6s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.16e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   0.7s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   0.7s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   0.8s o1 check
+[o1] LAB force: O1 OFF (after the check)
+[path] T <= 8: O1 OFF, RR ON, router epilogue v2bw4 (consumers); T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   0.8s warm-up
+[np1b] prepare 0.8s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 0.8s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[skewrr] s9off: loaded, prepare 0.8 s (1 s incl. import); GPU mem 32.6 GiB allocated
+[np1b] t=   0.0s builds
+[np1b] t=   0.6s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   0.6s moe coop sweep
+[np1b] t=   0.6s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   0.6s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.28e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   0.7s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   0.7s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   0.8s o1 check
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   0.8s warm-up
+[np1b] prepare 0.8s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 0.8s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[skewrr] s8d: loaded, prepare 0.8 s (1 s incl. import); GPU mem 38.9 GiB allocated
+[np1b] t=   0.0s builds
+[np1b] t=   0.6s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   0.6s moe coop sweep
+[np1b] t=   0.6s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   0.6s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.34e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   0.7s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   0.7s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   0.8s o1 check
+[o1] LAB force: O1 OFF (after the check)
+[path] T <= 8: O1 OFF, RR ON, router epilogue v2bw4 (consumers); T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   0.8s warm-up
+[np1b] prepare 0.8s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 0.8s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[skewrr] s8doff: loaded, prepare 0.8 s (1 s incl. import); GPU mem 45.1 GiB allocated
+[np1b] t=   0.1s builds
+[np1b] t=   0.6s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   0.7s moe coop sweep
+[np1b] t=   0.7s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   0.7s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.36e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   0.7s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   0.7s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   0.8s o1 check
+[o1] LAB force: O1 ON (after the check)
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   0.8s warm-up
+[np1b] prepare 0.8s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 0.8s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+[skewrr] s9onB: loaded, prepare 0.8 s (1 s incl. import); GPU mem 51.4 GiB allocated
+[skewrr] all sides loaded: GPU free 84.9 of 139.8 GiB, allocated 51.4 GiB
+[skewrr] S8   : 30 rounds x 8 sides in 2.4 s | errors none | reference-check failures none
+[skewrr] S9   : 30 rounds x 8 sides in 3.1 s | errors none | reference-check failures none
+[skewrr] U9   : 30 rounds x 8 sides in 3.1 s | errors none | reference-check failures none
+[skewrr] S16  : 30 rounds x 8 sides in 3.2 s | errors none | reference-check failures none
+[skewrr] U16  : 30 rounds x 8 sides in 3.8 s | errors none | reference-check failures none
+[skewrr] S16F : 30 rounds x 8 sides in 2.5 s | errors none | reference-check failures none
+[skewrr] graph replays (descriptive): s10def/S16=ok, s10def/S16F=ok, s10def/S8=ok, s10def/S9=ok, s10def/U16=ok, s10def/U9=ok, s10off/S16=ok, s10off/S16F=ok, s10off/S8=ok, s10off/S9=ok, s10off/U16=ok, s10off/U9=ok, s10on/S16=ok, s10on/S16F=ok, s10on/S8=ok, s10on/S9=ok, s10on/U16=ok, s10on/U9=ok

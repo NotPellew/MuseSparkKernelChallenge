@@ -1,0 +1,72 @@
+===== 0760-nw-wd-s10-skew-k30v4 lane=x gpu=all timeout=60m start 2026-10-31T08:20:37Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ -lc\ \'set\ -u\;\ SEED=20261031\;\ md5sum\ dev/research/skew_ratetest_prereg_2026-10-31_v4.md\ dev/research/kl_skew_ratetest_v4.py\ h200/spec/windowC/skew10_rr.py\ h200/spec/windowC/s10skew_k30v4_job.sh\ problems/decode_layer/stack/repro/v_aa_s9on.py\ problems/decode_layer/stack/stack10/cand_stack10.py\ \|\ cut\ -c1-8\,33-\;\ echo\ \"shuffle\ seed=\$SEED\"\;\ bash\ h200/spec/windowC/s10skew_k30v4_job.sh\ \$SEED\'\ \ \ #\ stack10\ K=30\ skew\ RERUN\,\ PRE-REGISTRATION\ v4\ \(prereg\ 0ec461cf\,\ scorer\ v4\ 4b3b46ec\ =\ v3\ statistics\ +\ validity\ gates\ G1\ path\ /\ G2\ no\ prepare-deadline\ degradation\ /\ G3\ warm-up\;\ submit\ file\ 1c7a451e\ asserted\):\ skew10_rr.py\ v2\ =\ a\ throwaway\ warm-up\ child\ loads\ all\ 8\ sides\ first\ \(-\>\ warmup.log\)\,\ fail-fast\ path\ check\ after\ every\ scored\ prepare\,\ the\ compare\ phase\'s\ hard\ path\ gate\ \(window\ B\'s\ skew10.py:288\,\ restored\)\;\ 8\ sides\ x\ 6\ cases\ x\ 30\ eager\ calls\ interleaved\,\ same\ seed\ /\ schedule\ as\ window\ C\ 0758\;\ no\ nsys\ pass\ \(numerics\ run\,\ no\ timing\ claim\;\ Yannic\'s\ 10-31\ rule\ allows\ skipping\ it\ here\).\ ~12-20\ min\ ESTIMATE\ \(cold\ warm-up\ ~6\ min\ +\ scored\ ~6\ min\).\ Verdict\ line\ S10SKEWK30V4\ VERDICT\ PASS\|FAIL\|INVALID\;\ results\ h200/results/s10_skew_k30v4/ 
+0ec461cf  dev/research/skew_ratetest_prereg_2026-10-31_v4.md
+4b3b46ec  dev/research/kl_skew_ratetest_v4.py
+075cc45e  h200/spec/windowC/skew10_rr.py
+fc8eda06  h200/spec/windowC/s10skew_k30v4_job.sh
+dcc59e65  problems/decode_layer/stack/repro/v_aa_s9on.py
+1c7a451e  problems/decode_layer/stack/stack10/cand_stack10.py
+shuffle seed=20261031
+S10SKEWK30V4 start 2026-10-31T08:20:38Z seed=20261031 K=30 sides=8 (prereg v4)
+1c7a451ee56156b7d8ca58f37b3cdf97  problems/decode_layer/stack/stack10/cand_stack10.py
+edfe8e810ceb66e892dbb4b322df8449  problems/decode_layer/stack/stack10/skewlib.py
+e07db0eed134325a371cd34a2068d3fa  problems/decode_layer/stack/stack10/skew10.py
+075cc45e1191cd75d6d896ced6ff87cc  h200/spec/windowC/skew10_rr.py
+eae0543f2d7ccdc0405ebc6831a9ef18  problems/decode_layer/stack/repro/s10_o1on.py
+73719bd94b401d9f7dc6f67c7d185b9b  problems/decode_layer/stack/repro/s10_o1off.py
+950fa6bfe38bb80ef425f58e2f2552f1  problems/decode_layer/stack/repro/s9_o1on.py
+b30741769e6cbf71b273f8575b0db957  problems/decode_layer/stack/repro/s9_o1off.py
+1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+fbfa60ce54dd362c8b026c26feb46d36  problems/decode_layer/stack/repro/s8d_o1off.py
+dcc59e65bafe23060356238ed951474a  problems/decode_layer/stack/repro/v_aa_s9on.py
+NVIDIA H200, 1830 MHz, 1980 MHz, 700.00 W, 0 MiB
+== warm A/A builds 08:20:38
+WARM BUILD OK v_aa_s9on.py ['att', 'bfp', 'moe'] in 3s
+== run 08:20:41
+run rc=0 08:27:49
+[skewrr] warm-up done in 328 s: 8/8 sides OK (child process, nothing measured; h200/results/s10_skew_k30v4/warmup.log)
+[skewrr] gpu NVIDIA H200 torch 2.14.1+cu130 cuda 13.0 mem 139.8 GiB; K=30 seed=20261031 sides=['s10on', 's10off', 's10def', 's9on', 's9off', 's8d', 's8doff', 's9onB']
+[skewrr] s10on: loaded, prepare 63.5 s (64 s incl. import); GPU mem 7.5 GiB allocated
+[skewrr] s10off: loaded, prepare 0.8 s (1 s incl. import); GPU mem 13.8 GiB allocated
+[skewrr] s10def: loaded, prepare 0.8 s (1 s incl. import); GPU mem 20.0 GiB allocated
+[skewrr] s9on: loaded, prepare 1.2 s (1 s incl. import); GPU mem 26.3 GiB allocated
+[skewrr] s9off: loaded, prepare 0.8 s (1 s incl. import); GPU mem 32.6 GiB allocated
+[skewrr] s8d: loaded, prepare 0.8 s (1 s incl. import); GPU mem 38.9 GiB allocated
+[skewrr] s8doff: loaded, prepare 0.8 s (1 s incl. import); GPU mem 45.1 GiB allocated
+[skewrr] s9onB: loaded, prepare 0.8 s (1 s incl. import); GPU mem 51.4 GiB allocated
+[skewrr] all sides loaded: GPU free 84.9 of 139.8 GiB, allocated 51.4 GiB
+[skewrr] S8   : 30 rounds x 8 sides in 2.4 s | errors none | reference-check failures none
+[skewrr] S9   : 30 rounds x 8 sides in 3.1 s | errors none | reference-check failures none
+[skewrr] U9   : 30 rounds x 8 sides in 3.1 s | errors none | reference-check failures none
+[skewrr] S16  : 30 rounds x 8 sides in 3.2 s | errors none | reference-check failures none
+[skewrr] U16  : 30 rounds x 8 sides in 3.8 s | errors none | reference-check failures none
+[skewrr] S16F : 30 rounds x 8 sides in 2.5 s | errors none | reference-check failures none
+[skewrr] graph replays (descriptive): s10def/S16=ok, s10def/S16F=ok, s10def/S8=ok, s10def/S9=ok, s10def/U16=ok, s10def/U9=ok, s10off/S16=ok, s10off/S16F=ok, s10off/S8=ok, s10off/S9=ok, s10off/U16=ok, s10off/U9=ok, s10on/S16=ok, s10on/S16F=ok, s10on/S8=ok, s10o
+-- warmup.log:
+[warmup] OK s10on prepare 259.9 s (260 s incl. import); path NOT as expected (allowed in the warm-up): RR off (np_rr_ok false: the RR check failed or did not run); T=8: O1 off, wanted on
+[warmup] OK s10off prepare 1.0 s (1 s incl. import); path as expected
+[warmup] OK s10def prepare 0.9 s (1 s incl. import); path as expected
+[warmup] OK s9on prepare 57.8 s (58 s incl. import); path as expected
+[warmup] OK s9off prepare 0.8 s (1 s incl. import); path as expected
+[warmup] OK s8d prepare 0.9 s (1 s incl. import); path as expected
+[warmup] OK s8doff prepare 0.9 s (1 s incl. import); path as expected
+[warmup] OK s9onB prepare 1.0 s (1 s incl. import); path as expected
+  inputs S8: identical to h200/results/s10_skew/cases/pt/info__S8.pt (seed / local_start / target / hist / ref_ids)
+  inputs S9: identical to h200/results/s10_skew/cases/pt/info__S9.pt (seed / local_start / target / hist / ref_ids)
+  inputs U9: identical to h200/results/s10_skew/cases/pt/info__U9.pt (seed / local_start / target / hist / ref_ids)
+  inputs S16: identical to h200/results/s10_skew/cases/pt/info__S16.pt (seed / local_start / target / hist / ref_ids)
+  inputs U16: identical to h200/results/s10_skew/cases/pt/info__U16.pt (seed / local_start / target / hist / ref_ids)
+  inputs S16F: identical to h200/results/s10_skew/cases/pt/info__S16F.pt (seed / local_start / target / hist / ref_ids)
+SKEWRR COMPARE OK sides=8 cases=6 K=30 eager_calls_checked=1440 t3_failures=0 invalid=0
+S8    T1 new_frequent_rows=0  T2 alt-row NEW 30/90 OLD 60/120 fisher=0.0171 phi=37.50 p_phi=0.693 AA 0/30 (AA-vs-OLD fisher 2.68e-08) ok  T4 med relL2 NEW 2.33e-09 OLD 2.33e-09 (n 60/60) p=0.655 ok
+S9    T1 new_frequent_rows=0  T2 alt-row NEW 0/90 OLD 0/120 fisher=1 phi=1.00 p_phi=1 small-n p_defl=1 AA 0/30 (AA-vs-OLD fisher 1) ok  T4 med relL2 NEW 1.3e-05 OLD 1.3e-05 (n 90/120) p=0.0789 ok
+U9    T1 new_frequent_rows=0  T2 alt-row NEW 3/90 OLD 8/120 fisher=0.359 phi=1.19 p_phi=0.325 small-n p_defl=0.519 AA 0/30 (AA-vs-OLD fisher 0.358) ok  T4 med relL2 NEW 6.26e-05 OLD 6.26e-05 (n 87/112) p=0.753 ok
+S16   T1 new_frequent_rows=0  T2 alt-row NEW 0/90 OLD 0/120 fisher=1 phi=1.00 p_phi=1 small-n p_defl=1 AA 0/30 (AA-vs-OLD fisher 1) ok  T4 med relL2 NEW 6.96e-09 OLD 6.96e-09 (n 90/120) p=0.742 ok
+U16   T1 new_frequent_rows=0  T2 alt-row NEW 0/90 OLD 0/120 fisher=1 phi=1.00 p_phi=1 small-n p_defl=1 AA 0/30 (AA-vs-OLD fisher 1) ok  T4 med relL2 NEW 6.79e-09 OLD 6.89e-09 (n 90/120) p=0.894 ok
+S16F  T1 new_frequent_rows=0  T2 alt-row NEW 8/90 OLD 10/120 fisher=1 phi=1.00 p_phi=0.887 AA 5/30 (AA-vs-OLD fisher 0.182) ok  T4 med relL2 NEW 1.25e-05 OLD 1.25e-05 (n 82/110) p=0.707 ok
+RATETEST PASS K=30
+cae5d8d0470d20b10baa1565a2d812b6  h200/results/s10_skew_k30v4/schedule.json
+afa2ab30a109b848e376a20736b5d34e  h200/results/s10_skew_k30v4/warmup.log
+ba758659ddf74f43b17f6039fcf48c22  h200/results/s10_skew_k30v4/run.log
+S10SKEWK30V4 VERDICT PASS run_rc=0 compare_rc=0 (0 ok, 1 reference check failed, 3 invalid, 9 no result line) scorer_rc=0 (0 PASS, 1 FAIL, 3 INVALID, 9 no result line) seed=20261031 2026-10-31T08:27:54Z
+===== 0760-nw-wd-s10-skew-k30v4 end 2026-10-31T08:27:54Z rc=0
