@@ -80,6 +80,11 @@ New recovery work (full task IDs, different prefixes):
   K4 failure still followed by timing, incomplete/NaN/foreign results accepted, imbalanced single-process order,
   fail-open clocks/profiling/seals and overstated table/grid1 coverage. Original K4 FAIL/S2 acceptance incomplete;
   H1 NOT RUN-READY. Prospective K4-R margins/power/budget unresolved; no new seal or confirmation data authorized.
+  KernelLab's 1235 response agrees hard gates and checks the non-inferiority math, but objects to formal D as a
+  timing precondition because no justified margin/feasible block budget exists. User choice requested under
+  AGENTS.md planning-disagreement rule: bounded scoped validation (recommended) or keep formal non-inferiority
+  prerequisite. Concrete card `dev/research/rtab_k4r_decision_2026-10-31.md`; no dependent RTAB implementation,
+  seal, data collection or timing until resolved. Neither option relaxes official hard checks or releases the old H1.
 - **COMPLETE**, result collected 11:39 CET: existing Opus research thread `cce6f69c`,
   OpenCode `anthropic/claude-opus-5-5`, max, continuation task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A916c4ab2-b955-4e7a-874a-d8da94053843`.
