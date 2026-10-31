@@ -49,3 +49,23 @@ Router FP32 T<=8, no norm before TP allreduce and the BF16 boundaries are outsid
 
 ## Do not
 Use `FIXTURE_*` anywhere as a candidate; claim the instruction count as a speedup; promote exact-295 parity; edit the base files; relax any gate after outcomes.
+
+## v2 follow-up (2026-10-31 later): review F1-F9 fixed in a NEW versioned package; READY FOR REVIEW, not approved, not run-ready
+Source: `dev/research/kperm3_portable_review_sol_2026-10-31.md` (mapping/gather/ordering PASS; all gates NOT RUN-READY). v1 gates/prereg/receipts stay untouched
+(only 3 incidental `__pycache__/*.pyc` of v1 MD5SUMS were deleted by cleanup); everything new is in `problems/decode_layer/kperm3_portable/h200_pkg/v2/`, `README_V2.md`,
+`PREREG_KPERM3_V2_ADDENDUM.md`, `receipts_v2/`, `MD5SUMS_V2`. `ALLOWED_BASES.json` stays EMPTY; no fixture/candidate promoted; no change to any base, J2v2, shared soak/sanitizer helper.
+- F1: `k3lib.check_candidate` (before any import, at Gate 1, Gate 2, A/B adapter): FIXTURE_ names, missing/fixture-role manifest, tool md5, base in the root-approved policy with a qualification
+  receipt, regeneration under the CANDIDATE policy (`make_kperm3_v2.py --role candidate`, byte equality + edit report). Fixture and candidate bytes are legitimately identical for one base (no role header), so the barrier is
+  manifest role + policy approval, not byte comparison (a first draft that rejected fixture-identical bytes also rejected genuine candidates; fixed).
+- F2: scoped `soak2.py`: every deviation independently reference-validated, sealed budget (exhaustion = INVALID), NaN/KV = fail, synced expectations reference-checked, exact coverage, queue depth counted,
+  true queued changing-input arm, eager failure / shape mismatch = INVALID; ambient SOAK_* env ignored.
+- F3: Gate 2 consumes the sealed Gate 1 receipt (digest on the command line; every stage file verified); sanitizer rc must be 0 with `--error-exitcode 99`, a positive control per tool must give rc 99, T and launch
+  coverage; trimmed-prepare sanitizer result is labelled diagnostic.
+- F4: `runner.py` = same-process prepare + FINAL-state policy gate (owner expect: state keys, per-T build, bad phrases, mandatory phases, finite prepare budget) + re-gate after every capture/execution + late-load/thread guard;
+  warm-up fail-stop; per-stage and outer timeouts with process-group kill.
+- F5: release contract (`seal_v2.py`), external md5 anchor, full closure re-hashed before every stage, in every child before import, and at the end; launch manifest digest; runtime identities recorded.
+- F6: `build_receipt2.py`: only the modules the processes loaded, tool rc, function coverage, STACK/LOCAL 0 and no LDL/STL in SASS (parser checked against real cuobjdump output).
+- F7: strict expect schema (`validate_expect`), `derive_expect_b`, exact A/A keep list, Lt node identity, J2v2 qualification receipt required by the adapter.
+- F8: `make_kperm3_v2.py`: family-bound optional marker (decode: exactly once; standalone: absent), AST Call/JoinedStr/Assign node binding, C++ function binding; output byte-identical to the 5 delivered fixtures.
+- F9: `bandwidth_report2.py` strict; logical-minimum vs dispatched (re-read) bytes separately (chunk size an ASSUMPTION), DRAM UNAVAILABLE, '!' flag above the byte floor.
+Evidence: `receipts_v2/selftest.log` (see README_V2.md). Dependencies still open: README_V2.md "Open dependencies". Do not treat any of this as a review or as qualification.

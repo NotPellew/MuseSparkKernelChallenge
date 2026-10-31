@@ -25,10 +25,10 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Both priority reviews below are now RUNNING: Kimi corrected-base review started12:47 CET; Sol v3 harness
-review started12:56 CET after prepare_fast completed. KPERM3 fixes remain active; root plus those three workers
-fills the four-agent limit. Next free slot: prepare_fast successor adaptation/review after corrected-base findings.
-Do not poll running delegates or activate an unqualified approved-base policy.
+Three reviews are now RUNNING: Kimi corrected-base, Sol v3 harness, and NEW Sol KPERM3 v2 package review
+(started13:00 CET after KPERM3 fixes completed). Root plus those three workers fills the four-agent limit.
+Next free slot: prepare_fast successor adaptation/review after corrected-base findings. Do not poll running
+workers or activate an unqualified approved-base policy.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -142,10 +142,23 @@ New recovery work (full task IDs, different prefixes):
   emitted-gather CPU mutation/boundary proofs pass. Nine findings: fixture/qualification bypass, unchecked soaks,
   sanitizer rc/prerequisite gaps, detached path qualification, incomplete seals, stale compiler receipts, weak expect
   policy, generator optional-anchor/node guards, and incomplete bandwidth/re-read coverage. All gates NOT RUN-READY.
-- **RUNNING**, 12:30 CET: Sonnet HIGH KPERM3 fix continuation (same implementation ownership), task
+- **COMPLETE / READY FOR REVIEW ONLY**, result read13:00 CET: Sonnet HIGH KPERM3 fix continuation, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A3911ba1e-ccc0-4369-b751-d5dac6afd07e`.
   Fix all nine findings in versioned package/helper copies inside kperm3_portable; preserve old prereg/receipts,
   proven mapping and empty approved-base policy. No edits to shared soak/sanitizer/base/J2v2 files, no H200/okc/git.
+  New versioned h200_pkg/v2, README_V2.md at package ROOT, PREREG_KPERM3_V2_ADDENDUM.md and receipts_v2.
+  MD5SUMS_V2 c5d60a3daea15026b22bf993cf2fc8fd; addendum6aba68cf8659ec438ec77e0f8ab03c41.
+  Generator delta unchanged; author119/119 fabricated-world launcher controls plus local real sanitizer controls
+  and real-reference smoke are partial evidence, not production-candidate qualification. Local GPU execution
+  reported; reviewer must keep fake environment distinct from real MoE/runtime evidence. No H200/candidate.
+  V1 checksum removes3 incidental pyc entries only; remaining v1 bytes reportedly unchanged. ALLOWED_BASES empty.
+  Open: corrected rnx3w exists UNDER REVIEW, no runtime-qualified approved base; proposed schema handshake,
+  actual helper API compatibility and J2 qualification receipt unresolved. Trimmed sanitizer is diagnostic only.
+- **RUNNING**,13:00 CET: NEW Sol6.1 xhigh KPERM3 v2 independent F1-F9 review, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A6d60c416-bb58-41b8-bbf1-f4c03c9124e1`.
+  Owns only `dev/research/kperm3_portable_v2_review_sol_2026-10-31.md` plus isolated CPU proofs. No GPU/build/
+  SSH/H200/queue/okc/git. Check real corrected-base API/expect/schema compatibility, no circular qualification,
+  production vs diagnostic sanitizer assurance, exact official comparator/queued coverage and honest timeouts.
 - **COMPLETE**, result read 12:47 CET: separate Sonnet HIGH implementation/proof task for exact scaled-FP4 decoding,
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Af90609ae-44b7-4bcc-8d8a-1f6615820153`.
   Owns `dev/research/exact_scaled_decode_2026-10-31/` and `dev/kb/exact_scaled_decode_2026-10-31.md`.

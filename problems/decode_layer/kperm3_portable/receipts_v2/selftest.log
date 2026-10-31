@@ -1,0 +1,138 @@
+world /tmp/k3st_i5m39ubp
+== generator
+PASS F8 v2 generator output byte-identical to the delivered fixture: cand_stack10
+PASS F8 v2 generator output byte-identical to the delivered fixture: cand_push_c1b
+PASS F8 v2 generator output byte-identical to the delivered fixture: cand_stack10rnx
+PASS F8 v2 generator output byte-identical to the delivered fixture: cand_stack10rnx2w
+PASS F8 v2 generator output byte-identical to the delivered fixture: cand_stack10rnx2
+PASS F8 generator guard rejects: duplicated state-marker anchor  [REFUSED (guard): decode family: state-marker anchor matched 2 times (want exactly 1)]
+PASS F8 generator guard rejects: absent state-marker anchor (decode family)  [REFUSED (guard): decode family: state-marker anchor matched 0 times (want exactly 1)]
+PASS F8 generator guard rejects: renamed _ma_prepare (wrong expected node)  [REFUSED (guard): declared family 'decode' but the AST says 'standalone']
+PASS F8 generator guard rejects: standalone prepare renamed (wrong expected node)  [REFUSED (guard): declared family 'standalone' but the AST says None]
+PASS F8 generator guard rejects: duplicated code-pack anchor  [REFUSED (guard): edit py_codes_perm: anchor matched 2 times in py (want exactly 1): '    wn = _pack_codes_nat(codes, rows)\n']
+PASS F8 generator guard rejects: w13 call-site spelling outside a Call node (comment copy)  [REFUSED (guard): pinned w13 spelling occurs outside the Call nodes]
+PASS F8 generator guard rejects: gather anchor moved outside wgs_gather  [REFUSED (guard): /tmp/k3st_i5m39ubp/mut_gather anchor moved outside wgs_gather.py: 0 string constants hold '__device__ void wgs_gather(' (want exactly 1): []]
+PASS F8 generator guard rejects: extension-name anchor duplicated  [REFUSED (guard): extension-name anchor: 0 variants match exactly once (want 1)]
+PASS F1 generator --role candidate refused without the policy anchor  [REFUSED: --role candidate needs --contract-policy-md5 equal to the policy file's md5]
+PASS F1 generator --role candidate refused under the real (EMPTY) policy  [818c769df12174a2 is not in the root-approved policy (ALLOWED_BASES.json bases are empty until root approves a reviewed, qualified successor)]
+PASS F1 seal_v2 refuses a contract over the EMPTY real policy  [REFUSED: the policy has no approved base (root must approve a reviewed, qualified successor first)]
+== candidate
+PASS F1 control: genuine candidate over the approved+qualified base is admitted  [{'B': '/tmp/k3st_i5m39ubp/cand_rnx2w_kp3.py', 'B_md5': '55bf2f5e558b5e23ad86f328352cba82', 'A': '/ho]
+PASS F1 FIXTURE_ named input refused  [B is named FIXTURE_*: fixtures are never candidates]
+PASS F1 renamed fixture (no manifest) refused  [B has no generator manifest (candidate-role manifest required)]
+PASS F1 renamed fixture + its fixture-role manifest refused  [B manifest role 'fixture' / NOT_A_CANDIDATE True: not a candidate]
+PASS F1 candidate bytes without any manifest refused  [B has no generator manifest (candidate-role manifest required)]
+PASS F1 fixture-role manifest refused  [B manifest role 'fixture' / NOT_A_CANDIDATE True: not a candidate]
+PASS F1 manifest tool_md5 != pinned v2 generator refused  [B manifest tool_md5 != pinned v2 generator]
+PASS F1 hand-edited candidate (manifest md5 re-stamped) refused by regeneration  [B is not byte-identical to the candidate-policy regeneration from A]
+PASS F1 candidate over a DIFFERENT base than its manifest names refused  [B manifest identities (out/base md5) do not match the files]
+PASS F1 qualification with a single reviewer vendor refused  [qualification receipt: needs >= 2 PASS reviews from distinct vendors]
+PASS F1 EMPTY policy refuses even a byte-exact regenerated candidate (the reviewer's PRELOAD_ACCEPTED_FIXTURE input)  [B is named FIXTURE_*: fixtures are never candidates]
+PASS F1 forged candidate-role manifest on a renamed fixture is still refused by an EMPTY policy  [base ae0e81fbe59dafdd818c769df12174a2 is not in the root-approved policy (ALLOWED_BASES.json bases are empty until root approves a reviewed,]
+PASS F1 qualification with qualified=false refused  [qualification receipt: qualified is not true]
+PASS F1 qualification with runtime_qualified=false refused  [qualification receipt: runtime_qualified is not true]
+PASS F1 qualification with one_layout_per_layer=false refused  [qualification receipt: one_layout_per_layer is not true]
+== expect
+PASS F7 expect {'state':{}} refused  [t: state section missing or trivial (<3 keys)]
+PASS F7 TEMPLATE expect refused  [t: TEMPLATE/TBD content]
+PASS F7 expect lacking routes refused  [t: routes section missing/unfilled]
+PASS F7 expect lacking moe_build_of refused  [t: moe_build_of must name the per-T build for T in [1, 8, 16, 32, 128, 256]]
+PASS F7 expect lacking variants refused  [t: variants.badscale (exact fallback policy) missing]
+PASS F7 expect lacking bad_phrases refused  [t: bad_phrases missing]
+PASS F7 expect lacking phase_max_s refused  [t: phase_max_s missing / not finite positive]
+PASS F7 expect lacking prepare_max_s refused  [t: prepare_max_s]
+PASS F7 non-finite prepare_max_s refused  [t: prepare_max_s]
+PASS F7 unfilled routes refused  [t: TEMPLATE/TBD content]
+PASS F7 derive_expect_b adds kperm3=1 / moe_layout wgs_only / fallback kperm3=0
+PASS F7 A expect already carrying kperm3 refused
+PASS F4 gate_state control accepts
+PASS F4 gate_state refuses NaN prepare time
+PASS F4 gate_state refuses prepare over budget
+PASS F4 gate_state refuses missing mandatory phase
+PASS F4 gate_state refuses wrong per-T build
+== launch
+PASS F4 launcher: stage timeout kills the process group and reports INVALID-able timeout
+PASS F4 outer budget exhaustion raises
+== v1
+PASS immutability: every PRESENT entry of the delivered v1 MD5SUMS (prereg, gates, generator, fixtures, receipts) is byte-unchanged (3 incidental __pycache__ .pyc entries were removed by cleanup)
+== build
+PASS F6 control: both arms' loaded modules, 2 moe_fused functions each, no spill evidence  [[]]
+PASS F6 LDL/STL in SASS refused
+PASS F6 LOCAL>0 refused (the reviewer's STACK:0/LOCAL:64 case)
+PASS F6 failing cuobjdump (rc 1) refused (inherited scanner ignored it)
+PASS F6 B with no loaded module is refused (stale cache objects cannot satisfy)
+PASS F6 B module without the _kp3_ marker refused
+PASS F6 missing module file refused
+PASS F6 incomplete function coverage refused
+== bw
+PASS F9 control: min and dispatched bytes reported separately; DRAM UNAVAILABLE  [shape0    16    5    5   141.6   141.6 |    100.0      1.42        1.42  |     90.0      1.57        1.57  |    -10.0      +0.0]
+PASS F9 missing shape range refused  [ANDWIDTH_REPORT INVALID: /tmp/k3st_i5m39ubp/bw/a_missing: 1 shape ranges, want 2]
+PASS F9 zero moe_fused instances refused (inherited printed NaN and exited 0)  [st_i5m39ubp/bw/a_nomoe shape1: 0 moe_fused instances (want a positive multiple of iters=2)]
+PASS F9 inconsistent moe launches per replay across runs refused  [WIDTH_REPORT INVALID: shape0: moe_fused instances per replay differ across runs of one arm]
+PASS F9 arbitrary --iters inconsistent with the trace refused  [mp/k3st_i5m39ubp/bw/a1 shape0: 2 moe_fused instances (want a positive multiple of iters=3)]
+== lt
+PASS F7 control: Lt nodes byte-identical between rnx2w and its KPERM3 fixture
+PASS F7 modified Lt node refused
+== runner
+PASS F4 control: check B (prepare, gate, 9 cases eager+graph, re-gate each)  [[]]
+PASS F4 control: check A (role base, no kperm3 key)  [[]]
+PASS F4 runner refuses: fallback
+PASS F4 runner refuses: missing_phase
+PASS F4 runner refuses: bad_phrase
+PASS F4 runner refuses: late_thread
+PASS F4 runner refuses: state_flip
+PASS F4 runner refuses: late_load
+PASS F4 runner refuses: prepare over budget
+PASS F4 runner: warm-up prepare failure is INVALID
+PASS F4 runner: stage timeout is INVALID (child alarm)
+PASS F4 control: badscale B -> exact-fallback policy (moe_layout rnx, kperm3=0)  [[]]
+PASS F4 control: badscale A  [[]]
+PASS F4 badscale injection that does NOT force the fallback is refused
+PASS F5 child refuses a wrong external contract md5 before any import
+PASS F5 child refuses a wrong launch-manifest digest
+PASS F5 closure member edited during the run is detected (post-run re-hash)
+PASS F5 control after restoring the sentinel  [[]]
+== soak
+PASS F2 control: strict queued soak (6 shapes x 60 compares, depth 10, interleaved 60)  [[]]
+PASS F2 queued soak FAILS (never passes) on mid-queue late_nan  [['INVALID: shape 2 pool 0: the synced reference replay fails the independent reference: non-finite']]
+PASS F2 queued soak FAILS (never passes) on mid-queue late_wrong  [['INVALID: reference-validation budget exhausted (20) at q shape 1 replay 48: further mismatches cannot be validated']]
+PASS F2 queued soak FAILS (never passes) on mid-queue idflip_small  [['INVALID: reference-validation budget exhausted (20) at q shape 1 replay 48: further mismatches cannot be validated']]
+PASS F2 mismatches beyond the validation budget are INVALID, not passed
+PASS F2 control: genuinely queued changing-input soak (2 shapes x 40, depth 10)  [[]]
+PASS F2 changing-input eager reference failure is INVALID (inherited helper printed and passed)
+PASS F2 changing-input shape mismatch is INVALID (inherited helper skipped silently)
+PASS F2 ambient SOAK_SYNC/REPS/TOL/POOL/SHAPES cannot weaken the sealed queue depth / reps / tolerance / coverage  [[]]
+PASS F2 judge: 40 reference-accepted mismatches then 2 rejected -> the last two are BAD (inherited checker returned 0 failures)  [['ok_ref', 'bad', 'bad']]
+PASS F2 judge: NaN output is bad without consulting the reference
+PASS F2 judge: zero budget cannot validate -> Invalid
+PASS F2 judge: KV difference is bad
+== san
+PASS F3 control: sanitizer-mode cases (diagnostic, production_valid=false, T coverage, launches counted)  [[]]
+PASS F3 sanitizer coverage: no MoE launch observed is refused
+== gates
+PASS F3 gate1 control: full chain incl. the real CPU layout stage -> sealed receipt  [KPERM3_GATE1 TEST-ONLY VERDICT PASS_CORRECTNESS B=55bf2f5e558b5e23ad86f328352cba82 A=ae0e81fbe59dafdd818c769df12174a2 contract=467432098951510ff1d390fa71de06bf receipt=/tmp/k3st_i5m39ubp/g1_ok/gate1_r]
+PASS F4 gate1: warm-up failure is fatal (INVALID, exit 3)  [KPERM3_GATE1 TEST-ONLY VERDICT INVALID reason=Invalid: stage warm_A rc=3 ok=False: ['INVALID: unexpected RuntimeError: warm-up prepare failed']]
+PASS F5 gate1: wrong external contract md5 -> INVALID before anything  [ID reason=Invalid: contract md5 467432098951510ff1d390fa71de06bf != externally anchored 00000000000000000000000000000000]
+PASS F1 gate1: renamed fixture as B -> INVALID at the pre-load boundary (the reviewer's PRELOAD_ACCEPTED_FIXTURE case)  [KPERM3_GATE1 TEST-ONLY VERDICT INVALID reason=Invalid: B has no generator manifest (candidate-role manifest required)]
+PASS F3 gate2 control: soak + change + REAL compute-sanitizer memcheck/synccheck with positive controls (rc 99 on a real error)  [KPERM3_GATE2 TEST-ONLY VERDICT PASS_PREJUDGE B=55bf2f5e558b5e23ad86f328352cba82 A=ae0e81fbe59dafdd818c769df12174a2 contract=467432098951510ff1d390fa71de06bf receipt=/tmp/k3st_i5m39ubp/g2_ok/gate2_rece]
+PASS F3 gate2 refuses: wrong digest  [KPERM3_GATE2 TEST-ONLY VERDICT INVALID reason=Invalid: gate1 receipt digest invalid / differs from the externally supplied digest]
+PASS F3 gate2 refuses: forged receipt (edited, digest stale)  [KPERM3_GATE2 TEST-ONLY VERDICT INVALID reason=Invalid: gate1 receipt digest invalid / differs from the externally supplied digest]
+PASS F3 gate2 refuses: receipt for another B (self-consistent digest)  [KPERM3_GATE2 TEST-ONLY VERDICT INVALID reason=Invalid: gate1 receipt B_md5 = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', want '55bf2f5e558b5e23ad86f328352cba82']
+PASS F3 gate2 refuses: a bare log line instead of a receipt  [KPERM3_GATE2 TEST-ONLY VERDICT INVALID reason=JSONDecodeError: Expecting value: line 1 column 1 (char 0)]
+PASS F3 gate2 refuses: gate1 stage file edited after sealing  [KPERM3_GATE2 TEST-ONLY VERDICT INVALID reason=Invalid: gate1 stage check_B: sealed result invalid / not ok / foreign contract]
+PASS F3 gate2 refuses: sanitizer timeout rc=124 (inherited shell accepted it)  [stage soak ok (1.0 s)
+stage change ok (0.8 s)
+KPERM3_GATE2 TEST-ONLY VERDICT INVALID reason=Invalid: stage memcheck_control_clean: rc 124, want 0]
+PASS F3 gate2 refuses: sanitizer whose positive control does not trip (blind tool/filter)  [k (0.9 s)
+stage memcheck_control_clean rc=0 as expected (1.1 s)
+KPERM3_GATE2 TEST-ONLY VERDICT INVALID reason=Invalid: stage memcheck_control_bad: rc 0, want 99]
+PASS F3 gate2 refuses: mid-queue NaN in the soak  [KPERM3_GATE2 TEST-ONLY VERDICT INVALID reason=Invalid: stage soak: rc 3, want 0]
+PASS F5 J2 REQUIRED_PINS + SOL closure files exist locally (needed for a real qualification)  [[]]
+PASS F5/F7 ab_adapter control (dry-run) with a qualified harness  [KPERM3_AB_ADAPTER DRY-RUN OK: all upstream prerequisites valid; no manifest written]
+PASS F5/F7 ab_adapter no J2 qualification receipt  [KPERM3_AB_ADAPTER INVALID reason=FileNotFoundError: [Errno 2] No such file or directory: '/tmp/k3st_i5m39ubp/absent.json']
+PASS F5/F7 ab_adapter unresealed harness refused  [KPERM3_AB_ADAPTER INVALID reason=Invalid: J2 qualification: schema / reviewed / resealed]
+PASS F5/F7 ab_adapter harness qualification missing the SOL closure member refused  [KPERM3_AB_ADAPTER INVALID reason=Invalid: J2 qualification does not cover mandatory members ['h200/replica_core.py']]
+PASS F5/F7 ab_adapter A/A keep list != the two shared Lt extensions refused  [KPERM3_AB_ADAPTER INVALID reason=Invalid: A/A keep list must be exactly ['gld_cublaslt_f32_v1', 'muse_cublaslt_v1'], got ['muse_cublaslt_v1']]
+PASS F5/F7 ab_adapter harness drifted since qualification refused  [ER INVALID reason=Invalid: J2 harness changed since qualification: ['problems/decode_layer/TASK.md: 3963fc44f76d1c066e966264b472f938 != 00000000000000000000000000000000']]
+
+119/119 tests pass in 179 s; world /tmp/k3st_i5m39ubp
