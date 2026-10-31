@@ -1,0 +1,52 @@
+{
+ "table": "windowB_ft1_decode_v2bw4__final",
+ "problem": "decode_layer",
+ "candidate": "v2bw4 (board), FT-1 P1 + P2 + P3 phase split",
+ "inputs": [
+  {
+   "kind": "judge_profile",
+   "path": "problems/decode_layer/np2rr_v2b/profiles/cand_v2bw4.72eeacf87bc548ee.json",
+   "sol_only": true
+  },
+  {
+   "kind": "ft_nsys",
+   "dir": "h200/results/ft1/phase_split/decode/board"
+  },
+  {
+   "kind": "ft1_clean",
+   "path": "h200/results/ft1/decode/p1/time_main.json",
+   "side": "board",
+   "aa_path": "h200/results/ft1/decode/p1/time_aa.json",
+   "routing": true
+  },
+  {
+   "kind": "ft_phase",
+   "files": [
+    "h200/results/ft1/phase_split/decode/board/phase_ft1_decode_board_c1.csv"
+   ],
+   "kernels": "h200/results/ft1/phase_split/decode/board/kernels_n.csv"
+  }
+ ],
+ "router_folded_into_pooler": true,
+ "router_folded_overrides": [
+  {
+   "match": {
+    "batch": 32,
+    "q_len": 1
+   },
+   "value": false
+  }
+ ],
+ "score_weights": {
+  "path": "problems/decode_layer/np2rr_v2b/profiles/cand_v2bw4.72eeacf87bc548ee.json"
+ },
+ "preface": "FINAL FLOOR SET (one set; KernelLab 31r ruling 2). (1) `tt_stream` = the job-0245 curve (dev/research/timing_table/measured_floors_earlier/tt_stream.json): MEASURED bw_probe read curve, cold L2, CUDA-graph replay net of the empty-graph replay; window B's own bw pass (h200/results/floors_b/bw_probe.json) is not used: P4 INSUFFICIENT in its step-stamp window (0 busy samples of the 10 required). (2) `tt_noop` = h200/results/floors_b/tt_noop.json = 0.476 us: window B's graphfloor pass (micro_graph_floor.py, smallest over modes 0/1/2), P4 VALID per pass (window = the step-log stamps of h200/results/windowB_2026-10-31/joblog_0735-nw-t3-floors-b.txt; 17 busy samples, SM 1830 MHz constant, mem 3201 MHz constant, 0 slowdown-bit samples). (3) window B's gemm pass (h200/results/floors_b/gemm_rate.json): P4 INVALID (SM 1440-1830, SW power cap in 3 of 8 busy samples); NOT used by any table. ROUTING BASIS (KernelLab 31r ruling 1): the byte floors of the MoE kernels in this table use the ACTUAL routing of ONE input (the judge case seed; FT-1 P1 `routing`); the IMPLIED routing (touched-expert count inverted from the judge's speed_of_light_ns) is the SOL check. Gate 1 (floor sum = reference bound within 1 %) is evaluated on the IMPLIED basis; on the ACTUAL basis gate 1 is 'n/a by construction (actual != SOL basis)'. `_shape_totals.csv` carries both floor sums and actual - implied per shape. Inputs: windowB_ft1/decode_board.json",
+ "achievable_source": {
+  "kind": "stream_arm",
+  "path": "dev/research/timing_table/measured_floors_earlier/tt_stream.json"
+ },
+ "latency_floor": {
+  "kind": "noop_launch",
+  "path": "h200/results/floors_b/tt_noop.json"
+ }
+}

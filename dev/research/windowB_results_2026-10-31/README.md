@@ -1,25 +1,21 @@
 # Window B results (desk): per job, pre-registered reading -> MEASURED result
 
-Written 2026-10-31 ~01:3x UTC by the Sonnet 5.5 sub-agent (desk only: no VM, no okc, git read-only). Plan: `dev/research/windowB_results_plan_merged_2026-10-31.md`.
+Written 2026-10-31 by the Sonnet 5.5 sub-agent (desk only: no VM, no okc, git read-only). First pass, then the FINAL pass with KernelLab's 31r rulings 1-6 applied (`date -u` 01:1x). Plan: `dev/research/windowB_results_plan_merged_2026-10-31.md`.
 Labels: **MEASURED** = read from a fetched raw file by a script in `tools/` (file named); **CLAIMED** = not measured. **No "why lost" / recommendation text is in this directory**
-(frozen blind-reviewer pass later, `dev/research/timing_table/agent_kit/PROMPT.md`). Every number below is copied by a script; `tools/run_pipeline.sh` rebuilds all of it
-(re-run MEASURED identical: md5 of the FT-1 numeric CSVs + prefill shape totals unchanged).
+(frozen blind-reviewer pass later, `dev/research/timing_table/agent_kit/PROMPT.md`). Every number below is copied by a script; `tools/run_pipeline.sh` rebuilds all of it from the fetched `h200/results/`.
 
 ## 0. What exists here
 | path | content |
 |---|---|
-| `out_floorsA/{windowB,windowB_ft1}/` | all tables built with the EARLIER measured floors (`dev/research/timing_table/measured_floors_earlier/`: job-0245 curve, no-op 0.55 us cited) |
-| `out_floorsB/{windowB,windowB_ft1}/` | the same tables with THIS window's floors (`h200/results/floors_b/tt_stream.json`, `tt_noop.json`). Never mixed with A |
-| `configs/floorsA|floorsB/...` | the configs used = the repo templates + `achievable_source` + `latency_floor` + the table name suffix `__floorsA/B` (wiring only; `tools/make_configs.py`). No build_table code was changed |
+| **`final/`** | THE final tables the blind reviewers get: per table `<t>_agent.csv/.md`, `<t>_numeric.csv/.md`, `<t>_shape_totals.csv`, `<t>_checks.json`; `t` = `bf16`, `prefill`, `attention`, `decode_v2bw4` (board), `decode_stack10` (cand), `moe`. Plus `gates.json`, `p4_status.json`, `bf16_offset_regression.json`, `floors_curves.md`, `floors_pass_p4.md`, **`MANIFEST.md` (md5 of every file; the agent-csv md5 = the reviewers' `table_md5`)** |
+| `out_final/{windowB,windowB_ft1}/` | raw build_table output with the ONE final floor set (input of `final/`; `final/` = this + the post-processing of `tools/finalize.py`) |
+| `configs/final/...` | the configs used = the repo templates + `achievable_source` + `latency_floor` + the preface (floor provenance, routing basis) + table name suffix `__final` (`tools/make_configs.py`, wiring only) |
 | `build_summary.json` | per config: OK / FAILED, rows, shapes, `unmapped_kernels` |
-| `gates.json`, `gates_implied_basis.json` | floor-sum and nsys-vs-P1 gate per shape (see section 3) |
-| `floors_compare.md`, `floors_pass_split.txt` | floors A vs B side by side; per-pass reading of `floors_b/smi.csv` |
-| `f1_per_kernel.md/.json`, `f1_boundary_sums.md` | F1 per-kernel split from the nsys traces |
-| `m1_readout.md`, `a1_readout.md` | M1 / A1 rules 1-6 / 1-5 evaluated |
-| `p4_validity_supplement.json` | P4 tool run on a1 / m1 / f1 / ft_phase / s10v dirs: **no parseable log** (empty), see section 6 |
-| `logs/` | FT-1 phase-split + stamps + floors_to_tt + run_all + gate logs |
-| `HANDOFF.md` | state for the next agent |
-Tables per config: `<table>_numeric.csv/.md` (complete), `_agent.csv/.md`, `_shape_totals.csv`, `_checks.json`, `_meta.json`.
+| `gates.json`, `gates_implied_basis.json` | per-shape gate readings (gate 1 on the actual basis is `n/a by construction`; implied basis in the second file; gate 2 + `offset_us`) |
+| `floors_compare.md`, `floors_pass_split.txt/.json` | the two stream curves side by side; per-pass P4 of `floors_b/smi.csv` (step-stamp windows) |
+| `f1_per_kernel.md/.json`, `f1_boundary_sums.md`, `m1_readout.md`, `a1_readout.md` | measurement-only jobs F1 / M1 / A1 |
+| `p4_validity_supplement.json` | P4 tool run on a1 / m1 / f1 / ft_phase / s10v dirs: **no parseable log** (empty), see section 5 |
+| `logs/`, `HANDOFF.md` | FT-1 phase-split + stamps + floors_to_tt + run_all + gate logs; state for the next agent |
 
 ## 1. FT-1 desk phase split + stamps (MEASURED, `logs/ft1_phase_split.log`, `logs/ft1_stamp_phases.log`)
 `ft1_phase_split.py --problems decode,moe,attn` (module md5 phase_attr 64a41e86, ft1_trace 7ae9f301, ft1_ncu 6bdef612), outputs in `h200/results/ft1/phase_split/`.
@@ -36,44 +32,61 @@ Stamps (rule 8, |stamp A/A| <= 1 % of the unstamped total; `h200/results/ft1/pha
 | moe | bs1 / bs8 / bs16 | stp_*.json (V1s vs V1n) | +3.82 / +3.18 / +3.24 | **NO / NO / NO** (rows shown, "not counted", no gain) |
 attn has no stamp build (none expected). Warnings of the stamp tool: none.
 
-## 2. Floors (MEASURED, `floors_compare.md`)
-`floors_to_tt.py --dir h200/results/floors_b` wrote `tt_stream.json` (20 points, 0.5-1024 MB) and `tt_noop.json` (0.476 us = smallest of modes 0 plain 0.631 / 1 PDL 0.484 / 2 0.476).
-- Stream B vs A (TB/s): 0.5 MB 0.919 vs 0.762; 4 MB 2.841 vs 2.717; 28.5 MB 3.889 vs 3.790; 128 MB 4.299 vs 4.267; 1024 MB 4.460 vs 4.451 (B/A within 0.999-1.227; > 1.05 only at <= 2 MB).
-- Effect on the built tables (rows whose `floor_achievable_us` differs > 1 % between A and B): bf16 14 of 192 (max 3.5 %); prefill 17 of 467 (13.5 %); FT-1 attention 2 of 36 (3.3 %); FT-1 decode board 26 of 332 / stack10 30 of 346 (18.4 %); FT-1 MoE 0 of 59 (0.5 %). `floor_kind` identical in A and B for every row; top-10 order by `gain_achievable_us` identical in all six tables.
-- **P4 status:** `floors_b/smi.csv` is INVALID as a whole (SM 1440-1830, sw_power_cap in 3 of 25 busy samples; `p4_validity.json` logs[0]). Per-pass reading (NOT pre-registered; KernelLab has not ruled whether it is allowed), pass boundaries from the output files' mtimes, `floors_pass_split.txt`:
-  | pass | busy samples | SM MHz | slowdown-bit samples | per-pass verdict if the rule were applied per pass |
-  |---|---|---|---|---|
-  | bw (-> `tt_stream` B) | 6 | 1830 | 0 | **INSUFFICIENT** (< 10 busy) |
-  | graphfloor (-> `tt_noop` B) | 11 | 1830 | 0 | VALID |
-  | gemm (`gemm_rate.json`, not wired) | 8 | 1440-1830 | 3 | INVALID |
-  The brief says the graphfloor pass had 17 busy samples; with mtime boundaries I get 11 (the 25 busy samples split 6 / 11 / 8). I could not reproduce 17: boundary question for KernelLab (open item O3).
-- Both sets are always labelled; the floors-B tables carry the preface "floors_b smi log INVALID as a whole".
+**Residual rows (KernelLab 31r ruling 6, CHANGED).** `ft1_stamp_phases.py` wrote `kernel_clean_us = null` for 14 of 14 decode entries, so the table emitted 0 residual rows (the writer is table.py:399-400: a residual only when the stamped kernel has a clean time). Now filled: 14 of 14 non-null, plus `kernel_pos`. **Source deviation from the ruling's text (MEASURED):** FT-1 P1 `time_main.json` holds only whole-graph event times (keys `runs_us`, `median_us`, `median_minus_ov_us` per side and shape), no per-kernel time, so a per-kernel value cannot come from it. The value is the P2 node duration (`dur_us`, the same value the ncu-share rows use as `kernel_clean_us`) of the ONE kernel of that role in that shape in the cand side's P2 split (`h200/results/ft1/phase_split/decode/cand/kernels_n.csv`, unstamped clean arm); the entry's source string names both files. Result: `final/decode_stack10_numeric.csv` has **14 residual rows** (residual = P2 node duration - (PDL wait + work) of the stamped window): +7.14 (verify-1 MoE) ... -1.04 us (decode-1 MoE), 13 of 14 positive. `decode_v2bw4` has no stamps (0 residual rows by construction). MoE stays at **0 residual rows by design** (rule 8 fails at bs1 / bs8 / bs16; asserted by `test_moe_through_the_table_rule_8_and_residual`). The count is "one residual per stamped kernel when rule 8 passes and a clean time exists".
+
+## 2. Floors: ONE final set (KernelLab 31r ruling 2; MEASURED files named)
+| floor | file | provenance | P4 |
+|---|---|---|---|
+| `tt_stream` (bytes at the achievable curve) | `dev/research/timing_table/measured_floors_earlier/tt_stream.json` = the **job-0245 curve** | MEASURED bw_probe read curve, cold L2, CUDA-graph replay net of the empty-graph replay | not evaluated here (earlier job; its smi log is not part of this window's passes) |
+| `tt_noop` (latency floor) | `h200/results/floors_b/tt_noop.json` = **0.476 us** (modes: 0 plain 0.631, 1 PDL 0.484, 2 0.476; smallest) | MEASURED, window B graphfloor pass | **VALID per pass**: 17 busy samples, SM 1830 MHz constant, mem 3201 MHz constant, 0 slowdown-bit samples; window source = the step-log stamps of `h200/results/windowB_2026-10-31/joblog_0735-nw-t3-floors-b.txt` |
+| window B bw pass (`floors_b/bw_probe.json`) | NOT used | | **INSUFFICIENT**: 0 busy samples in its step-stamp window [00:09:53, 00:09:55) |
+| window B gemm pass (`floors_b/gemm_rate.json`) | NOT used | | **INVALID** (ruling): window [00:09:59, end of log) holds 8 busy samples, SM 1440-1830 MHz, SW power cap in 3 of 8; the frozen tool's own verdict for that slice is INSUFFICIENT (8 < 10 busy) |
+Per-pass reading: `tools/floors_pass_split.py` slices `floors_b/smi.csv` by the step stamps (second resolution, printed at step start; the last pass runs to the end of the log) and calls the FROZEN `p4_validity.verdict()` on each slice (`floors_pass_split.txt/.json`). Descriptive sensitivity (stamps moved by +0.99 s): bw 6 busy INSUFFICIENT, graphfloor 15 busy VALID, gemm 4 busy INSUFFICIENT. The earlier mtime-based reading (6 / 11 / 8 busy) and the A / B table sets of the first pass are superseded: A/B trees are no longer built. Both stream curves side by side: `final/floors_curves.md` (window B bw pass is 0.999-1.227 x the job-0245 curve, > 1.05 only at <= 2 MB; not used).
+Each final table carries the provenance of both floors in its md header. Stream-curve-dependent result (MEASURED): `floor_kind` counts of kernel + group rows: bf16 30 bytes; prefill flops 23 / bytes 48 / none 7 (82 group members "n/a (in group row)"); attention 4 bytes; decode v2bw4 42 bytes + 2 latency; decode stack10 41 bytes + 1 latency; MoE 4 bytes.
 
 ## 3. Tables (build_table, MEASURED; `build_summary.json`)
-| config | A | B | numeric rows | agent rows | shapes | unmapped kernels |
-|---|---|---|---|---|---|---|
-| windowB/bf16 | OK | OK | 192 | 19 | 30 | none |
-| windowB/prefill | OK | OK | 467 | 114 | 8 | **`okc_attn::attn_prep_kernel<2>`** (4 shapes: 2.62 / 3.39 / 4.29 / 4.45 us = 0.05-0.52 % of shape; floor 0, so it counts as ceiling; the NAME_ROLE regex has `prep2` only. Role-table rule NOT changed) |
-| windowB/attention, decode, moe, stack10 | **FAILED** (both) | | | | | `FileNotFoundError ft_phase/<p>/shapes_n.csv`: the 4 `ft_phase` jobs 0741-0744 were SKIPPED BY DESIGN by the Option-2 FT-1 guard (`h200/results/ft_phase/{attention,decode,moe,stack10}/guard.txt`, rc 0). Not wiring-fixable: their content is the `windowB_ft1` tables |
-| windowB_ft1/attention | OK | OK | 36 | 13 | 4 | none |
-| windowB_ft1/decode_board (v2bw4) | OK | OK | 332 | 103 | 5 | none |
-| windowB_ft1/decode_stack10 | OK | OK | 346 | 108 | 5 | none |
-| windowB_ft1/moe | OK | OK | 59 | 22 | 4 | none |
-Prefill INVALID marking: the FT-2 prefill P1 numbers (clean event, A/A, nsys-vs-P1 verdict) are withheld in `*_shape_totals.csv` and replaced by **"INVALID (P4: power-capped, SM 1275-1830)"** (scripted, `tools/mark_p4.py`, after `gates.py`); a banner sits in the prefill `.md` files. The prefill kernel/gap rows come from ft2 P2 nsys / P3 ncu, which have **no nvidia-smi log** (P4 not evaluable): they are not re-labelled, the banner says UNVERIFIED for clock state. bf16 P1 is VALID (`p4_validity.json` logs[1,2]).
-Phase rows: all `ncu_share` rows carry "ncu-proportion x clean time (overlap not resolved)" and no gain; only stamp rows carry a gain (decode stack10: 28 stamp rows T1/T8/T16 counted; MoE: 24 stamp rows `stamps_aa_fail` = shown, "not counted"). `floor_kind` counts (B tables, kernel+group rows): bf16 30 bytes; prefill flops 23 / bytes 48 / latency 5 / none 6; attention 4 bytes; decode board 40 bytes + 4 latency; stack10 41 bytes + 1 latency; MoE 4 bytes.
+| table (`final/<t>_*`) | build config | numeric rows | agent rows | shapes | unmapped kernels |
+|---|---|---|---|---|---|
+| bf16 | windowB/bf16 | 192 | 19 | 30 | none |
+| prefill | windowB/prefill | 289 | 96 | 8 | **none** (ruling 4: `attn_prep_kernel<2>` mapped, see below) |
+| attention | windowB_ft1/attention | 36 | 13 | 4 | none |
+| decode_v2bw4 | windowB_ft1/decode_board | 332 | 103 | 5 | none |
+| decode_stack10 | windowB_ft1/decode_stack10 | 360 (14 residual) | 113 | 5 | none |
+| moe | windowB_ft1/moe | 59 | 22 | 4 | none |
+`windowB/{attention,decode,moe,stack10}` FAIL BY DESIGN (`FileNotFoundError ft_phase/<p>/shapes_n.csv`: the 4 `ft_phase` jobs 0741-0744 were SKIPPED by the Option-2 FT-1 guard); their content is the FT-1 tables.
 
-### Gates (MEASURED, `gates.json`, `gates_implied_basis.json`; identical for floors A and B)
-Gate 1 = max(sum bytes/4.8 TB/s, sum FLOP/989 TFLOP/s) equals the shape's `speed_of_light_ns` within 1 %.
-Gate 2 = nsys span vs P1 clean (event time minus replay overhead) within 3 %, else "split distorted".
-| table | gate 1 (as built) | gate 1 on the IMPLIED basis | gate 2: OK / SPLIT DISTORTED |
+**Ruling 4: `okc_attn::attn_prep_kernel<2>` -> role `attn`** (regex `attn_prep_kernel<` added to `NAME_ROLE`, `tt/roles.py`; test `test_prep_kernel_template_maps_to_the_role_of_prep2` + a real-name test on `h200/results/ft2/prefill/kernels_n.csv`). Identity check (MEASURED from `h200/candidates/prefill_layer/board1030_hard2b/cand_vj_hard2b.py`, lines 846-860, 3744, 3845): `attn_prep2_kernel` and `attn_prep_kernel<HALVES>` are TWO separate `__global__` functions (the first a plain kernel, the second a template; `<2>` = HALVES 2), NOT the same symbol, and `prep2` is not the `<2>` instantiation. They are the same family: the same call site `k_attn_prep`, the same arguments (K/V cache, page table, seq_lens, output tiles `kt` / `vt`), the same output layout, selected per shape by the grid size (`ntk*B >= 264` -> prep2; `2*ntk*B >= 640` -> `<1>`; else `<2>`). The mapping rests on that family equality, not on symbol identity. Effect (MEASURED, prefill numeric rows 467 -> 289): the role `attn` now has two kernels in the 4 shapes where `<2>` ran, so (table rule) they form one group row, and the ncu-share phase rows that attached to the former `unmapped` kernel (174 rows) and to the one `attn` kernel (7 rows) in 2 shapes are no longer emitted (phase rows attach to non-group kernels only; the same rule already applies to the shapes where `attn_prep2_kernel` ran).
+
+Prefill INVALID marking: the FT-2 prefill P1 numbers (clean event, A/A, nsys-vs-P1 verdict) are withheld in `prefill_shape_totals.csv` and replaced by **"INVALID (P4: power-capped, SM 1275-1830)"** (scripted, `tools/mark_p4.py`, after `gates.py`); a banner sits in the prefill `.md` files. The prefill kernel/gap rows come from ft2 P2 nsys / P3 ncu, which have **no nvidia-smi log**: `p4_status` = "P4 not evaluable". bf16 P1 is VALID (`smi_p1A/B.csv`), the bf16 kernel rows (ft2 P2 nsys, ft_phase) are "P4 not evaluable".
+Phase rows: all `ncu_share` rows carry "ncu-proportion x clean time (overlap not resolved)" and no gain; only stamp rows carry a gain (decode stack10: 28 stamp rows T1/T8/T16 counted; MoE: 24 stamp rows `stamps_aa_fail` = shown, "not counted").
+
+### Routing basis (ruling 1; MEASURED, `final/{moe,decode_v2bw4,decode_stack10}_shape_totals.csv`, `final/*_checks.json`)
+FT-1 decode / MoE: the floor columns use the ACTUAL routing of ONE input (the judge case seed); the IMPLIED routing (SOL-inverted touched experts) is the SOL check. Both are labelled in the md header and in the columns `floor_basis_routing` / `sol_check_basis`. `actual_minus_implied_{nominal,achievable}_us` per shape (floor sum, us):
+| table | shape | actual - implied nominal | actual - implied achievable |
 |---|---|---|---|
-| bf16 (30) | PASS 30/30 | = | 0 / **30** (nsys span is 3.1-14.5 % BELOW P1 in every shape; absolute gap 0.41-0.99 us, median 0.64) |
-| prefill (8) | PASS 8/8 | = | 7 / 1 - **computed against an INVALID P1: not usable** (values: -6.9 to +1.5 %) |
-| FT-1 attention (4) | PASS 4/4 | = | 2 / **2** (d1f -5.6 %, v16s -8.0 %) |
-| FT-1 decode v2bw4 (5) | **FAIL 5/5** (ACTUAL routing: +1.8 / +32.9 / +23.0 / +9.1 / +13.0 %) | PASS 5/5 (0.0 %) | 5 / 0 (-1.1 to +0.7 %) |
-| FT-1 decode stack10 (5) | **FAIL 5/5** (same numbers) | PASS 5/5 | 5 / 0 (-0.3 to +0.3 %) |
-| FT-1 MoE (4) | **FAIL 4/4** (ACTUAL: +55.0 / +23.6 / +50.2 / +73.9 %) | PASS 4/4 | 3 / **1** (bs32 -3.0 %) |
-The FT-1 gate-1 failures are the ACTUAL-routing floor (ONE input: the judge case seed, from FT-1 P1 `routing`) against the judge bound, which uses the hidden mean-based router terms; with the IMPLIED (SOL-inverted) basis the sum equals the bound by construction (0.0 %), so that PASS checks the byte/FLOP component split, not the routing. `coverage_missing` empty in every shape of every table.
+| moe | bs1 / bs8 / bs16 / bs32 | +6.28 / +27.59 / +12.42 / +35.52 | +6.82 / +29.58 / +13.22 / +37.71 |
+| decode (v2bw4 = stack10) | d1s / v1s / d16s / d32s / d32f | +0.74 / +8.11 / +25.27 / +19.43 / +18.90 | +0.80 / +8.60 / +26.83 / +20.60 / +20.28 |
+Gate 1 is evaluated on the IMPLIED basis (below); on the ACTUAL basis the column `gate1_actual_basis` reads "n/a by construction (actual != SOL basis)" and the word FAIL is not written for it.
+
+### Gates (MEASURED, `final/gates.json`; `gates.json`, `gates_implied_basis.json`)
+Gate 1 = max(sum bytes/4.8 TB/s, sum FLOP/989 TFLOP/s) equals the shape's `speed_of_light_ns` within 1 %. Gate 2 = nsys span vs P1 clean (event time minus replay overhead) within 3 %, else "SPLIT DISTORTED".
+| table | gate 1 | gate 2: OK / SPLIT DISTORTED |
+|---|---|---|
+| bf16 (30) | PASS 30/30 | 0 / **30** (nsys span 3.1-14.5 % BELOW P1; `offset_us` 0.41-0.99 us, mean 0.66) |
+| prefill (8) | PASS 8/8 | **computed against an INVALID P1: not usable** |
+| attention (4) | PASS 4/4 | 2 / **2** (d1f -5.6 %, v16s -8.0 %) |
+| decode v2bw4 (5) | implied basis PASS 5/5 (0.0 %); actual basis n/a by construction | 5 / 0 |
+| decode stack10 (5) | implied basis PASS 5/5; actual basis n/a by construction | 5 / 0 |
+| moe (4) | implied basis PASS 4/4; actual basis n/a by construction | 3 / **1** (bs32 -3.0 %) |
+The implied-basis PASS checks the byte / FLOP component split, not the routing (the sum equals the bound by construction). `coverage_missing` is empty in every shape of every table.
+
+### bf16 gate 2: offset column and the free regression (ruling 3; MEASURED, `final/bf16_offset_regression.json`)
+The frozen gate and the "SPLIT DISTORTED" label are unchanged; no timing is changed. New column `offset_us` = P1 clean event - nsys span per shape (`bf16_shape_totals.csv`, `bf16_checks.json`). Over the 30 shapes: offset mean 0.659 us, sd 0.127, min 0.414, max 0.994 (3.2-16.8 % of P1, mean 8.1 %).
+| regression (OLS, n = 30) | slope | intercept | R^2 | slope s.e. |
+|---|---|---|---|---|
+| offset_us ~ nsys span (kernel time, us; span 3.84-23.52 us) | **+0.01243 us per us** | **+0.5273 us** | **0.339** | 0.00328 |
+| offset_us ~ node count | not defined: every one of the 30 shapes has exactly 1 graph node (kernel row), zero variance | | | |
+| (same data) P1 clean ~ nsys span | 1.0124 | 0.5273 | 0.9997 | 0.00328 |
 
 ## 4. Measurement-only jobs
 ### F1 (Q6 boundary fold; `h200/results/f1_spans/compare.txt`, `f1_per_kernel.md`, `f1_boundary_sums.md`)
@@ -127,21 +140,22 @@ Pre-registered reading: none numeric exists for F1 (the arm is "rerun the np2d s
 | G5 bf16 route table A vs B | identical | n/a |
 | P4 (own smi logs) | VALID both (1830 constant, 69 / 60 busy samples) | **INVALID both** (sw_power_cap 26/43 and 27/40 busy samples; SM 1290-1830 / 1275-1830) |
 
-## 5. INVALID / rerun-in-C list
-1. **ft2 prefill P1 (A and B)**: power-capped. All prefill clean-event, A/A and nsys-vs-P1 numbers. Rerun the prefill P1 (`ft2.sh prefill` P1 pass) in C under a clock/power condition that stays flat.
-2. **floors_b as a whole** (`smi.csv`): the gemm pass (`gemm_rate.json`) carries the cap; the bw pass (-> `tt_stream` B) has only 6 busy samples (INSUFFICIENT if judged per pass); graphfloor (-> `tt_noop` B) 11 VALID. Pending KernelLab's ruling; tables are built with both sets. Rerun-in-C candidate: floors job (bw + gemm) with a longer busy window.
+
+## 5. INVALID / rerun-in-C list; P4 status labels (ruling 5)
+1. **ft2 prefill P1 (all numbers from it)**: power-capped (INVALID, `p4_validity.json` logs[3], [4]: sw_power_cap 26/43 and 27/40 busy samples, SM 1290-1830 / 1275-1830). Rerun the prefill P1 (`ft2.sh prefill` P1 pass) in C under a flat clock/power condition.
+2. **floors_b**: gemm pass INVALID (ruling), bw pass INSUFFICIENT (0 busy samples in its step-stamp window); neither is used. graphfloor VALID (used). Rerun-in-C candidate: floors job (bw + gemm) with a longer busy window and one smi log per pass (ruling 2).
 3. **FT-1 `clk_ncu_base` x3 (decode, moe, attn)**: INVALID by design (base-clock subset); ncu numbers are never time.
 4. **ft_phase attention / moe / decode / stack10 (0741-0744)**: not run (FT-1 guard). Not a failure; their `windowB/*.json` tables cannot be built.
-5. **MoE stamps rule 8**: FT-1 MoE stamps fail A/A (+3.2 to +3.8 %) at bs1 / bs8 / bs16: those rows are shown, "not counted".
-6. **P4 NOT EVALUABLE (no log, or format the pre-registered tool cannot read)**: F1 (no clock log), A1 `clk_p1/p2.csv`, M1 `clk_*.csv`, ft_phase bf16/prefill nsys/ncu passes, ft2 P2/P3. Not marked INVALID; listed so nobody reads them as VALID.
+5. **MoE stamps rule 8**: FT-1 MoE stamps fail A/A (+3.2 to +3.8 %) at bs1 / bs8 / bs16: those rows are shown, "not counted"; 0 residual rows.
+6. **"P4 not evaluable" (never VALID; computed by `finalize.py` with the frozen tool, `final/p4_status.json`)**: A1 `clk_p1/p2.csv` and M1 `clk_bs32/bs256/time_bs256.csv` (logs exist, no util / mem-clock columns: the frozen tool parses 0 rows); F1 (no clock log exists); FT-2 bf16 / prefill P2 nsys and P3 ncu passes (no smi log); ft_phase bf16 / prefill nsys / ncu passes (no smi log). The final numeric and agent CSVs carry a `p4_status` column (before the free-text columns), the shape totals and checks a `p4_status` per shape, the md files a header block. `tools/p4_validity.py` is unchanged (frozen d6ec8217).
 7. Not rerun-in-C but kernel-level data gaps: M1 rule 6 (`sm__cycles_elapsed.avg.per_second` not exported); A1 rule-1 failure `page_wait_barrier` at sd1.
 
-## 6. Open items (for T3 / KernelLab; none decided here)
-- O1: role table has no rule for `okc_attn::attn_prep_kernel<2>` (prefill); floor 0 until KernelLab approves a role. Also the folded unpooler of np2d/np2f is "unmapped" in F1 (not a table build).
-- O2: FT-1 decode / MoE gate-1 depends on routing basis (ACTUAL: 1 input vs the judge's mean-based bound). Which basis the final tables use is a KernelLab decision; both are in the outputs (`gates.json` vs `gates_implied_basis.json`).
-- O3: floors_b per-pass reading: allowed or not; and the 17-vs-11 busy-sample count of the graphfloor pass.
-- O4: P4 tool + log formats: A1 / M1 / F1 clock logs are unreadable by `p4_validity.py` (no util, no mem clock). Either extend the tool (frozen: d6ec8217) or decide that they are "not evaluable".
-- O5: `windowB_ft1` tables emit 0 `residual` rows for stamped kernels although the build_table HANDOFF says one per stamped kernel; not investigated (no code changes allowed).
-- O6: bf16 G2 fails in all 30 shapes with a nearly constant 0.4-1.0 us offset (nsys below P1): the bf16 tables use the nsys kernel times and say "SPLIT DISTORTED"; no interpretation here.
+## 6. Open items after the 31r rulings
+- O1 (prep<2> role): applied (section 3); the identity check shows a different symbol of the same family. The folded unpooler of np2d/np2f is still "unmapped" in F1 (not a table build).
+- O2 (routing basis): applied (section 3).
+- O3 (floors_b per-pass): applied (section 2). The 11-vs-17 busy-sample count of the first pass is explained by the window source: mtime boundaries gave 11, step stamps give 17 (MEASURED); the stamps have second resolution.
+- O4 (clock logs the frozen tool cannot read): labelled "P4 not evaluable" (section 5 item 6).
+- O5 (residual rows): decode fixed (section 1); MoE 0 by design.
+- O6 (bf16 offset): column + regression (section 3).
 - O7: FT-1 attn P1 has 4 shapes, so the attention table does not cover the sliding d1/v1 shapes that A1 stamps (A1 = standalone).
 - Window-C candidates already in the plan (not queued here): M1 `--replay-mode application` is NOT triggered (loop found); every item of section 5.

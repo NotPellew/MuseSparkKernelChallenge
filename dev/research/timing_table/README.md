@@ -11,7 +11,7 @@ No box, no okc, no git.
 cd dev/research/timing_table
 python3 build_table.py --sample                         # every configs/sample_*.json -> out/
 python3 build_table.py --config configs/X.json --out out/
-python3 -W error::ResourceWarning -m unittest discover -s tests          # 127 tests (102 + 25 Option-2 desk tools; also green under .venv-judge/bin/python, which also runs the numpy-only stamp test)
+python3 -W error::ResourceWarning -m unittest discover -s tests          # 138 tests (102 + 25 Option-2 desk tools + 11 window-B final tests, tests/test_windowb_final.py; also green under .venv-judge/bin/python, which also runs the numpy-only stamp test)
 ```
 
 ## What it outputs (per config; `<table>` = config `table`)
@@ -121,3 +121,5 @@ shows it as `op_type phase`, `method no_data`, gain `n/a (no phase data); gain: 
 the floor); rule 8 per shape: |stamp A/A| <= 1 % of the unstamped total, else the rows get method `stamps_aa_fail` (the us stays visible, the verdict/gain cells say
 "not counted"). `tt-phases-v1` gained the optional shape key `kernel_pos`; the table now writes ONE residual row per stamped kernel (it wrote one for the first only).
 The PDL-wait phase has floor 0, so its "time to gain" is the whole wait: an upper bound, the time moves to the predecessor (stated in the row note).
+
+**Window-B final pass (KernelLab 31r).** `tt/roles.py`: `attn_prep_kernel<` joins the `attn` role (a distinct symbol of the same family as `attn_prep2_kernel`). `tools/ft1_stamp_phases.py`: decode entries now carry `kernel_clean_us` + `kernel_pos` = the P2 node duration of the one kernel of that role in that shape of the cand side's P2 split (`<out>/decode/cand/kernels_n.csv`; run `ft1_phase_split.py` first; FT-1 P1 `time_main.json` has no per-kernel time) so the table emits one residual per stamped kernel when rule 8 passes and a clean time exists (MoE: 0 by design). Tests: `tests/test_windowb_final.py`.

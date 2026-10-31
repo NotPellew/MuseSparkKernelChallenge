@@ -14,6 +14,8 @@ Writes <out>/<decode|moe>/phases_stamps.json (`phases_json` input kind; one entr
   decode, per stamped kernel (qkv, o, pooler(+router), unpooler, experts -> role moe):
      "PDL wait"  = median over CTAs (wait returned - entry)                     floor 0 (waiting for the predecessor: time moved)
      "work"      = last CTA end - median wait return (the tail is part of it)   floor = the kernel floor (whole)
+  decode `kernel_clean_us` (-> the table's residual row = clean - stamped window) = the P2 node duration of the cand side's ONE kernel of that role
+     in that shape (<out>/decode/cand/kernels_n.csv, written by ft1_phase_split.py: run it first); `kernel_pos` = its replay position.
   moe, the 8-step chain of ft1_stamps.MOE_CHAIN (telescopes to exit_max); phase A carries 2/3 of the byte/FLOP floor (w13), phase B 1/3 (w2)
      -- the same convention as tt/readers/stamps.py C1B_PHASES.
 
@@ -37,6 +39,7 @@ for _p in (SPEC / "ft1", PKG):
 
 import ft1_common as C          # noqa: E402
 import ft1_stamps as ST         # noqa: E402
+from tt import roles            # noqa: E402
 from tt.readers import ft       # noqa: E402
 
 AA_LIMIT_PCT = 1.0
@@ -46,9 +49,31 @@ MOE_FLOOR = {"phase A": 2 / 3, "phase B": 1 / 3}
 PASS = "FT-1 P1s in-graph %globaltimer stamps"
 
 
-def decode_phases(res: Path, candidate, warnings):
-    """-> (tt-phases-v1 dict | None, summary rows)"""
+def p2_kernel_clean(shapes, problem, case, role, warnings, tag):
+    """The clean (unstamped) node duration of the ONE kernel of `role` in the shape `case` of the FT-1 P2 split of the cand side
+    (`shapes` = ft.read_nsys of <phase_split>/decode/cand, the files the table reads as ft_nsys), and its replay position.
+    FT-1 P1 (time_main.json) holds only whole-graph event times, no per-kernel time; the per-kernel clean time is the P2 node duration
+    (the same `dur_us` the ncu-share rows use as `kernel_clean_us`).  -> (dur_us | None, pos | None); None when the shape or a unique
+    kernel of the role is missing (warning added)."""
+    sh = next((s for s in shapes.values() if s["case"] == case and s["kernels"]), None)
+    if sh is None:
+        warnings.append(f"decode {tag}: no P2 shape matches the case: kernel_clean_us left null")
+        return None, None
+    hit = [k for k in sh["kernels"] if roles.role_of(k.name, problem)[0] == role]
+    if len(hit) != 1:
+        warnings.append(f"decode {tag}: {len(hit)} P2 kernels with role {role} (need exactly 1): kernel_clean_us left null")
+        return None, None
+    return hit[0].dur_us, hit[0].pos
+
+
+def decode_phases(res: Path, candidate, warnings, p2_dir=None):
+    """-> (tt-phases-v1 dict | None, summary rows).  `p2_dir` = the FT-1 P2 split of the cand side (default <res>/phase_split/decode/cand)"""
+    if p2_dir is None:
+        p2_dir = res / "phase_split" / "decode" / "cand"
     p1 = res / "decode" / "p1"
+    p2 = ft.read_nsys(p2_dir, "decode_layer") if (Path(p2_dir) / "kernels_n.csv").exists() else {}
+    if not p2:
+        warnings.append(f"decode: no P2 split of the cand side in {p2_dir}: kernel_clean_us stays null (no residual rows)")
     src = next((n for n in ("stamps_s10", "stamps_s9") if (p1 / n).is_dir() and list((p1 / n).glob("stamps_T*.npz"))), None)
     if src is None:
         return None, []
@@ -92,8 +117,13 @@ def decode_phases(res: Path, candidate, warnings):
                      floor_frac={"bytes": 1.0, "flops": 1.0},
                      note=f"{common}; includes the tail (median CTA end -> last CTA end) {k['tail']:.3f} us; floor = the whole kernel floor"),
             ]
-            shapes.append(dict(case=tc["case"], kernel_role=DECODE_ROLE[kname], kernel_clean_us=None, phases=phases))
-    return dict(format="tt-phases-v1", candidate=candidate, problem="decode_layer", source=str(p1 / src), pass_=PASS, shapes=shapes), rows
+            kclean, kpos = p2_kernel_clean(p2, "decode_layer", tc["case"], DECODE_ROLE[kname], warnings, f"{tag}/{kname}") if p2 else (None, None)
+            e = dict(case=tc["case"], kernel_role=DECODE_ROLE[kname], kernel_clean_us=kclean, phases=phases)
+            if kpos is not None:
+                e["kernel_pos"] = kpos
+            shapes.append(e)
+    source = str(p1 / src) + (f" ; {Path(p2_dir) / 'kernels_n.csv'} (kernel_clean_us = P2 node duration of the cand side)" if p2 else "")
+    return dict(format="tt-phases-v1", candidate=candidate, problem="decode_layer", source=source, pass_=PASS, shapes=shapes), rows
 
 
 def moe_phases(res: Path, candidate, warnings):
@@ -156,7 +186,7 @@ def main(argv=None):
     out = Path(a.out) if a.out else res / "phase_split"
     warnings, rows, rc = [], [], 0
     for name, fn, cand in (("decode", decode_phases, a.decode_candidate), ("moe", moe_phases, a.moe_candidate)):
-        doc, rs = fn(res, cand, warnings)
+        doc, rs = fn(res, cand, warnings, **({"p2_dir": out / "decode" / "cand"} if name == "decode" else {}))
         if doc is None:
             print(f"STAMPS MISSING: {name} (no stamp files under {res / name / 'p1'})")
             rc = max(rc, 2)

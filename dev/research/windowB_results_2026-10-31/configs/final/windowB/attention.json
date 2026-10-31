@@ -1,0 +1,36 @@
+{
+ "table": "windowB_attention_hard3__final",
+ "problem": "attention_decode",
+ "candidate": "hard3 (board, ft_phase nsys + FT-1 P1)",
+ "inputs": [
+  {
+   "kind": "ft_nsys",
+   "dir": "h200/results/ft_phase/attention"
+  },
+  {
+   "kind": "ft1_clean",
+   "path": "h200/results/ft1/attn/p1/time_main.json",
+   "side": "board",
+   "aa_path": "h200/results/ft1/attn/p1/time_aa.json"
+  },
+  {
+   "kind": "ft_phase",
+   "files": [
+    "h200/results/ft_phase/attention/phase_attention_c*.csv"
+   ],
+   "kernels": "h200/results/ft_phase/attention/kernels_n.csv"
+  }
+ ],
+ "score_weights": {
+  "path": "problems/attention_decode/rebase/profiles/cand_vj_hard3.73302b07de254974.json"
+ },
+ "preface": "FINAL FLOOR SET (one set; KernelLab 31r ruling 2). (1) `tt_stream` = the job-0245 curve (dev/research/timing_table/measured_floors_earlier/tt_stream.json): MEASURED bw_probe read curve, cold L2, CUDA-graph replay net of the empty-graph replay; window B's own bw pass (h200/results/floors_b/bw_probe.json) is not used: P4 INSUFFICIENT in its step-stamp window (0 busy samples of the 10 required). (2) `tt_noop` = h200/results/floors_b/tt_noop.json = 0.476 us: window B's graphfloor pass (micro_graph_floor.py, smallest over modes 0/1/2), P4 VALID per pass (window = the step-log stamps of h200/results/windowB_2026-10-31/joblog_0735-nw-t3-floors-b.txt; 17 busy samples, SM 1830 MHz constant, mem 3201 MHz constant, 0 slowdown-bit samples). (3) window B's gemm pass (h200/results/floors_b/gemm_rate.json): P4 INVALID (SM 1440-1830, SW power cap in 3 of 8 busy samples); NOT used by any table. Inputs: windowB/attention.json",
+ "achievable_source": {
+  "kind": "stream_arm",
+  "path": "dev/research/timing_table/measured_floors_earlier/tt_stream.json"
+ },
+ "latency_floor": {
+  "kind": "noop_launch",
+  "path": "h200/results/floors_b/tt_noop.json"
+ }
+}

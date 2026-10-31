@@ -1,8 +1,6 @@
-# floors A (earlier measured) vs floors B (this window, h200/results/floors_b) -- MEASURED, side by side
+# stream curves: job 0245 (USED in the final tables) vs window B bw pass (NOT used: P4 INSUFFICIENT in its step-stamp window) -- MEASURED
 
-floors_b smi.csv is INVALID as a whole under P4 (SM 1440-1830, sw_power_cap 3/25 busy samples); the graphfloor pass alone was VALID (17 busy samples, 1830 MHz, no cap) -- KernelLab has not ruled whether a per-pass reading is allowed; tables are built with BOTH sets and never mixed.
-
-| MB | A TB/s (earlier) | B TB/s (window B) | B/A |
+| MB | job 0245 TB/s (used) | window B bw pass TB/s (not used) | ratio |
 |---|---|---|---|
 | 0.5 | 0.7622 | 0.9191 | 1.206 |
 | 1 | 1.1574 | 1.4205 | 1.227 |
@@ -25,17 +23,7 @@ floors_b smi.csv is INVALID as a whole under P4 (SM 1440-1830, sw_power_cap 3/25
 | 660 | 4.4146 | 4.4099 | 0.999 |
 | 1024 | 4.4512 | 4.4596 | 1.002 |
 
-no-op launch (tt-noop-v1): A 0.55 us (cited, k-graphfloor job 0204 slope 0.55-0.59 PDL, 0.66 plain; raw file not in repo); B 0.476 us (modes {'0': 0.631, '1': 0.484, '2': 0.476}: 0 = plain 0.631, 1 = PDL 0.484, 2 = 0.476; smallest over modes)
+no-op launch (tt-noop-v1): USED = window B graphfloor 0.476 us (modes {'0': 0.631, '1': 0.484, '2': 0.476}: 0 plain, 1 PDL, 2); NOT used = earlier cited 0.55 us (k-graphfloor job 0204, raw file not in repo)
 
-gemm_rate (bf16 cuBLAS, floors_b/gemm_rate.json, graph-replay incl. launch, 1-3 % at m=753): not wired into tt-stream; see README.
+gemm_rate (bf16 cuBLAS, h200/results/floors_b/gemm_rate.json): window P4 INVALID per the KernelLab ruling; not wired into any table.
 
-## effect on the built tables (floorsA vs floorsB; same inputs)
-
-| table | rows | rows with floor_achievable differing > 1 % | max rel diff | rows whose floor_kind differs | rows ranked differently (top-10 by gain_achievable) |
-|---|---|---|---|---|---|
-| windowB_bf16_r13hybrid | 192 | 14 | 3.5 % | 0 | 0 |
-| windowB_prefill_hard2b | 467 | 17 | 13.5 % | 0 | 0 |
-| windowB_ft1_attention_hard3 | 36 | 2 | 3.3 % | 0 | 0 |
-| windowB_ft1_decode_stack10 | 346 | 30 | 18.4 % | 0 | 0 |
-| windowB_ft1_decode_v2bw4 | 332 | 26 | 18.4 % | 0 | 0 |
-| windowB_ft1_moe_c1b | 59 | 0 | 0.5 % | 0 | 0 |

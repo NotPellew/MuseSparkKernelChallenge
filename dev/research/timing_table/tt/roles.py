@@ -22,7 +22,7 @@ NAME_ROLE = [
     (r"nvjet_sm90_tss_80x64_64x11", "pooler"), (r"nvjet_sm90_tss_144x64_64x8", "pooler"),
     (r"nvjet_sm90_tst_128x64_64x8", "unpooler"), (r"nvjet_sm90_tst_128x128_64x6", "unpooler"),
     (r"moe_fused_persistent", "moe"), (r"moe_fused", "moe"),
-    (r"attn_(fwd|combine2|prep2)_kernel", "attn"), (r"attn_kernel", "attn"),
+    (r"attn_(fwd|combine2|prep2)_kernel", "attn"), (r"attn_prep_kernel<", "attn"), (r"attn_kernel", "attn"),
     (r"^_boundary[12]$|^_route(_split)?$|^_combine_kernel$|boundary_kernel|moe_gather_kernel|moe_route_kernel|qk_prep_kernel", "glue"),
     (r"^nvjet_|cublasLt|splitKreduce", "dense_group"),          # prefill's cuBLAS GEMMs: only a group floor is honest
 ]

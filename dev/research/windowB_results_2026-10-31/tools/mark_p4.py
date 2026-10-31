@@ -12,7 +12,7 @@ BANNER = (f"> **{MARK}** for every FT-2 prefill P1 number (clean event, A/A, nsy
           "Kernel/gap rows come from the ft2 P2 nsys node trace and the P3 ncu pass, which have NO nvidia-smi log (P4 not evaluable for them): "
           "treat them as UNVERIFIED for clock state; the P1 job of the same ft2 run was power-capped (sw_power_cap in 26/43 and 27/40 busy samples). Rerun in window C.\n\n")
 n = 0
-for f in sorted(glob.glob(str(R / "out_floors*/*/windowB_prefill_hard2b__*_shape_totals.csv"))):
+for f in sorted(glob.glob(str(R / "out_final/*/windowB_prefill_hard2b__*_shape_totals.csv"))):
     rows = list(csv.DictReader(open(f)))
     cols = list(rows[0])
     for r in rows:
@@ -25,7 +25,7 @@ for f in sorted(glob.glob(str(R / "out_floors*/*/windowB_prefill_hard2b__*_shape
     with open(f, "w", newline="") as fh:
         w = csv.DictWriter(fh, cols); w.writeheader(); w.writerows(rows)
     n += 1
-for f in sorted(glob.glob(str(R / "out_floors*/*/windowB_prefill_hard2b__*_[an]*.md"))):
+for f in sorted(glob.glob(str(R / "out_final/*/windowB_prefill_hard2b__*_[an]*.md"))):
     t = Path(f).read_text()
     if MARK not in t:
         i = t.index("\n", t.index("# ")) + 1
