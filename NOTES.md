@@ -699,6 +699,7 @@ Rules check (openkernelchallenge.dev rules + TASK.md, 2026-10-23): check runs ar
 **23:39 UTC — dev-box policy (Yannic: 'runs as much as needed but as little as possible'):** idle auto-shutdown tightened on the live VM + h200/h100_cloud_init.yaml to **20 idle min, 15 min grace**, NO_IDLE_SHUTDOWN flag honoured only while < 90 min old; new **h200/devbox_ensure.sh** (agents run it before every sync/queue: starts the VM via vmctl if stopped, within the 8 h/day cap, waits for ssh, restarts okc_dev + worker; idempotent, flock-serialised) — tested on the running VM (READY, no side effects). Both rebase agents told. **Safety net:** local systemd user timer okc-devbox-watchdog (every 15 min, no LLM) runs h200/devbox_watchdog.sh → stops the VM via the service account if RUNNING with no queued/running job and no job activity for 30 min (fires only if the VM's own 20-min timer failed); first run 23:40 UTC: busy → no action.
 **15:22 UTC — new lanes (Yannic: 'start 1, 3, investigate 4'):** (1) Kimi on the decode-only MoE overhead (9–25 µs above the standalone fit at T≥32; problems/decode_layer/moegap/); (3) Opus #2 on the large-T projection GEMMs (pooler/router, unpooler, o at T=128/256 at 55–65 % of the ridge; problems/decode_layer/gemm_largeT/); (4) GPT-6 Astra investigating the full-layer attention load path (3.87 vs 4.45 TB/s; smem budget for a 5th stage; problems/attention_decode/loadpath/). Opus #1 keeps qkv on all 132 SMs. Overall rank 101/1427; top 50 needs decode ≈ +2.7 %.
 **2026-10-29 12:45 UTC — MoE feed probe PREPARED, not run (Yannic pt174u: 'Prepare this. You can have the box later'; dev/probes/feed_probe_2026-10-29/README.md):** 29ze §5.2 four arms on c1b (md5 832a2eae, untouched): V1 c1b, V2 no-math (dequant+MMA cut, routing/flags/barrier/loads/epilogue kept), V3 c1b's traced weight units in the same per-CTA order as a pure TMA stream, V4 the same units contiguous; paired, cold L2, 6 judge shapes, 100 rounds, CSV + TB/s + rule lines. Pre-registered: V2−V3 < 1.5 µs at bs1–32 → drop barrier-free redesigns; V3−V4 ≥ 5 µs at bs16/32 → lossless repack lane (either/both reading: Yannic to pick; default both). SASS sm_90a: patch inert (identical SASS with macros off), weight loads kept in every arm, MMA gone (WGS keeps only null HGMMA placeholders). Local sm_120 bs1/8/16: all arms correct and graph-captured (timings not meaningful). WGS arms (bs32–256) first execute on the box. Box job ≈ 3–5 min with pushed builds, 10–15 without; queue `fp_jobs.sh run` when the box is granted.
+**2026-10-30 ~13:00 UTC — kernel leads from the serving survey, D5/D9/D1 (Grok, Yannic pt229u; dev/research/GROKBOT_answer_2026-10-30f_kernel_leads.md):** (A) attention prep fusion is **already done** on all three boards. attention hard3 does prep in its single kernel (QDIRECT). decode stack10 puts the norm, RoPE and cache write inside `_launch7` (PDL after the qkv GEMM). prefill hard2b has one CUDA qk_prep (PDL) after cuBLASLt; folding it into the GEMM saves about 1 us at 753 and about 18 us at 16K (<= 0.5 %), so not worth a custom GEMM. Rounding order: we skip the reference's x s / / s, so we are slightly closer to exact (3 of 3M q8 bytes differ). (B) Humming W4A16 MoE (CPU run of its SM90 heuristic on our shapes): m8 mma.sync, 4 CTAs/SM, cp.async + stream-K for <= 192 rows; swap-AB wgmma (16..80 x 512) above that; >= 5 launches per MoE layer with no post-norm. hard5 already has swap-AB wgmma at N 8..64, split-K WGS and device-side routing scheduling in one launch (8.6 us + bytes/4.08 TB/s), so **nothing to port**. The only remaining item is a serving-track Humming vs muse_spark_fast_moe head-to-head (box, Yannic's call). (C) PDL on the MoE board **stays closed** (hard5:4215, serving port:4041; expert weights depend on routing, so they cannot be prefetched before the wait). No T3 brief, no t3 send, no gpurun, no okc.
 
 **12:12 UTC — SUBMITTED MoE hard5** (`5c409ff9d51f4248`, pre-approved): **2.3197×, rank 93** (was 1.930×). Box preempted/stuck STARTING; keeper now tries a restart at most once per hour (Yannic). OpenCode (DeepSeek/Beam) connection outages; reruns + fence stress moved to Grok 4.7.
 
@@ -796,3 +797,49 @@ Yannic (23:25 local): "get something ready for a test … you can wait for the r
   F2 1.336 / **F3 346fc3eba6b64ebb 1.336x** (dev/cz7/cand_cz7_f3.py, exceptions stored as BF16); dev/r7 (lzk) sweep
   71b9c9e0f83941eb 1.358x (ahead on m=32 / pooler); cz7's qkv16 entry (NB2 RBW2 D1 MINB3, S=4: 11.6-11.8 vs plain
   12.5-12.7 us judge) is the one thing lzk lacks. Details: dev/cz7/NOTES.md, dev/r7/NOTES.md.
+
+## 2026-10-30 ~16:45 CET release scan (GROKBOT 30g)
+- I scanned competitor repos (ruwwww, vjeux v2 f35a41e and others), X (OKC posts since Oct 20), and upstream (FlashInfer 0.7.3rc1, FA4 betas, CUTLASS 4.8.1, TileLang, DeepGEMM, humming 0.1.18, Mirage, SGLang 0.5.22, vLLM 0.32, Triton 3.9). **No new legal lead. T3 not contacted.**
+- NyoomFloat12 (lossless 12-bit BF16, Oct 29) = already have: it's the vjeux 12-bit decode8 scheme used in bf16_proj and decode.
+- ruwwww attention/MoE = vjeux v2, byte-identical: 2.6032 / 2.3370, inside the noise band of our hard3/hard5. FlashInfer QSA = sparse (illegal). cake_fmha = SM100.
+- Details: dev/research/GROKBOT_answer_2026-10-30g_release_scan.md
+
+## 2026-10-30 ~17:30 CET — profiling audit + draft batch (GROKBOT 30h)
+- File: dev/research/GROKBOT_answer_2026-10-30h_profiling_plan.md. It is a DRAFT. Nothing was queued or sent to T3, and no box time was used.
+- **Correction:** we use ncu, nsys and the sanitizers heavily. There are 100 .ncu-rep and 24 .nsys-rep reports, and KB decisions on every problem cite them. The earlier statement that we use them "only now and then" was wrong.
+- **Round 3 failed ideas:** ncu could not have decided them. IDEA1's baseline ncu even suggested more warps. RELDIET and IDEA2 are cross-CTA questions, which only the stamps can see.
+- **Real gaps:**
+  - bf16 E0 small-m stall attribution was never run (cancelled as job 0092 on Oct 27).
+  - The V1z mechanism has not been ncu'd.
+  - Serving torch.profiler produced 0 trace files in shard62, so the serving step split is unmeasured.
+- **Proposed box batch:**
+  - P1 bf16 E0, ~12 min
+  - P2 V1z l1tex/lts, ~10 min
+  - P3 serving nsys session, ~25–30 min
+  - P4 and P5 optional
+- **Local:**
+  - nsys works without root.
+  - ncu counters are blocked by RmProfilingAdminOnly=1. Enabling them is Yannic's call.
+  - The box reports open in the local ncu-ui and nsys-ui, at zero cost.
+
+## 2026-10-30 ~19:20 CET — plan of action agreed with T3 (GROKBOT 30i-30l)
+- Page: https://cursor.com/canvas/store-e401dec9-71e1-46c9-b8a5-94ac5d8c5e1f/7651060a-c1e2-4fdf-b92d-168f570d4fdb
+- Plans: KernelLab 30i_kernellab and T3 1915 were written independently. 30k is the final and agrees all 8 points; 30l adds T3's agreement to A1-A4. Pointer: 30i_action_plan.md.
+- Rank: C1 causal layer decomposition (D0 desk tonight, arms in window B) > C2 stack9/10 + V1z pad > C3 serving rev4 > C4 U01 V3p > C5 A-OVL ceiling > C7 ncu clock/graph replay > C8 bf16 bytes > C6 megakernel design (gated) > C9 compression.
+- Box (GO via T3): window A ~150 min, window B ~55-60 min, Nov 2-3 <=60 min.
+- New rule: time moved, not removed. Every test stamps its phases, and the ledger is in 30i_kernellab section 3 and on the Page.
+- C10 early-router prefetch (A5) is pending T3.
+
+## 2026-10-30 21:29–21:37 CET — stack10 decode okc check (no submit, on hold)
+- Yannic 21:27 asked to check + submit if good; 21:32 put the submit on hold until window B's stack10 vs stack9 and stack10 vs v2bw4 A/Bs have run.
+- Checked problems/decode_layer/stack/stack10/cand_stack10.py md5 1c7a451ee56156b7d8ca58f37b3cdf97 (= window A gate md5). Job b51f1ab584ea41e1: PASS 13/13, 2.144x (95% 2.112–2.176), 10.55 ms.
+- vs v2bw4: draw mean 2.1091, board row 2.1229 (10.66 ms). Beats both on this one draw. Not submitted.
+- Per-case vs v2bw4 board run (own µs): decode 32 full 312.7 vs 303.6 (+3%, slower), decode 16 full 215.9 vs 214.4, verify 16 sliding 252.5 vs 251.0, verify 32 full 497.3 vs 496.2 slower; the rest faster (decode 1 full 76.9 vs 81.2, verify 1 sliding 105.5 vs 110.9). Single draw; window B A/B decides.
+- Quota after: decode 10/10 submits, 19/20 checks (reset 01:00 CET).
+- 21:33 Yannic: 'run the okc check now, no submit' — satisfied by b51f1ab584ea41e1 (started 21:29, same md5); no second check. Submit parked until Kimi K3.1 Pro + DeepSeek V4.1 reviews are clean AND window B stack10 vs stack9 / vs v2bw4 A/Bs have run.
+
+## 2026-10-30 22:20 CET — MoE math / attention async / glue / serving bs (KernelLab, mailbox 20261030-2220)
+- MoE A1, fragment-native repack: already on the board and lossless; ≤0.3 µs left (MEASURED, SASS). A3, scale LUT+PRMT: 3.4× more instructions per word, dead (MEASURED). A2, N=128 split job: ≤+1% MoE and an smem/reg wall, parked (INFERRED).
+- Attention: hard3 already has split-KV + atomic merge + exact fixed max + PDL. PDLKV in-layer was REAL LOSS (§16). Next is a cluster-DSMEM distributed finalize (ceiling 0.3–0.8 µs), gated on the window-B A1 stamps.
+- Glue (local 5070 Ti): one-pass dual norm is slower (+0.25–1.0 µs) and precomputed alpha/beta is slower (+0.12–0.16 µs): dead. Scripts are in dev/research/glue_onepass_2026-10-30/.
+- Serving: bs comes from the shape, for free. Branching on shapes is legal (TASK.md:97). SGLang's spec capture list is 1..8,10..32 step 2, so each bucket is its own static graph and padding is ≤1 request.

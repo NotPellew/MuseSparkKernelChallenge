@@ -330,6 +330,11 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
 - The judge does NOT show this. In 4 judge logs (v2bw4 72eeacf8 / 98626206, stack8b 84a55bac / 29d5090c) the "moe vs Marlin check" takes ~4 s, builds ~55 s, the np1b prepare 96-99 s, total with v18 117-121 s. RR was on in all 4.
   - So v2bw4's 1.3 % judge spread is NOT caused by skipped checks.
   - The v18 deadline (150 s) leaves ~30 s of margin on the judge.
+- **REPEATED 2026-10-31 (window C job 0758, the K=30 skew rate test): the rule above was not applied, and it cost the test.**
+  - The batch's first job (0757 preflight) did no decode prepare, so 0758's first-loaded side (s10on) prepared cold. Its 'moe vs Marlin check' ran 22.5 -> 231.7 s (the same ~231 s as 0626), the RR + O1 checks were skipped, and the side ran the `no RR` path.
+  - The window-C harness `skew10_rr.py` recorded each call's (path, o1, rr) but never compared it with the expected path (window B's `skew10.py:288` did). So the compare printed OK, and the pre-registered scorer FAILed on that side's unique rows (KB decode `D-WINDOWC-S10`).
+  - T3 and KernelLab both reviewed the batch and missed it.
+  - **Rule (sharpened):** every A/B, skew or gate job that loads a decode file needs (1) a warm-up load of the same files in the same job or a preceding job after any VM restart, and (2) a hard per-side `[path]` gate (INVALID on a wrong path). A recorded but unchecked path does not count.
 
 ### Feed-probe run lessons (2026-10-29, box jobs 0636-0638)
 - **Flush must be a READ.** The probe flushed L2 with `flush.add_(1)` (read + write). That leaves ~50 MB of dirty lines, and their write-back lands inside the timed replay.
@@ -433,6 +438,13 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
   - **Fix used:** a part-2 spec (`h200/batches/windowB2_2026-10-31.spec`, CLOCK_GROUPS empty, same lines) released at once on the running VM. Both parts' detached watchers were stopped by hand and replaced by ONE `batch_watch.sh` with all job ids (0718-0756) and every RDIR, so the VM stops only after both parts. Logged in vmctl.log.
   - **Rule until the gate is fixed:** never use CLOCK_GROUPS with the 1980-target gate. Each timing job's own P4 100 ms clock log decides validity.
   - **TODO:** gate verdict "STEADY" = loaded reads ≥ 1800 and min = max (the probes' stability rule), PASS vs the target only where a lock actually holds. The `--cpu` lane starts at once, not in file order (remote_dev.sh docs), so cpu warm jobs overlap the first GPU jobs.
+
+- **2026-10-31 06:53Z, window C start failed: `up`'s repo rsync returned rc 24** ("file has vanished: .git/objects/pack/tmp_pack_*"): a git temp pack deleted mid-copy by a concurrent commit / push (KernelLab and T3 both commit). `remote_dev.sh up` treated it as a hard failure, so release_batch re-armed HOLD_START and stopped the VM (~2 min billed, nothing ran). **Fix:** `sync_repo` accepts rc 24 with a warning (remote_dev.sh 85960431); every other rc stays fatal. **Rule:** no git commit / push while a release's `up` syncs (~3 min); retry only after an hour (Yannic's once-per-hour rule).
+
+- **2026-10-31 07:1xZ, window C power falsifier: `nvidia-smi -lgc 1400,1400` locks the H200 at 1410 MHz (a supported clock step), so the exact-match gate (`--tol 0` at 1400) failed on every sample and `release_locked.sh` ABORTED before any arm ran.**
+  - MEASURED: 20/20 idle and loaded reads at 1410 MHz. `-lmc` printed 'not supported; use --lock-memory-clocks-deferred'.
+  - The abort path worked: labels re-held, clocks restored to 1980/3201 (read back), final watcher fetched + stopped the VM.
+  - **Rule:** lock targets must be supported steps (`nvidia-smi -q -d SUPPORTED_CLOCKS`), and the gate compares with the read-back value of the lock, not the requested number. A rerun needs Yannic's OK (low priority: the power lead is closed by measurement).
 
 ### ncu clock + graph mode on the box: MEASURED 2026-10-30 (window A job 0717, C7; stack8d T1 sliding; h200/results/c7_ncu_clock/)
 - **ncu's default `--clock-control base` underclocks the H200 to ~1430-1500 MHz** (nvidia-smi reads 1500 during the passes). Kernels come out 4-18 % slower than with `none` (mean ×1.103). Latency-bound kernels suffer most: attention ×1.17, _boundary2 ×1.18, MoE ×1.12, qkv ×1.11, pooler ×1.04. **Always pass `--clock-control none` on this box** (it runs at a flat 1830 anyway). With `none`, ncu's cycles / duration reads 1742-1824 MHz; the gap to 1830 is ncu's fixed per-kernel overhead.

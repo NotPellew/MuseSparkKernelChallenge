@@ -307,3 +307,134 @@ and 2 are in `problems/moe_w4a16/round3/` (README there: files, arms, rules, loc
   that spin measured in the same run. The "switch cost ≥ 0.8 µs" condition is reported, not gated, because the replay
   gain already uses the measured costs. The replay keeps real readiness waits.
 - Idea 1's rule is unchanged.
+
+## 6. Round 3 results and V1z (2026-10-30 ~08:40-09:05 UTC; box job 0664 data, local CPU analysis only)
+
+Verdicts (MEASURED, `h200/results/round3_opus/decide.txt`): IDEA1 STOP, IDEA2 STOP, RELDIET FAIL, ABLATION INCONCLUSIVE,
+D3 VALID. The one survivor is the control arm V1z: c1b + the skinny-only smem budget alone (OKC_SKSM=1, NW stays 8).
+
+### 6.1 Why V1z is faster
+
+- **V1z changes only the launch's dynamic smem request.** OKC_SKSM touches only the host function `okc_smem_bytes()`.
+  Device code is the same: REG 145 / 149 / 153 at bs1 / 8 / 16 for both V1n and V1z, no stack, no local (MEASURED,
+  res_usage). The request falls from 214,784 to 147,200 B (MEASURED: ncu dynamic smem for c1b, 214,784; local compile
+  probe, 214,784 → 147,200).
+- **Timing** (MEASURED; V1z − V1n median paired difference; 2 processes × 150 interleaved rounds):
+
+  | shape | V1z − V1n (µs) |
+  |---|---|
+  | bs1 | +0.064 / 0.000 |
+  | bs8 | −0.832 / −0.864 |
+  | bs16 | −0.592 / −0.704 |
+
+  The bracketed values in the JSON are the per-round Q1..Q3, not CIs. The median's standard error, derived from the IQR,
+  is ≈ 0.15 µs at bs8 and ≈ 0.08 µs at bs16. Both are 5-8 SE from 0, and the two processes agree.
+- **Carveout.** On c1b, ncu reports `launch__shared_mem_config_size` 233,472 B (MEASURED). That is the 228 KB carveout,
+  leaving 28 KB of L1. With the skinny-only budget, the NW=16 arm requested 164,608 B dynamic (MEASURED) and got the
+  167,936 B (164 KB) config, leaving 92 KB of L1. V1z's 147,200 + 1,024 driver bytes also land in 164 KB (DERIVED: the
+  smallest config that fits, because 132 KB = 135,168 B is too small). Occupancy is 1 CTA/SM either way: ncu reports the
+  smem limit and the register limit both = 1.
+
+  **So the one thing V1z changes is L1: 28 KB → 92 KB.**
+- **Why L1 size matters here: job entries.** Each job entry loads the job's tokens into registers:
+  - x in phase A, via `__ldg`;
+  - inter in phase B, via `__ldcg`;
+  - 8 KB per token per CTA (HD = ID = 4096 bf16). That is 16 × LDG.128 per lane for 8 tokens at NW = 8.
+
+  An entry is therefore 8 / 16 / 40 / 64 KB at 1 / 2 / 5 / 8 tokens. While in flight, global loads, cached or not, are
+  staged in the L1 data store. A 28 KB L1 holds less than half of an 8-token entry, so that entry takes 2-3 L2 round
+  trips instead of 1. A 92 KB L1 holds all of it.
+
+  L1 hit rate plays no part: each CTA reads each element once per entry. Also ruled out: occupancy, SASS and the smem
+  layout (the ring is at the same offset).
+- **Stamps.** MEASURED stamps from 0664, grouped (DERIVED) by the token count of each CTA's first job under the
+  judge-seed routing (`sonnet_scratch/routing.json`). Values are means over CTAs × replays × 2 processes, in µs:
+
+  | entry | arm (L1) | 1 tok (bs8 / bs16) | 2 tok (bs8 / bs16) | 5 tok (bs16) | 8 tok (bs8) |
+  |---|---|---|---|---|---|
+  | A: slot 8 − slot 1 | V1s c1b (28 KB) | 0.96 / 1.02 | 0.95 / 1.05 | 1.18 | 1.455 |
+  | A | V1ws (92 KB) | 1.16 / 1.24 | 1.16 / 1.24 | 1.30 | 1.29 |
+  | B: slot 12 − slot 11 | V1s (28 KB) | 0.28 / 0.31 | 0.28 / 0.30 | 0.58 | 0.887 |
+  | B | V1ws (92 KB) | 0.25 / 0.28 | 0.25 / 0.27 | 0.38 | 0.461 |
+
+  V1ws is NW16 + SKSM, so its 92 KB L1 is confounded with NW = 16; no V1z stamp arm exists. The token-dependent penalty
+  shrinks as follows:
+  - bs8 (8 tok − 1 tok): A 0.50 → 0.13 and B 0.61 → 0.21. That is 0.77 µs of V1z's 0.83-0.86 µs kernel gain.
+  - bs16 (5 tok − 1 tok): A 0.16 → 0.05 and B 0.27 → 0.10. That is 0.29 of the 0.59-0.70 µs; the second job entries
+    are not stamped.
+  - bs1: all jobs have 1 token (8 KB), so there is nothing to remove, which matches the measured ~0.
+- **Status: leading explanation, consistent with all the data, not proven.** A clean falsifier (optional, one arm): the
+  SKSM build with `cudaFuncAttributePreferredSharedMemoryCarveout = 100`. That forces the 228 KB config back with the
+  same SASS and the same request. If L1 is the cause, the gain disappears.
+
+### 6.2 Decode: the same unused reservation (MEASURED), estimated gain +0.21 % central
+
+- **Sources.** stack9's `MOE_CUDA_SRC` (cand_stack9.py md5 79af7d41) is byte-identical to stack8d's (cand_stack8d.py
+  1c738817). It is c1b's source plus three things: np2rr (`frs[16]` in Smem, rr loads in the prologue), the WAR fence
+  name, and one UB guard. Nothing past the ring changes.
+- **The reservation.** `okc_smem_bytes()` (stack9 :9046-9054) returns base + max(xa, xb), with
+  xb = NSF·36,864 + 2·FT_T·XP_FT·2 = 178,176 B. That is the fat ring, and the WS tiny builds never touch it:
+  - `if (nF > 0) __trap();` at :8522 and :8563;
+  - `skinny_ring_ws` gets only the ring;
+  - the X1P region is for SKT > 8, which WS forbids (static_assert at :5684).
+- **Bytes per build** (MEASURED: judge nvcc 13.0 compile of stack9's MoE source with each build's defines plus
+  NS=3 NSF=3 DQ7 PRMTSC, host sizeof; the same probe on c1b reproduces ncu's 214,784). Scratch: `opus_scratch/v1z/`.
+
+  | build (T range) | sizeof(Smem) | dynamic smem now → V1z | + 1 KB driver | carveout (DERIVED) | L1 |
+  |---|---|---|---|---|---|
+  | TINY (T ≤ 4, scored T1) | 36,664 | 214,912 → 147,328 B | 215,936 → 148,352 | 228 → 164 KB | 28 → 92 KB |
+  | TINY2 (T ≤ 8, scored T8) | 36,648 | 214,912 → 147,328 B | same | same | same |
+  | MID (T ≤ 16, scored T16) | 36,648 | 214,912 → 147,328 B | same | same | same |
+
+- **Gain (ESTIMATE).** The kernel effect transfers as far as decode's T8 / T16 jobs are as large as moe_w4a16's
+  judge-seed jobs: one 8-token job at bs8, two 5-token jobs at bs16. These are the same serving loads (verify 1 =
+  bs8, decode 16 = bs16). Decode's own routing comes from the judge's router seed, whose task.yml targets are not in the
+  repo, so its job sizes cannot be reproduced locally. With NEXT_LEVERS %/µs (MEASURED stack8b spans):
+  - T8: 0.85 µs × 0.164 = 0.14 %;
+  - T16: 0.65 µs × 0.108 = 0.07 %;
+  - T1: 0.
+
+  **Central: +0.21 % of the decode score.** If decode's largest T8 / T16 jobs have ≤ 3 tokens (≤ 24 KB per entry,
+  which fits in 28 KB), the gain is ≈ 0. Either way it is below the 1 % decode check noise, so the box A/B decides, not
+  `okc check`.
+- **Risk.** Decode launches the T ≤ 32 MoE with PDL (`ext.okc_set_pdl(1 if _pdl(T) else 0)`, PDL_MAX_T = 32). The
+  carveout change could also shift its early launch / overlap with the pooler kernel, and only the in-layer A/B shows
+  that.
+
+### 6.3 The edit (for stack10 = stack9 + V1z). Files in `opus_scratch/v1z/edit*.txt`; apply bottom-up
+
+1. After cand_stack9.py:5684 `static_assert(!OKC_WS || OKC_SKT == 8, "OKC_WS assumes single-tile skinny jobs");`:
+   ```
+   #ifndef OKC_SKSM
+   #define OKC_SKSM 0  // V1z: the WS tiny builds (TINY / TINY2 / MID) reserve only the skinny ring as dynamic smem
+   #endif
+   #if OKC_SKSM && !(OKC_TINY && OKC_WS)
+   #error "OKC_SKSM: WS tiny builds (TINY / TINY2 / MID) only"
+   #endif
+   ```
+2. Before cand_stack9.py:9053 `  return base + (xa > xb ? xa : xb);` (inside `okc_smem_bytes()`):
+   ```
+   #if OKC_SKSM && OKC_TINY && OKC_WS
+     (void)xb;
+     return base + xa;  // V1z: the WS tiny builds never run fat units (nF > 0 traps): reserve only the ring (L1 28 -> 92 KB)
+   #endif
+   ```
+3. After cand_stack9.py:9208 `MOE_MID_MAX_M = 16`:
+   ```
+   MOE_TINY2_DEFINES = MOE_TINY2_DEFINES + ("-DOKC_SKSM=1",)  # V1z: skinny-only dynamic smem 214,912 -> 147,328 B (carveout 228 -> 164 KB, L1 28 -> 92 KB)
+   MOE_MID_DEFINES = MOE_MID_DEFINES + ("-DOKC_SKSM=1",)      # V1z: the same for the T <= 16 build
+   ```
+
+- **TINY stays unchanged** (recommended). There is no gain to expect at 1-token jobs, and bs1 measured +0.064 / 0.000.
+  T1 carries the highest weight, and leaving TINY alone keeps its build byte-identical and cached.
+- **Checked (MEASURED, local).** With edits 1 and 2 verbatim:
+  - TINY: 214,912;
+  - TINY2 + SKSM: 147,328;
+  - MID + SKSM: 147,328;
+  - the WGS main build + SKSM hits the `#error`.
+
+  The patched copy passes `py_compile`. Device code is untouched, but the module names change (the tag gains
+  `okc_sksm1`), so TINY2 and MID rebuild and need a box warm-up.
+- **For the A/B.** Run T8 and T16 paired against stack9, plus A/A. Also histogram the tokens per local expert of each
+  timed case from the returned expert ids (output 3, int32 [T, 8]; local = [local_start, +32)). That is a CPU-only step
+  after the run, and it says whether decode's jobs are big enough for the mechanism.

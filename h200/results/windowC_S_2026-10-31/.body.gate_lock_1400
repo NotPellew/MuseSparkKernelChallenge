@@ -1,0 +1,7 @@
+SM=$1; MEM=$2
+cd "$HOME/MuseSparkKernelChallenge" || exit 9
+sudo -n nvidia-smi -pm 1 </dev/null
+sudo -n nvidia-smi -lgc "$SM,$SM" </dev/null || echo "lgc rc=$?"
+sudo -n nvidia-smi -lmc "$MEM,$MEM" </dev/null || echo "lmc rc=$?"
+bash h200/clock_gate.sh --state "$HOME/okc_dev" --container okc_dev --docker "sudo -n docker" --sm "$SM" --mem "$MEM" --tol 0 --samples 20 </dev/null
+exit $?

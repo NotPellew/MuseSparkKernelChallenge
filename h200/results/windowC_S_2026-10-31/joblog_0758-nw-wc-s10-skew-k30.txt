@@ -1,0 +1,62 @@
+===== 0758-nw-wc-s10-skew-k30 lane=x gpu=all timeout=25m start 2026-10-31T07:01:57Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ -lc\ \'set\ -u\;\ SEED=20261031\;\ md5sum\ dev/research/skew_ratetest_prereg_2026-10-31_v3.md\ dev/research/kl_skew_ratetest_v3.py\ h200/spec/windowC/skew10_rr.py\ problems/decode_layer/stack/repro/v_aa_s9on.py\ \|\ cut\ -c1-8\,33-\;\ echo\ \"shuffle\ seed=\$SEED\"\;\ bash\ h200/spec/windowC/s10skew_k30_job.sh\ \$SEED\'\ \ \ #\ OPTIONAL\ \(WC_SKEW=1\):\ KernelLab\'s\ PRE-REGISTERED\ K=30\ stack10-vs-old\ skew\ rate\ test\,\ PRE-REGISTRATION\ v2\ \(skew_ratetest_prereg_2026-10-31_v3.md\ md5\ 5007ab3d\,\ scorer\ kl_skew_ratetest_v3.py\ md5\ b24a0463\,\ A/A\ copy\ v_aa_s9on.py\ md5\ dcc59e65\;\ all\ three\ pinned\ in\ the\ job\;\ amended\ BEFORE\ any\ K=30\ data\):\ 8\ sides\ \(7\ +\ the\ A/A\ side\ s9onB\,\ a\ separately\ loaded\ renamed-extension\ copy\ of\ s9on\)\ x\ 6\ cases\ x\ 30\ eager\ calls\,\ all\ sides\ resident\ and\ INTERLEAVED\ \(per-round\ shuffled\ order\,\ seed\ 20261031\ above\)\,\ reference\ check\ on\ every\ call\,\ then\ the\ v2\ scorer\ \(T2\ =\ phi-adjusted\ z\ test\ +\ A/A\ gap\ clause\)\;\ step\ 0\ warms\ the\ copy\'s\ aas9onb_\ extension\ builds\ \(staged\ in\ repro/ext_cache\;\ a\ cold\ CPU\ build\ would\ take\ minutes\)\;\ verdict\ line\ S10SKEWK30\ VERDICT\ PASS\|FAIL\|INVALID\;\ ~6-12\ min\ ESTIMATE\ \(8\ sides\ resident\ on\ the\ H200\ is\ UNTESTED\;\ window\ B\ ran\ its\ sides\ one\ at\ a\ time\)\;\ results\ h200/results/s10_skew_k30/ 
+449a9ce4  dev/research/skew_ratetest_prereg_2026-10-31_v3.md
+cf72aa22  dev/research/kl_skew_ratetest_v3.py
+87541571  h200/spec/windowC/skew10_rr.py
+dcc59e65  problems/decode_layer/stack/repro/v_aa_s9on.py
+shuffle seed=20261031
+S10SKEWK30 start 2026-10-31T07:01:57Z seed=20261031 K=30 sides=8 (prereg v3)
+installed aas9onb_dl_okc_bf16proj_v86y4_90a
+installed aas9onb_dl_okc_moe_w4a16_v216x_ur_s8b_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_dq71_sm90a
+installed aas9onb_dl_okc_moe_w4a16_v216x_ur_s8b_okc_nw8_okc_tiny1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk1_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a
+installed aas9onb_dl_okc_moe_w4a16_v216x_ur_s8b_okc_nw8_okc_tiny1_okc_epi40_okc_fast12_okc_l2h0_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_ur1_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a
+installed aas9onb_dl_okc_moe_w4a16_v216x_ur_s8b_okc_nw8_okc_tiny1_okc_split1_okc_cpf0_okc_epi40_okc_fast12_okc_nacc4_okc_uwarp0_okc_ws1_okc_wsb1_okc_wsbl2_okc_wsblk2_okc_finpf1_okc_prmtsc1_okc_dq71_sm90a
+installed aas9onb_muse_att_v298w1_90a
+1c7a451ee56156b7d8ca58f37b3cdf97  problems/decode_layer/stack/stack10/cand_stack10.py
+edfe8e810ceb66e892dbb4b322df8449  problems/decode_layer/stack/stack10/skewlib.py
+e07db0eed134325a371cd34a2068d3fa  problems/decode_layer/stack/stack10/skew10.py
+eae0543f2d7ccdc0405ebc6831a9ef18  problems/decode_layer/stack/repro/s10_o1on.py
+73719bd94b401d9f7dc6f67c7d185b9b  problems/decode_layer/stack/repro/s10_o1off.py
+950fa6bfe38bb80ef425f58e2f2552f1  problems/decode_layer/stack/repro/s9_o1on.py
+b30741769e6cbf71b273f8575b0db957  problems/decode_layer/stack/repro/s9_o1off.py
+1c73881733467fb67222300e3d266b92  problems/decode_layer/stack/cand_stack8d.py
+fbfa60ce54dd362c8b026c26feb46d36  problems/decode_layer/stack/repro/s8d_o1off.py
+dcc59e65bafe23060356238ed951474a  problems/decode_layer/stack/repro/v_aa_s9on.py
+NVIDIA H200, 1830 MHz, 1980 MHz, 700.00 W, 0 MiB
+== warm A/A builds 07:01:58
+WARM BUILD OK v_aa_s9on.py ['att', 'bfp', 'moe'] in 2s
+run rc=0
+[skewrr] gpu NVIDIA H200 torch 2.14.1+cu130 cuda 13.0 mem 139.8 GiB; K=30 seed=20261031 sides=['s10on', 's10off', 's10def', 's9on', 's9off', 's8d', 's8doff', 's9onB']
+[skewrr] s10on: loaded, prepare 231.8 s (232 s incl. import); GPU mem 7.1 GiB allocated
+[skewrr] s10off: loaded, prepare 0.9 s (1 s incl. import); GPU mem 13.4 GiB allocated
+[skewrr] s10def: loaded, prepare 0.9 s (1 s incl. import); GPU mem 19.6 GiB allocated
+[skewrr] s9on: loaded, prepare 53.1 s (53 s incl. import); GPU mem 25.9 GiB allocated
+[skewrr] s9off: loaded, prepare 0.8 s (1 s incl. import); GPU mem 32.2 GiB allocated
+[skewrr] s8d: loaded, prepare 0.9 s (1 s incl. import); GPU mem 38.5 GiB allocated
+[skewrr] s8doff: loaded, prepare 0.9 s (1 s incl. import); GPU mem 44.7 GiB allocated
+[skewrr] s9onB: loaded, prepare 23.2 s (23 s incl. import); GPU mem 51.0 GiB allocated
+[skewrr] all sides loaded: GPU free 85.3 of 139.8 GiB, allocated 51.0 GiB
+[skewrr] S8   : 30 rounds x 8 sides in 2.4 s | errors none | reference-check failures none
+[skewrr] S9   : 30 rounds x 8 sides in 3.1 s | errors none | reference-check failures none
+[skewrr] U9   : 30 rounds x 8 sides in 3.0 s | errors none | reference-check failures none
+[skewrr] S16  : 30 rounds x 8 sides in 3.1 s | errors none | reference-check failures none
+[skewrr] U16  : 30 rounds x 8 sides in 3.7 s | errors none | reference-check failures none
+[skewrr] S16F : 30 rounds x 8 sides in 2.5 s | errors none | reference-check failures none
+[skewrr] graph replays (descriptive): s10def/S16=ok, s10def/S16F=ok, s10def/S8=ok, s10def/S9=ok, s10def/U16=ok, s10def/U9=ok, s10off/S16=ok, s10off/S16F=ok, s10off/S8=ok, s10off/S9=ok, s10off/U16=ok, s10off/U9=ok, s10on/S16=ok, s10on/S16F=ok, s10on/S8=ok, s10o
+  inputs S8: identical to h200/results/s10_skew/cases/pt/info__S8.pt (seed / local_start / target / hist / ref_ids)
+  inputs S9: identical to h200/results/s10_skew/cases/pt/info__S9.pt (seed / local_start / target / hist / ref_ids)
+  inputs U9: identical to h200/results/s10_skew/cases/pt/info__U9.pt (seed / local_start / target / hist / ref_ids)
+  inputs S16: identical to h200/results/s10_skew/cases/pt/info__S16.pt (seed / local_start / target / hist / ref_ids)
+  inputs U16: identical to h200/results/s10_skew/cases/pt/info__U16.pt (seed / local_start / target / hist / ref_ids)
+  inputs S16F: identical to h200/results/s10_skew/cases/pt/info__S16F.pt (seed / local_start / target / hist / ref_ids)
+SKEWRR COMPARE OK sides=8 cases=6 K=30 eager_calls_checked=1440 t3_failures=0 invalid=0
+S8    T1 new_frequent_rows=1  T2 alt-row NEW 60/90 OLD 60/120 fisher=0.0171 phi=37.50 p_phi=0.693 AA 0/30 (AA-vs-OLD fisher 2.68e-08) ok  T4 med relL2 NEW 3.51e-09 OLD 3.51e-09 (n 30/60) p=0.347 ok
+S9    T1 new_frequent_rows=1  T2 alt-row NEW 30/90 OLD 0/120 fisher=3.39e-13 phi=1.00 p_phi=8.41e-12 AA 0/30 (AA-vs-OLD fisher 1) FAIL  T4 med relL2 NEW 8.96e-06 OLD 8.96e-06 (n 60/120) p=0.564 ok
+U9    T1 new_frequent_rows=1  T2 alt-row NEW 31/90 OLD 10/120 fisher=2.9e-06 phi=1.00 p_phi=2.31e-06 AA 1/30 (AA-vs-OLD fisher 0.694) FAIL  T4 med relL2 NEW 6.23e-05 OLD 6.23e-05 (n 59/110) p=0.369 ok
+S16   T1 new_frequent_rows=1  T2 alt-row NEW 30/90 OLD 0/120 fisher=3.39e-13 phi=1.00 p_phi=8.41e-12 AA 0/30 (AA-vs-OLD fisher 1) FAIL  T4 med relL2 NEW 6.81e-09 OLD 6.78e-09 (n 60/120) p=0.919 ok
+U16   T1 new_frequent_rows=1  T2 alt-row NEW 30/90 OLD 0/120 fisher=3.39e-13 phi=1.00 p_phi=8.41e-12 AA 0/30 (AA-vs-OLD fisher 1) FAIL  T4 med relL2 NEW 6.86e-09 OLD 6.84e-09 (n 60/120) p=0.967 ok
+S16F  T1 new_frequent_rows=1  T2 alt-row NEW 38/90 OLD 15/120 fisher=1.12e-06 phi=1.00 p_phi=9.25e-07 AA 4/30 (AA-vs-OLD fisher 1) FAIL  T4 med relL2 NEW 1.21e-05 OLD 1.17e-05 (n 52/105) p=0.28 ok
+RATETEST FAIL S8 T1,S9 T1,S9 T2,U9 T1,U9 T2,S16 T1,S16 T2,U16 T1,U16 T2,S16F T1,S16F T2 K=30
+cae5d8d0470d20b10baa1565a2d812b6  h200/results/s10_skew_k30/schedule.json
+S10SKEWK30 VERDICT FAIL run_rc=0 compare_rc=0 (0 ok, 1 reference check failed, 3 invalid, 9 no result line) scorer_rc=1 (0 PASS, 1 FAIL, 3 INVALID, 9 no result line) seed=20261031 2026-10-31T07:07:50Z
+===== 0758-nw-wc-s10-skew-k30 end 2026-10-31T07:07:50Z rc=0

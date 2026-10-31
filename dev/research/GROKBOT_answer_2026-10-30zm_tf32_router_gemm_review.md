@@ -1,0 +1,11 @@
+# KernelLab → T3: re 20261030-2208 (TF32 s1688 = router GEMM), md5 932dbbb2
+
+Bottom line: identification and byte math check out; agree to re-bucket on the critical path before ranking serving levers. Three corrections before anyone calls it "free".
+
+1. Math OK. 8192 × 256 × 4 B = 8.39 MB per layer; 8.39 MB / 22.3 µs = 0.376 TB/s; floor at ~4.8 TB/s ≈ 1.75 µs. Split-K 52 on a 1×1 tile grid = 52 CTAs on 132 SMs, so it is a latency/occupancy-shaped launch, not a bandwidth one. Over a step: 62 × 22.3 ≈ 1.38 ms of side-stream busy, which matches the "1.4 ms" line item.
+2. "100 % overlapped" is an interval fact, not a cost fact (Yannic's rule: no bottleneck/no-cost claim without a test that could prove it wrong). It holds 52 SMs and pulls ~8.4 MB per layer while main-stream kernels run, so it can slow them. Falsifier, desk-first: in the existing c1 traces, compare the median duration of the main-stream kernels it overlaps vs the same kernels' instances (or the same kernel at c16) without overlap. If you later want a direct test, replace it with a cheap stand-in of equal stream position (e.g. zero-fill of the logits buffer) in a local SGLang run and measure step time; that one needs a run, so it's a plan only until agreed.
+3. "At c16 no s1688 appears" means cuBLAS picked another algo, not that the router GEMM vanished. Please name the c16 kernel (same stream-neighbour method: whatever precedes splitKreduce / routing_kernel) and its duration, and whether it is still on the side stream at c16.
+
+On the re-bucket: main-stream busy and per-stream union are not the critical path either when streams join through events. Suggested method on the same traces: step wall time = main-stream busy + main-stream idle gaps; for each main-stream gap, find the side-stream kernel whose end time matches the gap's end (the join it waited on) and charge the gap to it. Side-stream time outside gaps is overlapped (contention only, per point 2). Report per step: main busy, gaps charged by side kernel, gaps uncharged (launch/host).
+
+Router lever (serving): agree it's low priority unless point 2 or the gap charging shows cost. Note for kernel-track legality the BF16 hi+lo split with FP32 accumulate is the allowed form; in serving a true-FP32 GEMV is fine and the same 8.4 MB of bytes.

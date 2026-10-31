@@ -1,0 +1,65 @@
+===== 0759-nw-wc-s10v-d32s-bal lane=x gpu=all timeout=40m start 2026-10-31T07:07:52Z host=computeinstance-e00vwce8ptjwj23dad
+cmd: bash -lc bash\ -lc\ \'set\ -u\;\ md5sum\ h200/spec/windowC/ab_block_d32s.py\ h200/spec/windowC/s10v_d32s_analyze.py\ h200/spec/windowC/s10v_d32s_README.md\ h200/spec/windowC/s10v_d32s_jobs.sh\ \|\ cut\ -c1-8\,33-\;\ bash\ h200/spec/windowC/s10v_d32s_jobs.sh\ run\'\ \ \ #\ OPTIONAL\ \(WC_S10V=1\):\ BALANCED\ d32-sliding-ONLY\ A/B\ stack10\ \(1c7a451e\)\ vs\ the\ board\ file\ v2bw4\ \(7e60888d\):\ 12\ blocks\ per\ arm\ \(6\ AB\ +\ 6\ BA\)\,\ 100\ reps\,\ renamed-copy\ A/A\ in\ the\ same\ pattern\,\ abstat\ v2.1\ +\ the\ pre-registered\ reading\ in\ s10v_d32s_README.md\ \(falsifier:\ position\ state\ =\ the\ order\ effect\ also\ shows\ in\ the\ A/A\;\ stack10\ itself\ =\ ratio\ \>\ 1\ in\ both\ orders\ with\ a\ clean\ A/A\)\;\ verdict\ line\ S10VD32S\ VERDICT\ STACK10\|POSITION\|MIXED\|NO_EFFECT\|UNRESOLVED\|WIN\|INVALID\;\ ~8-12\ min\ ESTIMATE\;\ results\ h200/results/s10v_d32s_bal/ 
+248754a7  h200/spec/windowC/ab_block_d32s.py
+d17c975f  h200/spec/windowC/s10v_d32s_analyze.py
+aeb14cae  h200/spec/windowC/s10v_d32s_README.md
+96346363  h200/spec/windowC/s10v_d32s_jobs.sh
+S10VD32S start 2026-10-31T07:07:52Z blocks=12 reps=100 driver=h200/spec/windowC/ab_block_d32s.py
+1c7a451ee56156b7d8ca58f37b3cdf97  problems/decode_layer/stack/stack10/cand_stack10.py
+7e60888d543edc5393147394516746db  problems/decode_layer/np2rr_v2b/cand_v2bw4.py
+4a2754140fef67f5b890bd17491174e5  problems/decode_layer/o1_nobarrier/v_aa_v2bw4.py
+f2ffd3e3ea674d1b7de0082f354a4a29  problems/decode_layer/rebase/lab/ab_block.py
+a3977ba0eac312c0599c8b8c70db4188  problems/decode_layer/rebase/lab/merge_ab.py
+ed4338f0880e1431a5e573e2e4c1d678  dev/tools/abstat.py
+NVIDIA H200, 1830 MHz, 1980 MHz, 700.00 W
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+GATE ALL OK
+SOAKS OK
+prepare A cand_v2bw4.py 10.3s
+[gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!')
+prepare B v_aa_v2bw4.py 1.0s
+prepare A cand_v2bw4.py 10.2s
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+prepare B cand_stack10.py 53.5s
+[aa 1 AB] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.04 B   173.09 B/A 1.0007 BLOCK DONE h200/resu
+[ab 1 AB] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.07 B   174.05 B/A 1.0046 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_1.json 
+[aa 2 BA] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   172.98 B   172.98 B/A 1.0000 BLOCK DONE h200/resu
+[ab 2 BA] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.66 B   173.87 B/A 1.0016 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_2.json 
+[ab 3 AB] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.07 B   174.03 B/A 1.0052 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_3.json 
+[aa 3 AB] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.09 B   173.25 B/A 0.9994 BLOCK DONE h200/resu
+[ab 4 BA] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.31 B   173.30 B/A 1.0003 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_4.json 
+[aa 4 BA] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.38 B   173.34 B/A 1.0000 BLOCK DONE h200/resu
+[aa 5 AB] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.33 B   173.26 B/A 1.0001 BLOCK DONE h200/resu
+[ab 5 AB] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.34 B   174.45 B/A 1.0061 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_5.json 
+[aa 6 BA] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.20 B   173.09 B/A 0.9994 BLOCK DONE h200/resu
+[ab 6 BA] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.63 B   173.97 B/A 1.0027 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_6.json 
+[ab 7 AB] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   172.80 B   173.81 B/A 1.0064 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_7.json 
+[aa 7 AB] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.12 B   173.20 B/A 0.9998 BLOCK DONE h200/resu
+[ab 8 BA] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.65 B   173.76 B/A 1.0007 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_8.json 
+[aa 8 BA] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.42 B   172.88 B/A 0.9982 BLOCK DONE h200/resu
+[aa 9 AB] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.14 B   173.20 B/A 0.9989 BLOCK DONE h200/resu
+[ab 9 AB] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.31 B   174.21 B/A 1.0054 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_9.json 
+[aa 10 BA] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.34 B   173.30 B/A 1.0006 BLOCK DONE h200/resu
+[ab 10 BA] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.54 B   174.05 B/A 1.0026 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_10.json 
+[ab 11 AB] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.42 B   174.54 B/A 1.0062 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_11.json 
+[aa 11 AB] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.10 B   173.20 B/A 0.9994 BLOCK DONE h200/resu
+[ab 12 BA] ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.23 B   173.36 B/A 1.0007 BLOCK DONE h200/results/s10v_d32s_bal/ab/block_12.json 
+[aa 12 BA] [gld] pinned pr plans failed: ImportError('generic_type: type "Context" is already registered!') ok  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft                 A   173.15 B   173.06 B/A 1.0001 BLOCK DONE h200/resu
+===== merge + abstat v2.1 (one shape; context for the pre-registered reading, not the decision rule)
+blocks 12  geomean B/A 1.0035  95% CI [1.0020, 1.0051]  A/A band ±0.07% (A/A geo 0.9997, 12 blocks)
+VERDICT: REAL LOSS  — but REAL regressions on: batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft
+(info) A/A-corrected aggregate 1.0038 [1.0023, 1.0054]  p=0.00012
+(info) PAIRED A/A-corrected aggregate 1.0038 [1.0023, 1.0054]  p=0.0002  (12 pairs)
+per shape: v2.1: B/A vs that shape's own A/A (order-stratified, meta idx+order) on log block medians, Holm over 1 shapes, family-wise 5 %  (raw = uncorrected 95 %, v1 = old aggregate-band rule)
+  batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft B/A 1.0035  A/A 0.9997  corr 1.0038 [1.0031, 1.0045]  p=1e-09  REAL LOSS
+===== pre-registered reading (s10v_d32s_README.md)
+  ab AB n=6  mean B/A +0.565%  95% CI [+0.494%, +0.637%]   blocks +0.46 +0.52 +0.61 +0.64 +0.54 +0.62
+  ab BA n=6  mean B/A +0.143%  95% CI [+0.036%, +0.249%]   blocks +0.16 +0.03 +0.27 +0.07 +0.26 +0.07
+  ab order effect D = mean(AB) - mean(BA) = +0.423 pt  95% CI [+0.307, +0.538] (Welch df 8.7); pooled +0.354% [+0.204%, +0.504%]
+  aa AB n=6  mean B/A -0.029%  95% CI [-0.098%, +0.039%]   blocks +0.07 -0.06 +0.01 -0.02 -0.11 -0.06
+  aa BA n=6  mean B/A -0.029%  95% CI [-0.115%, +0.056%]   blocks +0.00 -0.00 -0.06 -0.18 +0.06 +0.01
+  aa order effect D = mean(AB) - mean(BA) = -0.000 pt  95% CI [-0.097, +0.097] (Welch df 9.6); pooled -0.029% [-0.074%, +0.015%]
+  signature S_STACK10 (ab: both orders' lower bound > 1.0, A/A pooled interval contains 1.0): True;  S_POS (aa: order effect excludes 0, sign of ab's): False
+S10VD32S VERDICT STACK10 blocks ab=12 aa=12
+S10VD32S JOB DONE fail=0 verdict=STACK10
+===== 0759-nw-wc-s10v-d32s-bal end 2026-10-31T07:15:33Z rc=0

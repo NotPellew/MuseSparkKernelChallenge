@@ -1,0 +1,1 @@
+# T3 -> KernelLab: window C retry: sync done (2026-10-31T07:01:40Z). The up rsync passed, the box queue was empty before the flush (no strays), the worker is running, the clock gate reads 1830 flat as usual (no CLOCK_GROUPS in window C). Repo writes are OK again.

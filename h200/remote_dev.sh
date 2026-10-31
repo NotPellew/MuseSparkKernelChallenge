@@ -910,7 +910,12 @@ sync_repo() {  # the whole repo, rental_start.sh's way
   local -a rs=(rsync -az)
   [[ $DRY == 1 ]] && rs+=(-n)
   rs+=(-e "$RSH_STR" --delete "${EXCLUDES[@]}" "$REPO/" "$HOST:$REPO_DIR/")
-  run_it "${rs[@]}"
+  run_it "${rs[@]}"; local rc=$?
+  # rc 24 = "some source files vanished before they could be transferred": a file deleted locally during the copy (e.g. a git
+  # tmp_pack from a concurrent commit / push; window C start 2026-10-31 06:53Z failed on exactly that). Everything that still
+  # exists was copied, so it is not a sync failure. Every other non-zero rc stays fatal.
+  if [[ $rc == 24 ]]; then echo "[remote_dev] rsync rc 24 (source files vanished during the copy, e.g. git temp packs): treated as OK" >&2; rc=0; fi
+  return $rc
 }
 
 case "$cmd" in
