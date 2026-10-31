@@ -25,10 +25,10 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Active: Sonnet HIGH KPERM3 v3 fixes, Kimi prepare_fast generic review, and Sol formal RTAB design/power-budget
-analysis. BOTH corrected-base reviews completed NEEDS FIX; their merged repairs are with KernelLab, preserving
-reviewed versions. Root plus those three workers fills the four-agent limit. RTAB Option B selected by Yannic:
-formal non-inferiority remains a prerequisite; no new data/timing until risk margin/power/budget agreed.
+Active: Sonnet HIGH KPERM3 v3 fixes and Kimi prepare_fast generic review. Formal RTAB design completed,
+independently sealed, remains a PROPOSAL/HELD. One worker slot is reserved for the next concrete READY FOR
+REVIEW corrected-base/gate or harness release; partial files are not a handoff. BOTH rnx3 reviews NEEDS FIX,
+merged repairs with KernelLab. RTAB Option B remains prerequisite; no new data/timing or numeric risk approval.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -244,7 +244,7 @@ New recovery work (full task IDs, different prefixes):
   Owns only `dev/research/prepare_fast_review_kimi_2026-10-31.md` plus CPU scratch; no source fixes/GPU/build/
   H200/queue/okc/git. Lifecycle, effective loaderidentity, deterministic actual boundary proofs, approval/ASTguards,
   item3 fallbackpreservation and diagnostic draft limits. No old-base promotion/successor emission.
-- **RUNNING**,13:23 CET: NEW Sol6.1 xhigh prospective formal RTAB contract/power-budget design, task
+- **COMPLETE / PROPOSAL HELD**, read13:38 CET: Sol6.1 xhigh prospective formal RTAB contract/power-budget design, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A5827c6a1-fd36-4cb5-8901-6a100b89b73f`.
   Owns `dev/research/rtab_formal_design_sol_2026-10-31.md` and scoped math scripts/receipts in
   `dev/research/rtab_formal_design_2026-10-31/`. No RTAB implementation/device data/prereg edits/hardware/git.
@@ -252,6 +252,13 @@ New recovery work (full task IDs, different prefixes):
   outcomes or statistical convenience. Deliver explicit unapproved engineering-risk options/necessary ownerinput,
   valid paired/stratified error control, power/cost sensitivities and feasible/inconclusive branches. Choice B remains
   HELD until agreement; a proposal/math proof is not permission to collect data or time.
+  Report baef0ec6d98c363063b834f8eebdc688; math manifest cb2711e7fabf09edbb648d5f4e2c88d4,
+  seal2026-10-31 12:37:14UTC, all14 entries verified. Proposed paired discordance CP bound/IUT fixed-N test,
+  exposure/power/cap tables and engineering tau/delta options. NO new KernelLab plan read before seal.
+  Root has NOT approved proposed M2 arm, tau/delta/headroom proxy, exposure bundle, iid assumptions or method;
+  no numerical margin follows from OptionB. Need owner serving justification and independent math/contract
+  review plus blind KernelLab plan comparison before a merged proposal/prereg. If required budget cannot fit,
+  stayheld; no OptionA/budget-driven margin widening. Math-derived counts are not empirical RTAB evidence.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
