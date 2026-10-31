@@ -49,6 +49,7 @@ Everything above this line is the organizers' text, kept byte-identical. This se
   - **Sol 6.1** (codex `gpt-6.1-sol`, xhigh / ultra): strong cross-vendor reviewer, builder, proofs.
   - **Opus 5.5 / Fable 5.1:** hardest design and implementation.
   - **Sonnet 5.5:** always effort high or above.
+  - **Spread the Claude usage (Yannic 10-31):** about 1 in 3 Claude runs, preferably the lower-stakes ones (small edits, rebuilds, extra reviews), go to OpenCode's Anthropic provider (`opencode`, `anthropic/claude-sonnet-5-5` or `anthropic/claude-opus-5-5`). It runs on limited free API credits.
   - **Kimi K3.1 Pro** (thinking max): main independent reviewer and research. At most 2 Kimi sessions at once.
   - **DeepSeek Flash:** extra reviewer only, never the sole reviewer.
   - Ideation rounds get the highest reasoning level each model offers.
