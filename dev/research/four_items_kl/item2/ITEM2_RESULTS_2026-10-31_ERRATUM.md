@@ -1,0 +1,1 @@
+Erratum to ITEM2_RESULTS_2026-10-31.md (5638f90c): the candidate's outputs differ from the local baseline on **2,287** of 4,335 bf16_proj rows (qkv_gate 442, o 17, pooler 541, unpooler 471, router 816), not 2,526. The conclusion (the candidate's own sm_120 kernels ran) is unchanged.
