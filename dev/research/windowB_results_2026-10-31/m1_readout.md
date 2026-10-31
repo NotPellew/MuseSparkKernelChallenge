@@ -13,7 +13,7 @@ Per bs: 3 ncu launches, `--clock-control none`, `--cache-control all`. Stall sha
 ## Rules
 1. Static check (15.4 vector ops/word, 324-instr loop): found vector ops/word 15.38 and 15.38; largest loop 323 instr (README says 324; a difference of 1 instr) -> **PASS** on ops/word (it is the HMUL2/LOP3/PRMT/SHF/IMAD consumer loop: 16 HGMMA per iteration present => a tensor-core loop WAS found, not 'NO tensor-core loop found').
 2. bs256 ALU share >= 50 % AND L >= 50 % of the kernel's stall samples: ALU_ISSUE mean 63.3 % (min 63.0), L share 81.6 % -> **CONDITION MET**.
-   pooled dynamic mix of L at bs256 (mean of 3 launches, % of warp-instr executed): LOP3 23.8, HMUL2 18.9, IMAD 16.5, SHF 9.9, uniform(U*) 8.2, PRMT 4.7, WARPGROUP 4.7, HGMMA/HMMA 4.7, other 2.5, LDS/LDSM 2.4, BRA/branch 1.6, SYNCS(mbar) 1.3, LEA/IADD3/VIADD 0.8
+   pooled dynamic mix of L at bs256 (mean of 3 launches, % of warp-instr executed): LOP3 23.8, HMUL2 18.9, IMAD 16.5, SHF 9.9, uniform(U*) 8.2, PRMT 4.7, HGMMA/HMMA 4.7, WARPGROUP 4.7, other 2.5, LDS/LDSM 2.4, BRA/branch 1.6, SYNCS(mbar) 1.3, LEA/IADD3/VIADD 0.8
    README ceiling formula (non-core share of L's executed instr) x ALU share x L share x kernel time, evaluated as written (a FORMULA READOUT of a pre-registered upper-bound estimate, CLAIMED-type, not a measured saving):
    - variant 1, non-core = LEA/IADD3/VIADD + uniform + branch + other = 13.1 %: 0.131 x 0.633 x 0.816 x 204.13 us = 13.8 us
    - variant 2, + WARPGROUP + SYNCS(mbar) counted as non-core = 19.1 %: 0.191 x 0.633 x 0.816 x 204.13 us = 20.1 us

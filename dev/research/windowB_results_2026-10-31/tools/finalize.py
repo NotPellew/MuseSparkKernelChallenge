@@ -34,6 +34,8 @@ RELABEL = [
     ("clean event time (unstamped arm) minus the stamped phases' sum",
      f"P2 nsys node time (unstamped arm) minus the stamped phases' sum; {RESID_LABEL}"),
     (":: clean event time minus stamped window", f":: P2 nsys node time minus stamped window ({RESID_LABEL})"),
+    # T3 2026-10-31: the generated verdict cell named untested causes ("launch ramp"); the blind reviewers must see no cause in the table
+    ("n/a (measurement-basis residual: launch ramp, stamp overhead)", "n/a (measurement-basis residual; cause not tested)"),
 ]
 
 
