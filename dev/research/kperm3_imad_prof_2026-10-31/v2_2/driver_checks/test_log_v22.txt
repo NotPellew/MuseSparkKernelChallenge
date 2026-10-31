@@ -1,0 +1,26 @@
+PASS S1 frozen constants identical to sealed v2 (shapes/launches/flush/seeds/PINS/EXT_TAG)
+PASS S2 no ALLOWED_BASES / kernel / weight edits: no subprocess, ctypes, nvcc, okc queue in driver
+PASS S3 no kept[i] overwrite
+PASS S4 order: marker JIT < warm loop < BASELINE receipt < cudaProfilerStart < cudaProfilerStop < post fresh < POST receipt
+PASS S5 profiled loop: snapshot_meta before marker, exactly one kernel_fn, collect with meta_L, appended to snaps
+PASS S6 post-stop check iterates over ALL retained snaps and calls check_implementation on each
+PASS S7 extension list has no torch_extensions/np2rrw/okc name filter
+PASS R1 control: rc 0, done, KPIP_PROF_DONE, no CUDA init
+PASS R2 manifest names every checked (shape,launch): 9/9, exact population, distinct raw sha per entry, warm unchecked
+PASS R3 order events: marker_jit < warm < receipt_baseline < profiler_start < profiler_stop < post_fresh < receipt_post
+PASS R4 marker-JIT binary loaded before BASELINE: in baseline (hashed), not drift; marker cubin hash recorded
+PASS R5 main extension identity: mapped, inode + sha256 match; analyzer-compat exts_pre == exts_post (unfiltered)
+PASS R6 receipt scope disclosure present (Triton/CUDA cubin scope, no preimage pin)
+PASS N1 first profiled launch writes wrong K rows (later launches correct): rc 2, no DONE, failed == [(3,0)]
+PASS N2 first profiled launch returns a wrong output: rc 2, failed == [(3,0)] 'hidden mismatch'
+PASS N3 control: last profiled launch K corruption: rc 2, failed == [(3,2)]
+PASS N4 kernel advances seq_lens during profiling: metadata mutation rejected for shape 3 (all launches), 5/11 pass
+PASS N5 first profiled launch writes a history cache row: rejected (cache_history_rows_changed > 0)
+PASS N6 warm call mutates input metadata: rejected before cudaProfilerStart (rc 2, precheck_fail)
+PASS N7 unlisted .so dlopened during a profiled launch: rc 2, mid receipt names it
+PASS N8 unlisted .so dlopened during the post fresh check (name outside v2 filter): rc 2, receipt_diff names it
+PASS N9 main extension file not actually loaded: rc 5 binary_receipt_fail before profiling
+PASS G1 sealed v2 driver PASSES the first-launch K corruption (finding 4 gap reproduced)
+PASS G2 sealed v2 driver catches last-launch corruption (control)
+PASS G3 sealed v2 driver misses an unlisted .so loaded after its exts_pre (finding 5 gap reproduced)
+ALL 25 PASS

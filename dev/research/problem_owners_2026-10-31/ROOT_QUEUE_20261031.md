@@ -1,3 +1,35 @@
+## Current release work — 2026-10-31 19:56:07 UTC
+
+Quiet reporting policy applied to five active owners, no routine progress/launch/receipt forwarding. Kimi decode review completed on actual terminal; historical root +BF16 cancellation still pending, conservative2/2, no new Kimi.
+
+rnx6w source/CPU PASS (reviewda36703d8eee193d9509520c76c0baa5); jobs v5 HOLD B1/B2. Root fixed small exception-publication and JSON exponent-overflow issues in sealed integration bundle697b6020973d2c6a6817103b57194116,17 focused CPU controls, old gates/candidates unchanged. KernelLab notified to integrate exact delta into new job closure/preregs, no new candidate needed solely for this. No duplicate implementation worker.
+
+KPIPv2_2 reviews merged: Sol HOLD concrete geometry/PC attribution false accepts governs despite Grok CLEAR. Root corrected NEW v2_3 seale14642cba9409abd3c97194aca984289,77pins,36 actual analyzerCLI synthetic checks +2 actual fake-supervisor chains PASS; driver byte-identical. New focused independent review dispatch follows. No hardware qualification/release; no data-driven rescue.
+
+Shared outer facility now explicitly assigned to decode owner in NEW h200/outer_job_v1/, no shared helper edits or real host operations from owner. Actual container python3, invocation-wide hardcap, and host-controlled whole-container or genuine cgroup containment required; systemd around docker client alone insufficient. Root retains all operational release/price/VM/queue/clock/fetchstop. No VM start until exact release+adapter clear.
+
+## Current correction — 2026-10-31 19:34:09 UTC
+
+Kimi three-claim overlap explicitly recorded in KIMI_SESSION_RESERVATIONS_20261031.json. Preserve decode's earlier X2 review; BF16 later reservation revoked and parent task_cancel returned cancel_requested, NOT terminal. Historical root cancellation also unconfirmed. No new Kimi launch; no session assumed freed. My incomplete reservation ledger caused the overlap.
+
+Decode X2 correctness-only seal176bf2869d504a4a0b51acd7d6be52cc now exists (owner reports29pins,73CPU checks,2400s hardcap); two exact clean reviews and owner final still required. No timing/P4/nsys requirements added to this correctness-only contact.
+
+KPIPv2_2 Sol exact review HOLD: required geometry absent/nonfinite accepted; PC blocks ambiguously assigned by repeated name/order. Reportdf0d54b4f88dfa93b399ed6480b2e756 verified. Grok frozen review remains running. Old seal remains immutable; no H200 release. Root owns narrow new-version repairs after review merge. Freed Sol slot assigned fresh rnx6 exact correctness-release review, no Kimi use.
+
+## KPIP closest release — 2026-10-31 19:15:47 UTC
+
+Integratedv2_2 frozen forNEWindependentreviews: MD5SUMS1df6388fc73c02525f726415300c5ca5,61pins verified. Reduced3arms T16/32/256x3profiled launches each,1800s wholeattempt. Perlaunchoutput/KV/metadata andloadedmapping receiptsnowbound;40legacy/diagnostic+19binding+actualfake-supervisor controls PASS, driver25authorchecks. Rawcounteronly, no performance/mechanism/adoption. Rootwillnotrununlessexactreviews andconcreteoutertimeout/cleanup/clock/price/closurepreconditions pass. Executablequeueunchanged,VMremainsstopped.
+
+## Live readiness audit — 2026-10-31 18:57:16 UTC
+
+No currentpacket cleared. KPIPv2_2 isclosestcounter-onlyfirstgate: driverfilesand25authorCPUtests nowexist, rootintegration/seal+NEWexactreviewpending. Attentiongate-onlyv2 next afterrepairs/newseal/tworechecks/finalowner. MoE/BF16/prefill notimmediate. Do not startVMuntilready. Decodeowner's ownOpusroutefailed; root reconfiguredsameownerSol6.1xhigh andwokeitunderuserfailureautonomy; oldchildrenstillneedterminal/partialhandoff beforepermittedcontinuation, noquotaaliases/polling.
+
+## Latest held owner work — 2026-10-31 18:49:08 UTC
+
+Attentionv1bothindependentreviewsHOLD; DeepSeekGoMAX isolatedv2repair alreadyowns all acceptedharness/causalcontrolfindings. RootreadFTZdisposition: preserve normativecompilerflag contract, do not convert reviewerPythonFTZsurrogate into automaticarithmeticpatch. NoextraNVCC/GPU or hardwarequalification. MoEv3b sealedauthorpackage+repairedoraclev2 ownerpinsPASS; Terra newindependent-loadAA/reporting andGrokfrozenkernel/source-bindingreview running separately, localcompile3/3spent. M2/M3/M4spills compilerfacts/performanceconfounds; do not close directions from spills alone or block a separately reviewed ready M1 solely on anotherarm's work. No currentowner packet is released.
+
+Rootmetadata/reviews4505acb3pushedclean; KPIPv2_2partialsmallfixsource+CPUproof stillheldunsealed, driverintegrationrequestedKL1941.
+
 # LATEST: autonomous failure recovery, four-hour model cooldown
 
 Read FAILURE_RECOVERY_20261031.md first. Switch failed tasks to other permitted models autonomously; failed-model retry no sooner than4h since latest actual failure, no polling/retry loops or hardware reruns. OpenCodeAnthropic ban remains. Old19:30Anthropicestimate cannot bypass4hcrossover. Max2children/thread and resource/review rules remain.

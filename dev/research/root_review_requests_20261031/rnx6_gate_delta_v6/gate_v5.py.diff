@@ -1,0 +1,21 @@
+--- dev/research/portable_jobs_2026-10-31/j1b_v5/gate_v5.py
++++ dev/research/root_review_requests_20261031/rnx6_gate_delta_v6/gate_v5.py
+@@ -172,9 +172,16 @@
+     raise NonFiniteJSON(f"non-finite JSON constant {name}")
+ 
+ 
++def _finite_float(s):
++    value = float(s)
++    if not math.isfinite(value):
++        raise NonFiniteJSON(f"non-finite JSON float {s}")
++    return value
++
++
+ def loads_strict(s):
+-    """F4: json.loads that rejects NaN / Infinity / -Infinity (a ValueError like any other decode error)."""
+-    return json.loads(s, parse_constant=_no_const)
++    """Reject literal nonfinite constants and exponent overflow at every artifact boundary."""
++    return json.loads(s, parse_constant=_no_const, parse_float=_finite_float)
+ 
+ 
+ def load_strict(path):

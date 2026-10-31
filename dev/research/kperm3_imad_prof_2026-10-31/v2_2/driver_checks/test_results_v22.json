@@ -1,0 +1,136 @@
+{
+ "tests": [
+  {
+   "name": "S1 frozen constants identical to sealed v2 (shapes/launches/flush/seeds/PINS/EXT_TAG)",
+   "pass": true,
+   "detail": "{}"
+  },
+  {
+   "name": "S2 no ALLOWED_BASES / kernel / weight edits: no subprocess, ctypes, nvcc, okc queue in driver",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "S3 no kept[i] overwrite",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "S4 order: marker JIT < warm loop < BASELINE receipt < cudaProfilerStart < cudaProfilerStop < post fresh < POST receipt",
+   "pass": true,
+   "detail": "(420, 428, 443, 465, 482, 531, [443, 543])"
+  },
+  {
+   "name": "S5 profiled loop: snapshot_meta before marker, exactly one kernel_fn, collect with meta_L, appended to snaps",
+   "pass": true,
+   "detail": "for L in range(a.launches):\n    g = i * 100 + L + 1\n    meta_L = snapshot_meta(data[i])\n    klprof_mark[g,](mark, i * 100 + L)\n    sink += flush.sum()\n    out = mod.kernel_fn(data[i], state)\n    try:\n        raw, err = (reference.collect(with_cache(meta_L, data[i]), out).clone(), None)\n    except Ex"
+  },
+  {
+   "name": "S6 post-stop check iterates over ALL retained snaps and calls check_implementation on each",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "S7 extension list has no torch_extensions/np2rrw/okc name filter",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "R1 control: rc 0, done, KPIP_PROF_DONE, no CUDA init",
+   "pass": true,
+   "detail": "({'rc': 0, 'cuda_initialized': False, 'mode': 'ok'}, 'done', 'meric=True meta=True hist=0 | exact\\nKPIP_POST_LAUNCH B_L6F idx=11 launch=0 ok=True numeric=True meta=True hist=0 | exact\\nKPIP_POST_LAUNCH B_L6F idx=11 launch=1 ok=True numeric=True meta=True hist=0 | exact\\nKPIP_POST_LAUNCH B_L6F idx=11 launch=2 ok=True numeric=True meta=True hist=0 | exact\\nKPIP_POST B_L6F idx=3 profiled_all=True pos"
+  },
+  {
+   "name": "R2 manifest names every checked (shape,launch): 9/9, exact population, distinct raw sha per entry, warm unchecked",
+   "pass": true,
+   "detail": "{'expected': 9, 'retained': 9, 'checked': 9, 'passed': 9, 'failed': [], 'population_exact': True, 'warm_checked': 0}"
+  },
+  {
+   "name": "R3 order events: marker_jit < warm < receipt_baseline < profiler_start < profiler_stop < post_fresh < receipt_post",
+   "pass": true,
+   "detail": "['prepare', 'path_gate', 'prechecks', 'marker_jit', 'warm', 'receipt_baseline', 'profiler_start', 'profiler_stop', 'profiled_checks', 'post_fresh', 'receipt_post']"
+  },
+  {
+   "name": "R4 marker-JIT binary loaded before BASELINE: in baseline (hashed), not drift; marker cubin hash recorded",
+   "pass": true,
+   "detail": "(['/tmp/kpipdrv22_dxdxoktb/triton_launcher_marker_fake.so'], [])"
+  },
+  {
+   "name": "R5 main extension identity: mapped, inode + sha256 match; analyzer-compat exts_pre == exts_post (unfiltered)",
+   "pass": true,
+   "detail": "{'path': '/tmp/kpipdrv22_dxdxoktb/okc_moe_main_kp3l6f_fake.so', 'module': 'okc_moe_main_fake', 'sha256': '27fa6c6cb94fb5b099ead61758a300dbc392d1dbf307fff6c16a9b8e57fdc9de', 'realpath': '/tmp/kpipdrv22_dxdxoktb/okc_moe_main_kp3l6f_fake.so', 'mapped': True, 'mapped_inode': 601915, 'mapped_dev': '00:2f', 'mapped_sha256': '27fa6c6cb94fb5b099ead61758a300dbc392d1dbf307fff6c16a9b8e57fdc9de', 'identity_ok"
+  },
+  {
+   "name": "R6 receipt scope disclosure present (Triton/CUDA cubin scope, no preimage pin)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "N1 first profiled launch writes wrong K rows (later launches correct): rc 2, no DONE, failed == [(3,0)]",
+   "pass": true,
+   "detail": "({'rc': 2, 'cuda_initialized': False, 'mode': 'kv_first'}, [(3, 0)])"
+  },
+  {
+   "name": "N2 first profiled launch returns a wrong output: rc 2, failed == [(3,0)] 'hidden mismatch'",
+   "pass": true,
+   "detail": "({'rc': 2, 'cuda_initialized': False, 'mode': 'out_first'}, [(3, 0)])"
+  },
+  {
+   "name": "N3 control: last profiled launch K corruption: rc 2, failed == [(3,2)]",
+   "pass": true,
+   "detail": "({'rc': 2, 'cuda_initialized': False, 'mode': 'kv_last'}, [(3, 2)])"
+  },
+  {
+   "name": "N4 kernel advances seq_lens during profiling: metadata mutation rejected for shape 3 (all launches), 5/11 pass",
+   "pass": true,
+   "detail": "({'rc': 2, 'cuda_initialized': False, 'mode': 'seq_advance'}, [(3, 0), (3, 1), (3, 2)], {'profiled_ok': False, 'profiled_launches_checked': 3, 'profiled_msg': 'L0:FAIL exact; L1:FAIL exact; L2:FAIL exact', 'meta_end_unchanged': False, 'meta_end_diff': ['seq_lens: values'], 'cache_history_rows_changed': 64, 'post_fresh_ok': True, 'post_fresh_msg': 'exact'})"
+  },
+  {
+   "name": "N5 first profiled launch writes a history cache row: rejected (cache_history_rows_changed > 0)",
+   "pass": true,
+   "detail": "({'rc': 2, 'cuda_initialized': False, 'mode': 'hist_first'}, {'profiled_ok': False, 'profiled_launches_checked': 3, 'profiled_msg': 'L0:FAIL exact; L1:FAIL exact; L2:FAIL exact', 'meta_end_unchanged': True, 'meta_end_diff': [], 'cache_history_rows_changed': 1, 'post_fresh_ok': True, 'post_fresh_msg': 'exact'})"
+  },
+  {
+   "name": "N6 warm call mutates input metadata: rejected before cudaProfilerStart (rc 2, precheck_fail)",
+   "pass": true,
+   "detail": "({'rc': 2, 'cuda_initialized': False, 'mode': 'warm_mutate'}, 'precheck_fail', [\"idx 5: input mutated by pre-check/warm calls: meta ['seq_lens: values'] cache_history_rows 64\"])"
+  },
+  {
+   "name": "N7 unlisted .so dlopened during a profiled launch: rc 2, mid receipt names it",
+   "pass": true,
+   "detail": "({'rc': 2, 'cuda_initialized': False, 'mode': 'load_unlisted_profiled'}, {'fail': ['newly loaded mapping after baseline: /tmp/kpipdrv22_o42j3136/libunlisted_helper_prof.so'], 'diag': [], 'n_files': 49})"
+  },
+  {
+   "name": "N8 unlisted .so dlopened during the post fresh check (name outside v2 filter): rc 2, receipt_diff names it",
+   "pass": true,
+   "detail": "({'rc': 2, 'cuda_initialized': False, 'mode': 'load_unlisted_post'}, ['newly loaded mapping after baseline: /tmp/kpipdrv22_btb24l16/libunlisted_helper_post.so'])"
+  },
+  {
+   "name": "N9 main extension file not actually loaded: rc 5 binary_receipt_fail before profiling",
+   "pass": true,
+   "detail": "({'rc': 5, 'cuda_initialized': False, 'mode': 'ext_unmapped'}, 'binary_receipt_fail', ['main extension /tmp/kpipdrv22_dhe9iutw/okc_moe_main_kp3l6f_fake.so not mapped with matching inode/sha256'])"
+  },
+  {
+   "name": "G1 sealed v2 driver PASSES the first-launch K corruption (finding 4 gap reproduced)",
+   "pass": true,
+   "detail": "({'rc': 0, 'cuda_initialized': False, 'mode': 'kv_first'}, 'done')"
+  },
+  {
+   "name": "G2 sealed v2 driver catches last-launch corruption (control)",
+   "pass": true,
+   "detail": "{'rc': 2, 'cuda_initialized': False, 'mode': 'kv_last'}"
+  },
+  {
+   "name": "G3 sealed v2 driver misses an unlisted .so loaded after its exts_pre (finding 5 gap reproduced)",
+   "pass": true,
+   "detail": "({'rc': 0, 'cuda_initialized': False, 'mode': 'load_unlisted_post'}, 'done')"
+  }
+ ],
+ "n": 25,
+ "failed": [],
+ "python": "3.12.14",
+ "driver_md5": "c2c6a89d40f3f98b60b159a2db26c260",
+ "fx_md5": "b68278bd92edf3739a58a76b6c5cffd4",
+ "test_md5": "beba96db72fb0497ff3bf45e0655b322",
+ "v2_driver_md5": "3b8a45699e3d4fe565d86677a8e59486"
+}

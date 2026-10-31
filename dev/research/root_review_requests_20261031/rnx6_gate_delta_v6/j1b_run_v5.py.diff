@@ -1,0 +1,17 @@
+--- dev/research/portable_jobs_2026-10-31/j1b_v5/j1b_run_v5.py
++++ dev/research/root_review_requests_20261031/rnx6_gate_delta_v6/j1b_run_v5.py
+@@ -187,6 +187,13 @@
+         try:
+             if LMOD:
+                 LMOD[0].contain([], "wrapper exception")   # settle owned work before any output
+-            os.write(1, f"J1B RUN VERDICT INVALID wrapper exception {type(ex).__name__} (exit 3)\n".encode())
+         finally:
++            # Root B1 delta: last-resort diagnostics must never wait on the output sink.
++            # The process rc=3 is authoritative even if no diagnostic/sidecar can be published.
++            try:
++                os.set_blocking(1, False)
++                tag = os.environ.get("J1B_RUN_TAG", "J1B")
++                os.write(1, f"{tag} RUN VERDICT INVALID wrapper exception {type(ex).__name__} (exit 3)\n".encode())
++            except BaseException:
++                pass
+             os._exit(3)

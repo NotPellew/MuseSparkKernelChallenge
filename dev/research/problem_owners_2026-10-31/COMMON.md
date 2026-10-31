@@ -1,5 +1,7 @@
 # Kernel problem owners — current shared instructions
 
+Read QUIET_REPORTING_20261031.md: routine state stays in files; wake root only for ready H200 packets, decision-changing results, or blockers needing root action. No acknowledgement-only or launch/partial-progress updates.
+
 User requested dedicated owners for five challenge problems; the sixth serving owner stays DORMANT at his request. All share this checkout: preserve other workers' files, frozen sources and sealed evidence. Read AGENTS.md, your own TASK.md and current dev/research/T3_TASKS.md.
 
 ## Current authority
