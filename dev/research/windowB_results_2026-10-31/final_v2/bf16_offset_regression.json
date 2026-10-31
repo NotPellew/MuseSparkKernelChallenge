@@ -1,0 +1,263 @@
+{
+ "what": "offset_us = P1 clean event (process A p50 minus replay overhead) - nsys span (first kernel start -> last kernel end), per shape; free regression over the 30 bf16 shapes, no timing changed",
+ "n_shapes": 30,
+ "offset_us": {
+  "mean": 0.6587999999999999,
+  "min": 0.414,
+  "max": 0.994,
+  "sd": 0.1269510902290517
+ },
+ "offset_vs_nsys_span_us": {
+  "n": 30,
+  "slope": 0.012432266140093857,
+  "intercept": 0.527276570050719,
+  "r2": 0.339413935734183,
+  "slope_stderr": 0.003277714722498563,
+  "x_mean": 10.579199999999998,
+  "x_min": 3.84,
+  "x_max": 23.52
+ },
+ "offset_vs_node_count": {
+  "n": 30,
+  "slope": null,
+  "intercept": null,
+  "r2": null,
+  "slope_stderr": null,
+  "x_mean": 1.0,
+  "x_min": 1.0,
+  "x_max": 1.0,
+  "degenerate": "the regressor is constant (zero variance): the regression is not defined"
+ },
+ "p1_vs_nsys_span": {
+  "n": 30,
+  "slope": 1.012432266140094,
+  "intercept": 0.5272765700507183,
+  "r2": 0.9997066129470558,
+  "slope_stderr": 0.003277714722498574,
+  "x_mean": 10.579199999999998,
+  "x_min": 3.84,
+  "x_max": 23.52
+ },
+ "offset_pct_of_p1": {
+  "mean": 8.135569197180404,
+  "min": 3.1793048973143763,
+  "max": 16.826923076923077
+ },
+ "node_count": {
+  "min": 1,
+  "max": 1,
+  "definition": "kernel rows (op_type kernel, aux nodes included) of the shape in the numeric table"
+ },
+ "shapes": [
+  {
+   "shape": "m=1 layer=qkv_gate load=decode 1",
+   "nsys_span_us": 9.376,
+   "p1_clean_us": 9.79,
+   "offset_us": 0.414,
+   "nodes": 1
+  },
+  {
+   "shape": "m=1 layer=o load=decode 1",
+   "nsys_span_us": 4.992,
+   "p1_clean_us": 5.57,
+   "offset_us": 0.578,
+   "nodes": 1
+  },
+  {
+   "shape": "m=1 layer=pooler load=decode 1",
+   "nsys_span_us": 13.44,
+   "p1_clean_us": 14.02,
+   "offset_us": 0.58,
+   "nodes": 1
+  },
+  {
+   "shape": "m=1 layer=unpooler load=decode 1",
+   "nsys_span_us": 3.936,
+   "p1_clean_us": 4.46,
+   "offset_us": 0.524,
+   "nodes": 1
+  },
+  {
+   "shape": "m=1 layer=router load=decode 1",
+   "nsys_span_us": 3.84,
+   "p1_clean_us": 4.35,
+   "offset_us": 0.51,
+   "nodes": 1
+  },
+  {
+   "shape": "m=16 layer=qkv_gate load=decode 16",
+   "nsys_span_us": 10.048,
+   "p1_clean_us": 10.56,
+   "offset_us": 0.512,
+   "nodes": 1
+  },
+  {
+   "shape": "m=16 layer=o load=decode 16",
+   "nsys_span_us": 5.472,
+   "p1_clean_us": 6.05,
+   "offset_us": 0.578,
+   "nodes": 1
+  },
+  {
+   "shape": "m=16 layer=pooler load=decode 16",
+   "nsys_span_us": 13.6,
+   "p1_clean_us": 14.24,
+   "offset_us": 0.64,
+   "nodes": 1
+  },
+  {
+   "shape": "m=16 layer=unpooler load=decode 16",
+   "nsys_span_us": 13.504,
+   "p1_clean_us": 14.13,
+   "offset_us": 0.626,
+   "nodes": 1
+  },
+  {
+   "shape": "m=16 layer=router load=decode 16",
+   "nsys_span_us": 4.288,
+   "p1_clean_us": 4.8,
+   "offset_us": 0.512,
+   "nodes": 1
+  },
+  {
+   "shape": "m=32 layer=qkv_gate load=decode 32",
+   "nsys_span_us": 11.776,
+   "p1_clean_us": 12.43,
+   "offset_us": 0.654,
+   "nodes": 1
+  },
+  {
+   "shape": "m=32 layer=o load=decode 32",
+   "nsys_span_us": 5.76,
+   "p1_clean_us": 6.34,
+   "offset_us": 0.58,
+   "nodes": 1
+  },
+  {
+   "shape": "m=32 layer=pooler load=decode 32",
+   "nsys_span_us": 15.936,
+   "p1_clean_us": 16.93,
+   "offset_us": 0.994,
+   "nodes": 1
+  },
+  {
+   "shape": "m=32 layer=unpooler load=decode 32",
+   "nsys_span_us": 15.456,
+   "p1_clean_us": 16.22,
+   "offset_us": 0.764,
+   "nodes": 1
+  },
+  {
+   "shape": "m=32 layer=router load=decode 32",
+   "nsys_span_us": 5.088,
+   "p1_clean_us": 5.76,
+   "offset_us": 0.672,
+   "nodes": 1
+  },
+  {
+   "shape": "m=8 layer=qkv_gate load=verify 1",
+   "nsys_span_us": 9.312,
+   "p1_clean_us": 9.92,
+   "offset_us": 0.608,
+   "nodes": 1
+  },
+  {
+   "shape": "m=8 layer=o load=verify 1",
+   "nsys_span_us": 4.992,
+   "p1_clean_us": 5.7,
+   "offset_us": 0.708,
+   "nodes": 1
+  },
+  {
+   "shape": "m=8 layer=pooler load=verify 1",
+   "nsys_span_us": 13.472,
+   "p1_clean_us": 14.14,
+   "offset_us": 0.668,
+   "nodes": 1
+  },
+  {
+   "shape": "m=8 layer=unpooler load=verify 1",
+   "nsys_span_us": 4.16,
+   "p1_clean_us": 4.86,
+   "offset_us": 0.7,
+   "nodes": 1
+  },
+  {
+   "shape": "m=8 layer=router load=verify 1",
+   "nsys_span_us": 4.096,
+   "p1_clean_us": 4.7,
+   "offset_us": 0.604,
+   "nodes": 1
+  },
+  {
+   "shape": "m=128 layer=qkv_gate load=verify 16",
+   "nsys_span_us": 13.472,
+   "p1_clean_us": 14.24,
+   "offset_us": 0.768,
+   "nodes": 1
+  },
+  {
+   "shape": "m=128 layer=o load=verify 16",
+   "nsys_span_us": 6.464,
+   "p1_clean_us": 7.26,
+   "offset_us": 0.796,
+   "nodes": 1
+  },
+  {
+   "shape": "m=128 layer=pooler load=verify 16",
+   "nsys_span_us": 20.256,
+   "p1_clean_us": 20.9,
+   "offset_us": 0.644,
+   "nodes": 1
+  },
+  {
+   "shape": "m=128 layer=unpooler load=verify 16",
+   "nsys_span_us": 18.368,
+   "p1_clean_us": 19.17,
+   "offset_us": 0.802,
+   "nodes": 1
+  },
+  {
+   "shape": "m=128 layer=router load=verify 16",
+   "nsys_span_us": 6.112,
+   "p1_clean_us": 6.78,
+   "offset_us": 0.668,
+   "nodes": 1
+  },
+  {
+   "shape": "m=256 layer=qkv_gate load=verify 32",
+   "nsys_span_us": 16.992,
+   "p1_clean_us": 17.7,
+   "offset_us": 0.708,
+   "nodes": 1
+  },
+  {
+   "shape": "m=256 layer=o load=verify 32",
+   "nsys_span_us": 8.48,
+   "p1_clean_us": 9.06,
+   "offset_us": 0.58,
+   "nodes": 1
+  },
+  {
+   "shape": "m=256 layer=pooler load=verify 32",
+   "nsys_span_us": 23.52,
+   "p1_clean_us": 24.3,
+   "offset_us": 0.78,
+   "nodes": 1
+  },
+  {
+   "shape": "m=256 layer=unpooler load=verify 32",
+   "nsys_span_us": 23.264,
+   "p1_clean_us": 24.22,
+   "offset_us": 0.956,
+   "nodes": 1
+  },
+  {
+   "shape": "m=256 layer=router load=verify 32",
+   "nsys_span_us": 7.904,
+   "p1_clean_us": 8.54,
+   "offset_us": 0.636,
+   "nodes": 1
+  }
+ ]
+}

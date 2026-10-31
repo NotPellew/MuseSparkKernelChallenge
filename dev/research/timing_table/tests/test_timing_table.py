@@ -246,6 +246,13 @@ class Roles(unittest.TestCase):
             bad = [r["kernel"] for r in rows if r["role"] == "unmapped"]
             self.assertEqual(bad, [], msg=cfg["table"])
 
+    def test_sk2_d32_pooler_unpooler(self):
+        """graph order at T=32 (stack10 / v2bw4 nsys, d32s / d32f): qkv, attn, o, _boundary1, sk2<..2,5> = POOLER, router, _route_split, MoE, sk2<4,..,3> = UNPOOLER
+        (source: bfp_SK2_PICK (pooler, 32) = pooler32_r144 NT=2, (unpooler, 32) = unpooler32_r144 NT=4)"""
+        from tt.roles import SK2_ROLE
+        self.assertEqual(SK2_ROLE[(2, 32, 2, 2, 2, 2, 5)], "pooler")
+        self.assertEqual(SK2_ROLE[(2, 32, 4, 2, 2, 2, 3)], "unpooler")
+
 
 class TableRules(unittest.TestCase):
     def test_verdict_threshold(self):

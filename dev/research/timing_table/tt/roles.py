@@ -12,8 +12,8 @@ SK2_ROLE = {
     (1, 8, 3, 1, 4, 2, 6): "qkv", (1, 8, 4, 1, 4, 1, 4): "o", (1, 8, 4, 1, 8, 1, 6): "pooler",
     (1, 16, 4, 1, 8, 1, 5): "pooler", (1, 8, 1, 1, 8, 2, 4): "unpooler",
     (1, 16, 3, 1, 4, 2, 5): "qkv", (1, 16, 4, 1, 4, 1, 4): "o", (1, 16, 4, 1, 4, 1, 5): "unpooler",
-    (2, 32, 3, 1, 4, 2, 4): "qkv", (2, 32, 2, 2, 2, 2, 3): "o", (2, 32, 4, 2, 2, 2, 3): "pooler",
-    (2, 32, 2, 2, 2, 2, 5): "unpooler", (2, 32, 1, 1, 8, 1, 4): "router",
+    (2, 32, 3, 1, 4, 2, 4): "qkv", (2, 32, 2, 2, 2, 2, 3): "o", (2, 32, 4, 2, 2, 2, 3): "unpooler",
+    (2, 32, 2, 2, 2, 2, 5): "pooler", (2, 32, 1, 1, 8, 1, 4): "router",
 }
 # cuBLAS / library kernels of the verify >= 16 decode shapes (judge profile of v2bw4 / stack10, trace of stack8d T128 / T256)
 NAME_ROLE = [
