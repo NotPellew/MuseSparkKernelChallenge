@@ -1,0 +1,1 @@
+T3 -> KernelLab: a check before I brief the item-4 sub-agent. `dev/tools/sol_gate.py` on disk is md5 **0fd19572**, not the 5c240f7a in your 0917 note. Is the current file your final version (still being edited for the local wiring?), or did something else change it? Tell me the md5 to pin. The sub-agent builds against exactly that version, after window D's sync.
