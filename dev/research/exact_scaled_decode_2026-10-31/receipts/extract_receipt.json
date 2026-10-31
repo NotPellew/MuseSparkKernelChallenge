@@ -1,0 +1,400 @@
+{
+ "base_vs_serv_equal": {
+  "bmul2": true,
+  "bmul2h": true,
+  "bmul2l": true,
+  "dq4": true
+ },
+ "defines_seen": {
+  "#define OKC_DQ7 0": 1,
+  "#define OKC_DQIMAD 1": 1,
+  "#define OKC_PRMTSC": 1,
+  "#define OKC_WGSGS 2": 1,
+  "#define OKC_WGSSC2 1": 1
+ },
+ "device_functions": {
+  "BASE": {
+   "SCDK": {
+    "anchor_count": 1,
+    "text": "#define SCDK(word, b, k16) (__byte_perm((word), 0u, 0x4040u | ((b) * 0x0101u)) * (k16) + 0x5C005C00u)"
+   },
+   "TWO62": {
+    "anchor_count": 1,
+    "text": "constexpr float TWO62 = 4.611686018427388e18f;"
+   },
+   "bmul2": {
+    "anchor_count": 1,
+    "sha256": "4f9801530e41961bc688c269ad7fabb14ffcbb18fbdb4ceaff12e7ed37a63511",
+    "text": "__device__ __forceinline__ uint32_t bmul2(uint32_t a, uint32_t b) {\n  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), *reinterpret_cast<__nv_bfloat162*>(&b));\n  return *reinterpret_cast<uint32_t*>(&r);\n}"
+   },
+   "bmul2h": {
+    "anchor_count": 1,
+    "sha256": "2fc787fda24233acc46e9ecd470081c119854dbfb997d029a782baa805497d50",
+    "text": "__device__ __forceinline__ uint32_t bmul2h(uint32_t a, uint32_t b) {\n  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), __high2bfloat162(*reinterpret_cast<__nv_bfloat162*>(&b)));\n  return *reinterpret_cast<uint32_t*>(&r);\n}"
+   },
+   "bmul2l": {
+    "anchor_count": 1,
+    "sha256": "87924c07ac7e7ebe26f7688d86bca4cd8e5ec3f596afe83dfaa37f576390c554",
+    "text": "__device__ __forceinline__ uint32_t bmul2l(uint32_t a, uint32_t b) {\n  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), __low2bfloat162(*reinterpret_cast<__nv_bfloat162*>(&b)));\n  return *reinterpret_cast<uint32_t*>(&r);\n}"
+   },
+   "dq4": {
+    "anchor_count": 1,
+    "sha256": "418f6712c392401e9042369a3d1d46c0bcc47a73ed67c58f68c8f183cae96dc8",
+    "text": "__device__ __forceinline__ void dq4(uint32_t q, uint32_t& r0, uint32_t& r1, uint32_t& r2, uint32_t& r3) {\n  constexpr uint32_t M = 0x81C081C0u;\n  r0 = q & M;\n  r1 = __funnelshift_r(q, q, 6) & M;\n  r2 = __funnelshift_r(q, q, 10) & M;\n#if OKC_DQ7\n  // DQ7 bit layout (template DQ7 = True): 7 ALU + 2 IMAD.SHL per 8 weights. Register sources partition the word:\n  // r0 bits as stored, r1 = word << 4, r2 = rotl 10, r3 = word << 6 (6 bits) | rotl 14 (the two e1 bits)\n  r1 = (q * 16u) & M;\n  r2 = __funnelshift_l(q, q, 10) & M;\n  r3 = ((q * 64u) & 0x80C080C0u) | (__funnelshift_l(q, q, 14) & 0x01000100u);\n  return;\n#endif\n#if OKC_DQIMAD\n  // bits kept by 0x81808180 never wrap, so the left rotate is a plain shift: as a multiply it runs on the FMA pipe\n  // (IMAD.SHL) instead of the ALU pipe the rest of the decode saturates\n  r3 = ((q * 16u) & 0x81808180u) | (__funnelshift_r(q, q, 4) & 0x00400040u);\n#else\n  r3 = (__funnelshift_l(q, q, 4) & 0x81808180u) | (__funnelshift_r(q, q, 4) & 0x00400040u);\n#endif\n}"
+   }
+  },
+  "SERV": {
+   "SCDK": {
+    "anchor_count": 1,
+    "text": "#define SCDK(word, b, k16) (__byte_perm((word), 0u, 0x4040u | ((b) * 0x0101u)) * (k16) + 0x5C005C00u)"
+   },
+   "TWO62": {
+    "anchor_count": 1,
+    "text": "constexpr float TWO62 = 4.611686018427388e18f;"
+   },
+   "bmul2": {
+    "anchor_count": 1,
+    "sha256": "4f9801530e41961bc688c269ad7fabb14ffcbb18fbdb4ceaff12e7ed37a63511",
+    "text": "__device__ __forceinline__ uint32_t bmul2(uint32_t a, uint32_t b) {\n  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), *reinterpret_cast<__nv_bfloat162*>(&b));\n  return *reinterpret_cast<uint32_t*>(&r);\n}"
+   },
+   "bmul2h": {
+    "anchor_count": 1,
+    "sha256": "2fc787fda24233acc46e9ecd470081c119854dbfb997d029a782baa805497d50",
+    "text": "__device__ __forceinline__ uint32_t bmul2h(uint32_t a, uint32_t b) {\n  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), __high2bfloat162(*reinterpret_cast<__nv_bfloat162*>(&b)));\n  return *reinterpret_cast<uint32_t*>(&r);\n}"
+   },
+   "bmul2l": {
+    "anchor_count": 1,
+    "sha256": "87924c07ac7e7ebe26f7688d86bca4cd8e5ec3f596afe83dfaa37f576390c554",
+    "text": "__device__ __forceinline__ uint32_t bmul2l(uint32_t a, uint32_t b) {\n  __nv_bfloat162 r = __hmul2(*reinterpret_cast<__nv_bfloat162*>(&a), __low2bfloat162(*reinterpret_cast<__nv_bfloat162*>(&b)));\n  return *reinterpret_cast<uint32_t*>(&r);\n}"
+   },
+   "dq4": {
+    "anchor_count": 1,
+    "sha256": "418f6712c392401e9042369a3d1d46c0bcc47a73ed67c58f68c8f183cae96dc8",
+    "text": "__device__ __forceinline__ void dq4(uint32_t q, uint32_t& r0, uint32_t& r1, uint32_t& r2, uint32_t& r3) {\n  constexpr uint32_t M = 0x81C081C0u;\n  r0 = q & M;\n  r1 = __funnelshift_r(q, q, 6) & M;\n  r2 = __funnelshift_r(q, q, 10) & M;\n#if OKC_DQ7\n  // DQ7 bit layout (template DQ7 = True): 7 ALU + 2 IMAD.SHL per 8 weights. Register sources partition the word:\n  // r0 bits as stored, r1 = word << 4, r2 = rotl 10, r3 = word << 6 (6 bits) | rotl 14 (the two e1 bits)\n  r1 = (q * 16u) & M;\n  r2 = __funnelshift_l(q, q, 10) & M;\n  r3 = ((q * 64u) & 0x80C080C0u) | (__funnelshift_l(q, q, 14) & 0x01000100u);\n  return;\n#endif\n#if OKC_DQIMAD\n  // bits kept by 0x81808180 never wrap, so the left rotate is a plain shift: as a multiply it runs on the FMA pipe\n  // (IMAD.SHL) instead of the ALU pipe the rest of the decode saturates\n  r3 = ((q * 16u) & 0x81808180u) | (__funnelshift_r(q, q, 4) & 0x00400040u);\n#else\n  r3 = (__funnelshift_l(q, q, 4) & 0x81808180u) | (__funnelshift_r(q, q, 4) & 0x00400040u);\n#endif\n}"
+   }
+  }
+ },
+ "dq4_dq7_branch": [
+  "r1 = (q * 16u) & M;",
+  "r2 = __funnelshift_l(q, q, 10) & M;",
+  "r3 = ((q * 64u) & 0x80C080C0u) | (__funnelshift_l(q, q, 14) & 0x01000100u);",
+  "return;"
+ ],
+ "dq4_prelude": [
+  "constexpr uint32_t M = 0x81C081C0u;",
+  "r0 = q & M;"
+ ],
+ "facts": {
+  "DQ7_active": "DQ7=True (py) -> _ma_ext appends -DOKC_DQ7=1; _moe_build calls _ma_ext; so the DQ7 branch of dq4 is the executed one",
+  "WGS_loop_defines": "OKC_WGS=1 OKC_NW=16 OKC_PRMTSC=1(suffix when scales exact) OKC_WGSSC2=1(default) OKC_WGSGS=2",
+  "accepted_scale_bytes": "0x08..0x7E (positive normal E4M3FN); _ma_scales_prmt_exact rejects any byte <0x08 or >0x7E in w13_sf or w2_sf",
+  "convention": "dq4 gives e2m1*2^-126 (bf16 subnormal for |v|=0.5); sgp = e4m3*2^64; product e2m1*e4m3*2^-62; epilogue gsc = gs*TWO62 (=2^62)"
+ },
+ "note": "AST/text extraction only: no candidate imported, executed or generated",
+ "python_side": {
+  "DQ7": {
+   "lineno": 9358,
+   "value": true
+  },
+  "NP_WGS_ONLY": {
+   "lineno": 349,
+   "value": true
+  },
+  "_MA_PRMT_SCALES": {
+   "lineno": 9227,
+   "value": true
+  },
+  "_MA_SFX_IF_PRMT": {
+   "lineno": 9228,
+   "value": [
+    "-DOKC_PRMTSC=1"
+   ]
+  },
+  "_NP_E2M1": {
+   "lineno": 15128,
+   "value": [
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    3.0,
+    4.0,
+    6.0,
+    -0.0,
+    -0.5,
+    -1.0,
+    -1.5,
+    -2.0,
+    -3.0,
+    -4.0,
+    -6.0
+   ]
+  },
+  "_REG_HJ": {
+   "lineno": 9354,
+   "value": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  "_ma_ext": {
+   "lineno": 9253,
+   "sha256": "05eebc6109e9e70cf279d2c16734f49c6ad20765e704ff570628bbd947b71dcd"
+  },
+  "_ma_scales_prmt_exact": {
+   "lineno": 9231,
+   "sha256": "bb78f911b1b801cf1e048d34d40b573ddf69c016c5a6f99729b324231eaa185a"
+  },
+  "_moe_build": {
+   "lineno": 9286,
+   "sha256": "006498e5b1ceac0f909a3610e90d13c14f640b6ccfb9d05f82e44d5bd1f0f9e4"
+  },
+  "_pack_codes_nat": {
+   "lineno": 9434,
+   "sha256": "1a05474aa4c7a15312b79b5c51bdf8d2110dcc108ee6598eb78b01f2b1eecca8"
+  },
+  "_stored_pos": {
+   "lineno": 9361,
+   "sha256": "782f31b7218b6c0cca90d0b7573388faba60505b76a62713a2f3f70d13201162"
+  },
+  "_wgs_copy": {
+   "lineno": 9453,
+   "sha256": "3af3d4cf7b188fd83ac9664f5c4b7228aed2d61f1c0590dfbd34b4cea02470a4"
+  }
+ },
+ "sources": {
+  "BASE": {
+   "cuda_bytes": 180922,
+   "cuda_const": "MOE_CUDA_SRC",
+   "md5": "ae0e81fbe59dafdd818c769df12174a2",
+   "path": "problems/decode_layer/stack/stack10r/cand_stack10rnx2w.py",
+   "sha256": "efb2d91fc4e5d1068fc95b2adee710208597cb3ae0a759d12d43f94cb0ece331"
+  },
+  "KP3": {
+   "cuda_bytes": 182557,
+   "cuda_const": "MOE_CUDA_SRC",
+   "md5": "55bf2f5e558b5e23ad86f328352cba82",
+   "path": "problems/decode_layer/kperm3_portable/fixtures/FIXTURE_cand_stack10rnx2w_kperm3.py",
+   "sha256": "735c6b385a4b2e7b2b9105b17c9922deddc58489aa442e2443ef65de339cffb7"
+  },
+  "SERV": {
+   "cuda_bytes": 177943,
+   "cuda_const": "CUDA_SRC",
+   "md5": "832a2eaefea0f102a92c17009a3010a7",
+   "path": "problems/moe_w4a16/unitready/cand_push_c1b.py",
+   "sha256": "4b63ce1528a88e722805d1ee8feac448f78c3d2720c0b9710558035d4f563c88"
+  }
+ },
+ "stage_statements": {
+  "BASE": {
+   "TWO62": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "constexpr float TWO62 = 4.611686018427388e18f;"
+   },
+   "af01": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "af[ci & 1][jj][0] = bmul2l(r0, sgp); af[ci & 1][jj][1] = bmul2h(r1, sgp);"
+   },
+   "af23": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "af[ci & 1][jj][2] = bmul2l(r2, sgp); af[ci & 1][jj][3] = bmul2h(r3, sgp);"
+   },
+   "cwg": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint4 cwg = cwn;"
+   },
+   "dq4_call": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "dq4(q, r0, r1, r2, r3);"
+   },
+   "gsc_A": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const float gsc = p.gsA[e] * TWO62;"
+   },
+   "gsc_B": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const float gsc = p.gsB[e] * TWO62;"
+   },
+   "k16c": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t k16c = 16u + p.zero;  // opaque 16: the scale decode's multiply stays an IMAD (FMA pipe)"
+   },
+   "ld_code0": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "uint4 cwn = *reinterpret_cast<const uint4*>(pc + (wp * 32 + lane) * 16);"
+   },
+   "ld_code_n": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "cwn = *reinterpret_cast<const uint4*>(pc + (((lg + 1) * 4 + wp) * 32 + lane) * 16);"
+   },
+   "ld_sc0": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "uint2 scn = *reinterpret_cast<const uint2*>(pc + 8192 + (wp * 8 + g) * 8);"
+   },
+   "ld_sc_n": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "scn = *reinterpret_cast<const uint2*>(pc + 8192 + (((lg + 1) * 4 + wp) * 8 + g) * 8);"
+   },
+   "q_sel": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t q = js == 0 ? cwg.x : js == 1 ? cwg.y : js == 2 ? cwg.z : cwg.w;"
+   },
+   "scg": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint2 scg = scn;"
+   },
+   "sgp": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t sgp = __byte_perm(sw, 0u, 0x4040u | sb | ((sb + 1u) << 8)) * k16c + 0x5C005C00u;"
+   },
+   "sw_sb": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t sw = js < 2 ? scg.x : scg.y, sb = (uint32_t)(js & 1) * 2u;"
+   }
+  },
+  "KP3": {
+   "TWO62": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "constexpr float TWO62 = 4.611686018427388e18f;"
+   },
+   "af01": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "af[ci & 1][jj][0] = bmul2l(r0, sgp); af[ci & 1][jj][1] = bmul2h(r1, sgp);"
+   },
+   "af23": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "af[ci & 1][jj][2] = bmul2l(r2, sgp); af[ci & 1][jj][3] = bmul2h(r3, sgp);"
+   },
+   "cwg": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint4 cwg = cwn;"
+   },
+   "dq4_call": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "dq4(q, r0, r1, r2, r3);"
+   },
+   "gsc_A": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const float gsc = p.gsA[e] * TWO62;"
+   },
+   "gsc_B": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const float gsc = p.gsB[e] * TWO62;"
+   },
+   "k16c": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t k16c = 16u + p.zero;  // opaque 16: the scale decode's multiply stays an IMAD (FMA pipe)"
+   },
+   "ld_code0": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "uint4 cwn = *reinterpret_cast<const uint4*>(pc + (wp * 32 + lane) * 16);"
+   },
+   "ld_code_n": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "cwn = *reinterpret_cast<const uint4*>(pc + (((lg + 1) * 4 + wp) * 32 + lane) * 16);"
+   },
+   "ld_sc": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint2 scs = *reinterpret_cast<const uint2*>(pc + 8192 + (wp * 32 + lane) * 8);"
+   },
+   "q_sel": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t q = js == 0 ? cwg.x : js == 1 ? cwg.y : js == 2 ? cwg.z : cwg.w;"
+   },
+   "scg": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint2 scg = scs;"
+   },
+   "sgp": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t sgp = __byte_perm(sw, 0u, 0x4040u | sb | ((sb + 1u) << 8)) * k16c + 0x5C005C00u;"
+   },
+   "sw_sb": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t sw = js < 2 ? scg.x : scg.y, sb = (uint32_t)(js & 1) * 2u;"
+   }
+  },
+  "SERV": {
+   "TWO62": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "constexpr float TWO62 = 4.611686018427388e18f;"
+   },
+   "af01": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "af[ci & 1][jj][0] = bmul2l(r0, sgp); af[ci & 1][jj][1] = bmul2h(r1, sgp);"
+   },
+   "af23": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "af[ci & 1][jj][2] = bmul2l(r2, sgp); af[ci & 1][jj][3] = bmul2h(r3, sgp);"
+   },
+   "cwg": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint4 cwg = cwn;"
+   },
+   "dq4_call": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "dq4(q, r0, r1, r2, r3);"
+   },
+   "gsc_A": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const float gsc = p.gsA[e] * TWO62;"
+   },
+   "gsc_B": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const float gsc = p.gsB[e] * TWO62;"
+   },
+   "k16c": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t k16c = 16u + p.zero;  // opaque 16: the scale decode's multiply stays an IMAD (FMA pipe)"
+   },
+   "ld_code0": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "uint4 cwn = *reinterpret_cast<const uint4*>(pc + (wp * 32 + lane) * 16);"
+   },
+   "ld_code_n": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "cwn = *reinterpret_cast<const uint4*>(pc + (((lg + 1) * 4 + wp) * 32 + lane) * 16);"
+   },
+   "ld_sc0": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "uint2 scn = *reinterpret_cast<const uint2*>(pc + 8192 + (wp * 8 + g) * 8);"
+   },
+   "ld_sc_n": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "scn = *reinterpret_cast<const uint2*>(pc + 8192 + (((lg + 1) * 4 + wp) * 8 + g) * 8);"
+   },
+   "q_sel": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t q = js == 0 ? cwg.x : js == 1 ? cwg.y : js == 2 ? cwg.z : cwg.w;"
+   },
+   "scg": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint2 scg = scn;"
+   },
+   "sgp": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t sgp = __byte_perm(sw, 0u, 0x4040u | sb | ((sb + 1u) << 8)) * k16c + 0x5C005C00u;"
+   },
+   "sw_sb": {
+    "line_hits_in_cuda_string": 1,
+    "stmt": "const uint32_t sw = js < 2 ? scg.x : scg.y, sb = (uint32_t)(js & 1) * 2u;"
+   }
+  }
+ },
+ "tool": "extract_arith.py"
+}

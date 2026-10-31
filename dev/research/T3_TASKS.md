@@ -25,9 +25,9 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-On the next worker completion, allocate the freed slot to priority1 below. One inventory at 12:39 CET found three
-implementation workers active (KPERM3 fixes, exact-decode proof, prepare_fast), so root plus those workers fills
-the four-agent concurrency limit. Do not poll them or cancel useful work just to create a review slot.
+At 12:47 CET the completed exact-decode proof freed a slot; priority1 below is now RUNNING as a new Kimi task.
+KPERM3 fixes and prepare_fast remain active. Root plus those two workers and the review fills the four-agent
+limit. Dispatch priority2 on the next completion; do not poll or cancel useful work just to create a slot.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -46,7 +46,7 @@ the four-agent concurrency limit. Do not poll them or cancel useful work just to
    drift versus stable causal arms, and the deliberately unpinned fallback submission.py read: reject unsealed
    executed dependencies, not just pin comments. J2/J2' candidate manifests remain TBD, no release from a harness PASS.
 
-No new review delegate is claimed started by these pending rows. VM stays off until a concrete package is cleared.
+Priority1 is dispatched below; priority2 remains pending. VM stays off until a concrete package is cleared.
 
 ## Recovery after a context handoff or a provider switch (do this first)
 1. Read this thread's current provider without changing it. At recovery on 10-31 11:07 CET it is `codex` /
@@ -145,12 +145,24 @@ New recovery work (full task IDs, different prefixes):
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A3911ba1e-ccc0-4369-b751-d5dac6afd07e`.
   Fix all nine findings in versioned package/helper copies inside kperm3_portable; preserve old prereg/receipts,
   proven mapping and empty approved-base policy. No edits to shared soak/sanitizer/base/J2v2 files, no H200/okc/git.
-- **RUNNING**, 12:21 CET: NEW separate Sonnet HIGH implementation/proof task for exact scaled-FP4 decoding,
+- **COMPLETE**, result read 12:47 CET: separate Sonnet HIGH implementation/proof task for exact scaled-FP4 decoding,
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Af90609ae-44b7-4bcc-8d8a-1f6615820153`.
   Owns `dev/research/exact_scaled_decode_2026-10-31/` and `dev/kb/exact_scaled_decode_2026-10-31.md`.
   CPU-only first milestone: actual packed-path exact-bit proof/mutations and full-stage instruction/live-register
   cost versus KPERM3. No blind-research claim, researcher steering, GPU/H200/queue/okc/git or candidate generation.
   This is the previously authorized promising mechanism in a fresh implementation brief, not the withdrawn Opus add-on.
+  CPU arithmetic proof: current base/KPERM3 packed paths exact on accepted scales 0x08..0x7E, including signed
+  zero in the CPU model; rejected scales demonstrate the PRMT guard is load-bearing. No rejected-scale fallback
+  qualification. Sequence B direct reconstruction is CPU-exact but static isolated-stage decode ops are391 vs223
+  (KPERM3), not a measured speed loss. Approximate32 vs4 live table registers is DERIVED, not full-kernel ptxas.
+  Root defers Sequence B H200 work until cheaper code or actual pipe evidence; overall direction remains OPEN.
+  No GPU/H200 execution/candidate generated. KB md5 2fcc6083eaa8c7014b3f5423685028b7; README
+  607f470806259caa775d3df56aea01f1; MD5SUMS f18e16f567a7735484b04346e44d69e9.
+- **RUNNING**, 12:47 CET: NEW Kimi K3.1 Pro max corrected-base/gate review, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Ad137a932-aab2-4faa-b294-dc4de69ee61e`.
+  Owns only `dev/research/stack10rnx3_review_kimi_2026-10-31.md` plus isolated CPU proofs. Exact rnx3w/rnx3
+  pins and j1b_v2/j3_cold_v2 closure above; all old F1-F6, KEEP/BF16/FP32/Lt identity, actual parser/hook/fallback
+  boundaries. No source edits/GPU/SSH/queue/okc/git. This review does not release hardware or approve base policy.
 - **RUNNING**, 12:27 CET: Sonnet HIGH (OpenCode Anthropic) prepare-speedup implementation, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A2038d8de-ad7e-4602-8375-89ead522c63b`.
   Owns `problems/decode_layer/prepare_fast/` and `dev/kb/prepare_fast_2026-10-31.md`. Implements accepted items1+3:
