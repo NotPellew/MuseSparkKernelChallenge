@@ -11,6 +11,10 @@ Every delegate writes its result to the deliverable path below, so a result surv
    Read such a run's text (`t3_queue read`), note what it says, then `t3_queue cancel` it.
 3. For every open row below: check its deliverable file; if it is missing, call `task_status` with the full task ID.
 4. Read every file in `dev/research/mailbox/to_t3/`.
+5. **If runs failed on a usage limit, restart them one after another, not in a burst (Yannic 10-31).** Start the next only
+   after the previous one finished, preferably on a provider that is not limited. Priority order for today's set:
+   (1) the T3 plan (`9a687e10`), (2) the Idea 2 builder (`54934d48`), (3) the Opus finish (`cce6f69c`),
+   (4) the Sonnet finish (`3586dc67`), (5) the Fable ideation (`bc127322`, the heaviest run).
 
 Provider notes:
 - DeepSeek via Cursor hit its $1 monthly cap (resets Nov 1 UTC); use OpenCode Go (`opencode` / `opencode-go/deepseek-v4.1-flash`, variant max).
