@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """stack10 skew K=30 RATE TEST driver, INTERLEAVED (window C, optional group wc-s10-skew-k30).
 
-Pre-registration v2: dev/research/skew_ratetest_prereg_2026-10-31_v2.md (KernelLab, md5 5007ab3d; amends v1 7bb412f6 BEFORE any K=30 data).
-Scorer v2: dev/research/kl_skew_ratetest_v2.py (md5 b24a0463). v2 adds the A/A side s9onB (a separately loaded copy of s9on, see SIDE_FILES).
+Pre-registration v3: dev/research/skew_ratetest_prereg_2026-10-31_v3.md (KernelLab, md5 449a9ce4; amends v2 5007ab3d / v1 7bb412f6 BEFORE any K=30 data).
+Scorer v3: dev/research/kl_skew_ratetest_v3.py (md5 cf72aa22; T2 one-sided NEW > OLD, small-count guard, PASS-AA flag). v2 added the A/A side s9onB (a separately loaded copy of s9on, see SIDE_FILES).
 This file is the data-taking part only; it decides nothing. It replaces problems/decode_layer/stack/stack10/skew10.py's run phase for this test and
 leaves that file (window B's) untouched: same sides, same cases (skewlib.build_case, same seeds, same default router), same per-call record
 (skew10.snap) and the same file layout the scorer reads: <out>/pt/<side>__<case>.pt = {side, case, error, trap, eager[K], graph[], eager_check,
@@ -54,7 +54,7 @@ SIDES = list(SIDE_FILES)            # s10on s10off s10def s9on s9off s8d s8doff 
 NEW = ["s10on", "s10off", "s10def"]
 OLD = ["s9on", "s9off", "s8d", "s8doff"]
 GRAPH_REPS = 2
-SCORER = REPO / "dev/research/kl_skew_ratetest_v2.py"
+SCORER = REPO / "dev/research/kl_skew_ratetest_v3.py"
 
 
 # ------------------------------------------------------------------------------------------------------------ schedule
@@ -200,6 +200,11 @@ def phase_run(args, out):
         except Exception as e:   # noqa: BLE001
             load_fail[sname] = f"prepare: {type(e).__name__}: {str(e)[:400]}"
             print(f"[skewrr] {sname}: LOAD/PREPARE FAILED {load_fail[sname]}", flush=True)
+    try:   # KernelLab 31s: free device memory once every side is resident (8 sides at once is untested on the H200)
+        fr, tot = torch.cuda.mem_get_info()
+        print(f"[skewrr] all sides loaded: GPU free {fr / 2 ** 30:.1f} of {tot / 2 ** 30:.1f} GiB, allocated {torch.cuda.memory_allocated() / 2 ** 30:.1f} GiB", flush=True)
+    except Exception as e:   # noqa: BLE001
+        print(f"[skewrr] all sides loaded: mem_get_info failed ({type(e).__name__})", flush=True)
     if load_fail:   # INVALID by the pre-registration (all 48 files, no error): write the stubs and stop, no partial salvage
         for sname, text in load_fail.items():
             for name, *_ in wanted:
