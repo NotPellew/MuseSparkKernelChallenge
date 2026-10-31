@@ -1,0 +1,58 @@
+[np1b] t=   0.1s builds
+[np1b] t=   1.0s ma_prepare + bf16_proj
+[np1] moe M=1 coop mode 1
+[np1] moe M=4 coop mode 1
+[np1] moe M=5 coop mode 1
+[np1] moe M=8 coop mode 1
+[np1] moe M=9 coop mode 1
+[np1] moe M=16 coop mode 1
+[np1] moe M=17 coop mode 1
+[np1] moe M=32 coop mode 1
+[np1] moe M=33 coop mode 1
+[np1] moe M=63 coop mode 1
+[np1] moe M=64 coop mode 1
+[np1] moe M=256 coop mode 1
+[np1] moe M=384 coop mode 1
+[np1b] t=   1.0s moe coop sweep
+[np1b] t=   7.5s fa3 + Marlin bank
+[np1b] fused pooler/router worst rel 1.68e-03
+[np1b] t=   7.5s fused pooler/router check
+[np1b] moe vs Marlin worst rel by build: {'tiny': '7.31e-03', 'tiny2': '5.74e-03', 'mid': '5.73e-03', 'main': '5.65e-03'} disabled []
+[np1b] t=   9.2s moe vs Marlin check
+[np2rr] RR on (routing in the fused pooler + router kernel), worst rel 2.2e-03, fused at [1, 3, 8, 12, 16]
+[np1b] t=   9.2s np2rr RR check
+[o1] O1 on (_boundary1 deleted at T <= 8), every token checked, worst rel 5.1e-03 (out < 2.0e-2, update < 2.5e-2), weights 1.0e-04 (< 2e-3), top-8 set vs fp64 changed on 2/114 tokens (all within the reference routing rules)
+[np1b] t=   9.3s o1 check
+[path] T <= 8: O1 ON at T [1, 2, 3, 4, 5, 6, 7, 8], RR ON, router epilogue rw8 (routing warps, with O1) on the agent-attention path; the FA3 fallback runs O1 off with the v2bw4 consumer epilogue; T 9..16: RR ON, router epilogue v2bw4 (consumers)
+[np1b] t=   9.4s warm-up
+[np1b] prepare 9.4s att_ok True ma_ok True bfp True bank True moe_bad []
+[np1] attention coop mode 1
+[np2] v18 prepare 0.0s, check + warm 0.0s, enabled ['o', 'qkv', 'un'], worst rel (qkv 1.7e-03, o 1.7e-03, un 1.7e-03), total 9.4s
+[gld] pr T=128 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[gld] pr T=256 pinned cuBLASLt plan rc 0 rel 9.1e-06 -> on
+[smem] service copy prepared in 9.5 s, _MA_SFX ('-DOKC_PRMTSC=1',)
+[smem] query TINY2: np2rrw_dl_okc_moe_w4a16_v216x_ur_s8b_okc_nw8_okc_tiny1_okc_c...
+[smem] query TINY2 moe_fused<false>: okc_smem_bytes 147328 B, set err 0, get err 0, maxDynamicSharedSizeBytes 147328 B, static 0 B, regs 145, local 0 B (opt-in limit 232448 B)
+[smem] query TINY2 moe_fused<true>: okc_smem_bytes 147328 B, set err 0, get err 0, maxDynamicSharedSizeBytes 147328 B, static 0 B, regs 145, local 0 B (opt-in limit 232448 B)
+[smem] query MID: np2rrw_dl_okc_moe_w4a16_v216x_ur_s8b_okc_nw8_okc_tiny1_okc_s...
+[smem] query MID moe_fused<false>: okc_smem_bytes 147328 B, set err 0, get err 0, maxDynamicSharedSizeBytes 147328 B, static 0 B, regs 152, local 0 B (opt-in limit 232448 B)
+[smem] query MID moe_fused<true>: okc_smem_bytes 147328 B, set err 0, get err 0, maxDynamicSharedSizeBytes 147328 B, static 0 B, regs 152, local 0 B (opt-in limit 232448 B)
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[smem] launch T= 4 (TINY (info)): void okc::moe_fused<false>(okc::Params) shared memory 214912 B, grid [132, 1, 1], block [288, 1, 1]
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[smem] launch T= 5 (TINY2): void okc::moe_fused<false>(okc::Params) shared memory 147328 B, grid [132, 1, 1], block [288, 1, 1]
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[smem] launch T= 8 (TINY2): void okc::moe_fused<false>(okc::Params) shared memory 147328 B, grid [132, 1, 1], block [288, 1, 1]
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[smem] launch T= 9 (MID): void okc::moe_fused<false>(okc::Params) shared memory 147328 B, grid [132, 1, 1], block [288, 1, 1]
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[smem] launch T=16 (MID): void okc::moe_fused<false>(okc::Params) shared memory 147328 B, grid [132, 1, 1], block [288, 1, 1]
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-30 23:52:01 4582:4582 SyncActivityProfilerHandler.cpp:46] profiler_stop
+[smem] launch T=17 (main (info)): void okc::moe_fused<false>(okc::Params) shared memory 231168 B, grid [132, 1, 1], block [576, 1, 1]
+SMEM OK: 147328 B on moe_fused<false> and <true> in TINY2 and MID (attributes) and at every launch T 5, 8, 9, 16
