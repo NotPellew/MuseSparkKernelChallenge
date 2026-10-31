@@ -32,8 +32,8 @@ def add(path, reason, expected=None, algorithm='md5'):
     if rel in expanded:
         return
     expanded.add(rel)
-    if path.name.startswith(('MD5SUMS', 'ROOT_MD5SUMS')) or path.name == 'ARTIFACTS.sha256':
-        algorithm = 'sha256' if path.name == 'ARTIFACTS.sha256' else 'md5'
+    if path.name.startswith(('MD5SUMS', 'ROOT_MD5SUMS')) or path.name in ('ARTIFACTS.sha256', 'MANIFEST.sha256', 'DEPENDENCIES.sha256'):
+        algorithm = 'sha256' if path.name.endswith('.sha256') else 'md5'
         for line in raw.decode().splitlines():
             match = re.fullmatch(r'([a-f0-9]{32}|[a-f0-9]{64})\s+\*?(.+)', line)
             if not match:
@@ -43,8 +43,11 @@ def add(path, reason, expected=None, algorithm='md5'):
             if name.startswith(('dev/', 'problems/', 'h200/')) or not target.is_file():
                 target = ROOT / name
             add(target, rel, seal, algorithm)
-    elif path.name == 'EXTERNAL_PINS.json':
-        for name, seal in json.loads(raw).items():
+    elif path.name in ('EXTERNAL_PINS.json', 'DEPENDENCIES.json'):
+        data = json.loads(raw)
+        for name, seal in data.get('files', data).items():
+            if isinstance(seal, dict):
+                seal = seal['sha256']
             add(ROOT / name, rel, seal, 'sha256')
     elif path.name == 'MANIFEST.json':
         data = json.loads(raw)
@@ -58,6 +61,8 @@ plan_bytes = PLAN.read_bytes()
 plan = json.loads(plan_bytes)
 for job in plan['jobs']:
     add(ROOT / job['manifest'], 'plan:' + job['label'], job['manifest_md5'])
+    for extra in job.get('sync_manifests', []):
+        add(ROOT / extra['path'], 'plan additional closure:' + job['label'], extra['sha256'], 'sha256')
     for arg in job['argv']:
         if arg.startswith(('dev/', 'problems/')) and arg.endswith(('.py', '.sh')):
             add(ROOT / arg, 'runtime entrypoint:' + job['label'])
