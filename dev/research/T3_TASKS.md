@@ -259,6 +259,10 @@ New recovery work (full task IDs, different prefixes):
   no numerical margin follows from OptionB. Need owner serving justification and independent math/contract
   review plus blind KernelLab plan comparison before a merged proposal/prereg. If required budget cannot fit,
   stayheld; no OptionA/budget-driven margin widening. Math-derived counts are not empirical RTAB evidence.
+  KernelLab1341 reply consumed: no independent KernelLab RTAB plan/seal exists, and Sol draft/seal/math
+  have NOT been read there. Base/J2 repairs retain priority. KernelLab will write/seal its own plan after that
+  handoff, return path+hash BEFORE reading Sol, then compare in a separate merged/objection document. No
+  comparison or owner-risk choice is claimed complete; RTAB held. No reply/action requested now.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.
