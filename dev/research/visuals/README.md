@@ -71,3 +71,23 @@ python3 -B dev/research/visuals/build/build_pages.py                          # 
 | `kernels.html` | `128a4f175d9bde949f1d51e82de4b92b` | 860146 |
 | `lifecycle.html` | `2a635f09bfcbfdd6e562c3e475cde3ac` | 866022 |
 | `timeline.html` | `4c36d5ad3705a273d30b0ccbba190395` | 868406 |
+
+## inline.html (compact page for the chat frame)
+`inline.html` (88,060 characters, limit 512,000 per page; target < 450,000): one page of 728 px width, theme CSS variables only (no fixed
+colours, no background on html / body / the outer element), static SVG + a ~10-line hover script, no CDN. Order: (1) lane diagram of stack10 above v2bw4 on a
+shared time axis for d1s, d32s, v16s (kernels by median start / duration, PDL pre-wait windows hatched, idle gaps in µs red, graph head yellow);
+(2) per-kernel table for the same 3 shapes x 2 files (exec, wait before / after, floor + bound, exec / floor, "from trace" / "inference" tag);
+(3) prepare() phase bars for the judge runs (stack10, v2bw4), the window-C cold run and a warm run, with the timed boundary marked.
+Every number is read from `data/model.json` by `build/build_inline.py`; `--check` re-reads the model independently, compares every table cell, box, band and
+bar with it, and opens the page headless (agent-browser, width 728, light + dark theme variables injected by a throw-away wrapper) -> `data/check_inline.json`.
+```bash
+python3 -B dev/research/visuals/build/build_inline.py --check      # CPU only; writes inline.html + data/check_inline.json
+```
+(`build_pages.py` rewrites this README without this section; re-add it from `build_inline.py` notes if you rebuild the big pages.)
+
+| path | md5 | bytes |
+|---|---|---|
+| `inline.html` | `288c1a7b73e86351878dfe34b46ebc93` | 88858 |
+| `build/build_inline.py` | `47f4d8638d44b34fcd3eef998e4cb56c` | 34831 |
+| `data/check_inline.json` | `292f7a4b53046e821fd5e8b1d4964da9` | 1408 |
+| input `data/model.json` | `b00de881ad10121d0624cc52e521505d` | 1117002 |
