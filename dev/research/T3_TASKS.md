@@ -53,10 +53,20 @@ New recovery work (full task IDs, different prefixes):
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Ae5c42855-e5ee-4d7d-9111-e28aac55c823`.
   Deliverable `dev/kb/recovery_box0762_0765_2026-10-31.md`; all four terminal, verified receipts preserved in
   `h200/results/recovery_0762_0765_20261031T100922Z/`. No new runs, queue changes or retries performed.
-- **RESUMED**, 11:08 CET: existing Idea 2 implementation thread `54934d48`, provider `claude-cybrex1`, Opus 5.5 high;
+- **COMPLETE / H1 HELD**, result read 12:11 CET: Idea 2 implementation `54934d48`, `claude-cybrex1`, Opus 5.5 high;
   continuation task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A3acbdc1b-0fce-4ad2-8f86-797d59671321`.
-  Deliverable remains `problems/decode_layer/rtab/README.md` + local logs. This is the resumed implementation task.
-  Collect its terminal result on completion; Opus research was separately resumed below. Do not poll either task.
+  Deliverable `problems/decode_layer/rtab/README.md` MD5 `51ee8f7bd4b5b7664cd58fcf855f8333`, local bitid summary
+  `bf6426c8e59d295957fa7b7da9f2b6d4`; sealed original prereg unchanged `420fb06cdf2648d9e1f7130cebaf715e`.
+  MEASURED local: five preflights PASS; integer tables match on 32,000 routing checks. Full-grid original K4 FAIL
+  M1=35/M2=23/M4=31 of 16,000 each; grid1 arms bitwise clean, but RTCHK debug c1 has two discrepancies.
+  Root decision: original K4 failure stays a failure, no H1 timing/reinterpretation. Ordering diagnosis is plausible
+  and under independent source/CPU review. Proposed K4' is not accepted/sealed; future validation needs a new
+  prereg and fresh/held-out data, reviewed statistics and WGS-only portable-base coverage. VM remains STOPPED.
+- **RUNNING**, 12:12 CET: Sol 6.1 xhigh review of RTAB K4 diagnosis, proposed replacement criterion and H1 contract,
+  task `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Afc2067c2-2786-42c8-bc0d-b6fda2e3aa04`.
+  Owns only `dev/research/rtab_k4_review_sol_2026-10-31.md`; no source/prereg edits, GPU/SSH/queue/okc/git.
+  Assess control outcome uncertainty, table/reference correctness and single-process deviation; propose a precise
+  new contract, not a retroactive pass. No automatic local rerun or H200 release; fresh Yannic GO remains required.
 - **COMPLETE**, result collected 11:39 CET: existing Opus research thread `cce6f69c`,
   OpenCode `anthropic/claude-opus-5-5`, max, continuation task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A916c4ab2-b955-4e7a-874a-d8da94053843`.
