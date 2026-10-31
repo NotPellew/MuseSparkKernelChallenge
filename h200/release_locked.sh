@@ -77,7 +77,7 @@ validate() {
   local dups; dups=$(printf '%s\n' "${NORMAL[@]}" "$LOCK_PROBE" "${LK1[@]}" "${LK2[@]}" "${AFT[@]}" | grep -v '^$' | sort | uniq -d)
   [[ -z "$dups" ]] || { echo "labels listed twice: $dups"; bad=1; }
   for l in "${LOCK_REQUIRE[@]}"; do printf '%s\n' "${NORMAL[@]}" | grep -qx "$l" || { echo "LOCK_REQUIRE $l is not a normal (GRP) label"; bad=1; }; done
-  # file order: normal GRP < probe < LOCK_GRP < LOCK_GRP_FALLBACK < AFTER_GRP, '+' in the spec == '+' in the queue, a group's first label never '+'
+  # file order: [normal GRP among themselves] ; probe < LOCK_GRP < LOCK_GRP_FALLBACK < AFTER_GRP, '+' in the spec == '+' in the queue, a group's first label never '+'
   local seqname
   for seqname in NORMAL_ONE PROBE LOCK FALLBACK AFTER; do
     case $seqname in
@@ -87,6 +87,10 @@ validate() {
       FALLBACK) sq=("${LOCK_GRP_FALLBACK[@]}") ;;
       AFTER) sq=("${AFTER_GRP[@]}") ;;
     esac
+    # 2026-10-31 (window-C builder): the normal (release_batch) labels are enqueued BEFORE any locked line is unheld, so their file position relative to the probe is
+    # irrelevant; only the order among themselves (release_batch --check) and probe < LOCK_GRP < FALLBACK < AFTER matters. Optional normal groups appended to
+    # queue.txt while window B runs sit below the locked lines (append-only), so the "normal < probe" rule is dropped: lastln restarts at the probe.
+    [[ $seqname == PROBE ]] && { lastln=0; lastlab=""; }
     for g in "${sq[@]}"; do first=1; for w in $g; do
       l=${w#+}; ln=$(line_of "$l"); [[ -n "$ln" ]] || { first=0; continue; }
       if (( ln <= lastln )); then echo "label $l (queue line $ln) is not below $lastlab (line $lastln): queue.txt order != the release order"; bad=1; fi

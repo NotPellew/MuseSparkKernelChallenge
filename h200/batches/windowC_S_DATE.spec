@@ -6,13 +6,17 @@
 # RELEASE (one command line; the second script takes over the VM stop from the first one's watcher):
 #   WC_DATE=<YYYY-MM-DD> bash h200/release_batch.sh h200/batches/windowC_S_DATE.spec && WC_DATE=<YYYY-MM-DD> bash h200/release_locked.sh h200/batches/windowC_S_DATE.spec
 # CHECK (no side effects):  bash h200/release_batch.sh <this> --check ; bash h200/release_locked.sh <this> --check
-# WC_M1=1 adds the M1 fallback (only if window B's M1 summary says "NO tensor-core loop found"). CLOCK_GROUPS stays EMPTY: the gate's 1980 target never
+# WC_M1=1 adds the M1 fallback (only if window B's M1 summary says "NO tensor-core loop found"). WC_SKEW=1 / WC_S10V=1 add the two OPTIONAL unlocked groups (K=30 skew rate test; balanced d32-sliding A/B), +~15-20 min. CLOCK_GROUPS stays EMPTY: the gate's 1980 target never
 # passes on this box (flat 1830, KB infra.md 2026-10-31) and the 1400/1300 lock is read by release_locked.sh's own exact loaded gate instead.
 NAME=windowC_S_${WC_DATE:-DATE}
 GRP=( "wc-preflight" )                                            # 0 unlocked: md5s, shard62 DONE, GPU idle (~1-2 min)
 [[ ${WC_M1:-0} == 1 ]] && GRP+=( "wc-m1-app" )                    #   optional M1 fallback (ncu application replay)
+[[ ${WC_SKEW:-0} == 1 ]] && GRP+=( "wc-s10-skew-k30" )               #  optional (flat clock, unlocked): KernelLab's pre-registered K=30 skew rate test, interleaved (~5-10 min)
+[[ ${WC_S10V:-0} == 1 ]] && GRP+=( "wc-s10v-d32s-bal" )              #  optional (flat clock, unlocked): balanced d32-sliding-only A/B stack10 vs v2bw4 (~8-12 min)
 RDIRS=( h200/results/power_cap_1400 )
 [[ ${WC_M1:-0} == 1 ]] && RDIRS+=( h200/results/m1_moe_ncu_app )
+[[ ${WC_SKEW:-0} == 1 ]] && RDIRS+=( h200/results/s10_skew_k30 )
+[[ ${WC_S10V:-0} == 1 ]] && RDIRS+=( h200/results/s10v_d32s_bal )
 WARM=()
 CLOCK_GROUPS=()
 # --- read by release_locked.sh only (release_batch.sh ignores them)

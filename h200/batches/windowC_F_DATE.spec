@@ -7,6 +7,7 @@
 #   WC_DATE=<YYYY-MM-DD> bash h200/release_batch.sh h200/batches/windowC_F_DATE.spec && WC_DATE=<YYYY-MM-DD> bash h200/release_locked.sh h200/batches/windowC_F_DATE.spec
 # CHECK (no side effects):  bash h200/release_batch.sh <this> --check ; bash h200/release_locked.sh <this> --check
 # Options: WC_M1=1 (M1 fallback, only if window B's M1 says "NO tensor-core loop found"); WC_J5=1 (b J5 nsys, an explainer; default off).
+#          WC_SKEW=1 / WC_S10V=1 (OPTIONAL unlocked groups after J7: K=30 skew rate test; balanced d32-sliding A/B; +~15-20 min).
 # J6 / J7 run unconditionally here: power_merge 5.1 step 3 says "only if J2 / J3 positive", but J3's result is not known when a batch is released
 # (-19 min / ~$1.2 if you drop wc-b-timing + wc-b-ab-bw2 from GRP and from queue.txt order by hand). CLOCK_GROUPS stays EMPTY (see windowC_S_DATE.spec).
 NAME=windowC_F_${WC_DATE:-DATE}
@@ -15,8 +16,12 @@ GRP=( "wc-preflight" )                                            #  unlocked: m
 GRP+=( "wc-b-energy-cap" )                                        #  b J3 under the cap, bs128/256 (~13 min est.)
 [[ ${WC_J5:-0} == 1 ]] && GRP+=( "wc-b-nsys" )                    #  optional b J5 nsys (~5 min)
 GRP+=( "wc-b-timing" "wc-b-ab-bw2" )                              #  b J6 (~4) + J7 (~15) at the flat clock, BEFORE the lock
+[[ ${WC_SKEW:-0} == 1 ]] && GRP+=( "wc-s10-skew-k30" )               #  optional (flat clock, unlocked): KernelLab's pre-registered K=30 skew rate test, interleaved (~5-10 min)
+[[ ${WC_S10V:-0} == 1 ]] && GRP+=( "wc-s10v-d32s-bal" )              #  optional (flat clock, unlocked): balanced d32-sliding-only A/B stack10 vs v2bw4 (~8-12 min)
 RDIRS=( h200/results/power_cap_b h200/results/power_cap_1400 )
 [[ ${WC_M1:-0} == 1 ]] && RDIRS+=( h200/results/m1_moe_ncu_app )
+[[ ${WC_SKEW:-0} == 1 ]] && RDIRS+=( h200/results/s10_skew_k30 )
+[[ ${WC_S10V:-0} == 1 ]] && RDIRS+=( h200/results/s10v_d32s_bal )
 WARM=()
 CLOCK_GROUPS=()
 # --- read by release_locked.sh only (release_batch.sh ignores them)

@@ -14,7 +14,7 @@ Idle samples never make a check pass. Rules (c section 2.3, unchanged; every one
   slowdown  no bit 0x8 / 0x20 / 0x40 / 0x80 (HW slowdown, SW / HW thermal, HW power brake) in any busy sample
   coverage  pair: >= 100 pooled busy samples per arm and >= 10 busy samples in the profiled turn of every arm / rung;
             probe: >= 100 pooled busy samples (run 4 turns of c32)
-  serving   result.json ok == true (and rc 0); pair mode, ourswgs: n_fast >= 1 and n_fallback == 0, stock: n_fast == 0
+  serving   result.json ok == true (and rc 0); ourswgs (probe AND pair): n_fast >= 1 and n_fallback == 0; pair mode, stock: n_fast == 0
 The memory clock is reported (min / max), and a value other than --mem is a WARN, not a validity failure (not in c's table).
 Exit: 0 whenever a verdict was computed (VALID or INVALID is a RESULT, not a job failure), 2 when the input cannot be read,
 4 with --strict and INVALID. The last stdout line is "LOCKVALID <mode> <VALID|INVALID> lock=<MHz> reasons=<...>".
@@ -98,11 +98,12 @@ def arm_report(armdir, lock, rungs, mode, arm):
     # --- rules
     if res.get("ok") is not True or res.get("rc") not in (0, None):
         fails.append(f"serving: result.json ok={res.get('ok')} rc={res.get('rc')}")
-    if mode == "pair":
-        if arm == "ourswgs" and not ((res.get("n_fast") or 0) >= 1 and (res.get("n_fallback") or 0) == 0):
-            fails.append(f"serving: ourswgs n_fast={res.get('n_fast')} n_fallback={res.get('n_fallback')}")
-        if arm == "stock" and (res.get("n_fast") or 0) != 0:
-            fails.append(f"serving: stock arm has {res.get('n_fast')} fast layers")
+    # KernelLab fix 1 (20261031-0135 review): the probe is ourswgs too, so it needs the same fast-path proof as the pair; without it a probe that
+    # silently ran the fallback path could read VALID.
+    if arm == "ourswgs" and not ((res.get("n_fast") or 0) >= 1 and (res.get("n_fallback") or 0) == 0):
+        fails.append(f"serving: ourswgs n_fast={res.get('n_fast')} n_fallback={res.get('n_fallback')}")
+    if mode == "pair" and arm == "stock" and (res.get("n_fast") or 0) != 0:
+        fails.append(f"serving: stock arm has {res.get('n_fast')} fast layers")
     groups = [("pooled", rep["pooled"])] + [(f"c{c}", rep["rungs"][c]) for c in sorted(per)]
     for name, st in groups:
         if st["n"] == 0:
