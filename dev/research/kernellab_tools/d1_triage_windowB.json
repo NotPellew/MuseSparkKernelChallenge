@@ -1,0 +1,204 @@
+{
+ "tool": "d1_triage.py",
+ "gates": {
+  "INTEGRITY jobs": {
+   "verdict": "OK",
+   "jobs": 39,
+   "rc0": 38,
+   "nonzero": [
+    [
+     "0728-nw-t3-s10-skew-b",
+     1
+    ]
+   ],
+   "md5": {
+    "dev/tools/abstat.py": "ed4338f0880e1431a5e573e2e4c1d678",
+    "problems/decode_layer/rebase/lab/merge_ab.py": "a3977ba0eac312c0599c8b8c70db4188",
+    "dev/research/timing_table/tools/p4_validity.py": "d6ec8217f18e1d4a36edb2b3df0031a1",
+    "problems/decode_layer/stack/stack10/cand_stack10.py": "1c7a451ee56156b7d8ca58f37b3cdf97",
+    "problems/decode_layer/np2rr_v2b/cand_v2bw4.py": "7e60888d543edc5393147394516746db"
+   }
+  },
+  "CLOCK GATE": {
+   "verdict": "FAIL (all reads)",
+   "reads": {
+    "windowB_2026-10-31 2026-10-30T23:35:17+00:00": {
+     "result": "CLOCK_GATE FAIL",
+     "target": 1980,
+     "idle": "1830-1830",
+     "loaded": "1830-1830"
+    },
+    "windowB2_2026-10-31 2026-10-30T23:37:19+00:00": {
+     "result": "CLOCK_GATE FAIL",
+     "target": 1980,
+     "idle": "1830-1830",
+     "loaded": "1830-1830"
+    }
+   },
+   "consequence": "part 2 ran ungated; P4 per-job validity decides timing (pre-registered 31h)"
+  },
+  "B1.1 stack10 vs v2bw4 (abstat v2.1)": {
+   "verdict": "FAIL (gate: per-shape REAL LOSS -> no submit, Yannic decides)",
+   "A": "problems/decode_layer/np2rr_v2b/cand_v2bw4.py",
+   "B": "problems/decode_layer/stack/stack10/cand_stack10.py",
+   "blocks": 6,
+   "reps": 40,
+   "rerun_equals_stored_verdict": true,
+   "aggregate": "geo 0.9825, A/A-corrected 0.98251 [0.98210, 0.98293] p=5.4e-16 -> win 1.75 %, CI end 1.71 % > 1 % band: PASS; A/A geo 0.99999",
+   "abstat_verdict": "REAL WIN",
+   "regressions_holm": [
+    "batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft"
+   ],
+   "regressions_v1": [],
+   "per_shape": {
+    "batch 1, ctx 80000, layer full, page 1, dist soft": "0.9400 [0.9363, 0.9437] p=2.2e-06 REAL WIN (v1 REAL WIN)",
+    "batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft": "0.9615 [0.9588, 0.9641] p=3.6e-06 REAL WIN (v1 REAL WIN)",
+    "batch 1, ctx 80000, layer sliding, page 1, dist soft": "0.9375 [0.9350, 0.9400] p=2.4e-07 REAL WIN (v1 REAL WIN)",
+    "batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft": "0.9663 [0.9637, 0.9689] p=4.5e-08 REAL WIN (v1 REAL WIN)",
+    "batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft": "1.0002 [0.9990, 1.0013] p=0.75 NOISE (v1 NOISE)",
+    "batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft": "0.9958 [0.9940, 0.9975] p=0.001 REAL WIN (v1 REAL WIN)",
+    "batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft": "0.9999 [0.9977, 1.0022] p=0.94 NOISE (v1 NOISE)",
+    "batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft": "0.9893 [0.9875, 0.9910] p=1.7e-05 REAL WIN (v1 REAL WIN)",
+    "batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft": "1.0003 [0.9983, 1.0024] p=0.69 NOISE (v1 NOISE)",
+    "batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft": "0.9984 [0.9970, 0.9998] p=0.035 NOISE (v1 NOISE)",
+    "batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft": "1.0002 [0.9981, 1.0023] p=0.83 NOISE (v1 NOISE)",
+    "batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft": "1.0039 [1.0018, 1.0060] p=0.0053 REAL LOSS (v1 NOISE)"
+   },
+   "d32_sliding_paired_per_rep_pct": {
+    "ab_arm": {
+     "AB": [
+      0.88,
+      0.48,
+      0.56
+     ],
+     "BA": [
+      0.25,
+      0.29,
+      -0.02
+     ]
+    },
+    "aa_arm": {
+     "AB": [
+      0.05,
+      0.06,
+      -0.03
+     ],
+     "BA": [
+      -0.04,
+      0.12,
+      -0.06
+     ]
+    },
+    "ab_mean_AB": 0.64,
+    "ab_mean_BA": 0.18,
+    "aa_mean_AB": 0.03,
+    "aa_mean_BA": 0.01
+   },
+   "note": "P4 not evaluable for this job (no smi log in s10v_def_ab); interleaved A/B, so the clock enters both sides"
+  },
+  "B1.2 stack10 gate/soak/judge/synccheck": {
+   "verdict": "PASS",
+   "O1 on": {
+    "gate.log": "OK",
+    "soak.log": "OK",
+    "soak_change.log": "OK",
+    "judge_b2b.log": "OK",
+    "judge_sync.log": "OK",
+    "b2b_v1f.log": "OK",
+    "san_sync_moe_fused.log": "0 errors",
+    "san_sync_sk2_kernel.log": "0 errors"
+   },
+   "O1 off": {
+    "gate.log": "OK",
+    "soak.log": "OK",
+    "soak_change.log": "OK",
+    "judge_b2b.log": "OK",
+    "judge_sync.log": "OK",
+    "b2b_v1f.log": "OK",
+    "san_sync_moe_fused.log": "0 errors",
+    "san_sync_sk2_kernel.log": "0 errors"
+   }
+  },
+  "B1.3 stack10 skew / numerics": {
+   "verdict": "FAIL (pre-registered bit-identity rule)",
+   "smem_launches": "4 TINY2/MID launches, values [147328] (want 147328): OK",
+   "summary": "11 fail, 0 inconclusive, 0 warn",
+   "fail_lines": [
+    "S9: s10on vs s9on/S9 [output bits]",
+    "S9: s10off vs s9off/S9 [output bits]",
+    "S9: s10on vs s8d/S9 [output bits]",
+    "S9: s10off vs s8doff/S9 [output bits]",
+    "U9: s10on vs s9on/U9 [router row (ids+weight bits)]",
+    "U9: s10def vs s9on/U9 [router row (ids+weight bits)]",
+    "U9: s10on vs s8d/U9 [router row (ids+weight bits)]",
+    "U9: s10def vs s8d/U9 [router row (ids+weight bits)]",
+    "S16F: s10on vs s9on/S16F [router row (ids+weight bits)]",
+    "S16F: s10def vs s9on/S16F [router row (ids+weight bits)]",
+    "S16F: s10off vs s8doff/S16F [router row (ids+weight bits)]"
+   ],
+   "reference_check_false": 0,
+   "memcheck": "ERROR SUMMARY ['1'] (literal pre-reg '0 errors': FAIL); API-call errors [('CUDA_ERROR_INVALID_VALUE', 'cuFuncSetAttribute')], of which known Triton loadBinary probe 1, other 0; device memory errors 0 -> memory-only reading: PASS",
+   "trap_or_launch_failure_hits": 0,
+   "reading": "KernelLab: bit-identity comparator vs fp32-atomic-order nondeterminism; K=30 rate test (prereg v3) decides"
+  },
+  "P4 clock validity (timing logs)": {
+   "verdict": "{'VALID': 29, 'INVALID': 6}",
+   "invalid_or_insufficient": [
+    "h200/results/ft1/attn/p3/clk_ncu_base.csv: INVALID SM clock not constant (1500-1830 MHz)",
+    "h200/results/ft1/decode/p3/clk_ncu_base.csv: INVALID SM clock not constant (1500-1830 MHz)",
+    "h200/results/ft1/moe/p3/clk_ncu_base.csv: INVALID SM clock not constant (1500-1830 MHz)",
+    "h200/results/ft2/prefill/smi_p1A.csv: INVALID SM clock not constant (1290-1830 MHz); slowdown bits: sw_power_cap 26/43",
+    "h200/results/ft2/prefill/smi_p1B.csv: INVALID SM clock not constant (1275-1830 MHz); slowdown bits: sw_power_cap 27/40",
+    "h200/results/floors_b/smi.csv: INVALID SM clock not constant (1440-1830 MHz); slowdown bits: sw_power_cap 3/25"
+   ]
+  },
+  "J2 Q1 (try_wait hint saves power?)": {
+   "verdict": "NOT POSITIVE (lead closed)",
+   "trywait_minus_none_W": 1.222,
+   "trywait_h_minus_none_W": 1.26,
+   "rule_3x": false,
+   "rule_ge_2W": false,
+   "rule_Wmin_gt_noneWmax": "True (128.22 > 127.80)"
+  },
+  "FT-1 floor-sum / nsys-vs-P1 (from builder gates.json, DERIVED not raw)": {
+   "verdict": "floor-sum PASS on implied basis",
+   "per_table": {
+    "windowB_bf16_r13hybrid": {
+     "rows": 60,
+     "floor_sum FAIL": 0,
+     "nsys SPLIT DISTORTED": 60
+    },
+    "windowB_prefill_hard2b": {
+     "rows": 16,
+     "floor_sum FAIL": 0,
+     "nsys SPLIT DISTORTED": 2
+    },
+    "windowB_ft1_attention_hard3": {
+     "rows": 8,
+     "floor_sum FAIL": 0,
+     "nsys SPLIT DISTORTED": 4
+    },
+    "windowB_ft1_decode_stack10": {
+     "rows": 10,
+     "floor_sum FAIL": 10,
+     "nsys SPLIT DISTORTED": 0
+    },
+    "windowB_ft1_decode_v2bw4": {
+     "rows": 10,
+     "floor_sum FAIL": 10,
+     "nsys SPLIT DISTORTED": 0
+    },
+    "windowB_ft1_moe_c1b": {
+     "rows": 8,
+     "floor_sum FAIL": 8,
+     "nsys SPLIT DISTORTED": 2
+    }
+   },
+   "implied_basis": {
+    "rows": 18,
+    "FAIL": 0
+   },
+   "note": "no stack10 submit consequence; describes the floors tables only"
+  }
+ }
+}
