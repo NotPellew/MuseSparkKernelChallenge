@@ -31,6 +31,17 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
+2026-10-31 15:42 UTC: postsealmergeCOMPLETE merged_sol.md04a375e0bda4629abb04dad97386bc23,allinputsealsmatch.
+Maintainscorrectexpert/layerA/B+AA -> separatetimeline -> correctC. NoKPERMH200speedestablished; restrictedsearch/KO
+closureslimited,512boundcompileprobeNOTvalidruntimekernel, producer/gathercosts mustbecounted. CretainsallHMUL2;
+restoreeliminatedscaleLDS/buildsnotmultiplyfragmentsagain. RootsharedspecificC/budgetfactswithcausalimplementation,
+no restart/no newexperimentreleased. Fullbatchbudgetawaitsactualpreparecaps/pins,measurementminutesnotwholecost.
+FreedslottoOpenCodeSonnetHIGH XP2warm-v3continuation2044c605-6c12-46f7-9805-b8a45b3d266f, ownsxp2_warm_v3/
+andownKB. FIRSTminimalreviewablewarm-onlysubreaper/deadline/closurefixedscreens; fulltimingstillHELD8reviewgaps.
+Active3workerscausalKPERMimpl8e28c3ef...,XP3v3repair8616f7e0...,XP2warmv3repair2044c605... .
+VMSTOPPED,HOLDarmed,nextstart>=16:15:28UTC /17:15:28CET. No rerollXP1v3/nochangeAAcriterion.
+
+
 2026-10-31 15:31UTC /16:31CET: sealed0769/0770analysisCOMPLETE SHA256d9563d76de5cf54cd2bfedc612c06499b15439ff7c5803a9843b3529b84e88c2.
 XP1v3INVALIDONLYtwoB1U2AAmedians>1.5%; allothernumerical/identity/clock/profilecontrolsPASS. No H1classification
 orKPERMspeedinference; no re-cut/thresholdchange/rerun. C1sampledSMOKE_PASS0mismatchall7mutationcontrolscaught,
@@ -239,9 +250,9 @@ The12-14.5GPUh estimate was a PROPOSED reservation, NOT runnable jobs. Both loca
 at13:16UTC; no reviewed released job was waiting. Do not confuse planned hours with ready work again.
 Current after0769-0770: XP1v3timingINVALIDfromAAnoisecontrol; C1sampleddecoderSMOKE_PASS, no speedclaim.
 Rawresultsandsealedanalysis retained. VMSTOPPED/HOLDarmed,laststart15:15:27.908335UTC,next>=16:15:27.908335UTC.
-Active: NONBLINDSonnetKPERMcausalA/Bfirstimplementation,Solpostsealresearchmerge,SonnetXP3v3deadline/trace repair.
+Active: NONBLINDSonnetKPERMcausalA/Bfirstimplementation,SonnetXP3v3deadline/trace repair,OpenCodeSonnetXP2warm-v3repair.
 Astra+Opus+KernelLabresearchseals verified; postsealcomparisonNOWallowed. No hypothesissteeringbeforeseals.
-XP2repairpendingcapacity. AlloldheldreleaseversionsremainHELD/consumed asrecorded; no rerolls/no partialacceptance.
+AlloldheldreleaseversionsremainHELD/consumed asrecorded; no rerolls/no partialacceptance.
 Rootrefreshesprice<2 andsupported1830/3201readback before a distinct reviewedfuturebatch; no idlekeepalive.
 NEXT: deliver ONE small reviewable causal test first, use freed reviewer slot for its scoped review, root executes
 ready H200 tests under existing weekendGO. Individual controlled diagnostics need not wait for full candidate/
