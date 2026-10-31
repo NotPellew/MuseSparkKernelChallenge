@@ -99,13 +99,20 @@ New recovery work (full task IDs, different prefixes):
   B2 incomplete pre-load/final SOL dependency closure (CPU mutation false PASS), B3 invalid nsys totals accepted.
   S1 per-operation wait/floor/lane deliverable, S2 independent receipt revalidation, S3 timeout/profile reserve remain.
   keep2 A/A source and actual CPU pybind-loader proof PASS. No H200 actions. Findings returned to KernelLab owner.
-- **RUNNING**, 11:52 CET: Kimi K3.1 Pro max independent source/CPU review of rnx2/rnx2w and J3/warm-J1b, task
+- **COMPLETE / NEEDS FIX**, result read 12:16 CET: Kimi K3.1 max review of rnx2/rnx2w and J3/warm-J1b, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A0faebf5d-33c2-49d9-b2ec-a2263c31cef8`.
   Owns `dev/research/stack10rnx2_review_kimi_2026-10-31.md`. No GPU/SSH/queue/okc/git.
   Delivered base hashes: rnx2 `6e47bc19e6871d9d35e0a66f95344e15`, rnx2w `ae0e81fbe59dafdd818c769df12174a2`;
   verify B1/S1/B2/B3, prepare admission vs real bounds, loader legality, one-layout fallback and exact job expects.
   Second vendor source review still needed before the planned candidate-gate release. Sonnet got the new snapshot
   as an UNREVIEWED dependency, not a qualification receipt; no H200 candidate job queued.
+  Report `dev/research/stack10rnx2_review_kimi_2026-10-31.md`: F1 warm bank / failed-agent fallback / rejectedPRMT
+  violate B3; F2 failed mandatory bank can re-enable missing/disabled/known-bad agent; F3 admission is not a bound,
+  partial MoE validation fails open and compiler threads can outlive prepare; F4 J3 accepts wrong layout/driver
+  INVALID/NaN; F5 warm expects not candidate-specific; F6 nondefault gluev2 misses B2/TP boundaries.
+  B1/S1 and active frozen B2 source fixes pass, N2/N3 and two Lt-source identities preserved in reviewed scope.
+  Both candidates NEED FIX; J3/warmJ1b NOT RUN-READY. Full findings sent to KernelLab; Sonnet dependency warned.
+  Fix/reseal before another vendor review of the corrected candidate; no duplicate review of known-bad snapshots.
 
 Restarts of the runs killed by the first account's usage limit (Yannic 10-31 ~11:05: restart them properly). These have a
 different prefix: `node:delegated-task:command%3Amcp%3Aaca10f8e-33bd-43fb-90d6-c87da193157f%3Adelegate-task%3A`
