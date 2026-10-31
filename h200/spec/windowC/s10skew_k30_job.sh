@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Window C optional group wc-s10-skew-k30: the PRE-REGISTERED K=30 stack10-vs-old router-row skew rate test (KernelLab, prereg v2
+# Window C optional group wc-s10-skew-k30: the PRE-REGISTERED K=30 stack10-vs-old router-row skew rate test (KernelLab, prereg v3
 # dev/research/skew_ratetest_prereg_2026-10-31_v3.md md5 449a9ce4, scorer dev/research/kl_skew_ratetest_v3.py md5 cf72aa22; v3 amends v2 / v1 BEFORE any K=30 data, KernelLab 31s).
 #   bash h200/spec/windowC/s10skew_k30_job.sh SEED          (box job, repo root, inside okc_dev, the flat-clock lane; the queue line prints the md5s and the seed first)
 # 8 sides (the 7 window-B sides + the A/A side s9onB = repro/v_aa_s9on.py, md5 dcc59e65, a renamed-extension copy of s9_o1on) x 6 cases x K=30 EAGER calls,
 # interleaved (all sides resident, per-round shuffled order, SEED fixed in the queue line), the harness reference check on every call.
-# Then the v2 scorer. No rule, n, alpha or side is decided here: a change = a new pre-registration (the pins below enforce it).
+# Then the v3 scorer. No rule, n, alpha or side is decided here: a change = a new pre-registration (the pins below enforce it).
 # Step 0 warms the A/A copy's own extension builds (aas9onb_*: attention, 4 MoE, bf16_proj; staged in repro/ext_cache, built by CPU nvcc on the box if
 # missing) because a cold build inside prepare could miss the stack's prepare deadlines and change the copy's path (the A/A would then be no A/A).
 # Verdict line: "S10SKEWK30 VERDICT PASS|FAIL|INVALID ...". Exit 0 when a verdict (PASS or FAIL) was reached, 3 for INVALID, 1 for a setup failure.
@@ -19,7 +19,7 @@ L=problems/decode_layer; S=$L/stack; SK=$S/stack10
 P=dev/research/skew_ratetest_prereg_2026-10-31_v3.md; SC=dev/research/kl_skew_ratetest_v3.py; DR=h200/spec/windowC/skew10_rr.py
 AA=$S/repro/v_aa_s9on.py
 OUT=${S10K30_OUT:-h200/results/s10_skew_k30}
-echo "S10SKEWK30 start $(date -u +%FT%TZ) seed=$SEED K=30 sides=8 (prereg v2)"
+echo "S10SKEWK30 start $(date -u +%FT%TZ) seed=$SEED K=30 sides=8 (prereg v3)"
 [ "$(md5sum $P | cut -c1-8)" = 449a9ce4 ] || { echo "S10SKEWK30 SETUP FAIL: pre-registration md5 is not 449a9ce4 (prereg v3)"; exit 1; }
 [ "$(md5sum $SC | cut -c1-8)" = cf72aa22 ] || { echo "S10SKEWK30 SETUP FAIL: scorer md5 is not cf72aa22 (scorer v3)"; exit 1; }
 [ "$(md5sum $AA | cut -c1-8)" = dcc59e65 ] || { echo "S10SKEWK30 SETUP FAIL: A/A copy $AA md5 is not dcc59e65"; exit 1; }
