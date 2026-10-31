@@ -25,10 +25,10 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-Three reviews are now RUNNING: independent Kimi and Sol corrected-base reviews, plus Sol KPERM3 v2 package
-review. J2v3 review completed NEEDS FIX at13:09 CET; findings returned to KernelLab harness owner. Its freed slot
-now supplies the required second vendor base review. Root plus those three workers fills the four-agent limit.
-Next: resolve base findings, then prepare_fast successor adaptation/review. Do not poll or approve unqualified bases.
+Active: independent Kimi and Sol corrected-base reviews, plus Sonnet HIGH KPERM3 v3 fixes. KPERM3 v2 review
+completed NEEDS FIX at13:14 CET; a new implementation continuation owns the ten repairs. J2v3 findings are with
+KernelLab harness owner. Root plus those three workers fills the four-agent limit. Next: resolve base findings,
+then prepare_fast successor adaptation/review. Do not poll or approve unqualified bases.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -151,14 +151,29 @@ New recovery work (full task IDs, different prefixes):
   Generator delta unchanged; author119/119 fabricated-world launcher controls plus local real sanitizer controls
   and real-reference smoke are partial evidence, not production-candidate qualification. Local GPU execution
   reported; reviewer must keep fake environment distinct from real MoE/runtime evidence. No H200/candidate.
-  V1 checksum removes3 incidental pyc entries only; remaining v1 bytes reportedly unchanged. ALLOWED_BASES empty.
+  CORRECTION from independent v2 review: v1 MD5SUMS remains unchanged52lines, including3 now-missing pyc
+  entries; all49 other entries match. Literal v1 verification is incomplete, not a fullPASS. ALLOWED_BASES empty.
   Open: corrected rnx3w exists UNDER REVIEW, no runtime-qualified approved base; proposed schema handshake,
   actual helper API compatibility and J2 qualification receipt unresolved. Trimmed sanitizer is diagnostic only.
-- **RUNNING**,13:00 CET: NEW Sol6.1 xhigh KPERM3 v2 independent F1-F9 review, task
+- **COMPLETE / NEEDS FIX**, result read13:14 CET: Sol6.1 xhigh KPERM3 v2 independent F1-F9 review, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A6d60c416-bb58-41b8-bbf1-f4c03c9124e1`.
   Owns only `dev/research/kperm3_portable_v2_review_sol_2026-10-31.md` plus isolated CPU proofs. No GPU/build/
   SSH/H200/queue/okc/git. Check real corrected-base API/expect/schema compatibility, no circular qualification,
   production vs diagnostic sanitizer assurance, exact official comparator/queued coverage and honest timeouts.
+  Report cde65e89212c875a1f5b332dd4a1e391, v2 pins21/21 unchanged; v1 audit49match+3missingpyc.
+  R1 whole-stream tol shortcut bypasses official residual-update bound; R2 changing replay ignores KV/history;
+  R3 corrected marlin_only misses required marker; R4 labels/buildkind not actual terminal dispatch; R5 childalarm
+  leaves descendants/globalbound incomplete; R6 diagnostic sanitizer grants PASS_PREJUDGE/adaptereligibility;
+  R7 loadedbinary/source/flags/arch/cacheidentity incomplete; R8 stage/evidence schemas and closure incomplete;
+  R9 duplicate module-level extensionbuilder accepted; R10 trace gaps/arbitraryiters/referencebytes overclaims.
+  Root accepts need for fixes, not hardware qualification; schemas/params remain conditional as report states.
+- **RUNNING**,13:15 CET: Sonnet HIGH KPERM3 v3 implementation continuation, same scoped ownership, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Athread-send%3A236d71b0-bf14-4436-95ea-9622f9f226b3`.
+  Fix all R1-R10 in NEW h200_pkg/v3 + versioned seals/receipts, preserve v1/v2. Meaningful official-reference/
+  KV/processgroup/actualselector/receipt/parser negativeproofs, not fake-world count alone. CPU-first; do not
+  rerun unchanged local GPU/sanitizer controls. No H200/SSH/queue/okc/git or base/J2/sharedhelper edits.
+  ALLOWED_BASES empty, no candidate. Diagnostic sanitizer must stay ineligible absent external production
+  evidence/equivalence bridge; don't fabricate one. Corrected-base source may support fixture-only integration.
 - **COMPLETE**, result read 12:47 CET: separate Sonnet HIGH implementation/proof task for exact scaled-FP4 decoding,
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Af90609ae-44b7-4bcc-8d8a-1f6615820153`.
   Owns `dev/research/exact_scaled_decode_2026-10-31/` and `dev/kb/exact_scaled_decode_2026-10-31.md`.
