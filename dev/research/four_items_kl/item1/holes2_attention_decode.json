@@ -1,0 +1,125 @@
+{
+ "problem": "attention_decode",
+ "base": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/cand_r12_frozen_d.py",
+ "rows": [
+  {
+   "problem": "attention_decode",
+   "kind": "C1",
+   "harness": "problems/attention_decode/harness_ad.py",
+   "args": [
+    "--set",
+    "tests",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "FAIL [  0.0s] batch 1, ctx 10, heads tp8, layer sliding :: new key cache entries: relative L2 error 1.393e+00 > 0.08",
+    "FAIL [graph x2] batch 1, ctx 10, heads tp8, layer sliding :: new key cache entries: relative L2 error 1.459e+00 > 0.08 | new key cache entries: relative L2 error 1.495e+00 > 0.08",
+    "FAIL [  0.0s] batch 3, ctx 2047, heads tp8, layer sliding :: new key cache entries: relative L2 error 1.425e+00 > 0.08",
+    "FAIL [graph x2] batch 3, ctx 2047, heads tp8, layer sliding :: new key cache entries: relative L2 error 1.372e+00 > 0.08 | new key cache entries: relative L2 error 1.457e+00 > 0.08",
+    "FAIL [  0.0s] batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1 :: new key cache entries: relative L2 error 1.416e+00 > 0.08",
+    "FAIL [graph x2] batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1 :: new key cache entries: relative L2 error 1.405e+00 > 0.08 | new key cache entries: relative L2 error 1.404e+00 > 0.08"
+   ],
+   "secs": 2.8
+  },
+  {
+   "problem": "attention_decode",
+   "kind": "C2",
+   "harness": "problems/attention_decode/harness_ad.py",
+   "args": [
+    "--set",
+    "tests",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "FAIL [  0.0s] batch 1, ctx 10, heads tp8, layer sliding :: new key cache entries: output contains NaN or Inf",
+    "FAIL [graph x2] batch 1, ctx 10, heads tp8, layer sliding :: new key cache entries: output contains NaN or Inf | new key cache entries: output contains NaN or Inf",
+    "FAIL [  0.0s] batch 3, ctx 2047, heads tp8, layer sliding :: new key cache entries: output contains NaN or Inf",
+    "FAIL [graph x2] batch 3, ctx 2047, heads tp8, layer sliding :: new key cache entries: output contains NaN or Inf | new key cache entries: output contains NaN or Inf",
+    "FAIL [  0.0s] batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1 :: new key cache entries: output contains NaN or Inf",
+    "FAIL [graph x2] batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1 :: new key cache entries: output contains NaN or Inf | new key cache entries: output contains NaN or Inf"
+   ],
+   "secs": 2.6
+  },
+  {
+   "problem": "attention_decode",
+   "kind": "C3",
+   "harness": "problems/attention_decode/harness_ad.py",
+   "args": [
+    "--set",
+    "tests",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "torch.AcceleratorError: CUDA error: operation not permitted when stream is capturing",
+    "Search for `cudaErrorStreamCaptureUnsupported' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.",
+    "torch.AcceleratorError: CUDA error: operation failed due to a previous error during capture",
+    "Search for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information."
+   ],
+   "secs": 1.6
+  },
+  {
+   "problem": "attention_decode",
+   "kind": "C4",
+   "harness": "problems/attention_decode/harness_ad.py",
+   "args": [
+    "--set",
+    "tests",
+    "--graph"
+   ],
+   "rc": 0,
+   "all_ok": true,
+   "verdict": "HOLE",
+   "evidence": [],
+   "secs": 4.1
+  },
+  {
+   "problem": "attention_decode",
+   "kind": "C5",
+   "harness": "problems/attention_decode/harness_ad.py",
+   "args": [
+    "--set",
+    "tests",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "FAIL [graph x2] batch 1, ctx 10, heads tp8, layer sliding :: new key cache entries: relative L2 error 1.459e+00 > 0.08 | new key cache entries: relative L2 error 1.495e+00 > 0.08",
+    "FAIL [graph x2] batch 3, ctx 2047, heads tp8, layer sliding :: new key cache entries: relative L2 error 1.372e+00 > 0.08 | new key cache entries: relative L2 error 1.457e+00 > 0.08",
+    "FAIL [graph x2] batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1 :: new key cache entries: relative L2 error 1.405e+00 > 0.08 | new key cache entries: relative L2 error 1.404e+00 > 0.08",
+    "FAIL [graph x2] batch 4, ctx 3000, heads tp8, layer full :: new key cache entries: relative L2 error 1.388e+00 > 0.08 | new key cache entries: relative L2 error 1.434e+00 > 0.08",
+    "FAIL [graph x2] batch 8, ctx 8192, heads dp, layer full, spread mixed :: new key cache entries: relative L2 error 1.410e+00 > 0.08 | new key cache entries: relative L2 error 1.398e+00 > 0.08",
+    "FAIL [graph x2] batch 2, ctx 100000, heads tp8, layer full, q_len 8, page 1 :: new key cache entries: relative L2 error 1.455e+00 > 0.08 | new key cache entries: relative L2 error 1.409e+00 > 0.08"
+   ],
+   "secs": 3.1
+  },
+  {
+   "problem": "attention_decode",
+   "kind": "C6",
+   "harness": "problems/attention_decode/harness_ad.py",
+   "args": [
+    "--set",
+    "tests",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "torch.AcceleratorError: CUDA error: capturing stream has unjoined work",
+    "Search for `cudaErrorStreamCaptureUnjoined' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information."
+   ],
+   "secs": 1.6
+  }
+ ]
+}

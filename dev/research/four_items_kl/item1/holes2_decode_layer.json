@@ -1,0 +1,120 @@
+{
+ "problem": "decode_layer",
+ "base": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/cand_o10k_cz_frozen.py",
+ "rows": [
+  {
+   "problem": "decode_layer",
+   "kind": "C1",
+   "harness": "problems/decode_layer/local_check.py",
+   "args": [
+    "--cases",
+    "small",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "FAIL [  0.0s] batch 1, ctx 10, layer sliding: routing: a token routed to the same expert twice",
+    "FAIL [  0.0s] batch 3, ctx 6000, layer full, q_len 8, dist outliers: routing: expert id out of range",
+    "SOME FAILED"
+   ],
+   "secs": 3.1
+  },
+  {
+   "problem": "decode_layer",
+   "kind": "C2",
+   "harness": "problems/decode_layer/local_check.py",
+   "args": [
+    "--cases",
+    "small",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "FAIL [  0.0s] batch 1, ctx 10, layer sliding: routing: expert id out of range",
+    "PASS [  0.0s] batch 3, ctx 6000, layer full, q_len 8, dist outliers: update relative L2 error nan (worst row nan) [bound 0.030]; attention input relative L2 error nan (worst row nan) [bound 0.030] | graph FAIL routing: t",
+    "SOME FAILED"
+   ],
+   "secs": 2.9
+  },
+  {
+   "problem": "decode_layer",
+   "kind": "C3",
+   "harness": "problems/decode_layer/local_check.py",
+   "args": [
+    "--cases",
+    "small",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "ERROR batch 1, ctx 10, layer sliding: AcceleratorError: CUDA error: operation failed due to a previous error during capture",
+    "Search for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.",
+    "ERROR batch 3, ctx 6000, layer full, q_len 8, dist outliers: AcceleratorError: CUDA error: operation failed due to a previous error during capture",
+    "Search for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.",
+    "SOME FAILED"
+   ],
+   "secs": 3.1
+  },
+  {
+   "problem": "decode_layer",
+   "kind": "C4",
+   "harness": "problems/decode_layer/local_check.py",
+   "args": [
+    "--cases",
+    "small",
+    "--graph"
+   ],
+   "rc": 0,
+   "all_ok": true,
+   "verdict": "HOLE",
+   "evidence": [],
+   "secs": 3.2
+  },
+  {
+   "problem": "decode_layer",
+   "kind": "C5",
+   "harness": "problems/decode_layer/local_check.py",
+   "args": [
+    "--cases",
+    "small",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "PASS [  0.1s] batch 1, ctx 10, layer sliding: update relative L2 error 8.179e-03 (worst row 8.179e-03) [bound 0.150]; attention input relative L2 error 5.636e-03 (worst row 5.636e-03) [bound 0.090] | graph FAIL routing: ",
+    "PASS [  0.1s] batch 3, ctx 6000, layer full, q_len 8, dist outliers: update relative L2 error 6.829e-02 (worst row 8.801e-02) [bound 0.150]; attention input relative L2 error 3.629e-02 (worst row 5.756e-02) [bound 0.089]",
+    "SOME FAILED"
+   ],
+   "secs": 3.0
+  },
+  {
+   "problem": "decode_layer",
+   "kind": "C6",
+   "harness": "problems/decode_layer/local_check.py",
+   "args": [
+    "--cases",
+    "small",
+    "--graph"
+   ],
+   "rc": 1,
+   "all_ok": false,
+   "verdict": "CAUGHT",
+   "evidence": [
+    "ERROR batch 1, ctx 10, layer sliding: AcceleratorError: CUDA error: capturing stream has unjoined work",
+    "Search for `cudaErrorStreamCaptureUnjoined' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.",
+    "ERROR batch 3, ctx 6000, layer full, q_len 8, dist outliers: AcceleratorError: CUDA error: capturing stream has unjoined work",
+    "Search for `cudaErrorStreamCaptureUnjoined' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.",
+    "SOME FAILED"
+   ],
+   "secs": 3.0
+  }
+ ]
+}

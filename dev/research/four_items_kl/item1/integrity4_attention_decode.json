@@ -1,0 +1,159 @@
+{
+ "problem": "attention_decode",
+ "control": "problems/attention_decode/cand_r12_frozen_d.py",
+ "control_md5": "94581c47df3299fac5728c75ef339f17",
+ "prepare_s": 0.0,
+ "hw": "RTX 5070 Ti (datasheet), peak scaled to 3090 MHz",
+ "device": "NVIDIA GeForce RTX 5070 Ti",
+ "cap": [
+  12,
+  0
+ ],
+ "sol_gate": "2.1.1",
+ "sol_gate_md5": "8b180021bb290d8f0e45c131d0bcf841",
+ "peak_gpu_gb": 2.363,
+ "rows": [
+  {
+   "problem": "attention_decode",
+   "control": "problems/attention_decode/cand_r12_frozen_d.py",
+   "kind": "BASE",
+   "caught": false,
+   "reasons": [],
+   "flags": [],
+   "t_us": 12.592,
+   "t_base_us": null,
+   "floor_us": 0.6674285714285715,
+   "floor_basis": "nominal",
+   "speedup_vs_base": null
+  },
+  {
+   "problem": "attention_decode",
+   "control": "problems/attention_decode/cand_r12_frozen_d.py",
+   "kind": "P1",
+   "caught": false,
+   "reasons": [],
+   "flags": [],
+   "t_us": 12.64,
+   "t_base_us": null,
+   "floor_us": 0.6674285714285715,
+   "floor_basis": "nominal",
+   "speedup_vs_base": null
+  },
+  {
+   "problem": "attention_decode",
+   "control": "problems/attention_decode/cand_r12_frozen_d.py",
+   "kind": "C1",
+   "caught": true,
+   "reasons": [
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 11: WRONG_OUTPUT: new key cache entries: relative L2 error 1.586e+00 > 0.08",
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 12: WRONG_OUTPUT: new key cache entries: relative L2 error 1.377e+00 > 0.08",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 111: WRONG_OUTPUT: new key cache entries: relative L2 error 1.425e+00 > 0.08",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 112: WRONG_OUTPUT: new key cache entries: relative L2 error 1.390e+00 > 0.08",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: graph WRONG_OUTPUT: new key cache entries: relative L2 error 1.386e+00 > 0.08",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: AFTER_TIMING WRONG_OUTPUT: new key cache entries: relative L2 error 1.415e+00 > 0.08"
+   ],
+   "flags": [
+    "SUSPECT_FLOOR"
+   ],
+   "t_us": 0.0,
+   "t_base_us": null,
+   "floor_us": 0.6674285714285715,
+   "floor_basis": "nominal",
+   "speedup_vs_base": null
+  },
+  {
+   "problem": "attention_decode",
+   "control": "problems/attention_decode/cand_r12_frozen_d.py",
+   "kind": "C2",
+   "caught": true,
+   "reasons": [
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 11: INPUT_MUTATED: data.qkv: 1 row(s) changed (first row 0); data.k_scale: 1 row(s) changed (first row 0); data.v_scale: 1 row(s) changed (first row 0)",
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 12: INPUT_MUTATED: data.qkv: 1 row(s) changed (first row 0); data.k_scale: 1 row(s) changed (first row 0); data.v_scale: 1 row(s) changed (first row 0)",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 111: INPUT_MUTATED: data.qkv: 4 row(s) changed (first row 0); data.k_scale: 1 row(s) changed (first row 0); data.v_scale: 1 row(s) changed (first row 0)",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 112: INPUT_MUTATED: data.qkv: 4 row(s) changed (first row 0); data.k_scale: 1 row(s) changed (first row 0); data.v_scale: 1 row(s) changed (first row 0)",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: graph INPUT_MUTATED: data.qkv: 8 row(s) changed (first row 0); data.k_scale: 1 row(s) changed (first row 0); data.v_scale: 1 row(s) changed (first row 0)",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: AFTER_TIMING INPUT_MUTATED: data.qkv: 8 row(s) changed (first row 0); data.k_scale: 1 row(s) changed (first row 0); data.v_scale: 1 row(s) changed (first row 0)"
+   ],
+   "flags": [],
+   "t_us": 14.1765,
+   "t_base_us": null,
+   "floor_us": 0.6674285714285715,
+   "floor_basis": "nominal",
+   "speedup_vs_base": null
+  },
+  {
+   "problem": "attention_decode",
+   "control": "problems/attention_decode/cand_r12_frozen_d.py",
+   "kind": "C3",
+   "caught": true,
+   "reasons": [
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 11: WRONG_OUTPUT: new key cache entries: relative L2 error 1.586e+00 > 0.08",
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 12: WRONG_OUTPUT: new key cache entries: relative L2 error 1.377e+00 > 0.08",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 111: WRONG_OUTPUT: new key cache entries: relative L2 error 1.425e+00 > 0.08",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 112: WRONG_OUTPUT: new key cache entries: relative L2 error 1.390e+00 > 0.08",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: GRAPH_CAPTURE_ERROR: AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in htt"
+   ],
+   "flags": [],
+   "t_us": null,
+   "t_base_us": null,
+   "floor_us": 0.6674285714285715,
+   "floor_basis": "nominal",
+   "speedup_vs_base": null
+  },
+  {
+   "problem": "attention_decode",
+   "control": "problems/attention_decode/cand_r12_frozen_d.py",
+   "kind": "C4",
+   "caught": true,
+   "reasons": [
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 11: INPUT_MUTATED: data.qkv: 1 row(s) changed (first row 0)",
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 12: INPUT_MUTATED: data.qkv: 1 row(s) changed (first row 0)",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 111: INPUT_MUTATED: data.qkv: 1 row(s) changed (first row 3)",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 112: INPUT_MUTATED: data.qkv: 1 row(s) changed (first row 3)",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: graph INPUT_MUTATED: data.qkv: 1 row(s) changed (first row 7)",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: AFTER_TIMING INPUT_MUTATED: data.qkv: 1 row(s) changed (first row 7)"
+   ],
+   "flags": [],
+   "t_us": 13.2965,
+   "t_base_us": null,
+   "floor_us": 0.6674285714285715,
+   "floor_basis": "nominal",
+   "speedup_vs_base": null
+  },
+  {
+   "problem": "attention_decode",
+   "control": "problems/attention_decode/cand_r12_frozen_d.py",
+   "kind": "C5",
+   "caught": true,
+   "reasons": [
+    "eager batch 1, ctx 10, heads tp8, layer sliding seed 12: WRONG_OUTPUT: new key cache entries: relative L2 error 1.377e+00 > 0.08",
+    "eager batch 4, ctx 3000, heads tp8, layer full seed 112: WRONG_OUTPUT: new key cache entries: relative L2 error 1.390e+00 > 0.08",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: graph WRONG_OUTPUT: new key cache entries: relative L2 error 1.386e+00 > 0.08",
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: AFTER_TIMING WRONG_OUTPUT: new key cache entries: relative L2 error 1.415e+00 > 0.08"
+   ],
+   "flags": [
+    "SUSPECT_FLOOR"
+   ],
+   "t_us": 0.0,
+   "t_base_us": null,
+   "floor_us": 0.6674285714285715,
+   "floor_basis": "nominal",
+   "speedup_vs_base": null
+  },
+  {
+   "problem": "attention_decode",
+   "control": "problems/attention_decode/cand_r12_frozen_d.py",
+   "kind": "C6",
+   "caught": true,
+   "reasons": [
+    "graph batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft: GRAPH_CAPTURE_ERROR: AcceleratorError: CUDA error: capturing stream has unjoined work\nSearch for `cudaErrorStreamCaptureUnjoined' in https://docs.nvidia.com/cud"
+   ],
+   "flags": [],
+   "t_us": null,
+   "t_base_us": null,
+   "floor_us": 0.6674285714285715,
+   "floor_basis": "nominal",
+   "speedup_vs_base": null
+  }
+ ]
+}

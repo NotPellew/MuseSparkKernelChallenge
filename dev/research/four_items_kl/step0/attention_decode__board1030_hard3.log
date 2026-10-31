@@ -1,0 +1,467 @@
+STEP0_PEAK_GB 0.023 STEP0_CAP (12, 0) STEP0_DEV NVIDIA GeForce RTX 5070 Ti
+
+--- stderr ---
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2906, in _run_ninja_build
+    subprocess.run(
+  File "/home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ninja', '-v']' returned non-zero exit status 255.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<string>", line 11, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "harness_ad.py", line 211, in <module>
+    main()
+  File "harness_ad.py", line 203, in main
+    ok_all &= run_case(mod, shape, 1000 + 17 * i + s, args.time, base)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "harness_ad.py", line 171, in run_case
+    out = mod.kernel_fn(data)
+          ^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/attention_decode/board1030_hard3/cand_vj_hard3.py", line 5412, in kernel_fn
+    return _launch(data)
+           ^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/attention_decode/board1030_hard3/cand_vj_hard3.py", line 5339, in _launch
+    (_mod or _module()).run(qkv, data["seq_lens"], data["cache_loc"], data["k_cache"], data["v_cache"], page_table,
+             ^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/attention_decode/board1030_hard3/cand_vj_hard3.py", line 5149, in _module
+    _MOD = _build()
+           ^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/h200/candidates/attention_decode/board1030_hard3/cand_vj_hard3.py", line 5135, in _build
+    return load_inline(
+           ^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2295, in load_inline
+    return _jit_compile(
+           ^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2398, in _jit_compile
+    _write_ninja_file_and_build_library(
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2555, in _write_ninja_file_and_build_library
+    _run_ninja_build(
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2923, in _run_ninja_build
+    raise RuntimeError(message) from e
+RuntimeError: Error building extension 'okc_attn_v298h3_120a': [1/3] c++ -MMD -MF main.o.d -DTORCH_EXTENSION_NAME=okc_attn_v298h3_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -fPIC -std=c++20 -c /home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/main.cpp -o main.o 
+[2/3] /usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_attn_v298h3_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_120a,code=sm_120a -DOKC_SM90=1 --expt-relaxed-constexpr -std=c++20 -c /home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu -o cuda.cuda.o 
+FAILED: [code=255] cuda.cuda.o 
+/usr/local/cuda-13.4/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=okc_attn_v298h3_120a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include -isystem /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-13.4/include -isystem /home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_120a,code=sm_120a -DOKC_SM90=1 --expt-relaxed-constexpr -std=c++20 -c /home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu -o cuda.cuda.o 
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(4035): warning #177-D: variable "IDX_SLOTS" was declared but never referenced
+    constexpr int IDX_SLOTS = 2 * STAGES;
+                  ^
+          detected during instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4847
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(1465): warning #177-D: variable "IDX_SLOTS" was declared but never referenced
+    constexpr int IDX_SLOTS = 2 * STAGES;
+                  ^
+          detected during:
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=false, MODE=2]" at line 4621
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4847
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(1271): warning #177-D: variable "IDX_SLOTS" was declared but never referenced
+    constexpr int IDX_SLOTS = 2 * STAGES;
+                  ^
+          detected during:
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=false, MODE=2]" at line 4621
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4847
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(2773): warning #177-D: variable "kdesc0" was declared but never referenced
+    const uint64_t kdesc0 = ((uint64_t)((1024 >> 4) | (1u << 30)) << 32) | klo0;
+                   ^
+          detected during:
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=false, MODE=2]" at line 4621
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4847
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(1767): warning #549-D: variable "pg" is used before its value is set
+          asm volatile("" :: "r"(pg[0]), "r"(pg[PK - 1]));
+                                 ^
+          detected during:
+            instantiation of "__nv_bool <unnamed>::segment<L,FLAT,ROLE,MODE>(const <unnamed>::Params &, <unnamed>::Smem<L, FLAT> &, int, int, __nv_bool, int, int, int, int, int, int, int, int, __nv_bool) [with L=1, FLAT=true, ROLE=1, MODE=0]" at line 4583
+            instantiation of "void <unnamed>::attn_kernel<L,FLAT,MODE>(<unnamed>::Params) [with L=1, FLAT=true, MODE=0]" at line 4642
+            instantiation of "void launch<L>(const <unnamed>::Params &, dim3, cudaStream_t, int, __nv_bool, __nv_bool) [with L=1]" at line 4847
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(4747): warning #177-D: function "pt_map" was declared but never referenced
+  static CUtensorMap pt_map(void* base, long long n) {
+                     ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(481): warning #177-D: member "<unnamed>::Cfg<L, F>::BASEREGS [with L=8, F=false]" was declared but never referenced
+    static constexpr int BASEREGS = (65536 / (MINB * NTX)) / 8 * 8 > 255 ? 248 : (65536 / (MINB * NTX)) / 8 * 8;
+                         ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(482): warning #177-D: member "<unnamed>::Cfg<L, F>::PREGS [with L=8, F=false]" was declared but never referenced
+    static constexpr int PREGS = 0 > 0 ? 0 : ((L == 1 && NP <= 128) ? 56 : 32);
+                         ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(483): warning #177-D: member "<unnamed>::Cfg<L, F>::CREGS [with L=8, F=false]" was declared but never referenced
+    static constexpr int CREGS = ((BASEREGS * NTX - PREGS * NP) / (NT > 0 ? NT : 1)) / 8 * 8 > 248
+                         ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(481): warning #177-D: member "<unnamed>::Cfg<L, F>::BASEREGS [with L=1, F=false]" was declared but never referenced
+    static constexpr int BASEREGS = (65536 / (MINB * NTX)) / 8 * 8 > 255 ? 248 : (65536 / (MINB * NTX)) / 8 * 8;
+                         ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(482): warning #177-D: member "<unnamed>::Cfg<L, F>::PREGS [with L=1, F=false]" was declared but never referenced
+    static constexpr int PREGS = 0 > 0 ? 0 : ((L == 1 && NP <= 128) ? 56 : 32);
+                         ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(483): warning #177-D: member "<unnamed>::Cfg<L, F>::CREGS [with L=1, F=false]" was declared but never referenced
+    static constexpr int CREGS = ((BASEREGS * NTX - PREGS * NP) / (NT > 0 ? NT : 1)) / 8 * 8 > 248
+                         ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(497): warning #177-D: variable "<unnamed>::IDX_SLOTS" was declared but never referenced
+  constexpr int IDX_SLOTS = 2 * STAGES;
+                ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(550): warning #177-D: function "<unnamed>::cp_async4z" was declared but never referenced
+                            void cp_async4z(uint32_t dst, const void* src, int src_bytes) {
+                                 ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(561): warning #177-D: function "<unnamed>::mbar_init" was declared but never referenced
+                            void mbar_init(uint64_t* bar) {
+                                 ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(576): warning #177-D: function "<unnamed>::mbar_wait" was declared but never referenced
+                            void mbar_wait(uint64_t* bar, int parity) {
+                                 ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(617): warning #177-D: function "<unnamed>::tma_load_1d" was declared but never referenced
+                            void tma_load_1d(void* dst, const CUtensorMap* map, int c0, uint64_t* bar) {
+                                 ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(639): warning #177-D: function "<unnamed>::tma_row" was declared but never referenced
+                            void tma_row(void* dst, const CUtensorMap* map, int x, int y, uint64_t* bar) {
+                                 ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(724): warning #177-D: function "<unnamed>::mma_fp8" was declared but never referenced
+                            void mma_fp8(float* c, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3,
+                                 ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(790): warning #177-D: function "<unnamed>::ldsm_x4" was declared but never referenced
+                            void ldsm_x4(uint32_t addr, uint32_t& r0, uint32_t& r1, uint32_t& r2, uint32_t& r3) {
+                                 ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(937): warning #177-D: function "<unnamed>::ex2_e4m3x4_h" was declared but never referenced
+                            uint32_t ex2_e4m3x4_h(float x0, float x1, float x2, float x3) {
+                                     ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(962): warning #177-D: function "<unnamed>::ex2_poly" was declared but never referenced
+                            float ex2_poly(float x) {
+                                  ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(1028): warning #177-D: function "<unnamed>::wgmma_m64n64k16_f16_tb" was declared but never referenced
+                            void wgmma_m64n64k16_f16_tb(float* d, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3,
+                                 ^
+
+/home/yannic/.cache/torch_extensions/py312_cu130/okc_attn_v298h3_120a/cuda.cu(1089): warning #177-D: function "<unnamed>::cl_gid" was declared but never referenced
+                            int cl_gid(const Params& p) {
+                                ^
+
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37258; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37258; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37273; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37273; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37282; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37282; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37287; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37287; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37664; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 37664; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38231; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38231; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38236; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38236; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38241; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38241; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38357; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38357; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38363; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38363; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38368; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38368; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38372; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38372; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38498; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 38498; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 40629; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 40629; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 40644; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 40644; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 40653; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 40653; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 40658; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 40658; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41061; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41061; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41628; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41628; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41633; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41633; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41638; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41638; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41754; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41754; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41760; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41760; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41765; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41765; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41769; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41769; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41896; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 41896; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45050; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45050; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45065; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45065; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45074; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45074; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45079; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45079; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45482; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 45482; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46049; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46049; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46054; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46054; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46059; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46059; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46175; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46175; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46181; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46181; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46186; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46186; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46190; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46190; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46317; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 46317; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 48963; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 48963; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 48980; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 48980; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 48989; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 48989; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 48994; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 48994; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49060; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49060; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49557; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49557; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49563; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49563; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49568; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49568; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49684; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49684; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49690; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49690; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49695; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49695; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49699; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49699; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49794; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 49794; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52807; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52807; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52824; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52824; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52833; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52833; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52838; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52838; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52904; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 52904; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53401; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53401; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53407; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53407; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53412; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53412; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53528; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53528; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53534; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53534; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53539; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53539; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53543; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53543; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53638; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 53638; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 56594; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 56594; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 56609; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 56609; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 56618; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 56618; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 56623; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 56623; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57036; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57036; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57604; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57604; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57609; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57609; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57614; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57614; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57730; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57730; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57736; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57736; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57741; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57741; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57745; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57745; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57872; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 57872; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61161; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61161; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61176; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61176; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61185; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61185; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61190; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61190; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61627; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 61627; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62195; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62195; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62200; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62200; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62205; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62205; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62321; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62321; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62327; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62327; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62332; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62332; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62336; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62336; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62463; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 62463; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65278; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65278; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65295; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65295; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65304; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65304; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65309; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65309; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65377; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65377; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65881; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65881; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65887; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65887; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65892; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 65892; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66008; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66008; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66014; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66014; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66019; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66019; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66023; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66023; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66118; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 66118; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69233; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69233; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69250; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69250; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69259; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69259; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69264; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69264; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69332; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69332; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69836; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69836; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69842; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69842; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69847; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69847; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69963; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69963; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69969; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69969; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69974; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69974; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69978; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 69978; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 70073; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 70073; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75301; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75301; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75316; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75316; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75325; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75325; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75330; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75330; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75334; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75334; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75483; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 75483; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76427; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76427; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76433; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76433; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76440; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76440; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76445; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76445; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76449; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76449; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76603; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76603; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76618; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76618; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76627; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76627; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76632; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76632; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76636; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76636; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76780; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 76780; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77671; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77671; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77676; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77676; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77682; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77682; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77687; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77687; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77691; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77691; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77857; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77857; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77872; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77872; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77881; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77881; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77886; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77886; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77890; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 77890; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78037; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78037; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78979; error   : Instruction 'wgmma.fence' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78979; error   : Instruction 'wgmma.fence' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78985; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78985; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78992; error   : Instruction 'wgmma.mma_async with FP8 types' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78992; error   : Instruction 'wgmma.mma_async with FP8 types' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78997; error   : Instruction 'wgmma.commit_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 78997; error   : Instruction 'wgmma.commit_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 79001; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 79001; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 79097; error   : Instruction 'wgmma.wait_group' not supported on .target 'sm_120a'
+ptxas /tmp/tmpxft_0034185a_00000000-6_cuda.ptx, line 79097; error   : Instruction 'wgmma.wait_group' cannot be compiled for architecture 'sm_120a'
+ptxas fatal   : Ptx assembly aborted due to errors
+ninja: build stopped: subcommand failed.
+
