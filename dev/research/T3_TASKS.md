@@ -25,9 +25,10 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
-At 12:47 CET the completed exact-decode proof freed a slot; priority1 below is now RUNNING as a new Kimi task.
-KPERM3 fixes and prepare_fast remain active. Root plus those two workers and the review fills the four-agent
-limit. Dispatch priority2 on the next completion; do not poll or cancel useful work just to create a slot.
+Both priority reviews below are now RUNNING: Kimi corrected-base review started12:47 CET; Sol v3 harness
+review started12:56 CET after prepare_fast completed. KPERM3 fixes remain active; root plus those three workers
+fills the four-agent limit. Next free slot: prepare_fast successor adaptation/review after corrected-base findings.
+Do not poll running delegates or activate an unqualified approved-base policy.
 
 1. **New Kimi re-review task** for rnx3w + rnx3 diagnostic + j1b_v2/j3_cold_v2, never send a new review to the old
    Kimi thread. Scope: all F1-F6 in `stack10rnx2_review_kimi_2026-10-31.md`, regression85/85 and KEEP18/18 source
@@ -46,7 +47,7 @@ limit. Dispatch priority2 on the next completion; do not poll or cancel useful w
    drift versus stable causal arms, and the deliberately unpinned fallback submission.py read: reject unsealed
    executed dependencies, not just pin comments. J2/J2' candidate manifests remain TBD, no release from a harness PASS.
 
-Priority1 is dispatched below; priority2 remains pending. VM stays off until a concrete package is cleared.
+Both priorities are dispatched below. VM stays off until a concrete package is cleared.
 
 ## Recovery after a context handoff or a provider switch (do this first)
 1. Read this thread's current provider without changing it. At recovery on 10-31 11:07 CET it is `codex` /
@@ -163,12 +164,29 @@ New recovery work (full task IDs, different prefixes):
   Owns only `dev/research/stack10rnx3_review_kimi_2026-10-31.md` plus isolated CPU proofs. Exact rnx3w/rnx3
   pins and j1b_v2/j3_cold_v2 closure above; all old F1-F6, KEEP/BF16/FP32/Lt identity, actual parser/hook/fallback
   boundaries. No source edits/GPU/SSH/queue/okc/git. This review does not release hardware or approve base policy.
-- **RUNNING**, 12:27 CET: Sonnet HIGH (OpenCode Anthropic) prepare-speedup implementation, task
+- **COMPLETE / FIXTURE-ONLY**, result read12:57 CET: Sonnet HIGH (OpenCode Anthropic) prepare-speedup implementation, task
   `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A2038d8de-ad7e-4602-8375-89ead522c63b`.
   Owns `problems/decode_layer/prepare_fast/` and `dev/kb/prepare_fast_2026-10-31.md`. Implements accepted items1+3:
   bounded scheduling batch/env lifecycle and no eager Marlin bank/probe, preserving complete validation and one
   valid backend/layout. No H200/okc/git. Fixtures/generator only until corrected approved successor; no new candidate
   from known-bad old snapshots. Item2 header diet deferred (Lt Context/cache identity risk); item4 deferred; item5 rejected.
+  Delivered generator/scheduler/tests and six diagnostic deltas on old rnx2/rnx2w, no candidate/approved base.
+  Author CPU55 tests with2 expected failures, three runs each Python3.14/3.12; not independent qualification.
+  F2/F3 expected failures deliberately preserve old defects. Current rnx3w EXISTS but is under review; stale
+  author blocker wording "does not exist" means no approved successor, not that KernelLab has yet to build one.
+  KB md5 c35da61d6078a58072209b5aa1ce63b8; MD5SUMS ce66fc203389cd28eccbbda83edc7104.
+  _gld_lt_prepare AST changes by moving source transform/load_inline to _gld_lt_build; claimed exact call identity
+  must be independently proved. Do not weaken keep2 seals to accommodate an unreviewed delta. Estimate58-78s
+  vs142s is CLAIMED scheduler replay, not a measured speedup. No compiler/GPU/H200 run.
+  NEXT: adapt exact anchors to corrected reviewed rnx3w, turn resolved defect expected-failures into positive
+  regressions, reconcile item3 with successor's already-removed warm bank/probe semantics, then independent
+  review. APPROVED_BASES stays empty until qualified. Diagnostic spec remains DRAFT; timing/profiler/clock
+  omissions in draft are not approved exceptions to Yannic's standing both-arm profiling rule.
+- **RUNNING**,12:56 CET: NEW Sol6.1 xhigh J2v2 v3 / alygg77 v3 release-harness review, task
+  `node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A983b18ef-650f-4d08-8047-afdf3c0ae4f9`.
+  Owns only `portable_jobs_2026-10-31/review_j2v2_alygg77v3_sol.md` plus isolated CPU proofs; old B1-B3/S1-S3,
+  real route/closure/nsys/parent/timeout boundaries, not only author23/23 fixtures. No edits/GPU/SSH/queue/okc/git.
+  Integration note: prepare_fast future Lt build extraction is not a current arm or permission to weaken identity.
 - **WITHDRAWN**, 11:29 CET: exact-scaled-decode proof add-on sent to Opus research. Do not treat it as active work.
   At withdrawal no separate proof implementer existed. Scope correction was delivered to the existing Opus run;
   no add-on work was produced. The separate 12:21 Sonnet implementation task above uses a new brief.

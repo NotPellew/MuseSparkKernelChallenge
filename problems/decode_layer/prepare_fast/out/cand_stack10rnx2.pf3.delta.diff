@@ -1,0 +1,81 @@
+--- a/cand_stack10rnx2.py
++++ b/cand_stack10rnx2.py.pf
+@@ -14695,9 +14695,9 @@
+ 
+     def _np_ph(name):
+         print(f"[np1b] t={_np_time.time() - _np_t0:6.1f}s {name}", flush=True)
+-    st["sgl_jit"] = _sgl_jit_probe()   # stack10r2 P1: before anything could load SGLang's JIT
+-    print(f"[prep2] t={pb.elapsed():.1f}s SGLang JIT cache probe: {st['sgl_jit']['state']} "
+-          f"{st['sgl_jit']['detail']} ({st['sgl_jit']['s']}s)", flush=True)
++    st["sgl_jit"] = {"state": "not_probed", "s": 0.0, "detail": {"policy": "prepare_fast item 3: the healthy path "
++                      "loads no SGLang JIT (no crash-flag probe, no eager Marlin bank)"}}
++    print("[prep2] SGLang JIT probe removed (prepare_fast item 3): no SGLang JIT unless a genuine fallback needs the bank", flush=True)
+     errs = []
+     np_failed = set()
+ 
+@@ -14759,11 +14759,6 @@
+     if not st["ma_ok"]:   # stack10r2 P1/P2: Marlin is the only expert path
+         pb.must("bank", "moe builds off: Marlin experts (on a cold SGLang cache its JIT is not bounded)")
+         _np_bank()
+-    elif st["sgl_jit"]["state"] == "warm" and pb.admit("bank", legacy_left=_np_left(NP_BANK_S)):
+-        _np_bank()
+-    elif st["sgl_jit"]["state"] != "warm":
+-        print(f"[prep2] Marlin bank not built eagerly: SGLang JIT cache {st['sgl_jit']['state']} (no optional "
+-              f"SGLang JIT; the moe check uses the torch reference)", flush=True)
+     _np_ph("fa3 + Marlin bank")
+     if NP_TUNE:
+         try:
+@@ -15076,53 +15071,6 @@
+     def must(self, name, why):
+         self.mandatory.append({"step": name, "t": round(self.elapsed(), 1), "why": why})
+         self.log(f"[prep2] mandatory {name} at t={self.elapsed():.1f}s: {why}", flush=True)
+-
+-
+-SGL_JIT_PROBES = (   # the SGLang JIT modules the Marlin path loads (bank repack, experts GEMM, silu_and_mul)
+-    ("marlin", "sglang.kernels.ops.moe.moe_wna16_marlin", "_jit_moe_wna16_marlin_module", ("bf16", True, False)),
+-    ("repack", "sglang.kernels.ops.quantization.gptq_marlin_repack", "_jit_gptq_marlin_repack_module", ()),
+-    ("act", "sglang.kernels.ops.activation.activation", "activation_module", ("bf16",)),
+-)
+-SGL_CRASH_FLAG = "SGLANG_CRASH_ON_JIT_COMPILE"
+-
+-
+-def _sgl_jit_probe(probes=SGL_JIT_PROBES, envs_module="sglang.srt.environ"):
+-    """stack10r2 P1: is SGLang's JIT cache warm for the Marlin path? Each module is loaded with
+-    SGLANG_CRASH_ON_JIT_COMPILE on: SGLang's loader then raises (message naming the flag) instead of compiling, so
+-    a miss costs no nvcc. In-process only (no subprocess, no harness state). Their loaders are cache_once, which
+-    keeps a successful load and does not cache a raise, so later real calls compile normally if needed.
+-    Returns {"state": "warm" | "cold" | "unknown", "detail": {...}, "s": seconds}: warm only if every module loaded."""
+-    import importlib
+-    import os as _o
+-    import time as _t
+-    t0 = _t.time()
+-    det = {}
+-    try:
+-        flag = getattr(importlib.import_module(envs_module).envs, SGL_CRASH_FLAG)
+-        override = flag.override
+-    except Exception as ex:  # noqa: BLE001  (no SGLang, or a version without the flag: cannot tell without compiling)
+-        return {"state": "unknown", "detail": {"flag": repr(ex)[:160]}, "s": round(_t.time() - t0, 2)}
+-    had, before = SGL_CRASH_FLAG in _o.environ, _o.environ.get(SGL_CRASH_FLAG)
+-    try:
+-        with override(True):
+-            for name, modname, fn, args in probes:
+-                args = tuple(torch.bfloat16 if a == "bf16" else a for a in args)
+-                try:
+-                    getattr(importlib.import_module(modname), fn)(*args)
+-                    det[name] = "warm"
+-                except Exception as ex:  # noqa: BLE001  (caught inside the with: its exit then restores normally)
+-                    det[name] = "cold" if SGL_CRASH_FLAG in str(ex) else "unknown: " + repr(ex)[:160]
+-    except Exception as ex:  # noqa: BLE001
+-        det["override"] = "unknown: " + repr(ex)[:160]
+-    finally:   # the override writes os.environ; restore it whatever happened
+-        if had:
+-            _o.environ[SGL_CRASH_FLAG] = before
+-        else:
+-            _o.environ.pop(SGL_CRASH_FLAG, None)
+-    vals = [det.get(n, "unknown") for n, *_ in probes]
+-    state = ("warm" if all(v == "warm" for v in vals) and "override" not in det
+-             else "cold" if any(v == "cold" for v in vals) else "unknown")
+-    return {"state": state, "detail": det, "s": round(_t.time() - t0, 2)}
+ 
+ 
+ _NP_E2M1 = (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, -0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0)
