@@ -1,0 +1,58 @@
+{
+  "original_template_sha256": "f650b5599bfce28766252d5bdef5ff6b944bfe244f6041b9c0ad21977284e025",
+  "unchanged_body_reverse_sha256": "d5277bfbc46bcf6914a0fa7df5fe8a1f4cd3b0db057e18dfac281505a569ea9f",
+  "original_kept_body_sha256": "d5277bfbc46bcf6914a0fa7df5fe8a1f4cd3b0db057e18dfac281505a569ea9f",
+  "reverse_bytes_equal": true,
+  "cuda_sha256": "d54e66441272ba64fbfe37ca65f9da56d123d151e0fcad5e3ffc1c79b38084e8",
+  "sidecar_helper_sha256": "383317578e209918ff68582009a43eec694663c175f26ef4dfb3bbb79394de3a",
+  "only_replacements": [
+    {
+      "old": "int CS, int OPT>",
+      "new": "int CS, int OPT, bool ESC_COMPACT>",
+      "occurrences": 2
+    },
+    {
+      "old": "CS, OPT>;",
+      "new": "CS, OPT, ESC_COMPACT>;",
+      "occurrences": 1
+    },
+    {
+      "old": "const uint32_t* __restrict__ esc, int m_arg",
+      "new": "const uint32_t* __restrict__ esc, uint64_t esc_words, int m_arg",
+      "occurrences": 1
+    },
+    {
+      "old": "int64_t esc, int m, int N",
+      "new": "int64_t esc, uint64_t esc_words, int m, int N",
+      "occurrences": 1
+    },
+    {
+      "old": "reinterpret_cast<const uint32_t*>(esc), m, N",
+      "new": "reinterpret_cast<const uint32_t*>(esc), esc_words, m, N",
+      "occurrences": 1
+    },
+    {
+      "old": "my_e = v18s_lde(esc + (size_t)gw * 32 + lane);",
+      "new": "my_e = i2_escape_entry<ESC_COMPACT>(esc, esc_words, G, gw, lane);",
+      "occurrences": 2
+    }
+  ],
+  "fixed_plan": {
+    "m": 8,
+    "n": 8192,
+    "k": 1024,
+    "FMT": 1,
+    "MT": 1,
+    "RT": 1,
+    "ST": 2,
+    "RED": 0,
+    "WR": 1,
+    "WK": 8,
+    "KU": 2,
+    "S": 1,
+    "OPT": 0
+  },
+  "native_compiler_calls": 0,
+  "GPU_calls": 0,
+  "h200_qualification": false
+}

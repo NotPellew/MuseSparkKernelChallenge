@@ -1,0 +1,34 @@
+{
+  "packet": "I2",
+  "m": 8,
+  "format": 1,
+  "brief": "I1_I2_REAL_GRAPH_TIMING_SOL_BRIEF_20261101.md",
+  "core_directory": "i2_compact_source_v1",
+  "core_manifest_sha256": "426c55e856a1862dda4c13b9f31df44d6267ba0be683bf2cb1e31fa650f30eb2",
+  "module": "bf16_i2_o8_d54e66441272",
+  "stamp_function": "generated_cuda_sha256",
+  "source_sha256": "d54e66441272ba64fbfe37ca65f9da56d123d151e0fcad5e3ffc1c79b38084e8",
+  "binary_sha256": "05a3d978cfe6f4cccb158202129a2ef4b24f2cfc24f328f57c12f25da18265f7",
+  "fetched_binary": "h200/results/testfirst_recovery_20261101T0055Z_jobs/bf16-i2-sidecar-o8_packet/build/bf16_i2_o8_d54e66441272.so",
+  "receipt_directory": "h200/results/testfirst_recovery_20261101T0055Z_jobs/bf16-i2-sidecar-o8_packet",
+  "symbols": {
+    "0": "v18s_gemv<1,1,1,2,0,0,256,8,8192,1024,1,8,2,1,0,false>",
+    "1": "v18s_gemv<1,1,1,2,0,0,256,8,8192,1024,1,8,2,1,0,true>"
+  },
+  "geometry": {
+    "0": {"grid": [512,1,1], "block": [256,1,1], "dynamic_smem_bytes": 4096},
+    "1": {"grid": [512,1,1], "block": [256,1,1], "dynamic_smem_bytes": 4096}
+  },
+  "weight_seed": 5151,
+  "x_seed_base": 771201,
+  "replays": 8192,
+  "chunk": 128,
+  "min_flush_bytes": 1073741824,
+  "clock_mhz": [1830,3201],
+  "counts": {"workers": 23, "warm": 1, "clean": 18, "profile": 4, "export": 4, "analysis": 1, "clock_commands": 90, "p4_loggers": 22},
+  "caps": {"warm_s": 60, "clean_s": 60, "profile_s": 90, "export_s": 30, "analysis_s": 60, "clock_s": 5, "telemetry_stop_total_s": 110, "operational_slack_s": 280, "host_s": 2520},
+  "verdicts": ["GROSS_GRAPH_GAIN", "GROSS_GRAPH_REGRESSION", "INCONCLUSIVE", "INCONCLUSIVE_AA"],
+  "rule": "6 all-permutation independent blocks; per-process gross median; paired log-t95 df5; A/A CI within [1/1.01,1.01]; A/B low>1.01 gain, high<1/1.01 regression; otherwise inconclusive; any failed gate INVALID rc3; no fixed replay-cost subtraction",
+  "precision": "identical original BF16 W and C12 packed payload/tables, fixed32 A vs compact-prefix B sidecar only; FP32 accumulate, completed BF16 output before TP all-reduce; no norm/fusion",
+  "scope": "new prospective narrow timing experiment, exact fetched binary reuse; no old-suite rerun, no judge or serving acceptance"
+}

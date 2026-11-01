@@ -1,0 +1,212 @@
+{
+  "status": "SOURCE_STDLIB_ONLY_PASS",
+  "cases": [
+    {
+      "case": "fixed_compact_0",
+      "verdict": "VALID"
+    },
+    {
+      "case": "fixed_compact_1",
+      "verdict": "VALID"
+    },
+    {
+      "case": "fixed_compact_31",
+      "verdict": "VALID"
+    },
+    {
+      "case": "fixed_compact_32",
+      "verdict": "VALID"
+    },
+    {
+      "case": "33_escapes_raw_fallback_no_truncation",
+      "verdict": "VALID_RAW_FALLBACK"
+    },
+    {
+      "case": "signed_int32_descriptor_bits_preserved_general_parser",
+      "verdict": "VALID"
+    },
+    {
+      "case": "storage_vs_requested_byte_formula",
+      "verdict": "VALID"
+    },
+    {
+      "case": "nonzero_first_offset",
+      "verdict": "INVALID",
+      "code": "compact_head_tail"
+    },
+    {
+      "case": "wrong_terminal_offset",
+      "verdict": "INVALID",
+      "code": "compact_head_tail"
+    },
+    {
+      "case": "decreasing_offset",
+      "verdict": "INVALID",
+      "code": "compact_bounds_or_capacity"
+    },
+    {
+      "case": "truncated_offsets",
+      "verdict": "INVALID",
+      "code": "compact_length"
+    },
+    {
+      "case": "zero_groups",
+      "verdict": "INVALID",
+      "code": "group_count"
+    },
+    {
+      "case": "descriptor_bad_sequence",
+      "verdict": "INVALID",
+      "code": "descriptor_sequence"
+    },
+    {
+      "case": "descriptor_bad_register",
+      "verdict": "INVALID",
+      "code": "descriptor_register"
+    },
+    {
+      "case": "descriptor_zero_XOR",
+      "verdict": "INVALID",
+      "code": "zero_XOR"
+    },
+    {
+      "case": "sentinel_inside_payload",
+      "verdict": "INVALID",
+      "code": "sentinel_not_descriptor"
+    },
+    {
+      "case": "descending_sequence",
+      "verdict": "INVALID",
+      "code": "descriptor_order"
+    },
+    {
+      "case": "duplicate_patch",
+      "verdict": "INVALID",
+      "code": "duplicate_patch_coordinate"
+    },
+    {
+      "case": "fixed_sentinel_hole",
+      "verdict": "INVALID",
+      "code": "fixed_sentinel_hole"
+    },
+    {
+      "case": "fixed_row33",
+      "verdict": "INVALID",
+      "code": "fixed_row_capacity"
+    },
+    {
+      "case": "bool_descriptor",
+      "verdict": "INVALID",
+      "code": "uint32_or_int32"
+    },
+    {
+      "case": "int_overflow_descriptor",
+      "verdict": "INVALID",
+      "code": "uint32_or_int32"
+    },
+    {
+      "case": "uint_offset_overflow",
+      "verdict": "INVALID",
+      "code": "uint32_or_int32"
+    },
+    {
+      "case": "exact_original_math_body_and_exports",
+      "verdict": "VALID",
+      "cuda_sha256": "d54e66441272ba64fbfe37ca65f9da56d123d151e0fcad5e3ffc1c79b38084e8"
+    },
+    {
+      "case": "actual_adapter_native_ABI_forwarding",
+      "verdict": "VALID",
+      "metadata_fixture_only": true
+    },
+    {
+      "case": "wrong_primary_mode_label",
+      "verdict": "INVALID",
+      "code": "wrong_primary_path"
+    },
+    {
+      "case": "raw_fallback_not_primary",
+      "verdict": "INVALID",
+      "code": "wrong_primary_path"
+    },
+    {
+      "case": "sidecar_extent_changed",
+      "verdict": "INVALID",
+      "code": "sidecar_extent_dtype"
+    },
+    {
+      "case": "wrong_context",
+      "verdict": "INVALID",
+      "code": "process_device_context"
+    },
+    {
+      "case": "input_output_overlap",
+      "verdict": "INVALID",
+      "code": "input_output_overlap"
+    }
+  ],
+  "case_count": 30,
+  "patch_proof": {
+    "original_template_sha256": "f650b5599bfce28766252d5bdef5ff6b944bfe244f6041b9c0ad21977284e025",
+    "unchanged_body_reverse_sha256": "d5277bfbc46bcf6914a0fa7df5fe8a1f4cd3b0db057e18dfac281505a569ea9f",
+    "original_kept_body_sha256": "d5277bfbc46bcf6914a0fa7df5fe8a1f4cd3b0db057e18dfac281505a569ea9f",
+    "reverse_bytes_equal": true,
+    "cuda_sha256": "d54e66441272ba64fbfe37ca65f9da56d123d151e0fcad5e3ffc1c79b38084e8",
+    "sidecar_helper_sha256": "383317578e209918ff68582009a43eec694663c175f26ef4dfb3bbb79394de3a",
+    "only_replacements": [
+      {
+        "old": "int CS, int OPT>",
+        "new": "int CS, int OPT, bool ESC_COMPACT>",
+        "occurrences": 2
+      },
+      {
+        "old": "CS, OPT>;",
+        "new": "CS, OPT, ESC_COMPACT>;",
+        "occurrences": 1
+      },
+      {
+        "old": "const uint32_t* __restrict__ esc, int m_arg",
+        "new": "const uint32_t* __restrict__ esc, uint64_t esc_words, int m_arg",
+        "occurrences": 1
+      },
+      {
+        "old": "int64_t esc, int m, int N",
+        "new": "int64_t esc, uint64_t esc_words, int m, int N",
+        "occurrences": 1
+      },
+      {
+        "old": "reinterpret_cast<const uint32_t*>(esc), m, N",
+        "new": "reinterpret_cast<const uint32_t*>(esc), esc_words, m, N",
+        "occurrences": 1
+      },
+      {
+        "old": "my_e = v18s_lde(esc + (size_t)gw * 32 + lane);",
+        "new": "my_e = i2_escape_entry<ESC_COMPACT>(esc, esc_words, G, gw, lane);",
+        "occurrences": 2
+      }
+    ],
+    "fixed_plan": {
+      "m": 8,
+      "n": 8192,
+      "k": 1024,
+      "FMT": 1,
+      "MT": 1,
+      "RT": 1,
+      "ST": 2,
+      "RED": 0,
+      "WR": 1,
+      "WK": 8,
+      "KU": 2,
+      "S": 1,
+      "OPT": 0
+    },
+    "native_compiler_calls": 0,
+    "GPU_calls": 0,
+    "h200_qualification": false
+  },
+  "native_compiler_calls": 0,
+  "GPU_calls": 0,
+  "torch_imported": false,
+  "native_CUDA_syntax_or_numeric_qualified": false,
+  "h200_qualification": false
+}

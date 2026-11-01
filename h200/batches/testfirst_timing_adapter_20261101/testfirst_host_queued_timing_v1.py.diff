@@ -1,0 +1,11 @@
+--- h200/batches/testfirst_host_queued_20261031.py
++++ h200/batches/testfirst_timing_adapter_20261101/testfirst_host_queued_timing_v1.py
+@@ -54,7 +54,7 @@
+ try:
+     assert os.geteuid()==0
+     assert Path('/proc/1/comm').read_text().strip()=='systemd'
+-    assert CFG['purpose'] in ('raw-counters','correctness')
++    assert CFG['purpose'] in ('raw-counters','correctness','timing')
+     assert isinstance(CFG['argv'],list) and all(type(a) is str for a in CFG['argv']) and CFG['argv']
+     assert all(not any(c in a for c in '\n\r\0') for a in CFG['argv'])
+     assert re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,23}',CFG['label'])

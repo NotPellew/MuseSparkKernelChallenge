@@ -1,0 +1,9 @@
+# Root focused adapter review and fifteen-group release
+
+Root independently reviewed the exact adapter envelope SHA256 `0444ca0c9900720ff379f28e75a08acf0d39e0848043ca90ff1c9c94ef97e186` after the author's sealed delivery. The guard differs by one purpose-tuple literal, adding `timing`; the window differs only by guard path and hash. Independent root stdlib proof passed 232 checks through actual dev/gpurun at 1 GiB/no swap. No scoped blocker. The existing independent Grok review supplies packet review; root supplies operational delta review, without a second-review delay.
+
+The new fifteen-group plan leaves the original thirteen-group file unchanged and executes those thirteen first. Two new BF16 I1/I2 graph-timing experiments follow, 2520 s each. The joined exact sync inventory has 682 files and 1583 matching pin references. Only selected binary/receipt files are staged, never result directories. Total declared job caps are 24900 s; the local VM stop fuse is a 36000 s emergency backstop, with immediate stop when work drains.
+
+Release remains conditional on fresh price strictly below $2/GPU-hour, hourly start gate, corrected post-start 600 s SSH readiness, actual runtime/CUDA13.0/clock readback, no-GPU HOST canary, persistent HOST deadline and whole-container teardown. No packet has executed in this release. Timing requires every original correctness/path/AA/clock/P4/profile/statistical gate, with joint operational and scientific receipt interpretation. I1/B's 989 TF/s comparison is not a qualified FP32 SIMT floor; SIMT peak and observed HBM remain null. No performance or serving result exists yet.
+
+Machine proof: `review_timing_adapter.json`. Plan: `h200/batches/testfirst_followup2_fifteen_20261101.json`. Inventory: `h200/results/testfirst_followup2_fifteen_20261101T0308Z_intake/sync_intake.json`.
