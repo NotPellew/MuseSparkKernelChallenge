@@ -1,0 +1,7 @@
+# Root intake of actual decode attribution
+
+Owner note MD5 `1fab3ccfef1845c4e82ad9823ddfe96b` read; root inspected the exact RPLACEv2 phase loop. `local_start_fp` is indeed sampled before that arm's restore, after the previous arm left fresh-input state. Constant precomputed `input_fp`/`fresh_fp` fields are not live per-phase identity checks. The old INVALIDs stand. A new successor must fingerprint actual inputs after each refill and compare against the declared phase source, with negative controls; this strengthens the gate.
+
+X2v4 measured baseline A/fresh_replay/full_component exceedance remains FAIL at unchanged0.001. Actual row5 input divergence and equal-input control equality support an upstream-input mismatch explanation for this sample. They do not establish KPERM3 B math failure, universal MoE determinism, or a uniquely identified hardware cause. FP32 atomic order remains a source-informed mechanism hypothesis unless separately tested.
+
+Root accepts preparation of a NEW prospective v5 input-matched MoE diagnostic, keeping the original full-layer reference gate and all old outcomes. Injected xm/ids/lids/wts must be actually equal before comparison; same geometry/bindings, fresh output checks and fatal restoration/readback failure remain. No seed/row-specific whitelist, threshold rescue, cached output or retrospective acceptance. Owner's existing builder, one new independent exact delta review from another vendor, and owner final acceptance are sufficient under TEST_FIRST for READY.

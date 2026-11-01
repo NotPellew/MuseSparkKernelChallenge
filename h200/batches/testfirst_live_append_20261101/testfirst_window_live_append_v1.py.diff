@@ -1,0 +1,71 @@
+--- h200/batches/testfirst_timing_adapter_20261101/testfirst_window_timing_v1.py
++++ h200/batches/testfirst_live_append_20261101/testfirst_window_live_append_v1.py
+@@ -6,6 +6,9 @@
+ recovery-first, fresh live canary, source sync, clock checks and start/hour.
+ Every plan job is explicit and attempted once. Exit codes are operational facts,
+ never scientific acceptance. Receipt recovery is outside experimental budgets.
++Optional --append-plan must exist before launch; atomically publish full snapshots.
++Root/operator MUST independently review and stage exact sources and caps BEFORE
++publication. This driver admits no READY files and waits for no future work.
+ """
+ import argparse
+ import datetime
+@@ -86,7 +89,30 @@
+         return 'TIMEOUT'
+ 
+ 
+-def window_run(plan_path, window, context_path, guard_path):
++def extend_plan(plan, path):
++    def unique_object(pairs):
++        obj = dict(pairs)
++        need(len(obj) == len(pairs), 'duplicate append-plan key')
++        return obj
++    candidate = json.loads(Path(path).read_text(), object_pairs_hook=unique_object)
++    exact = lambda obj: json.dumps(obj, sort_keys=True, allow_nan=False)
++    exact(candidate)  # reject non-finite JSON numbers anywhere, including new jobs
++    need(type(candidate) is dict and type(candidate.get('jobs')) is list, 'invalid append plan')
++    need(exact({k: v for k, v in candidate.items() if k != 'jobs'}) ==
++         exact({k: v for k, v in plan.items() if k != 'jobs'}) and
++         exact(candidate['jobs'][:len(plan['jobs'])]) == exact(plan['jobs']),
++         'append plan changed accepted prefix/properties')
++    for job in candidate['jobs']:
++        need(type(job) is dict and all(type(job.get(k)) is t for k, t in (
++             ('label', str), ('out', str), ('manifest', str), ('manifest_md5', str),
++             ('argv', list), ('limit_s', int))), 'malformed append job')
++    for key in ('label', 'out'):
++        need(len({j[key] for j in candidate['jobs']}) == len(candidate['jobs']),
++             'duplicate/invalid append job ' + key)
++    return candidate
++
++
++def window_run(plan_path, window, context_path, guard_path, append_plan_path=None):
+     window = safe_path(window)
+     need(window.startswith('h200/results/'), 'window must be under h200/results')
+     lock = open(ROOT / 'h200/results/.testfirst_window.lock', 'a')
+@@ -107,7 +133,14 @@
+         labels, outputs, failed_groups = set(), set(), set()
+         remote_window = REMOTE + '/' + window
+         checked([*SSH, 'sudo', '-n', 'mkdir', '--', remote_window])
+-        for job in plan['jobs']:
++        index = 0
++        while True:
++            if append_plan_path is not None:
++                plan = extend_plan(plan, append_plan_path)
++            if index == len(plan['jobs']):
++                break
++            job = plan['jobs'][index]
++            index += 1
+             row = {'label': job['label'], 'scientific_status': 'NEEDS_PACKET_RECEIPT_ANALYSIS'}
+             report['rows'].append(row)
+             group = job.get('group', job['label'])
+@@ -198,8 +231,9 @@
+ if __name__ == '__main__':
+     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     parser.add_argument('--plan', required=True)
++    parser.add_argument('--append-plan', help='operator-published full append-only plan snapshot')
+     parser.add_argument('--window', required=True)
+     parser.add_argument('--context', required=True)
+     parser.add_argument('--guard', default=str(ROOT / GUARD))
+     args = parser.parse_args()
+-    raise SystemExit(window_run(args.plan, args.window, args.context, args.guard))
++    raise SystemExit(window_run(args.plan, args.window, args.context, args.guard, args.append_plan))
