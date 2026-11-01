@@ -123,14 +123,14 @@ while True:
 
 listing = ROOT / 'h200/batches/testfirst_sync_files_20261031.txt'
 listing.write_text(''.join(x + '\n' for x in sorted(files)))
-report = {'generated_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+report = {'schema': 2, 'generated_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
           'status': 'SOURCE_PINS_MATCH' if not errors else 'SOURCE_INTAKE_BLOCKED',
           'plan_sha256': hashlib.sha256(plan_bytes).hexdigest(), 'job_count': len(plan['jobs']),
           'labels': [j['label'] for j in plan['jobs']], 'sync_file_count': len(files),
           'sync_list_sha256': hashlib.sha256(listing.read_bytes()).hexdigest(),
           'checked_pin_count': len(rows), 'mismatches_or_missing': errors, 'checks': rows,
           'runtime_added': runtime_added,
-          'files_sha256': {x: hashlib.sha256((ROOT / x).read_bytes()).hexdigest() for x in sorted(files)},
+          'files_sha256': [{'path': x, 'sha256': hashlib.sha256((ROOT / x).read_bytes()).hexdigest()} for x in sorted(files)],
           'scope': 'Exact manifested transitive files plus concrete runtime source dependencies; no directory or cache sync.',
           'remote_prerequisites': ['Current full-ID container/runtime/CUDA/clock/canary preflight.',
              'J1b warm cache at h200/results/j1_portable/rnx/sgl with three required SGLang .so kinds; not a local sync source.',
