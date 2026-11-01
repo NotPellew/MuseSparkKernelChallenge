@@ -1,4 +1,5 @@
 """One-off CPU-only current-plan transitive source/seal intake. No subprocesses."""
+import argparse
 import ast
 import datetime
 import hashlib
@@ -7,7 +8,15 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[3]
-PLAN = ROOT / 'h200/batches/testfirst_recovery_20261031.json'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--plan', default='h200/batches/testfirst_recovery_20261031.json')
+parser.add_argument('--list-output', default='h200/batches/testfirst_sync_files_20261031.txt')
+parser.add_argument('--intake-output', default='h200/batches/testfirst_sync_intake_20261031.json')
+args = parser.parse_args()
+PLAN = (ROOT / args.plan).resolve()
+LISTING = (ROOT / args.list_output).resolve()
+INTAKE = (ROOT / args.intake_output).resolve()
+assert all(p.is_relative_to(ROOT) for p in (PLAN, LISTING, INTAKE)), 'paths must remain inside repo'
 files, rows, errors, expanded = set(), [], [], set()
 runtime_added = []
 
@@ -49,7 +58,7 @@ def add(path, reason, expected=None, algorithm='md5'):
             if isinstance(seal, dict):
                 seal = seal['sha256']
             add(ROOT / name, rel, seal, 'sha256')
-    elif path.name == 'MANIFEST.json':
+    elif path.name.startswith('MANIFEST') and path.suffix == '.json':
         data = json.loads(raw)
         for section in ('files', 'external'):
             for name, seal in data.get(section, {}).items() if isinstance(data.get(section), dict) else []:
@@ -121,7 +130,7 @@ while True:
                     if candidate.is_file() and candidate.relative_to(ROOT).as_posix() not in files:
                         add(candidate, 'runtime local import in ' + rel)
 
-listing = ROOT / 'h200/batches/testfirst_sync_files_20261031.txt'
+listing = LISTING
 listing.write_text(''.join(x + '\n' for x in sorted(files)))
 report = {'schema': 2, 'generated_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
           'status': 'SOURCE_PINS_MATCH' if not errors else 'SOURCE_INTAKE_BLOCKED',
@@ -137,5 +146,5 @@ report = {'schema': 2, 'generated_utc': datetime.datetime.now(datetime.timezone.
              'Installed external Python/runtime dependencies such as torch, numpy, triton and sglang.'],
           'limitations': ['Static local-import and concrete-filename closure; dynamic runtime imports must be checked on the pinned container.',
                           'Manifest-required sealed reports/fixtures are included because runtime hash checks may require them.']}
-(ROOT / 'h200/batches/testfirst_sync_intake_20261031.json').write_text(json.dumps(report, indent=2) + '\n')
+INTAKE.write_text(json.dumps(report, indent=2) + '\n')
 print(json.dumps({k: report[k] for k in ('status', 'job_count', 'sync_file_count', 'checked_pin_count', 'mismatches_or_missing')}))

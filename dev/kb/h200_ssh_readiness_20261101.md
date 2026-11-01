@@ -1,0 +1,11 @@
+# H200 bootstrap readiness and next repaired contacts
+
+Recorded 2026-11-01T02:30:35.123602+00:00. MEASURED failedoperationalwindow: testfirst_followup_20261101T0205Z_control. VMstart returned0; sevenSSHrc255 probes overlappedstart and lastprobe was~30s afterstartcompletion. ActualpublicIPmatchedalias. ZEROqueue submissions, source sync, canary, packetexec orGPUdraw; threepackets remainunexecuted. API STOPPEDconfirmed/HOLDarmed/fuseinactive. Guest/network/sshd causeUNKNOWN. Preserveallartifacts; no packetfailureinference.
+
+REVISIT: nextsingleownedstart mustwaitforstartcommandcompletionthen allow600s boundedSSH readiness, perprobe<=15s/5sgap/fullstderr. Knownauth/hostkeydenialfatal,nobypass;noadditionalVMstart. This isprospectivebootbudget, notproofSSHwillwork. Earlieststart03:07:04UTC, operationalcheck03:08:15UTC. Keeponeattempt/hour, strictprice<2, noidle/keepalive andstopdrained.
+
+READY fornextboundedbatch:13independentlyreviewed contacts, sumperjobcaps19860s;591exactsourcefiles/1360pinreferences matched. RNX6warm/coldv7 andKPIPv24 independentlyCLEAR(Solreport11fd8fe2872c0f6be7722d2cb6938d48,45checks+9fakecases,129closurefilesunchanged). AuthorGrokself-reviews wereNOTcountedasindependent. WarmCUDA_HOMEcanonicalizationrequiresequalphysical13.0toolchain andcandidateownwarmreceipt; newwrapperlogmkdtempavoidsPIDcollision. KPIPexactNCU-libraryprewarmprecedeshashedBASELINE,noallowlist;rawcountersnotelapsedtime/causalproof.
+
+Alsoincluded:attentionA/C C++20recipe-onlyfix, prefI0logging-onlysamecandidate, MoEM1–M4bit-preservingFloat8checker-rollfix, BF16I4explicitcompute90a->sm90arecipe(oneadditionalNVCCmax), RPLACE/SMALLTPython-version-independentcanonicalASTproof. Allkernels/checkers/tolerancespreservedwithinrecordedscopes; SMALLT NONQUALIFYINGmultilayoutnevercandidate/check/submit/serving. Futurehardwarefit/numerics/graphs/aliasandruntime outcomesremainUNRUN. Existingoldpassesareboundedcontacts; no speed/serving/ALLOWEDpromotion.
+
+LatestUSERAGENTs supersedeoldMonday03/07expiry/lateststarts. WholeweekendreviewedbatchGOwhileprice<2,noidle; MondayeveningCETplanningtarget,notexactexpiry. No localcompileallowance resets. Opsreadyplan h200/batches/testfirst_followup2_20261101.json and independentreview/scheduling/SSH-correction evidence under dev/research/root_review_requests_20261101/.

@@ -1,0 +1,10 @@
+PASS H200-like both new ok= True why= []
+PASS both already mapped ok= True why= []
+PASS not under ncu ok= False why= ['need exactly one mapped ncu libcuda-injection.so, found []']
+PASS two injections ok= False why= ["need exactly one mapped ncu libcuda-injection.so, found ['/opt/nvidia/nsight-compute/2025.3.1/target/linux-desktop-glibc_2_11_3-x64/libcuda-injection.so', '/x/libcuda-injection.so']"]
+PASS extra mapping pulled in ok= False why= ["prewarm mapped more than the two exact ncu libraries: ['/tmp/evil.so']"]
+PASS ptxjit in non-system dir ok= False why= ["need exactly one mapped libnvidia-ptxjitcompiler.so.<ver> in ('/usr/lib/x86_64-linux-gnu', '/lib/x86_64-linux-gnu'), found ['/tmp/libnvidia-ptxjitcompiler.so.580.173.02']"]
+PASS two ptxjit versions ok= False why= ["need exactly one mapped libnvidia-ptxjitcompiler.so.<ver> in ('/usr/lib/x86_64-linux-gnu', '/lib/x86_64-linux-gnu'), found ['/lib/x86_64-linux-gnu/libnvidia-ptxjitcompiler.so.595.91.07', '/usr/lib/x86_64-linux-gnu/libnvidia-ptxjitcompiler.so.580.173.02']", "prewarm mapped more than the two exact ncu libraries: ['/usr/lib/x86_64-linux-gnu/libnvidia-ptxjitcompiler.so.580.173.02']"]
+PASS host lib from other dir ok= False why= ['/opt/nvidia/nsight-compute/2025.3.1/target/linux-desktop-glibc_2_11_3-x64/libnvperf_host.so not mapped after prewarm', "prewarm mapped more than the two exact ncu libraries: ['/other/libnvperf_host.so']"]
+PASS loader raises ok= False why= ["prewarm load /opt/nvidia/nsight-compute/2025.3.1/target/linux-desktop-glibc_2_11_3-x64/libnvperf_host.so failed: OSError('nope /opt/nvidia/nsight-compute/2025.3.1/target/linux-desktop-glibc_2_11_3-x64/libnvperf_host.so')", "prewarm load libnvidia-ptxjitcompiler.so.1 failed: OSError('nope libnvidia-ptxjitcompiler.so.1')"]
+PREWARM_CPU PASS 9 cases
