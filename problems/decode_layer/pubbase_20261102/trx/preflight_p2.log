@@ -1,0 +1,41 @@
+start 2026-11-02T11:24:07Z
+MemAvailable_kB=19225408
+extract  cand_trx_p2.py
+extract  cand_trx_p.py
+compile  7 unique device TUs, jobs=1
+  ok    att7                 14.3s  20 kernels
+  ok    moe_tiny              8.4s  2 kernels
+  ok    moe_tiny2             7.6s  2 kernels
+  ok    moe_mid               7.6s  2 kernels
+  ok    moe_main             14.7s  2 kernels
+  ok    bfp                  10.0s  66 kernels
+  ok    moe_main             15.0s  2 kernels
+WARN  cand_trx_p2.py vs cand_trx_p.py  79.1s
+
+static
+  PASS  size  831537 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_trx_p.py
+  base PASS  size  829643 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  att7                20 kernels    14.3s    187 KiB source
+  PASS  moe_tiny             2 kernels     8.4s    136 KiB source
+  PASS  moe_tiny2            2 kernels     7.6s    136 KiB source
+  PASS  moe_mid              2 kernels     7.6s    136 KiB source
+  PASS  moe_main             2 kernels    14.7s    141 KiB source
+  PASS  bfp                 66 kernels    10.0s    108 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main           void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  23417 MBAR 113 FENCE  22 BAR  61 ARR  66 HG 512 LDS  506 LDG  293 STG 405 SMAX  0 cta  1 lda  32 war   1
+  moe_main           void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  23417 MBAR 113 FENCE  22 BAR  61 ARR  66 HG 512 LDS  506 LDG  293 STG 405 SMAX  0 cta  1 lda  32 war   1
+  (92 kernels identical to base, 2 shown)
+
+flags
+  WARN  fence              moe_main  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 1->22
+  WARN  fence              moe_main  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 1->22
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/trx/cand_trx_p2.preflight.json

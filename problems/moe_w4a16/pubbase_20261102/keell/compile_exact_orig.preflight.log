@@ -1,0 +1,35 @@
+extract  compile_exact_orig.py
+compile  5 unique device TUs, jobs=1
+  ok    moe_tiny              7.9s  2 kernels
+  ok    moe_tiny2             7.4s  2 kernels
+  ok    moe_mid               7.5s  2 kernels
+  ok    moe_main_wgs         14.5s  2 kernels
+  ok    moe_main_fallback     7.5s  2 kernels
+PASS  compile_exact_orig.py  45.4s
+
+static
+  PASS  size  870 bytes
+  PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             2 kernels     7.9s    142 KiB source
+  PASS  moe_tiny2            2 kernels     7.4s    142 KiB source
+  PASS  moe_mid              2 kernels     7.5s    142 KiB source
+  PASS  moe_main_wgs         2 kernels    14.5s    146 KiB source
+  PASS  moe_main_fallback    2 kernels     7.5s    143 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           void okc::moe_fused<false>(okc::Params)                          regs  149 spill    0/0    stack     0 smem       0 instr   5288 MBAR   7 FENCE   2 BAR  12 ARR  14 HG   0 LDS  172 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  14
+  moe_tiny           void okc::moe_fused<true>(okc::Params)                           regs  149 spill    0/0    stack     0 smem       0 instr   5288 MBAR   7 FENCE   2 BAR  12 ARR  14 HG   0 LDS  172 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  14
+  moe_tiny2          void okc::moe_fused<false>(okc::Params)                          regs  149 spill    0/0    stack     0 smem       0 instr   5340 MBAR   7 FENCE   2 BAR  12 ARR  14 HG   0 LDS  172 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  16
+  moe_tiny2          void okc::moe_fused<true>(okc::Params)                           regs  149 spill    0/0    stack     0 smem       0 instr   5340 MBAR   7 FENCE   2 BAR  12 ARR  14 HG   0 LDS  172 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  16
+  moe_mid            void okc::moe_fused<false>(okc::Params)                          regs  149 spill    0/0    stack     0 smem       0 instr   5329 MBAR   5 FENCE   2 BAR  12 ARR  15 HG   0 LDS  174 LDG  104 STG  21 SMAX  0 cta  1 lda   3 war  18
+  moe_mid            void okc::moe_fused<true>(okc::Params)                           regs  149 spill    0/0    stack     0 smem       0 instr   5329 MBAR   5 FENCE   2 BAR  12 ARR  15 HG   0 LDS  174 LDG  104 STG  21 SMAX  0 cta  1 lda   3 war  18
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  23555 MBAR 147 FENCE   1 BAR  69 ARR  66 HG 512 LDS  591 LDG  275 STG 390 SMAX  0 cta  1 lda  32 war   1
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  23555 MBAR 147 FENCE   1 BAR  69 ARR  66 HG 512 LDS  591 LDG  275 STG 390 SMAX  0 cta  1 lda  32 war   1
+  moe_main_fallback  void okc::moe_fused<false>(okc::Params)                          regs  151 spill    0/0    stack     0 smem       0 instr   5732 MBAR   7 FENCE   2 BAR  14 ARR  18 HG   0 LDS  177 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  20
+  moe_main_fallback  void okc::moe_fused<true>(okc::Params)                           regs  151 spill    0/0    stack     0 smem       0 instr   5732 MBAR   7 FENCE   2 BAR  14 ARR  18 HG   0 LDS  177 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  20
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/pubbase_20261102/keell/compile_exact_orig.preflight.json

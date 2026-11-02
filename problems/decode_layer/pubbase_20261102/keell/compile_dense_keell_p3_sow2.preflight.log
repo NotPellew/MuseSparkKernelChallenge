@@ -1,0 +1,40 @@
+extract  compile_dense_keell_p3_sow2.py
+extract  compile_dense_keell_p3_sow.py
+compile  4 unique device TUs, jobs=1
+  ok    moe_tiny              2.1s  2 kernels
+  ok    moe_tiny2             2.3s  4 kernels
+  ok    moe_tiny              1.8s  2 kernels
+  ok    moe_tiny2             2.3s  4 kernels
+PASS  compile_dense_keell_p3_sow2.py vs compile_dense_keell_p3_sow.py  10.1s
+
+static
+  PASS  size  788 bytes
+  PASS  entry  prepare, kernel_fn
+  base  compile_dense_keell_p3_sow.py
+  base PASS  size  785 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             2 kernels     2.1s     39 KiB source
+  PASS  moe_tiny2            4 kernels     2.3s     53 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           void sk2_kernel_narrow_e163fd7aff87<1, 8, 3, 1, 4, 2, 5, true... regs   78 spill    0/0    stack     0 smem       0 instr   1304 MBAR   0 FENCE   4 BAR   3 ARR   5 HG   0 LDS  163 LDG    1 STG   7 SMAX  0 cta  2 lda   0 war   4
+  moe_tiny           void sk2_kernel_narrow_e163fd7aff87<1, 8, 3, 1, 4, 2, 5, true... regs   87 spill    0/0    stack     0 smem       0 instr   1329 MBAR   0 FENCE   4 BAR   3 ARR   5 HG   0 LDS  163 LDG    1 STG   7 SMAX  0 cta  2 lda   0 war   5
+  moe_tiny2          void sk2_kernel_gle646f76fc4b21<1, 8, 4, 1, 4, 1, 4, true, fa... regs   80 spill    0/0    stack     0 smem    5120 instr   1096 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   49 LDG    2 STG  16 SMAX  0 cta  2 lda   0 war   0
+  moe_tiny2          void sk2_kernel_gle646f76fc4b21<1, 8, 4, 1, 4, 1, 4, true, fa... regs   84 spill    0/0    stack     0 smem    5120 instr   1113 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   49 LDG    2 STG  16 SMAX  0 cta  2 lda   0 war   0
+  moe_tiny2          void sk2_kernel_gle646f76fc4b21<1, 8, 4, 1, 8, 1, 6, true, fa... regs  128 spill    0/0    stack     0 smem    1024 instr   2904 MBAR   5 FENCE   5 BAR  13 ARR  16 HG   0 LDS  176 LDG   20 STG  11 SMAX  0 cta  1 lda   0 war  16
+  moe_tiny2          void sk2_kernel_gle646f76fc4b21<1, 8, 4, 1, 8, 1, 6, true, fa... regs  128 spill    0/0    stack     0 smem    1024 instr   2947 MBAR   5 FENCE   5 BAR  13 ARR  16 HG   0 LDS  176 LDG   20 STG  11 SMAX  0 cta  1 lda   0 war  16
+  (0 kernels identical to base, 6 shown)
+
+diffs
+  note  moe_tiny  _Z30sk2_kernel_narrow_7af26ea1283bILi1ELi8ELi3ELi1ELi4ELi2ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  only in base
+  note  moe_tiny  _Z30sk2_kernel_narrow_7af26ea1283bILi1ELi8ELi3ELi1ELi4ELi2ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  only in base
+  note  moe_tiny2  _Z26sk2_kernel_gle9215d8ddd351ILi1ELi8ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii6GleEpi  only in base
+  note  moe_tiny2  _Z26sk2_kernel_gle9215d8ddd351ILi1ELi8ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii6GleEpi  only in base
+  note  moe_tiny2  _Z26sk2_kernel_gle9215d8ddd351ILi1ELi8ELi4ELi1ELi8ELi1ELi6ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii6GleEpi  only in base
+  note  moe_tiny2  _Z26sk2_kernel_gle9215d8ddd351ILi1ELi8ELi4ELi1ELi8ELi1ELi6ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii6GleEpi  only in base
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/keell/compile_dense_keell_p3_sow2.preflight.json

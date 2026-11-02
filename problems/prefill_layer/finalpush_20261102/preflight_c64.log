@@ -1,0 +1,32 @@
+Mon Nov  2 12:45:32 PM UTC 2026
+MemAvailable_kB=18918416 MAX_JOBS=1
+extract  cand_hard2b_c64.py
+extract  cand_hard2b_c.py
+compile  2 unique device TUs, jobs=1
+  ok    prefill_main         10.4s  40 kernels
+  ok    prefill_main         10.2s  40 kernels
+PASS  cand_hard2b_c64.py vs cand_hard2b_c.py  21.5s
+
+static
+  PASS  size  365864 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_hard2b_c.py
+  base PASS  size  365575 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  prefill_main        40 kernels    10.4s    261 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  prefill_main       void okc_attn::attn_fwd_kernel<3, 0, false, false, false, fal... regs  128 spill    0/0    stack     0 smem       0 instr   1861 MBAR   1 FENCE   2 BAR   2 ARR   6 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_attn::attn_fwd_kernel<3, 0, false, true, false, true... regs  128 spill    0/0    stack     0 smem       0 instr   5141 MBAR   1 FENCE   2 BAR  19 ARR  10 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  (38 kernels identical to base, 2 shown)
+
+diffs
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 1867->1861
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb0ELb1ELb0ELb1ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 5157->5141
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/prefill_layer/finalpush_20261102/cand_hard2b_c64.preflight.json
+exit=0

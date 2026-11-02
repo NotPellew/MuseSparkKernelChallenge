@@ -1,0 +1,32 @@
+W1102 15:31:17.032000 255570 torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda-13.4'
+extract  cand_pf3_ws.py
+extract  cand_hard3_pf2.py
+compile  2 unique device TUs, jobs=1
+  ok    attn_main            13.4s  20 kernels
+  ok    attn_main            13.1s  20 kernels
+WARN  cand_pf3_ws.py vs cand_hard3_pf2.py  27.1s
+
+static
+  PASS  size  274675 bytes
+  PASS  entry  kernel_fn
+  base  cand_hard3_pf2.py
+  base PASS  size  272306 bytes
+  base PASS  entry  kernel_fn
+
+builds
+  PASS  attn_main           20 kernels    13.4s    234 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  attn_main          void (anonymous namespace)::attn_kernel<1, true, 0>((anonymou... regs  128 spill    0/0    stack     0 smem       0 instr   3526 MBAR   3 FENCE   4 BAR  15 ARR   6 HG   0 LDS  133 LDG   53 STG  44 SMAX  2 cta  2 lda   4 war   0
+  attn_main          void (anonymous namespace)::attn_kernel<8, true, 0>((anonymou... regs   80 spill    8/4    stack     8 smem       0 instr   6767 MBAR  11 FENCE   6 BAR  23 ARR   4 HG   0 LDS  154 LDG  152 STG 132 SMAX  2 cta  2 lda   0 war   0
+  (18 kernels identical to base, 2 shown)
+
+diffs
+  note  attn_main  _ZN48_GLOBAL__N__X_00_attn_main_cu_8cf030b511attn_kernelILi1ELb1ELi0EEEvNS_6ParamsE  sass bytes differ, counts match
+
+flags
+  WARN  new-spill          attn_main  _ZN48_GLOBAL__N__X_00_attn_main_cu_8cf030b511attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE  spill stores 0->8  loads 0->4
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/attention_decode/finalpush_20261102/pf3/variants/cand_pf3_ws.preflight.json

@@ -1,0 +1,24 @@
+extract  compile_exact_p.py
+compile  2 unique device TUs, jobs=1
+  ok    moe_main_wgs         14.3s  2 kernels
+  ok    moe_main_fallback    14.5s  2 kernels
+FAIL  compile_exact_p.py  29.5s
+
+static
+  PASS  size  464 bytes
+  FAIL  entry  prepare is required by TASK.md and is not defined
+  FAIL  entry  kernel_fn is required by TASK.md and is not defined
+
+builds
+  PASS  moe_main_wgs         2 kernels    14.3s    148 KiB source
+  PASS  moe_main_fallback    2 kernels    14.5s    148 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  24587 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  675 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  24587 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  675 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_fallback  void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  24587 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  675 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_fallback  void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  24587 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  675 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+
+VERDICT FAIL
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/pubbase_20261102/keell/compile_exact_p.preflight.json

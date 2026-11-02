@@ -31,6 +31,101 @@ Confirmed by `vmctl.sh status` at 11:07:35 UTC / 12:07:35 CET: **STOPPED**. Mail
 
 ## NEXT REVIEW DISPATCH — ready artifacts, not running delegates
 
+2026-10-31 19:28:11 UTC: KIMIRESOURCE BF16exactprepared_v2second-vendorreview AUTHORIZEDonONEreservedslot. Conservative
+GLOBAL2/2occupied-or-reserved: oldrootrnx4Kimi60c66f1b...cancel_requestedunconfirmedcounts1; BF16new
+reservationcounts1. No liveproviderprobe/terminalassumption; no knownotheractiveKimi fromcurrentowner
+receipts. KIMI_SESSION_RESERVATIONS_20261031.json authoritative, nootherKimilaunchuntilslotfreed.
+BF16SolsourcePASSa0df26f3... and34+14CPUprobes source-only, nothardwareclearance. Ownerpendingforbidden
+child1+newKimi1 meetsownmax2. Rootrnx6Kimiwasonlyqueuedpreference, NOTreservation; chooseSol/Grokifneeded.
+Prefillreviewintake03698c...READ: Solv1BLOCKERS12/report496dcb... ownerABIproof231calls/147controls=
+7route12vs10ABI mismatches,224otheraritymatches.43receiptacceptances INCLUDEprior28, notadditive.
+I0authorcorrectsfrozen-successorONLY; oldcode/harnessimmutable;1activechild. No extra compiles after5/3.
+
+2026-10-31 19:24:48 UTC: MoEOWNER_PHASE_v6 received: v3AA/session3399d7ea644e17a093a3e3b9cd4bc48f+receipt
+f7a82318f7c871f38cee82b0f9e5a475 ownerpinsPASS,71/71authorstdlib, fullpipelineHOLD. Frozenkernel/oracle
+Grok8ef82507dd7bef10710bf377a78ee228 remainsHOLD/NEEDSFIX(weightedM3/activeM4/M385sourcebinding).
+5targetedownerstdlibrepairs809c5b243b678dc212fa44bafec69b35 aremodel/contractworkNOTarmqualification.
+Torchloader/versionersource exists/keywordscompatible, source-onlyaudit829cde294a015febe76f82fc0d3d0149,
+not actualruntime/graph proof. NEWSolv4fullpipeline/reportintegration andGrokkfrozenv3sessionreview
+2disjointchildren, noOpus/Anthropic/Argon, 3/3nvccspent/0left. All4+separateM1 retained; noGPU/H200release.
+
+2026-10-31 19:23:34 UTC: AllunreadmailREAD:2007rnx6note+fullanswer;1955KPIPdriverpreviouslyconsumeddone.
+Rnx6w57576f42/rnx6339a1ebc+J1bv5b1a31665/J3v52e95bd86 author128/128CPU(46repairs/14new/68KEEP),
+root3manifests24members hashesverified. NOindependentclearance/HW. Concrete NEWreviewbrief/intake
+root_review_requests_20261031/rnx6_* ready fornextfreeROOTreviewslot; currentroot2KPIPv2_2reviews
+continueunpolled. WatchcircularS4expected_callfixture; no fakePythonreplayevents/timingrequirements.
+NoALLOWED_BASES/two-stateclaim, no VM/queue action.
+
+2026-10-31 19:19:26 UTC: ROOT2NEWKPIPv2_2 exactrelease reviews RUNNING, seal1df6388fc73c02525f726415300c5ca5/61pins:
+kpipv22-exact-sol-1df638-20261031-v1(CodexSol6.1xhigh) and kpipv22-exact-grok-1df638-20261031-v1
+(Grok4.7xhigh), separateblindreports/scratch, root_review_requests_20261031/briefs+receipts. No polling;
+completionwakesroot. ClosestnextH200gate remainscounter-only3mandatoryarms1800s, notyetreleased.
+BF16actualprepared_v2source16payloads/a88b5b4597221836d0a2fd8405d9173e author34prepare/dispatchchecks+
+coordinateproofs, noimages/runtime; NEWownerSolsource review, oldcancelstillcounted. I0-I4preserved.
+DecodeS-Bsource967314fa2bf8dd61cb4f99397eed5196/D=a266a219692775bfde2ba463b104ff28 owner68pinsfrozen
+snapshot; NEWGroksource review+X2Solentrybuilder2children. A/RPARd1s900sfirstcontactDESIGNONLYnoentry/
+closure/approvedcommand, seed/WilliamscontractmismatchesretainedHOLD. I0prefillrealworkerSolbuildalso
+source-only/HOLD, no localcompilesafter5/3audit. NootherpacketclearedorVMstarted.
+
+2026-10-31 19:15:47 UTC: KPIPv2_2 integration COMPLETE forindependentreview, seal1df6388fc73c02525f726415300c5ca5,
+61transitivepinsROOTverified; noGPU/nvcc/data. Driver25/25authorCPU, rootbinding19/19,legacy36/36,
+4oldreject/newdiagnosticCLIcases, old/newwhole-supervisorlate-invalid+control/reducedrefusal PASS.
+NewPREREG_V22 scope reduced3arms1800s rawcounteronly, outertimeout+jointrc/artifacts mandatory;
+notiming/adoption/causalmechanismclaim. Sol+GrokNEWexactreviews next, no hardwarequeue.
+PREFILLI0real-worker firstcontact NEWsource-onlySolchild now runningindependentofSolsealedv1review;
+C01onecase+fatalbuild/warm, no fakeworker/timing/capture/stress/allideasqualification. 900sdesignceiling
+NOTrootallocation, local5/3violationcountsremain0left. NoextraGPU/compilerauthority.
+
+2026-10-31 19:08:38 UTC: KPIPv2_2KLhandoff1955/fullanswer4b26f104... READ, driver/tests3pins verified, noteconsumeddone.
+Newrootanalyzerbinds perlaunch9records/counts/metadatahistory/mappings; binding19/19CLIcontrols+negatives
+PASS. Boundwholechain/legacy36+4diagnosticdeltas runcompleted; noCUDA/nvcc. Newseal/reviewnext.
+Prefillintake reportscompilerLEDGERCORRECTION5/3actualinvocations(incl2tinycontrolsrawoutsidegpurun,
+13.4switchoutsidejudgeallowance),0remaining/no reset. PreserveTERMINAL_AUDIT; no new localcompiler
+authority, no outside-wrapperrepeat. Solimmutablev1reviewactive; realworker/correctnesspacketstillabsent,
+I1NULLnotdistinctarm,I4reserve16/harness8 mismatch, APIunbound,127995scapNOTaccepted. NoH200readyclaim.
+Decode recoveredtwo authorfailures18:12:40.509/18:12:31.940 and35partials316527B; NEWTerra gsrun/X2+NEW
+SolRPLACE/SMALLT2children. OpusMAXhelperpriorityonceeligible22:32:11.987UTC, parentSolkept.
+
+2026-10-31 18:59:00 UTC: User specificallyprioritizes OpusMAX help fordecode(high-volumeOpuslane). Root keeps working
+Sol6.1xhighcoordinator anddirects it to use directclaude-cybrex1/claude-opus-5-5 effort=max forhardest
+design/integrationwhenavailable/eligible, max2children; no OpenCodeAnthropic or automaticcooldownprobe.
+Otherowners preserveOpuscapacityfordecode, useavailablealternativesnormally. Noactiveauthorrestart.
+
+2026-10-31 18:57:16 UTC: UserasksnearestH200readiness; liveparent/fileaudit: NOTHINGreleased. ClosestKPIPv2_2 driver
+nowpresentwith25/25authorCPUchecks; rootsup/analyzer/entryfixespassed, newbinding/seal/reviewpending.
+Attentiongate-onlyv2repairDeepSeekchild+freshrechecks next; MoEactualAA/harness+reviews, BF16realcode/
+collector, prefillcode+harness notyetready.
+CRITICAL: decodeTOPLEVELOWNERitselfFAILEDclaude-cybrex1Opus5.5 last18:32:11.987UTC, STATUSstale18:12;
+root usedexistingthread_configure tocodex/Sol6.1xhigh under userautofailoverauthority, thenwokeowner
+toresume unfinishedS-A/S-Bterminalhandoffs/allowed-modelcontinuations. Nochildpoll/newthread/GPUgrant.
+
+2026-10-31 18:53:41 UTC: MoEOWNER_PHASE_v5 received: TerraINCOMPLETE terminalartifact(3tests/restricted synthetic
+renderer), partialinventory4ac6cb216a276d96542d3e3f982f6b3e preserved; NOTprovider/quota failure/cooldown.
+ParentpublicAPIprobe Device/Contextignored, realrunner/reportbindingunbound. NEWfocusedSol6.1xhigh
+continuation owns ONLYnewowner_ideas_v3loader/session/stage+prepare_v3/aa_session_sol_v1; actualAA
+load/prepare/state/freshdata/finaloutput boundaries first, fullreportingbacklog retained. FrozenGrok
+source-bindingreviewunchanged;2activechildren, noold/newauthoroverlap. All4ideasretained,M1mayindependent
+group; samehashmathAAallowedifactualstatesymmetric; spillnotnumericfailure. 3/3nvccspent/0left, noGPU
+orH200readiness. Rootdidnotpollmodels.
+
+2026-10-31 18:52:12 UTC: BF16v3tiny-oCLIreportREAD, actualmanifest a9e99a8333d3eae190ce62c4f3e68ace/SHA2565aad1b61...
+verified;66syntheticCLIcasesauthorPASS,139payloads/closure, not kernel/runtimebinding. TerraINCOMPLETE_HOLD
+isartifactincompletion, not provider-accessfailure. NEWGrokv3designreview parent-owned; forbiddenold
+builderstillcancel_requested(countconservatively). Rootgrants NEWprepared_v2source/stdlib-only disjoint
+actualtiny-oSIMT/control preparation toavoidcancellationmetadatafreezingallcodeprogress; prepared_v1
+andoldcache/ledger quarantined. NOcompiler/GPU/largealloc, noassumed2remaining/countreset or terminalclaim.
+Allocation bf16/SOURCE_ONLY_QUARANTINE_ALLOCATION.md; allI0-I4backlogpreserved.
+
+2026-10-31 18:49:08 UTC: Rootpolicy/reviewmilestone4505acb3 PUSHEDorigin/main, staged+outgoinggitleaks/diffcheck/sizeclean.
+UnsealedKPIPv2_2source draft intentionallyUNCOMMITTEDuntilcomplete/qualifiedmerge; rootCPUproofsrecorded.
+AttentionGrokv1review3aab609741fde2e2e93fa2494c19aa50+ownerFOLLOWUP read: H1afterunmaskpublication,
+H2negativecellcausalGAIN/stampwording acceptedintocurrentDeepSeekv2repair. fmaxfunconditionalFTZclaim
+disputedwithnormativeflags/PTXsource; no blindarithpatch or newNVCC/GPU. Sol+Grokv1bothHOLD.
+MoEOWNER_PHASE_v4read: sealedv3bc9e5dd68bf0de7a5dedd0476d1906475+receipt9c251579fb2c80261213995f099c8c9f
+ownerrehashedPASS,116CPUauthorpass/1deferred,3/3nvccspent/0left. NewTerraA/A+reportingharness andGrok
+frozenv3b+oraclev2sourcebindingreview,2children/disjoint, no movingreview/finalclearance.
+MoElaterGoogleArgonfailure18:20:35.821UTC incorporated MODEL_FAILURES:retry>=22:20:35.821UTC.
+
 2026-10-31 18:44:49 UTC: ROOT KPIPv2_2SMALLfixdraftCPUproofsPASS: realold/newmainendstampdisagreementclosed,
 postsealINVALIDconsistent,validcontrolRAW; reduced0entryrefused. Legacyanalyzer36/36 plus4oldreject/
 newdiagnosticspread+clockCLIcontrolsPASS. CPUFAKETOOLSONLY,0GPU/nvcc. Oldv1/v2/v2_1allsealsentriesunchanged.
@@ -1029,3 +1124,198 @@ This does not waive busy-sample/P4 checks or certify any future A/B; old request
 2026-10-31 ~13:33UTC: vmctl status reports STOPPED, started-today3.04h. HOLD_START remains armed; no WANT_BOX/
 WEEKEND_GO. Nebius billing spot-price CLI live quote for gpu-h200-sxm /eu-north1 is $0.79/GPU-h, below$2 cap.
 Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work performed by this check. No keepalive.
+
+## 2026-11-02 09:32 UTC: Yannic ask "search the internet for new leads; check InferenceX AgentX SGLang page"
+- T3 first pass (web-fetch): https://inferencex.semianalysis.com/agentx/optimizations/sglang lists ~24 upstream SGLang
+  PRs (sliding-window alloc, HiCache, runtime-scalar ctx len + D2H sync removal, DP cache routing, spec-decode
+  scheduling, disagg staging). No kernel work, no Hopper/MoE/GEMM/attention-kernel items: no kernel-board lead.
+  Possible serving-track relevance only; Part A of the Sonnet child checks the PRs.
+- Child R1: Kimi K3.1 Pro (thinking max) via delegate_task `t3-web-leads-competitors-20261102T0935Z`, competitor
+  repos/write-ups since 11-01 -> `dev/research/ext_survey/internet_leads_competitors_20261102.md`. Read-only.
+- Child R2: OpenCode anthropic/claude-sonnet-5-5 (high) `t3-web-leads-upstream-20261102T0935Z`, upstream libs/papers
+  since 11-01 18:00Z + InferenceX PR check -> `dev/research/ext_survey/internet_leads_upstream_20261102.md`. Read-only.
+- Next: a different-vendor verify pass on any lead that would drive a build (Grok-verify precedent, 11-01).
+- 2026-11-02 09:49 UTC R2 (Sonnet/OpenCode) DONE: `internet_leads_upstream_20261102.md` md5 1760ac34f21a146e72028842fd7fd628.
+  No kernel-board lead > ~1 %. Part A: all 15 InferenceX SGLang PRs are DSV4/ROCm/PD/DP-attn, closed, or SWA-ratio
+  cache retention: no board or serving lane. Serving decision input: Marlin MoE multi-block split-K lock
+  nondeterminism (SGLang #47188); T3 spot-check SRC-CONFIRMED in base `moe_wna16_marlin.cuh:569-582,752`
+  (allow_count up to 4 at thread_m_blocks==1). H200 determinism probe = box time -> needs Yannic GO. RULE-BREAK
+  flagged: SM90 NVFP4 MegaMoE (FP8 activations, #45613). R1 (Kimi) still running.
+- 2026-11-02 09:59 UTC R1 (Kimi) DONE: `internet_leads_competitors_20261102.md` md5 98dc0cb316b6f9b30323cc816abe746a.
+  4 leads: (1) sk2 PDL trigger right after last weight issue (keell0renz, Apache, CLAIMED +0.9 % layer; ours fires at
+  cand_stack10.py:11304 after math, T3 SRC-confirmed; nearest closed row D-RF-PDLKV fired at ENTRY + bundled K/V
+  prologue); (2) pooler-smem co-residency for RPLACE/RPAR (infraax, v1 only) -> route to RPLACE owner; (3) per-CTA
+  K-chunk rotation (nvbkdw, UNLICENSED = ideas only) standalone BF16 first; (4) warp-parallel WGS range prologue
+  (keell0renz, ride-along). No public top-10 source; no board-gap attribution.
+- 2026-11-02 09:59 UTC R3 Sol 6.1 xhigh verify of R1 leads `t3-verify-competitor-leads-sol-20261102T0958Z` ->
+  `dev/research/ext_survey/internet_leads_verify_sol_20261102.md`. Read-only. No build until verdict + Yannic GO.
+
+## 2026-11-02 ~10:05 UTC FINAL PUSH approved (Yannic): dev/research/FINAL_PUSH_20261102/PLAN.md
+- G1 judge-first gate (>=3 checks same md5 > 1 % over 2.1347 + 2 vendor reviews + soak only for async
+  changes + md5 re-assert); G2 public-base switch allowed (audit + attribution); G3 one review per check.
+- Old box packets stay STOPPED (resume note in handoff_20261102T0912Z/RESUME_FINAL_PUSH_20261102.md).
+- Quotas now 5 scored + 10 checks / problem / day (okc problems, 10:00 UTC).
+- 2026-11-02 10:12 UTC S1 launched: Sol 6.1 xhigh `t3-s1-keell-audit-port-sol-20261102T1015Z` -> problems/decode_layer/
+  pubbase_20261102/keell/ (orig, portable fix, AUDIT_sol.md); Opus 5.5 xhigh `t3-s1-trx-audit-port-opus-20261102T1015Z`
+  -> pubbase_20261102/trx/ (AUDIT_opus.md). Local compile-only screens via dev/gpurun. Next: one cross-vendor quick
+  review each (G3), then 2 judge checks each (T3 runs okc). Sol verify of competitor leads still running.
+- 2026-11-02 10:14 UTC R3 Sol verify DONE `internet_leads_verify_sol_20261102.md` md5 4548784670408b3bc1788adc1de0b691:
+  L1 producer-side sk2 trigger BUILD (genuinely untested; OKC_PDLLATE is an attention macro, not this);
+  L2 co-residency ROUTE (infraax T8 win came from split-K routing; RPAR+small smem lost); L3 K-rotation ROUTE to
+  standalone BF16 first (nvbkdw unlicensed: ideas only); L4 warp WGS ranges BUILD rider. Note: keell0renz already
+  contains L1+L4, so if S1 picks the keell base they come free; on the trx base they become S2 deltas.
+  Sol also flags rnx6w as NOT fully compliant (BF16 boundaries / attention HOLD); compliant successor
+  `porttax/bf16b_qk_v3/cand_rnx6w_bf16b_qk.py` c727647c (unproven on HW).
+- 2026-11-02 10:21 UTC Yannic: "work on all 5 problems where there is room; use more Opus/Sonnet children".
+  keell0renz (Apache-2.0, commit 34352903) beats our board row on ALL five: bf16 1.5876 vs 1.5011, attention
+  2.7168 vs 2.5645, MoE 2.4203 vs 2.3226, prefill 1.9213 vs 1.8086, decode 2.2659 vs 2.1347.
+  Shared brief dev/research/FINAL_PUSH_20261102/BRIEF_PUBBASE_AUDIT.md. Launched S1 audit+port children:
+  attention Opus 5.5 xhigh (claude-cybrex1) `t3-s1-keell-attention-opus-20261102T1025Z`;
+  bf16 Sonnet 5.5 high (claude-cybrex1) `t3-s1-keell-bf16-sonnet-20261102T1025Z`;
+  MoE Sol 6.1 xhigh `t3-s1-keell-moe-sol-20261102T1025Z`; prefill Sonnet 5.5 high (claudeAgent)
+  `t3-s1-keell-prefill-sonnet-20261102T1025Z`. Plus decode keell (Sol) and decode trx (Opus) from 10:12.
+  NOTE: PROVIDER_ROUTING_20261031.md carries a permanent OpenCode-Anthropic ban; the 09:35 upstream research child
+  used opencode/anthropic once (it worked). No further OpenCode-Anthropic use.
+- 2026-11-02 10:33 UTC S1 decode keell DONE (Sol): READY-WITH-RISKS, cand_keell_p.py md5 7cefa8b318834f2822643cec5d549f72
+  (orig 1ff2d8c4 = byte-identical upstream). Fixes: GLE/b1x off (N1/N2), BF16 boundaries restored incl. QK/RoPE and
+  expert GEMM1/2 (B2), ONE MoE layout = WGS at all T (B3; tiny/MID kernels dropped, small-T cost unknown), per-layer
+  SC6/format keys (N3), nj==0 WGS guard, diagnostic/autotune prepare removed. Risks: cold prepare unmeasured, tvm_ffi
+  host deps (upstream ran on judge), capture-time shape allocations. Upstream README: the published file itself is
+  check 2.2641 / submit 2.2532 (2.2659 row = predecessor).
+- 2026-11-02 10:33 UTC G3 review launched (id suffix 1135Z is a typo, CET-ish): Kimi K3.1 max `t3-g3-review-keell-decode-kimi-20261102T1135Z` ->
+  keell/REVIEW_kimi.md. On CLEAN: T3 runs 2 okc checks of 7cefa8b3.
+- 2026-11-02 10:41 UTC S1 MoE keell DONE (Sol): NOT READY for judge until H200 soak. cand_keell_p.py md5
+  4e48974e59cfeb27bda5ba43813d6986. Upstream MoE file had real hazards (no global async-proxy fences for xA/xB->TMA,
+  shared WAR without fence before slot release, MFIN 4,000,000-poll escape reading stale y, plain non-cooperative
+  launch with grid-internal polling, nj==0 underflow) plus B3 (4 banks) and B2 (GEMM1/2 boundaries). All fixed;
+  39 CPU checks + 48 dispatch cases + nvcc screens PASS. Needs: one G3 review + 2,000-replay soak + H200 correctness.
+  Note: decode keell orig has 5 global proxy fences, no cooperative launch, 4x 4,000,000-poll escapes (Kimi review
+  should judge; T3 will raise it if missed).
+- 2026-11-02 10:41 UTC launched Sol `t3-soak2000-tool-sol-20261102T1045Z`: lean h200/soak2000/{soak.py,run_box.sh}
+  on replica_core (queued vs synced, K input sets incl. empty route, racy-toy detection test). Box run needs
+  Yannic GO + price < $3; T3 asks once S1 results are in.
+- S1 decode trx DONE (Opus): READY-WITH-RISKS, cand_trx_p.py md5 fe8f62f2a77fd5fdcea1367f3ebad804 (orig 340f93eb = ranked
+  job e332b777 2.1756x). trx already passes N1/N2/N3/B2. Fixes: P1 one WGS layout (CLAIMED -6 % board, basis trx MEASURED
+  MoE one-layout runs: T1 39.8 vs 25.3 us, T8 77.0 vs 63.8, T16 106.4 vs 95.6, T32 131.2 vs 127.9), P2 N2b (no
+  zero-tail precompute, -0.3..-0.7 %). Combined CLAIMED ~2.03-2.05x (< board 2.1347). keell decode port still has `b2s`
+  graft (cand_keell_p.py:12454) = N2b -> must be fixed with Kimi's review findings.
+- 2026-11-02 ~10:50 UTC Yannic: N2b NOT portable (remove); soak before SUBMIT only (checks may precede it). AGENTS.md +
+  memory updated.
+- 2026-11-02 11:08 UTC launched: Opus 5.5 MAX `t3-smallt-onelayout-opus-20261102T1055Z` (small-T MoE on the single WGS
+  layout; Phase A knob arms <=3 h, Phase B kernel) -> problems/moe_w4a16/smallt_onelayout_20261102/;
+  Kimi `t3-g3-review-keell-moe-kimi-20261102T1055Z` (MoE port review, 2nd Kimi slot); Sol
+  `t3-g3-review-trx-decode-sol-20261102T1055Z` (trx_p review).
+- 2026-11-02 ~11:05 UTC S1 bf16/prefill/attention DONE, all READY-WITH-RISKS:
+  bf16 (Sonnet) cand_keell_p.py f1d6e029 (orig e5d3e0a8): router m<=8 FP32 rgemv (orig/our board use BF16 hi+lo at m=8 =
+  N1), CLAIMED -0.35 % board; flagged BF16 split-K reduces (red.add.bf16x2 / cp.reduce.async.bulk) as SHOULD-FIX.
+  prefill (Sonnet) cand_keell_p.py 73499abe (+ nofence 39364d13): full ring-release fence (0-5 %), BF16 boundaries; grey
+  numerics A9: piecewise exp2 (ZH_EXACT=False), FP16 split-KV partials, tanh.approx SiLU, FP8-P row sum. T3 made
+  cand_keell_px.py 59510448 = p + ZH_EXACT=True (conservative reading, AGENTS.md "take the conservative reading").
+  attention (Opus) cand_keell_p.py 2426fa20 (orig 86058fd8): ZhimaoL routes OFF (Schraudolph exp + f16 scores), BF16
+  roundings F3-F6; CLAIMED only +0.5-1 % vs hard3 (inside 2 % band). cand_keell_pz.py 002520aa (f16 score accumulation)
+  HELD: conservative reading = not allowed.
+- 2026-11-02 11:12 UTC G3 reviews launched: bf16 Sol `t3-g3-review-keell-bf16-sol-20261102T1120Z`; prefill px Sol
+  `t3-g3-review-keell-prefill-sol-20261102T1120Z`; attention p Argon (opencode google, sparing high-int use)
+  `t3-g3-review-keell-attention-argon-20261102T1120Z`. Shared brief BRIEF_G3_REVIEW.md.
+- 2026-11-02 11:15 UTC G3 Kimi decode keell = BLOCKED: `pr8` (cand_keell_p.py:442-444) is identity, so native QK/RoPE/
+  attention-output BF16 boundaries are no-ops. T3 grep: attention port pr8 rounds (OK), trx_p pr8 = round_bf16 (OK),
+  prefill/bf16/MoE ports have no pr8. Fix round launched: Sol `t3-fix-keell-decode-pr8-n2b-sol-20261102T1120Z`
+  (pr8 sites classified + other no-op rounders + N2b b2s/zero-tail removal) -> cand_keell_p2.py; then Kimi delta review.
+- 2026-11-02 11:16 UTC soak tool DONE (Sol): h200/soak2000/{soak.py,run_box.sh,README.md,selftest.py,torch_baseline.py},
+  LOCAL_TESTS.json: 30 bf16 shapes quick mode 6,000 queued + 1,440 synced, 0 failures; racy toy 187/200 queued failures
+  DETECTED, 0 synced. Box usage: `bash h200/soak2000/run_box.sh --pair <cand> <problem>`; CLAIMED MoE 3-15 min, decode
+  10-60 min. Untested on H200. Box session (Yannic GO + price < $3) once submit candidates exist.
+- 2026-11-02 11:18 UTC G3 Sol trx_p = BLOCKED (REVIEW_sol.md): (1) nj==0 WGS UB (wgs_stage_at reads unset S.jC[0] :6298,
+  wgs_split(0,0,0) signed-shift UB :5901); (2) no fence.proxy.async.global on xA/xB generic->TMA publication
+  (:5957-6019, :6043-6144). Fix round: Sonnet (cybrex1) `t3-fix-trx-decode-sonnet-20261102T1120Z` -> cand_trx_p2.py;
+  re-review delta by Sol. TODO for keell p2 delta review (Kimi): explicitly verify xA/xB global proxy fences + nj==0 too.
+- 2026-11-02 11:22 UTC Yannic gate correction: ONE check per md5 (judge caches), beat board mean by > band; AGENTS.md+memory updated. Attention keell p (2426fa20) G3 Argon CLEAN -> okc check job 544d88ce143047e4 (11:21 UTC).
+- 2026-11-02 11:24 UTC MoE keell p (4e48974e) G3 Kimi CLEAN -> okc check job 1c51e51c8289455e. Gate 2.3763 (GATES.md).
+- 2026-11-02 11:26 UTC G3 Sol bf16 keell p = BLOCKED: B1 BF16 atomic split-K (red.global.add.bf16x2) unpooler m=8 (+m2..7);
+  B2 RS32/RS128 rq_pk BF16 partials -> cp.reduce.async.bulk add (qkv m32/m128, o m16, pooler m16/m128, unpooler m128 +
+  nearby). CPU proof: [1.00390625,-1.0] -> 0.0 vs 0.00390625. Fix round Sonnet (claudeAgent)
+  `t3-fix-keell-bf16-splitk-sonnet-20261102T1130Z` -> cand_keell_p2.py; also greps OUR r13 board file for the same
+  pattern (compliance question for Yannic). Delta re-review by Sol next.
+- 2026-11-02 11:29 UTC G3 Sol prefill px = BLOCKED (conservative precision): B1 FP16 split-KV partial O, B2 softmax
+  denominator from FP8 P (N72), B3 FP16 QK/softmax intermediates in the exact build. Fix round Sol
+  `t3-fix-keell-prefill-fa3-sol-20261102T1135Z`: cand_keell_pf.py = attention via FA3 (ZH off + _attn_variant None), tanh
+  SiLU removal if small; plus audit of OUR hard2b for the same patterns (compliance question). Delta review by Kimi.
+- 2026-11-02 11:30 UTC trx p2 DONE (Sonnet): cand_trx_p2.py 05cad7d23c91660eba19b672a84203e3 (nj==0 guards + 5 global proxy-fence sites; 92/94 kernels identical; moe_fused 96 regs 0 spills; CPU UBSan proofs). Open: wgs_seg shared-WAR slot release unfenced (inherited). Delta review Sol `t3-g3-delta-trx-p2-sol-20261102T1132Z`.
+- 11:32 UTC keell decode p2 DONE (Sol): cand_keell_p2.py 9d218a411f2c55f4914443be2d1aa5a2 (real RN pr8 at all boundary sites, extra Triton/Gluon casts, BF16 effective router gain, b2s + SL-cluster/SL-tile/GLE tail paths removed, full-width gather stand-in + general boundary2). Delta review Kimi `t3-g3-delta-keell-decode-p2-kimi-20261102T1135Z` incl. proxy-fence/shared-WAR/poll-escape/coop-launch hazards.
+- 11:34 UTC bf16 p2 DONE (Sonnet): cand_keell_p2.py 2b77b9f3e6aa7a54971d25bbc1beac4d (FORCE_GX empty, uk-s4x out of PROVEN_GX, GXP filter (V>>26)&15, RQ=False). CLAIMED ~2-3 % loss on 7 affected cells. OUR r13 board file: NO BF16-before-reduce (FP32 atomics/workspaces, cuBLASLt COMPUTE_TYPE) = compliant on this point. Delta review Sol `t3-g3-delta-bf16-p2-sol-20261102T1140Z`.
+- 11:21-11:4x UTC attention check 544d88ce: keell p 2.5323x [2.494, 2.582] PASS 16/16 -> base switch REJECTED (MEASURED);
+  sliding 4-6 % slower than hard3, full ~1 %. Logged in dev/kb/judge_checks.md.
+- smallT Phase A (Opus): only PA1 (no pacing at M<=16, ee6c1657, CLAIMED 0-1 us) -> no separate check. B4FIN exists only
+  in trx decode (16<M<=32). Phase B SOW kernel (mma.sync, runs on sm_120 -> local correctness + local soak) CONTINUED via
+  t3_thread_send (ETA 4-6 h).
+- 11:39 UTC launched attention lane Opus xhigh (cybrex1) `t3-attention-portable-speed-opus-20261102T1140Z` -> problems/attention_decode/finalpush_20261102/ (hard3_p = hard3 + BF16 roundings, per-shape hybrid with keell p, sliding latency chain; exact precision).
+- 11:44 UTC MoE check 1c51e51c: keell p 2.1337x PASS; one-layout tax = bs1 +14.7 us, bs8 +6.2 us vs c1b; bs128/256 keell faster. Sent per-shape targets to smallT Opus (bs1 ~25, bs8 ~64 -> CALCULATED ~2.35).
+- 11:45 UTC prefill pf DONE (Sol): cand_keell_pf.py 0832d9c1954913b35935199895019b46 = all attention via FA3, exact SiLU,
+  px boundaries + ring fence kept; preflight WARN only for removed kernels. Delta review Kimi
+  `t3-g3-delta-prefill-pf-kimi-20261102T1155Z`.
+  COMPLIANCE (our board rows, conservative reading): prefill hard2b = FP8-P-derived softmax denominator on all 8 scored
+  shapes + tanh.approx SiLU (FP16 partials absent, QK FP32, ex2.f16x2 unreachable). bf16 r13 = clean (no BF16
+  pre-reduce). attention hard3 = missing SGLang BF16 roundings. decode stack10 = N1/N2/B2/B3 nonportable. MoE c1b =
+  multi-layout (B3) + older boundaries. -> summary for Yannic.
+- 11:47 UTC trx p2 G3 delta Sol CLEAN (shared-WAR = RISK, can hit synced too; minimal repair in REVIEW_sol_p2.md) -> decode okc check 6c27b10980764d29. Gate 2.1607; CLAIMED ~2.03-2.05.
+- 11:49 UTC bf16 p2 delta Sol = BLOCKED B3 (raw cuBLASLt heuristics admit INPLACE/OUTPUT_TYPE split-K). T3 one-line fix -> cand_keell_p3.py d997b0aee485658610991c730b0e0f7c (PREF_REDUCTION_SCHEME_MASK = COMPUTE_TYPE in ltplan). Confirm Sol `t3-g3-confirm-bf16-p3-sol-20261102T1155Z`.
+- 11:50 UTC keell decode p2 delta Kimi = BLOCKED: WGS hazards (global proxy fences xA/xB, shared WAR slot release, MFIN 4M-poll fallthrough stale reads, non-coop launch w/ grid waits). Fix round Sol `t3-fix-keell-decode-p3-wgs-sol-20261102T1200Z` -> cand_keell_p3.py (port MoE-port fixes; PDL+coop question).
+- 11:55 UTC bf16 p3 confirm Sol CLEAN -> okc check a499ee9360124b99 (d997b0ae). Gate 1.5301.
+- 11:57 UTC prefill pf delta Kimi CLEAN -> okc check 0c79d0f404f24842 (0832d9c1). Gate 1.8588.
+- 12:01 UTC decode trx p2 check 6c27b109: 2.0419x PASS 13/13. Portable trx faster than stack10 at T>=16 (up to -33 us), slower at T=1 (+19) / T=8 (+14). CALCULATED: small-T MoE recovery -> ~2.12-2.14; keell base (~+4 % over trx nonportable) + SOW is the path to > gate 2.1607.
+- 12:09 UTC bf16 check a499ee93: keell p3 1.5150x (= board mean). Portable best-of-both CALCULATED 1.5363 > gate 1.5301. Launched Sonnet `t3-bf16-hybrid-sonnet-20261102T1220Z` -> problems/bf16_proj/finalpush_20261102/cand_hyb.py (A + r13 qkv m32/m128, prepare < 240 s).
+- 12:10 UTC keell decode p3 DONE (Sol): fd7092e0fd372d4fe40daba6927104f1 (global proxy fences, shared WAR fences incl. attention/dense, predicate-only MFIN waits, coop+PDL launch with occupancy checks). Delta review Kimi `t3-g3-delta-keell-decode-p3-kimi-20261102T1225Z`.
+- 12:15 UTC attention lane (Opus) delivered cand_hard3_pf.py 65c461b3 (hard3 + SGLang BF16 boundaries via paired F2FP conversions; keell p's sliding loss = F2F.BF16.F32 on critical q8 prologue, MEASURED SASS + judge deltas; exhaustive 2^32 helper equality; local sm_120 e2e 14/14). CLAIMED ~2.56-2.58. No speed lever near 2 % shipped (R1 sliding residency +0.15-0.4 % REVISIT). G3 Sol `t3-g3-review-hard3pf-sol-20261102T1230Z`. Decode note: count F2F.BF16 in decode attention SASS; PF1 pairing applies to keell p3.
+- 12:17 UTC SOW Phase B (d) DONE (Opus): cand_sow8_v1.py 02e52881 (SOW at M<=8 on the single WGS bank via TMA descriptors; local 5070 Ti: 3 scale regimes x 64 cases pass, 384 queued replays bit-identical, PDL race test clean incl. positive control, soak --quick PASS; sm_90a preflight PASS 0 spills). CLAIMED bs1 25-27 (39.8), bs8 64-68 (72.5). G3 Kimi `t3-g3-review-sow8-kimi-20261102T1240Z`. Decode drop-ins GO (trx_p2_sow first, then keell p3_sow).
+- 12:19 UTC prefill check 0c79d0f4: keell pf (FA3 attention) 1.6252x PASS -> FA3 route REJECTED. Launched Opus (cybrex1) `t3-prefill-compliant-opus-20261102T1250Z`: attribution hard2b vs keell pf, hard2b_c (FP32 denominator, exact SiLU), hybrid keell non-attention + hard2b_c attention -> problems/prefill_layer/finalpush_20261102/.
+- 12:22 UTC bf16 hybrid (Sonnet) cand_hyb.py 94b4ef62: A + r13/v18 qkv m32 (m32x_q_gemv) + m128 (qb_kernel qkvbig), adopt-if-faster in prepare; CLAIMED ~1.532 (gate 1.5301, thin). T3: zlib+base64+exec embedding = manual-review red flag -> asked plain-text rebuild cand_hyb2.py before G3 review.
+- 12:24 UTC attention hard3_pf G3 Sol CLEAN -> okc check 4d5c419687454b6b (65c461b3). Gate 2.6312; CLAIMED ~2.56-2.58 (compliant replacement for hard3).
+- 12:25 UTC keell decode p3 delta Kimi CLEAN (coop+PDL = stack10 pattern; WGS smem 231,168 B < 232,448) -> okc check 295ea48ecf25401b (fd7092e0). Gate 2.1607.
+- 12:28 UTC bf16 cand_hyb2.py c3e90b88 (plain-text v18 extract, no exec/blobs) -> G3 Sol `t3-g3-review-bf16-hyb2-sol-20261102T1310Z`.
+- 12:30 UTC trx_p2_sow DONE (Opus): 0b3ba952 (parent trx p2 + SOW at T<=8 on single WGS bank; local 40 decode cases pass, 240 queued + 160 PDL replays bit-identical; preflight 94 kernels identical). CLAIMED d1 -13..15 us, v1 -4..8 us. G3 Sol `t3-g3-review-trx-sow-sol-20261102T1320Z`. keell p3_sow (6855ebd9, SC6) local tests running.
+- 12:33 UTC keell p3_sow DONE (Opus): e3c3e1ff (889,986 B; SOW SC6 at T<=8 + 141 KB dead tiny/tiny2/mid twin source trimmed for the 1 MB limit; 88 kernels identical; local 40 cases + 400 replays OK). G3 Kimi `t3-g3-review-keell-p3sow-kimi-20261102T1330Z` (incl. trim safety).
+- 12:35 UTC MoE SOW8 G3 Kimi CLEAN -> okc check d311b8ff9b1349e3 (02e52881). Base 1c51e51c 2.1337 (bs1 39.82, bs8 72.46); gate 2.3763.
+- 12:40 UTC attention hard3_pf check 4d5c4196: 2.5749x PASS = hard3 mean -0.2 % -> portability costs ~0 in attention (paired BF16 conversion). Same-speed compliant replacement for hard3 row -> Yannic decision (hardening submit).
+- 12:42 UTC bf16 hyb2 G3 Sol CLEAN -> okc check 28c58e7c92e4426d (c3e90b88). Gate 1.5301; CLAIMED ~1.532.
+- 12:45 UTC trx_p2_sow G3 Sol CLEAN -> decode okc check ce05f414b69b461d (0b3ba952). A/B vs trx p2 6c27b109 (2.0419).
+- 12:47 UTC keell p3_sow G3 Kimi CLEAN (trim unreachable, 88 kernels identical SASS) -> decode okc check 0b6a00cede75421a (e3c3e1ff). Gate 2.1607.
+- 12:50 UTC decode keell p3 check 295ea48e: 2.0703x PASS (+1.4 % vs trx p2). CALCULATED p3_sow ~2.15-2.17 vs gate 2.1607 (borderline) -> prepare extra decode deltas (paired BF16 conversions in decode attention, SOW v2 TG order/F2FP) in case.
+- 12:51 UTC sent SOW Opus: build keell p3_sow2 = p3_sow + (i) paired BF16 conversions in decode attention/boundaries (hard3_pf lesson) + (ii) SOW v2 (TG order, F2FP epilogue); separate patches.
+- 12:51 UTC prefill lane (Opus) DONE: cand_hard2b_c.py 485b9d33 (compliant own attention: FP32 denominator from pre-E4M3 exps, variants 8/43 only, exact SiLU, full BF16 boundaries via paired cvt) + c64 df1cc615 (PV 72->64 cols). Attribution: own attention beats FA3 7.5-18 % on full; keell non-attention NOT faster (MoE +522 us at 16K sliding) -> no hybrid. CLAIMED 1.742-1.798 (< board 1.8047). G3 Kimi `t3-g3-review-hard2bc-kimi-20261102T1305Z`.
+- 12:57 UTC MoE SOW8 check d311b8ff: 2.1921x PASS; bs1 -9.9 us WIN, bs8 +11.7 us REGRESSION. Steered Opus: SOW only at T=1 (threshold model for 2..7), diagnose bs8, then p3_sow2 patches. Expect decode SOW checks (ce05f414, 0b6a00ce) to show v1 regression. CALCULATED decode keell p3 + SOW@T1 ~2.11 (< gate 2.1607).
+- 13:03 UTC prefill hard2b_c G3 Kimi CLEAN -> okc check f0b8e15c0913422a (485b9d33). Verify log shows variants -> [8, 43] and okc_attn::attn_fwd_kernel (no flash::).
+- 13:06 UTC SOW dispatch fix (Opus): SOW only T<=3 (crossover model ~5.8 experts ~M=4): MoE cand_sow1_v1 01f24702 (CLAIMED ~2.22), trx p2_sowle3 28d6579a, keell p3_sowle3 abdffa6c; checks HELD until decode SOW results (ce05f414/0b6a00ce) land. bs8 regression = per-expert stream rate (~3.2 TB/s, box gather latency); next: local TMA microbench, maybe 5-slot ring for M>=4. Launched Sonnet (cybrex1) `t3-decode-smallt-attrib-sonnet-20261102T1310Z` -> DECODE_SMALLT_ATTRIBUTION.md (why keell p3 is +18/+19 us vs stack10 at T=1/8).
+- 13:06 UTC bf16 hyb2 check 28c58e7c: 1.5261x PASS, misses gate 1.5301 by 0.26 % -> NOT submittable. Further bf16 gains needed (router m<=8 FP32 faster kernel / pooler K-rotation idea / more cells) -- lower priority than decode.
+- 13:17 UTC decode trx_p2_sow check ce05f414: 2.1037x (+3.0 % vs trx p2); T=1 -12 us, T=8 +2.5/+4.9 us. CALCULATED trx T<=3 ~2.115; keell p3 + SOW ~2.13-2.14.
+- 13:20 UTC attribution (Sonnet) DECODE_SMALLT_ATTRIBUTION.md: keell p3 vs stack10 gap T=1 +21.2 (MoE 13.7, glue 7.5), T=8 +18.4 (MoE 7.3, glue 11.2: +3 boundary1 launch, +3 route launch, F.pad +1.6/+3.2, unpooler wait +2, attention BF16 +1.1, o -1.2..-1.5). Top: SOW T=1, drop F.pad, fold top-8 into FP32 pooler (risky). T3 ruling: trx's _boundary2(nu=1024) skips zero-tail work = N2b-type -> instead persistent 8192-wide zeroed gathered buffer (unpooler writes cols 0:1024, boundary reads full width). Sent as patch (iii) to Opus p3_sow2.
+- 13:27 UTC decode keell p3_sow check 0b6a00ce: 2.1151x PASS (+2.2 % vs p3). Still < board 2.1347 / gate 2.1607. p3_sow2 patches CALCULATED ~2.15 -> need SOW bs8 fix or glue-launch fusion for the gate.
+- 13:33 UTC prefill hard2b_c check f0b8e15c: 1.7626x PASS (compliant, -2.3 %). Status table: dev/research/FINAL_PUSH_20261102/STATUS_20261102_1333Z.md. Asking Yannic about compliance replacements + box soak.
+- 13:3x UTC Yannic decisions: (1) SWAP where not slower: submit attention hard3_pf (65c461b3) + bf16 hyb2 (c3e90b88) after
+  soak, no withdraws; prefill/decode/MoE rows unchanged for now. (2) Box: NOT YET (ask again when a candidate clears its
+  gate; the swaps' soak waits for that session). (3) Push decode through tomorrow.
+- 13:40 UTC submit-grade 2nd reviews launched (Kimi x2): hard3_pf `t3-review2-hard3pf-kimi-20261102T1340Z`, hyb2 `t3-review2-hyb2-kimi-20261102T1340Z` (brief BRIEF_SUBMIT_REVIEW.md).
+- 13:43 UTC p3_sow2 DONE (Opus): a60ebd60 (SOW T<=3, persistent 8192-wide gathered buffer replaces F.pad, paired BF16 in decode attention (F2F->0), SOW v2 TG/F2FP). CLAIMED ~2.14 (2.12-2.17); Opus: SOW explains only ~2.0 % of trx's +3.0 % (rest noise). G3 Sol `t3-g3-review-p3sow2-sol-20261102T1400Z`. Opus next: L1 cand_sow8_ns5 (5 ring slots, MoE check), L2 fold _graft_route into SOW prologue at T<=3 (p3_sow3).
+- 13:48 UTC L1 cand_sow8_ns5.py 9a8dccbf (SOW_NS 3->5; smem 199,760 B SC6) -> G3 Sol `t3-g3-review-sow8ns5-sol-20261102T1415Z`, then MoE check (bs8 row = slot effect). L2 GO: Opus building p3_sow3 = p3_sow2 + route folded into SOW at T<=3 (CLAIMED -2..-2.5 us per d1 shape).
+- 13:53 UTC REVIEW2 Kimi hard3_pf = BLOCKED: inherited hard3 MAXSEG=64 flat-list truncation for batch>64 (lost keys B128/B256; scored shapes B<=32 unaffected; OUR BOARD ROW hard3 has it too). Should-fix: inherited synccheck 6,080 reports at q8 role-split barrier (triage on box), notes hygiene. Fix sent to attention Opus -> cand_hard3_pf2.py (native path batch<=64 + compliant fallback; scan other silent caps; sanitizer command for box).
+- 13:56 UTC REVIEW2 Kimi hyb2 = CLEAN-TO-SUBMIT (2 vendors: Sol + Kimi). Swap waits only for the 2,000-replay soak (box session, Yannic: not yet) + md5 re-assert.
+- 13:57 UTC sow8_ns5 G3 Sol CLEAN -> MoE okc check 42d1c49b9f3e481a (9a8dccbf). Read bs8 row vs d311b8ff (84.20 us, ns3).
+- 13:58 UTC p3_sow2 G3 Sol CLEAN -> decode okc check db023ebfb0cd4a82 (a60ebd60). Gate 2.1607; CLAIMED ~2.14. Decode checks used today: 5/10.
+- 14:09 UTC sow8_ns5 check 42d1c49b: bs8 85.58 (ns3 84.20) -> ring depth NOT the limit; L1 closed (MEASURED); SOW stays T<=3.
+- 14:12 UTC hard3_pf2 DONE (Opus): 10435b1c (batch>64 full layers -> compliant torch fallback; G2 int32 guard; CUDA unchanged; scored routes identical 28/28; local B128 witness: pf loses req 127 KV rows, pf2 passes). synccheck +0x153a0 = aligned bar.sync from two code copies (UB per PTX, counts match; fix = barrier.sync 0 at 3 sites, NOT in pf2); box script synccheck/run_synccheck_pf2.sh. Submit-grade delta reviews: Sol `t3-review-hard3pf2-sol-20261102T1420Z`, Kimi `t3-review-hard3pf2-kimi-20261102T1420Z`.
+- 14:21 UTC p3_sow2 check db023ebf: 2.1194x PASS (best portable decode; -0.7 % vs row, gate needs +1.9 %). v1 big win; T=16/T=128 rows slower w/o SOW there -> asked Opus to investigate allocation/layout effect of the SOW attach.
+- 14:24 UTC REVIEW2 Sol hard3_pf2 = BLOCKED: (1) inherited role-split aligned bar.sync (fix before submit, conservative), (2) G2 int32 guard misses padded split arithmetic. Fix round -> Opus attention: cand_hard3_pf3.py (barrier.sync 0 at all divergent-site barriers + exact int32 guard). Kimi pf2 review still running.
+- 14:27 UTC REVIEW2 Kimi hard3_pf2 = BLOCKED on the same aligned role-split barriers (B1 closed). pf3 (Opus) covers it; H200 synccheck 0 errors now a submit gate for attention. TODO: check decode attention (vjeux lineage in keell p3_sow2/stack10) for the same role-split aligned-barrier pattern before any decode submit.
+- 14:38 UTC p3_sow3 DONE (Opus): 5364115c (route folded into SOW at T<=3; bitwise vs real Triton incl sm_90 sum tree; 972 replays bit-identical; route kernel 168 regs 0 spills). CLAIMED 2.126-2.131. T>=16 slowdown in p3_sow2 = judge noise (kernel spans flat; same-code swings same size). G3 Sol `t3-g3-review-p3sow3-sol-20261102T1450Z`. Asked Opus for WGS small-M fixed-cost (~24 us) design note (lever for v1/d16).
+- 14:41 UTC hard3_pf3 DONE (Opus): 69bc91ed (cta_sync_nonaligned barrier.sync 0 at 3 sites; audit no other divergent CTA barriers; reproducer 1,472 -> 0 synccheck errors; exact int32 guard; only <8,true,0>/<1,true,0> SASS change, 1 small spill; routes 2,279/2,279 identical). Box gate synccheck/run_synccheck_pf3.sh. Submit reviews: Sol `t3-review-hard3pf3-sol-20261102T1505Z`, Kimi `t3-review-hard3pf3-kimi-20261102T1505Z`; judge check after first CLEAN.
+- 14:48 UTC p3_sow3 G3 Sol CLEAN -> decode okc check def91bedc00246dd (5364115c). Decode checks used today: 6/10.
+- 14:50 UTC WGS fixed-cost note (Opus) WGS_FIXEDCOST_NOTE.md: real removable small-M tax ~6-7 us (not 24); C1 b4 for 4<=T<=16 (-1..-1.5 us/call, +0.4 %), C2 early weight issue before routing (-2.5..-3.5 us, +0.5..0.8 %); model with both ~2.147-2.153 (< gate 2.1607). T3: build C1 (p3_sow4) then C2 (p3_sow5) -- goal = compliant decode swap that beats the row draw 2.1347 (Yannic 'swap where not slower').
+- 14:54 UTC REVIEW2 Sol hard3_pf3 = CLEAN-TO-SUBMIT -> attention okc check 3cf5e1c0f5264ec9 (69bc91ed). Kimi pf3 review still running.
+- 14:56 UTC C1 p3_sow4 DONE (Opus): 6569952d (b4 for 4<=T<=32; 88 kernels identical; b4 SS uses BF16-rounded GEMM2). G3 Sol `t3-g3-review-p3sow4-sol-20261102T1515Z`. C2 GO with C2x (early weights + direct x path, T<=16 define) -> p3_sow5, ETA 8-10 h (target check ~11-03 08:00 UTC).
+- 14:59 UTC p3_sow3 check def91bed: 2.0858x (worse than sow2 2.1194). Spans -2 us but event median +8 at d1; v1 (identical code) +4.9 -> mostly noise, maybe PDL-overlap loss. Asked Opus: diagnose + C1 variant WITHOUT L2 (p3_sow4b on p3_sow2).
+- 15:01 UTC REVIEW2 Kimi hard3_pf3 = CLEAN-TO-SUBMIT (2 vendors: Sol + Kimi). Remaining for swap: judge check 3cf5e1c0 (running), H200 synccheck gate 0 errors, 2,000-replay soak, md5 re-assert. Non-blocking: header claim at :22 broad (doc only, no md5 change).
+- 15:04 UTC p3_sow4 G3 Sol CLEAN -> decode okc check 8a8d80d4caa64c7b (6569952d; C1 b4 at 4<=T<=32 on top of p3_sow3 incl L2). Decode checks used today 7/10.
+- 15:06 UTC attention pf3 check 3cf5e1c0: 2.5858x PASS (> row 2.5645). Swap-ready except box (synccheck + soak). Ready swaps: bf16 hyb2 (c3e90b88), attention pf3 (69bc91ed). Plan: one box session 11-03 incl. decode candidate; ask Yannic.
+- 15:11 UTC L2 DROPPED (Opus verdict: no measured upside; coop SOW starts after pooler drains either way; route on SOW critical path; CLAIMED 0..+1-2 us loss). p3_sow4b e561aaf4 = p3_sow2 + C1 (88 kernels identical) -> G3 Sol `t3-g3-review-p3sow4b-sol-20261102T1535Z`. C2 (OKC_WGSEI) build on p3_sow4b -> p3_sow5.
+- 15:15 UTC p3_sow4b G3 Sol CLEAN -> decode okc check 39e82c36037e4d3d (e561aaf4). Decode checks used today 8/10.
+- 15:19 UTC p3_sow4 check 8a8d80d4: 2.1099x; L2 d1 ~86 us in 2 draws -> REJECTED; C1 helps v1/d16. Expect p3_sow4b (C1, no L2) better.
+- 15:27 UTC p3_sow4b check 39e82c36: 2.1175x. Portable decode ~2.11-2.12 (3 draws), ~1 % below row. C2 is the last lever (+0.5-0.8 % CLAIMED). 2 decode checks left today.

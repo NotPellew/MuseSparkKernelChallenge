@@ -1,0 +1,19 @@
+OK  batch 1, ctx 10, heads tp8, layer sliding: pf relative L2 error 7.625e-03 (worst row 7.625e-03) | pf2 relative L2 error 7.625e-03 (worst row 7.625e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 True
+OK  batch 3, ctx 2047, heads tp8, layer sliding: pf relative L2 error 9.097e-03 (worst row 1.048e-02) | pf2 relative L2 error 9.097e-03 (worst row 1.048e-02) | cache bytes equal True | output pf==pf (A/A) False, pf==pf2 False
+OK  batch 4, ctx 3000, heads tp8, layer full: pf relative L2 error 7.265e-03 (worst row 8.157e-03) | pf2 relative L2 error 7.265e-03 (worst row 8.157e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 True
+OK  batch 8, ctx 8192, heads dp, layer full, spread mixed: pf relative L2 error 7.592e-03 (worst row 8.373e-03) | pf2 relative L2 error 7.592e-03 (worst row 8.373e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 True
+OK  batch 4, ctx 6000, heads tp8, layer sliding, dist edges, page 1: pf relative L2 error 7.140e-03 (worst row 8.266e-03) | pf2 relative L2 error 7.140e-03 (worst row 8.266e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 True
+OK  batch 2, ctx 9000, heads tp8, layer full, kv_scale 0.015625: pf relative L2 error 7.893e-03 (worst row 8.735e-03) | pf2 relative L2 error 7.893e-03 (worst row 8.735e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 True
+BAD batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist soft: pf relative L2 error 6.992e-03 (worst row 7.780e-03) | pf2 relative L2 error 6.992e-03 (worst row 7.780e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 False
+OK  batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist coherent, page 1: pf relative L2 error 4.661e-03 (worst row 5.367e-03) | pf2 relative L2 error 4.661e-03 (worst row 5.367e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 True
+OK  batch 1, ctx 80000, heads tp8, layer sliding, page 1, dist soft: pf relative L2 error 8.300e-03 (worst row 8.300e-03) | pf2 relative L2 error 8.300e-03 (worst row 8.300e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 True
+OK  batch 1, ctx 80000, heads tp8, layer full, page 1, dist coherent: pf relative L2 error 4.280e-03 (worst row 4.280e-03) | pf2 relative L2 error 4.280e-03 (worst row 4.280e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 True
+BAD batch 16, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft: pf relative L2 error 7.931e-03 (worst row 9.800e-03) | pf2 relative L2 error 7.931e-03 (worst row 9.800e-03) | cache bytes equal True | output pf==pf (A/A) True, pf==pf2 False
+OK  batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, dist coherent: pf relative L2 error 5.226e-03 (worst row 6.493e-03) | pf2 relative L2 error 5.226e-03 (worst row 6.493e-03) | cache bytes equal True | output pf==pf (A/A) False, pf==pf2 True
+OK  batch 32, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft: pf relative L2 error 8.116e-03 (worst row 1.165e-02) | pf2 relative L2 error 8.116e-03 (worst row 1.165e-02) | cache bytes equal True | output pf==pf (A/A) False, pf==pf2 False
+OK  batch 32, ctx 80000, heads tp8, layer full, page 1, spread agentic, dist coherent: pf relative L2 error 4.708e-03 (worst row 6.538e-03) | pf2 relative L2 error 4.708e-03 (worst row 6.538e-03) | cache bytes equal True | output pf==pf (A/A) False, pf==pf2 True
+PART1 12/14 q_len-1 shapes OK
+FAIL W1 B128/q1 64x131072+64x16 [pf native flat] judge check: new key cache entries: relative L2 error 1.262e-01 > 0.08
+PASS W1 B128/q1 64x131072+64x16 [pf2 fallback] judge check: relative L2 error 7.075e-03 (worst row 1.055e-02)
+PASS W2 B256/q8 128x131072+128x16 [pf2 fallback] judge check: relative L2 error 7.148e-03 (worst row 1.182e-02)
+PART2 pf native lost work reproduced: True; pf2 W1 clean: True; pf2 W2 clean: True

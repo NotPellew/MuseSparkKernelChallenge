@@ -1,0 +1,91 @@
+{
+  "evidence": "MEASURED local RTX 5070 Ti sm_120; H200 NOT_RUN",
+  "final_source_sha256": {
+    "README.md": "f9a78a4416645753c2a93c6d247044f1628e10aa74dd4aaa501164b10226d495",
+    "run_box.sh": "cc9855553c0412664eac9012190dfcc69d7897c9ea983ead1805222bc05ab58d",
+    "selftest.py": "f146125a9d6b529991de43e7444699385100d8889df1fd9caec1065b05041a51",
+    "soak.py": "e1c6f988e20116fae36d6656c4dee2ec23b2adb3b7157e14430e0f328a4e8dbc",
+    "torch_baseline.py": "c656ee3bd0a6514d03e6d947a1b10126eb4028192ea04cdade3c05a945b17f14"
+  },
+  "quick": {
+    "summary": "/tmp/soak2000_final_allquick_20261102/summary.json",
+    "log": "/tmp/soak2000_final_local_20261102.log",
+    "command": "OKC_SKIP_STALE_LOCK_CLEANUP=1 MAX_JOBS=1 PYTHONDONTWRITEBYTECODE=1 TRITON_CACHE_DIR=/tmp/soak2000_local_cache/triton TORCH_EXTENSIONS_DIR=/tmp/soak2000_local_cache/torch CUDA_CACHE_PATH=/tmp/soak2000_local_cache/cuda dev/gpurun .venv/bin/python h200/soak2000/soak.py h200/soak2000/torch_baseline.py --problem bf16 --quick --out /tmp/soak2000_final_allquick_20261102",
+    "verdict": "SMOKE_PASS",
+    "shapes": 30,
+    "queued_outputs": 6000,
+    "synced_outputs": 1440,
+    "mismatches": 0,
+    "check_fail": 0,
+    "wall_s": 13.003,
+    "started_utc": "2026-11-02T10:58:31.214691+00:00"
+  },
+  "fixtures": {
+    "summary": "/tmp/soak2000_final_fixtures_20261102/summary.json",
+    "command": "same gpurun/cache prefix, .venv/bin/python h200/soak2000/selftest.py --out /tmp/soak2000_final_fixtures_20261102",
+    "verdict": "PASS",
+    "clean_mismatches": 0,
+    "racy_queued_mismatches": 187,
+    "racy_reference_fail": 187,
+    "racy_spread_fail": 187,
+    "racy_synced_reference_fail": 0,
+    "collected_cache_verdict": "PASS",
+    "nan_inf_fixture_verdict": "FAIL",
+    "nan_count": 31744,
+    "inf_count": 31744
+  },
+  "additional_2000_run": {
+    "summary": "/tmp/soak2000_bf16_2000_20261102/summary.json",
+    "soak_sha256_at_run": "d9694125f7304b009a53dc2a7a4748712ba8394d7c9229785e6d9bbb133ca37f",
+    "scope": "earlier harness snapshot, same candidate; later changes add phase logging and source-copy hash verification",
+    "verdict": "PASS",
+    "N": 2000,
+    "shape": 0,
+    "mismatches": 0,
+    "wall_s": 3.016
+  },
+  "exit_tests": [
+    {
+      "fixture": "bad",
+      "exit": 1,
+      "verdict": "FAIL"
+    },
+    {
+      "fixture": "crash",
+      "exit": 1,
+      "verdict": "CRASH"
+    }
+  ],
+  "static_checks": [
+    "Python AST parse PASS",
+    "bash -n run_box.sh PASS",
+    "README 40 lines"
+  ],
+  "local_execution": {
+    "gpurun_scopes": 8,
+    "gpu_python_processes": 10,
+    "nvcc_invocations": 0,
+    "triton_compile_invocations": "not instrumented; isolated-cache 2000 run included flush JIT",
+    "minimum_recorded_MemAvailable_kB": 20103388,
+    "MAX_JOBS": 1,
+    "RAM_cap": "8G",
+    "OKC_SKIP_STALE_LOCK_CLEANUP": 1
+  },
+  "scope_limits": [
+    "No H200 or candidate native execution",
+    "No VM, okc, git, installation, or child-agent commands",
+    "Only scored shapes in default soak; AUDIT_sol.md G additional scale regimes/nearby/chunk-tail work needs separate runs",
+    "Race fixture demonstrates one real cross-stream CUDA ordering defect, not detection of every possible race"
+  ],
+  "H200_runtime_estimates_CLAIMED_minutes": {
+    "bf16": "2-10",
+    "moe": "3-15",
+    "decode": "10-60",
+    "attention": "10-60",
+    "prefill": ">60 possible"
+  },
+  "box_commands": [
+    "bash h200/soak2000/run_box.sh --pair problems/moe_w4a16/pubbase_20261102/keell/cand_keell_p.py moe",
+    "bash h200/soak2000/run_box.sh --pair problems/decode_layer/pubbase_20261102/keell/cand_keell_p.py decode"
+  ]
+}

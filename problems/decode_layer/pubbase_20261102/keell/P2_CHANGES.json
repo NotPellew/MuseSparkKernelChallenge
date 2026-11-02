@@ -1,0 +1,83 @@
+[
+  {
+    "tag": "attribution",
+    "occurrences": 1,
+    "before": "# okc: problem=muse_decode_layer\n",
+    "after": "# okc: problem=muse_decode_layer\n# NotPellew v2: real BF16 attention boundaries, completed Gluon GEMM casts,\n# and full-row post-gather boundary-2; no zero-tail norm precomputation.\n"
+  },
+  {
+    "tag": "native_bf16_helper",
+    "occurrences": 1,
+    "before": "__device__ __forceinline__ float pr8(float x) {\n  return x;\n}",
+    "after": "// B(x): SGLang BF16 activation boundary, exactly representable again in FP32.\n// Call sites: Q/K norm -> RoPE, RoPE -> Q/FP8 K, completed attention -> norm-gate.\n// Never use on softmax partials, FP32 residuals/router inputs, or gained expert rows.\n__device__ __forceinline__ float bf16r(float x) {\n  return __bfloat162float(__float2bfloat16_rn(x));\n}"
+  },
+  {
+    "tag": "classified_native_calls",
+    "occurrences": 21,
+    "before": "pr8(",
+    "after": "bf16r("
+  },
+  {
+    "tag": "triton_completed_attention",
+    "occurrences": 1,
+    "before": "    if NORMGATE:\n        o = o * tl.rsqrt(tl.sum(o * o, 0) / 64.0 + 1e-5)",
+    "after": "    if NORMGATE:\n        o = o.to(tl.bfloat16).to(tl.float32)  # completed attention before norm-gate\n        o = o * tl.rsqrt(tl.sum(o * o, 0) / 64.0 + 1e-5)"
+  },
+  {
+    "tag": "gluon_completed_branch",
+    "occurrences": 2,
+    "before": "    b = _gl.load(Branch + row * F + c, c < F, 0).to(_gl.float32)",
+    "after": "    b = _gl.load(Branch + row * F + c, c < F, 0).to(_gl.bfloat16).to(_gl.float32)"
+  },
+  {
+    "tag": "router_recompute_gain",
+    "occurrences": 1,
+    "before": "    gw = 1.0 + tl.load(G + offs).to(tl.float32)\n    hh = s1 *",
+    "after": "    gw = (1.0 + tl.load(G + offs).to(tl.float32)).to(tl.bfloat16).to(tl.float32)\n    hh = s1 *"
+  },
+  {
+    "tag": "remove_b2s_dispatch",
+    "occurrences": 1,
+    "before": "        if post and width == 1024 and nu == 1024:\n            _graft_b2_module().b2s(br, stream, g[\"post2\"], g[\"pre2\"], g[\"alpha2\"], g[\"beta2\"], h_out, s_out)\n            return True\n",
+    "after": ""
+  },
+  {
+    "tag": "graft_full_gathered_row",
+    "occurrences": 1,
+    "before": "    nu = wu.shape[0]\n    s2 = torch.empty((T, HIDDEN), **f32)\n    out = torch.empty((T, HIDDEN), device=dev, dtype=torch.bfloat16)\n    if not _graft_boundary(P, S, T, s1, state, True, s2, out, nu=nu):",
+    "after": "    nu = wu.shape[0]\n    if T <= 8:\n        # Identity all-gather stand-in, exactly as baseline F.pad: serving fills\n        # the other ranks' columns here. No boundary-2 work precedes this point.\n        P = F.pad(P, (0, HIDDEN - nu))\n        nu = HIDDEN\n    s2 = torch.empty((T, HIDDEN), **f32)\n    out = torch.empty((T, HIDDEN), device=dev, dtype=torch.bfloat16)\n    if T <= 8 or not _graft_boundary(P, S, T, s1, state, True, s2, out, nu=nu):"
+  },
+  {
+    "tag": "reject__sl_cluster_after_attention"
+  },
+  {
+    "tag": "reject__sl_tile_after_attention"
+  },
+  {
+    "tag": "reject__gle_after_attention"
+  },
+  {
+    "tag": "disable_sl_cluster_config",
+    "occurrences": 1,
+    "before": "SL_CLUSTER_CONFIG={1: (8, 256), 8: (16, 1024)}",
+    "after": "SL_CLUSTER_CONFIG={}  # N2b: legacy carry/tail paths disabled"
+  },
+  {
+    "tag": "disable_sl_tile_config",
+    "occurrences": 1,
+    "before": "SL_TILE_CONFIG={1:(4,1,True),8:(4,4,True)}",
+    "after": "SL_TILE_CONFIG={}  # N2b: legacy carry/tail paths disabled"
+  },
+  {
+    "tag": "final_graft_dispatch",
+    "occurrences": 1,
+    "before": "    # Separate o -> BF16 -> boundary: serving TP all-reduce precedes the\n    # boundary in both paths. Keep the original small-T carry/tail fusion.\n    if T in SL_TILE_CONFIG and state.get('bfp') is not None:\n        return _sl_tile_after_attention(data, state, o_in, gate, T)\n    return _graft_after_attention(data, state, o_in, gate, T)",
+    "after": "    # Serving TP all-reduce precedes boundary 1; TP all-gather precedes boundary 2.\n    # No small-T carry/tail specialization: every norm consumes its whole row.\n    return _graft_after_attention(data, state, o_in, gate, T)"
+  },
+  {
+    "tag": "remove_unused_tail_builds",
+    "occurrences": 1,
+    "before": "    _graft_glue_module()\n    _graft_b2_module()\n    _sl_cluster_module()\n    _graft_lt_plan(st)",
+    "after": "    _graft_glue_module()\n    _graft_lt_plan(st)"
+  }
+]

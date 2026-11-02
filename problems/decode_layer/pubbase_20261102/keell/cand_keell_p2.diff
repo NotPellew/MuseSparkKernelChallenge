@@ -1,0 +1,241 @@
+--- cand_keell_p.py
++++ cand_keell_p2.py
+@@ -1,4 +1,6 @@
+ # okc: problem=muse_decode_layer
++# NotPellew v2: real BF16 attention boundaries, completed Gluon GEMM casts,
++# and full-row post-gather boundary-2; no zero-tail norm precomputation.
+ # Public base: https://github.com/keell0renz/muse-open-kernel-challenge
+ # Commit: 8e30e1be994db4310794b8d04e90d18d895deb84; Apache-2.0.
+ # Modified by team NotPellew (portable audit copy).
+@@ -439,8 +441,11 @@
+ __device__ __forceinline__ uint32_t ex2h2(float lo, float hi) {
+   return pack_h2(ex2(lo), ex2(hi));
+ }
+-__device__ __forceinline__ float pr8(float x) {
+-  return x;
++// B(x): SGLang BF16 activation boundary, exactly representable again in FP32.
++// Call sites: Q/K norm -> RoPE, RoPE -> Q/FP8 K, completed attention -> norm-gate.
++// Never use on softmax partials, FP32 residuals/router inputs, or gained expert rows.
++__device__ __forceinline__ float bf16r(float x) {
++  return __bfloat162float(__float2bfloat16_rn(x));
+ }
+ __device__ __forceinline__ uint8_t to_e4m3(float x) {
+   return (uint8_t)__nv_cvt_float_to_fp8(x, __NV_SATFINITE, __NV_E4M3);
+@@ -961,7 +966,7 @@
+       const float lsum = act ? RL[rl] : 0.f;
+       const float inv = lsum > 0.f ? __fdividef(vscale, lsum) : 0.f;
+       const float4 a = act ? *reinterpret_cast<const float4*>(&RB[e * 4]) : make_float4(0.f, 0.f, 0.f, 0.f);
+-      float y[4] = {pr8(a.x * inv), pr8(a.y * inv), pr8(a.z * inv), pr8(a.w * inv)};
++      float y[4] = {bf16r(a.x * inv), bf16r(a.y * inv), bf16r(a.z * inv), bf16r(a.w * inv)};
+       float ss = y[0] * y[0] + y[1] * y[1] + y[2] * y[2] + y[3] * y[3];
+       ss += __shfl_xor_sync(0xffffffffu, ss, 1);
+       ss += __shfl_xor_sync(0xffffffffu, ss, 2);
+@@ -1122,8 +1127,8 @@
+         if (part == 0) p.ws_l[(bp * L + j) * 16 + hh] = 0.f;
+       }
+       const float inv = lc[u] > 0.f ? __fdividef(vscale, lc[u]) : 0.f;
+-      float y[8] = {pr8(xa[u].x * inv), pr8(xa[u].y * inv), pr8(xa[u].z * inv), pr8(xa[u].w * inv),
+-                    pr8(xb[u].x * inv), pr8(xb[u].y * inv), pr8(xb[u].z * inv), pr8(xb[u].w * inv)};
++      float y[8] = {bf16r(xa[u].x * inv), bf16r(xa[u].y * inv), bf16r(xa[u].z * inv), bf16r(xa[u].w * inv),
++                    bf16r(xb[u].x * inv), bf16r(xb[u].y * inv), bf16r(xb[u].z * inv), bf16r(xb[u].w * inv)};
+       float ss = 0.f;
+ #pragma unroll
+       for (int e = 0; e < 8; ++e) ss += y[e] * y[e];
+@@ -1699,7 +1704,7 @@
+       ss += __shfl_xor_sync(0xffffffffu, ss, 2);
+       const float r = rsqrtf(ss * (1.f / 64.f) + 1e-5f);
+ #pragma unroll
+-      for (int e = 0; e < 16; ++e) x[e] = pr8(x[e] * r);
++      for (int e = 0; e < 16; ++e) x[e] = bf16r(x[e] * r);
+       if (p.rope) {
+ #pragma unroll
+         for (int e = 0; e < 8; ++e) {
+@@ -1710,7 +1715,7 @@
+           x[2 * e + 1] = a0 * sn + a1 * c;
+         }
+       }
+-      for (int e = 0; e < 16; ++e) x[e] = pr8(x[e]);
++      for (int e = 0; e < 16; ++e) x[e] = bf16r(x[e]);
+       const int hk4 = hh >> 3, gg4 = hh & 7;
+       const int r4 = j * 8 + gg4, kb = q4 * 16;
+       *reinterpret_cast<uint4*>(S.q8s + hk4 * 4096 + r4 * 64 + (((kb >> 4) ^ ((r4 >> 1) & 3)) << 4)) =
+@@ -1737,7 +1742,7 @@
+     ss = oct_sum(ss);
+     const float r = rsqrtf(ss * (1.f / 64.f) + 1e-5f);
+ #pragma unroll
+-    for (int e = 0; e < 8; ++e) x[e] = pr8(x[e] * r);
++    for (int e = 0; e < 8; ++e) x[e] = bf16r(x[e] * r);
+     if (p.rope) {
+ #pragma unroll
+       for (int e = 0; e < 4; ++e) {
+@@ -1748,7 +1753,7 @@
+         x[2 * e + 1] = a0 * sn + a1 * c;
+       }
+     }
+-    for (int e = 0; e < 8; ++e) x[e] = pr8(x[e]);
++    for (int e = 0; e < 8; ++e) x[e] = bf16r(x[e]);
+     // f16 query pre-scaled to log2 units, staged in the (still free) last pipeline stage
+     uint4 qw;
+     uint32_t* qwp = reinterpret_cast<uint32_t*>(&qw);
+@@ -1801,7 +1806,7 @@
+       if (kind == 0) {
+         const float r = rsqrtf(ss * (1.f / 64.f) + 1e-5f);
+ #pragma unroll
+-        for (int e = 0; e < 8; ++e) x[e] = pr8(x[e] * r);
++        for (int e = 0; e < 8; ++e) x[e] = bf16r(x[e] * r);
+         if (p.rope && live) {
+ #pragma unroll
+           for (int e = 0; e < 4; ++e) {
+@@ -1812,7 +1817,7 @@
+             x[2 * e + 1] = a0 * sn + a1 * c;
+           }
+         }
+-        for (int e = 0; e < 8; ++e) x[e] = pr8(x[e]);
++        for (int e = 0; e < 8; ++e) x[e] = bf16r(x[e]);
+         sc = __fdividef(1.f, kscale);   // (MUFU.RCP: no IEEE slow-path call and its branches on the once-path;
+       } else {                          //  exact for the power-of-two scales)
+         sc = __fdividef(1.f, vscale);
+@@ -2873,7 +2878,7 @@
+       const float inv = lsum > 0.f ? __fdividef(vscale, lsum) : 0.f;
+       float ss = 0.f;
+ #pragma unroll
+-      for (int e = 0; e < 8; ++e) { y[e] = pr8(y[e] * inv); ss += y[e] * y[e]; }
++      for (int e = 0; e < 8; ++e) { y[e] = bf16r(y[e] * inv); ss += y[e] * y[e]; }
+       ss += __shfl_xor_sync(0xffffffffu, ss, 1);
+       ss += __shfl_xor_sync(0xffffffffu, ss, 2);
+       ss += __shfl_xor_sync(0xffffffffu, ss, 4);
+@@ -2931,7 +2936,7 @@
+       const float inv = lsum > 0.f ? __fdividef(vscale, lsum) : 0.f;
+       float ss = 0.f;
+ #pragma unroll
+-      for (int e = 0; e < 8; ++e) { y[e] = pr8(y[e] * inv); ss += y[e] * y[e]; }
++      for (int e = 0; e < 8; ++e) { y[e] = bf16r(y[e] * inv); ss += y[e] * y[e]; }
+       ss = oct_sum(ss);
+       const float rn = rsqrtf(ss * (1.f / 64.f) + 1e-5f);
+       const __nv_bfloat162* g2 = reinterpret_cast<const __nv_bfloat162*>(&graw);
+@@ -3049,7 +3054,7 @@
+     const float inv = lsum > 0.f ? __fdividef(vscale, lsum) : 0.f;
+     float ss = 0.f;
+ #pragma unroll
+-    for (int e = 0; e < 8; ++e) { y[e] = pr8(y[e] * inv); ss += y[e] * y[e]; }
++    for (int e = 0; e < 8; ++e) { y[e] = bf16r(y[e] * inv); ss += y[e] * y[e]; }
+     ss += __shfl_xor_sync(0xffffffffu, ss, 1);
+     ss += __shfl_xor_sync(0xffffffffu, ss, 2);
+     ss += __shfl_xor_sync(0xffffffffu, ss, 4);
+@@ -10616,6 +10621,7 @@
+         num += tl.sum(w[:, None] * a, 0)
+     o = num / tl.sum(den, 0) * (256.0 * tl.load(VS))
+     if NORMGATE:
++        o = o.to(tl.bfloat16).to(tl.float32)  # completed attention before norm-gate
+         o = o * tl.rsqrt(tl.sum(o * o, 0) / 64.0 + 1e-5)
+         gt = tl.load(GATE + t * 1024 + h * 64 + d)
+         o = o * tl.sigmoid(gt)
+@@ -12155,7 +12161,7 @@
+     _gdc_launch()
+     row = _gl.program_id(0)
+     c = _gl.arange(0, H, layout=_gl.BlockedLayout([V], [32], [NW], [0]))
+-    b = _gl.load(Branch + row * F + c, c < F, 0).to(_gl.float32)
++    b = _gl.load(Branch + row * F + c, c < F, 0).to(_gl.bfloat16).to(_gl.float32)
+     if POST:
+         w = _gl.load(PostW + c).to(_gl.float32)
+         b = (b * w).to(_gl.bfloat16).to(_gl.float32)
+@@ -12185,7 +12191,7 @@
+         post_w = _gl.load(PostW + c).to(_gl.float32)
+     _gdc_wait()
+     _gdc_launch()
+-    b = _gl.load(Branch + row * F + c, c < F, 0).to(_gl.float32)
++    b = _gl.load(Branch + row * F + c, c < F, 0).to(_gl.bfloat16).to(_gl.float32)
+     if POST:
+         b = (b * post_w).to(_gl.bfloat16).to(_gl.float32)
+     r = _gl.rsqrt(_gl.sum(b * b, 0) / H + 1.e-8)
+@@ -12450,9 +12456,6 @@
+         if not post and width == HIDDEN:
+             _graft_glue_module().b1(br, stream, g["pre1"], g["alpha1"], g["beta1"], h_out, s_out,
+                                     router_out if router_out is not None else s_out, router_out is not None)
+-            return True
+-        if post and width == 1024 and nu == 1024:
+-            _graft_b2_module().b2s(br, stream, g["post2"], g["pre2"], g["alpha2"], g["beta2"], h_out, s_out)
+             return True
+         if post and width == HIDDEN and nu == HIDDEN:
+             _graft_glue_module().b2c(br, stream, g["post2"], g["pre2"], g["alpha2"], g["beta2"], h_out, s_out)
+@@ -12540,9 +12543,14 @@
+     wu = state["unpool_slice"] if T <= 8 else state["unpool"]
+     P, S = dense(m, wu, T, state, "un")
+     nu = wu.shape[0]
++    if T <= 8:
++        # Identity all-gather stand-in, exactly as baseline F.pad: serving fills
++        # the other ranks' columns here. No boundary-2 work precedes this point.
++        P = F.pad(P, (0, HIDDEN - nu))
++        nu = HIDDEN
+     s2 = torch.empty((T, HIDDEN), **f32)
+     out = torch.empty((T, HIDDEN), device=dev, dtype=torch.bfloat16)
+-    if not _graft_boundary(P, S, T, s1, state, True, s2, out, nu=nu):
++    if T <= 8 or not _graft_boundary(P, S, T, s1, state, True, s2, out, nu=nu):
+         _boundary2[(T,)](P, S, T, nu, s1, state["gate2"], state["gate2"], state["g_postffn"], state["g_next"],
+                          s2, out, num_warps=state.get('compose_boundary_warps', {}).get(T, 16), USE_PDL=_pdl(T), launch_pdl=_pdl(T))
+     return out, s2, ids
+@@ -13109,10 +13117,11 @@
+     tl.store(SOUT+t*8192+o,result)
+     tl.store(HOUT+t*8192+o,(result*invnext*gn).to(tl.bfloat16))
+ 
+-SL_CLUSTER_CONFIG={1: (8, 256), 8: (16, 1024)}
++SL_CLUSTER_CONFIG={}  # N2b: legacy carry/tail paths disabled
+ def _sl_cluster_after_attention(data, state, o_in, gate, T):
+     """Copy of the base _after_attention (one-program-per-token path) with the grafted boundary/route kernels.
+     Every kernel the graft does not cover falls back to the base kernel with the base arguments."""
++    raise RuntimeError("N2b: legacy carry/tail boundary path is disabled; use _graft_after_attention")
+     dev = o_in.device
+     f32 = dict(device=dev, dtype=torch.float32)
+     tail = torch.empty((T,), **f32)
+@@ -13318,10 +13327,11 @@
+         tl.store(LIDS + t * 8 + k8, tl.where(lid < 32, lid, -1))
+         tl.store(WTS + t * 8 + k8, wv)
+ 
+-SL_TILE_CONFIG={1:(4,1,True),8:(4,4,True)}
++SL_TILE_CONFIG={}  # N2b: legacy carry/tail paths disabled
+ def _sl_tile_after_attention(data, state, o_in, gate, T):
+     """Copy of the base _after_attention (one-program-per-token path) with the grafted boundary/route kernels.
+     Every kernel the graft does not cover falls back to the base kernel with the base arguments."""
++    raise RuntimeError("N2b: legacy carry/tail boundary path is disabled; use _graft_after_attention")
+     dev = o_in.device
+     f32 = dict(device=dev, dtype=torch.float32)
+     tail = torch.empty((T,), **f32)
+@@ -13496,7 +13506,7 @@
+     t = tl.program_id(0)
+     offs = tl.arange(0, 8192)
+     s1 = tl.load(S1 + t * 8192 + offs)
+-    gw = 1.0 + tl.load(G + offs).to(tl.float32)
++    gw = (1.0 + tl.load(G + offs).to(tl.float32)).to(tl.bfloat16).to(tl.float32)
+     hh = s1 * tl.rsqrt(tl.sum(s1 * s1, 0) / 8192.0 + 1e-5) * gw
+     tl.store(OUT + t * 8192 + offs, hh)
+ 
+@@ -14140,6 +14150,7 @@
+ 
+ 
+ def _gle_after_attention(data, state, o_in, gate, T):
++    raise RuntimeError("N2b: legacy carry/tail boundary path is disabled; use _graft_after_attention")
+     dev = o_in.device
+     f32 = dict(device=dev, dtype=torch.float32)
+     g = state['graft']
+@@ -16414,10 +16425,8 @@
+ 
+ 
+ def _after_attention(data, state, o_in, gate, T):
+-    # Separate o -> BF16 -> boundary: serving TP all-reduce precedes the
+-    # boundary in both paths. Keep the original small-T carry/tail fusion.
+-    if T in SL_TILE_CONFIG and state.get('bfp') is not None:
+-        return _sl_tile_after_attention(data, state, o_in, gate, T)
++    # Serving TP all-reduce precedes boundary 1; TP all-gather precedes boundary 2.
++    # No small-T carry/tail specialization: every norm consumes its whole row.
+     return _graft_after_attention(data, state, o_in, gate, T)
+ 
+ 
+@@ -16485,8 +16494,6 @@
+         g[dst] = (weights[src].float()+1).to(torch.bfloat16).contiguous()
+     st['graft'] = g
+     _graft_glue_module()
+-    _graft_b2_module()
+-    _sl_cluster_module()
+     _graft_lt_plan(st)
+     for t in (128,256):
+         for name in ('qkv','o','pr','un'):

@@ -1,0 +1,79 @@
+Mon Nov  2 11:32:58 UTC 2026
+MemAvailable_kB=18697776 MAX_JOBS=1
+extract  cand_keell_pf.py
+extract  cand_keell_px.py
+compile  3 unique device TUs, jobs=1
+  ok    prefill_main          8.9s  31 kernels
+  ok    ext0                  8.6s  12 kernels
+  ok    prefill_main         11.2s  46 kernels
+WARN  cand_keell_pf.py vs cand_keell_px.py  30.2s
+
+static
+  PASS  size  202816 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_keell_px.py
+  base PASS  size  377737 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  prefill_main        31 kernels     8.9s    116 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  prefill_main       void okc_moe::qk_prep_kernel<true, false, int, int>(__nv_bflo... regs   32 spill    0/0    stack    40 smem    1024 instr    546 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    2 LDG    7 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, false, int, long long>(__n... regs   32 spill    0/0    stack    40 smem    1024 instr    548 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    2 LDG    7 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, false, long long, int>(__n... regs   32 spill    0/0    stack    40 smem    1024 instr    546 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    2 LDG    7 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, false, long long, long lon... regs   32 spill    0/0    stack    40 smem    1024 instr    548 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    2 LDG    7 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, true, int, int>(__nv_bfloa... regs   32 spill    0/0    stack    40 smem    1024 instr    873 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    4 LDG    9 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, true, int, long long>(__nv... regs   32 spill    0/0    stack    40 smem    1024 instr    877 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    4 LDG    9 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, true, long long, int>(__nv... regs   32 spill    0/0    stack    40 smem    1024 instr    873 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    4 LDG    9 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, true, long long, long long... regs   32 spill    0/0    stack    40 smem    1024 instr    877 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    4 LDG    9 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::moe_gemm_kernel<true>(okc_moe::Args)               regs  168 spill    0/0    stack     0 smem       0 instr   4916 MBAR   6 FENCE  11 BAR  18 ARR  10 HG  24 LDS   54 LDG    9 STG  42 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_moe::moe_gemm_persistent<true>(okc_moe::Args)           regs  168 spill    0/0    stack     0 smem       0 instr   5146 MBAR  12 FENCE  13 BAR  15 ARR  20 HG  44 LDS   78 LDG    9 STG  42 SMAX  2 cta  1 lda   0 war   2
+  prefill_main       void okc_moe::moe_fused_persistent<0>(okc_moe::FusedArgs)        regs  168 spill    0/0    stack     8 smem       0 instr   5545 MBAR  32 FENCE  15 BAR  29 ARR  14 HG  36 LDS  120 LDG    9 STG  67 SMAX  2 cta  1 lda   0 war   2
+  prefill_main       void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)        regs  168 spill    0/0    stack     8 smem       0 instr   8278 MBAR  46 FENCE  21 BAR  45 ARR  18 HG  44 LDS  178 LDG   11 STG 109 SMAX  2 cta  1 lda   0 war   2
+  (19 kernels identical to base, 12 shown)
+
+diffs
+  note  build ext0 only in base
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb0EiiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  sass bytes differ, counts match
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb0EixEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  sass bytes differ, counts match
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb0ExiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  sass bytes differ, counts match
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb0ExxEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  sass bytes differ, counts match
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb1EiiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  sass bytes differ, counts match
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb1EixEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  sass bytes differ, counts match
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb1ExiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  sass bytes differ, counts match
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb1ExxEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  sass bytes differ, counts match
+  note  prefill_main  _ZN7okc_moe15moe_gemm_kernelILb1EEEvNS_4ArgsE  instr 4708->4916
+  note  prefill_main  _ZN7okc_moe16kv_gather_kernelEPKhS1_PKiS3_PhS4_iiiii  only in base
+  note  prefill_main  _ZN7okc_moe19moe_gemm_persistentILb1EEEvNS_4ArgsE  instr 4938->5146
+  note  prefill_main  _ZN7okc_moe20moe_fused_persistentILi0EEEvNS_9FusedArgsE  instr 5425->5545
+  note  prefill_main  _ZN7okc_moe20moe_fused_persistentILi1EEEvNS_9FusedArgsE  instr 8070->8278
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi0ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi0ELb1ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi16ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb0ELb1ELb0ELb1ELb0ELb0ELb0EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb1ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi16ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn16attn_prep_kernelILi1EEEvPKhS2_PKiiiS4_iiiPhS5_i  only in base
+  note  prefill_main  _ZN8okc_attn16attn_prep_kernelILi2EEEvPKhS2_PKiiiS4_iiiPhS5_i  only in base
+  note  prefill_main  _ZN8okc_attn17attn_prep2_kernelEPKhS1_PKiiiS3_iiiPhS4_i  only in base
+  note  prefill_main  _ZN8okc_attn18attn_fwd_sk_kernelILi3ELi0ELb0ELb0EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn18attn_fwd_sk_kernelILi3ELi0ELb1ELb1EEEvNS_8AttnArgsE  only in base
+  note  prefill_main  _ZN8okc_attn20attn_combine2_kernelILi2EEEvPKfiiPK13__nv_bfloat16PS3_ff  only in base
+  note  prefill_main  _ZN8okc_attn22attn_combine_sk_kernelILi2ELi24EEEvPKfPKiiiiPK13__nv_bfloat16PS5_ff  only in base
+
+flags
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi0ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi0ELb1ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi16ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb0ELb1ELb0ELb1ELb0ELb0ELb0EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb1ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi16ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn18attn_fwd_sk_kernelILi3ELi0ELb0ELb0EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+  WARN  setmaxnreg         prefill_main  _ZN8okc_attn18attn_fwd_sk_kernelILi3ELi0ELb1ELb1EEEvNS_8AttnArgsE  SETMAXREG disappeared with the kernel
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/prefill_layer/pubbase_20261102/keell/cand_keell_pf.preflight.json

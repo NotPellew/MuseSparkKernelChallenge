@@ -1,0 +1,29 @@
+extract  compile_exact_pa1.py
+extract  compile_exact_p.py
+compile  2 unique device TUs, jobs=1
+  ok    moe_main_wgs         15.7s  2 kernels
+  ok    moe_main_wgs         15.4s  2 kernels
+PASS  compile_exact_pa1.py vs compile_exact_p.py  32.5s
+
+static
+  PASS  size  603 bytes
+  PASS  entry  prepare, kernel_fn
+  base  compile_exact_p.py
+  base PASS  size  560 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_main_wgs         2 kernels    15.7s    148 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  24591 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  675 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  24591 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  675 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  (0 kernels identical to base, 2 shown)
+
+diffs
+  note  moe_main_wgs  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 24587->24591
+  note  moe_main_wgs  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 24587->24591
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/smallt_onelayout_20261102/compile_exact_pa1.preflight.json

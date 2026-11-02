@@ -1,0 +1,134 @@
+RT12 off: RT12 disabled
+BUILD pw57_flush 33.9s
+FLUSH_VALIDATE probes 6.30 MB and 16.78 MB; cold must be <= 3.35 TB/s (pick on the larger probe)
+FLUSH_VALIDATE warm(no flush)     6.30 MB    9.95 us   0.63 TB/s
+FLUSH_VALIDATE read/128MB         6.30 MB    7.55 us   0.83 TB/s  COLD ok
+FLUSH_VALIDATE warm(no flush)    16.78 MB   10.24 us   1.64 TB/s
+FLUSH_VALIDATE read/128MB        16.78 MB   10.05 us   1.67 TB/s  COLD ok
+FLUSH_PICK read/128 ok
+FIXED_COST one_node 4.45 us two_node 5.33 us overhead 3.57 us
+PREP flush+fixed done at 38s
+lt qkv_gate m128 heur 20288.00 best 0:66.80.1.0.0.0.35.0.5 18752.00 (770 tried, 2.4s)
+lt pooler m128 heur 28352.00 best 2:66.15.1.0.0.4.35.0.2 23648.00 (1198 tried, 5.4s)
+lt unpooler m128 heur 23136.00 best 3:66.18.1.0.0.4.35.0.5 21824.00 (819 tried, 7.5s)
+gv qkv_gate m8 v12 12864.00 best 1.1.1.2.16.8.1.1.2.1 6719.46 (ref 1.1.1.2.16.8.1.1.2.1 6719.46)
+  v12:12864.00 1.1.1.2.16.8.1.1.2.1:6719.46 1.1.2.1.8.16.1.1.0.1:8944.90 1.1.1.1.16.8.1.1.2.8193:9149.56 1.1.2.1.4.16.2.1.0.0:10319.97 1.1.2.1.4.16.2.1.0.1:10177.68 1.1.2.1.4.8.4.1.0.1:13223.82
+gv qkv_gate m32 v12 13472.00 best v12 13472.00 (ref v12 13472.00)
+  v12:13472.00 1.4.2.1.8.16.1.1.2.0:14092.81 1.4.2.1.8.16.1.1.2.1:13879.67 1.4.2.1.4.16.2.1.2.0:13698.35 1.4.2.1.4.16.2.1.2.1:13562.57 1.4.2.2.4.16.2.1.2.1:16047.07 1.4.1.1.4.8.4.1.2.0:18472.91 1.4.1.1.4.8.4.1.2.1:18547.69 1.4.2.1.4.8.4.1.2.1:18849.38 1.4.1.1.4.16.2.1.2.1:13331.06
+gv o m8 v12 5248.00 best 1.1.2.1.8.2.1.1.0.1 3380.93 (ref 1.1.2.1.8.2.1.1.0.1 3380.93)
+  v12:5248.00 1.1.2.1.8.2.1.1.0.1:3380.93 1.1.2.1.8.2.1.1.0.0:4838.31 1.1.2.2.4.4.1.1.0.1:4909.88 1.1.2.1.4.4.1.1.0.1:4854.17
+gv o m16 v12 5344.00 best 1.2.2.1.8.2.1.1.0.1 3673.32 (ref 1.2.2.1.8.2.1.1.0.1 3673.32)
+  v12:5344.00 1.2.2.1.8.2.1.1.0.1:3673.32 1.2.2.1.8.2.1.1.0.0:4744.34 1.2.2.1.8.2.1.1.2.1:6999.75 1.2.2.2.4.4.1.1.0.1:4996.55 1.2.2.2.4.4.1.1.2.1:4987.84 1.2.1.1.4.4.1.1.2.1:4819.67
+gv pooler m8 v12 18848.00 best 1.1.1.2.16.8.1.1.0.3 11154.71 (ref 1.1.1.2.16.8.1.1.0.3 11154.71)
+  v12:18848.00 1.1.1.2.16.8.1.1.0.3:11154.71 1.1.2.2.8.16.1.1.0.1:13149.30 1.1.2.2.8.16.1.1.0.0:13197.05 1.1.2.1.8.16.1.1.0.1:13304.24
+gv pooler m16 v12 19296.00 best 1.2.2.2.8.16.1.1.0.1 11756.34 (ref 1.2.2.2.8.16.1.1.0.1 11756.34)
+  v12:19296.00 1.2.2.2.8.16.1.1.0.1:11756.34 1.2.2.2.8.16.1.1.0.0:12623.23 1.2.2.1.8.16.1.1.2.1:13797.97 1.2.2.1.8.16.1.1.0.1:16800.19
+gv unpooler m8 v12 6112.00 best 1.1.2.1.16.4.1.1.0.1 2303.84 (ref 1.1.2.1.16.4.1.1.0.1 2303.84)
+  v12:6112.00 1.1.2.1.16.4.1.1.0.1:2303.84 1.1.2.1.16.4.1.1.0.0:3708.66 1.1.2.1.8.2.4.1.0.1:4566.22 1.1.2.1.8.4.2.1.0.1:5542.68 1.1.2.1.16.4.1.1.2.1:3938.93
+PREP r6 done in 56s
+PREP phase rq done at 56s
+BAKE qkv_gate m=8 r6 12.80 (ref)
+BAKE qkv_gate m=8 q144k16 14.75 (ref r6 12.80)
+PICK qkv_gate m=8 r6 12.80 (ref r6 12.80)
+PREP phase gx done at 56s
+PREP phase rq32 done at 56s
+PREP phase router done at 56s
+PREP done in 56s
+[okc] tune qkv_gate m=1: cgemv=12.58 sk2=13.09 torch=18.11 -> cgemv
+[okc] tune o m=1: cgemv=8.74 sk2=9.28 torch=10.46 -> cgemv
+[okc] tune pooler m=1: cgemv=17.34 sk2=17.95 torch=25.47 -> cgemv
+[okc] tune unpooler m=1: cgemv=7.3 sgemv=7.62 sk2=7.97 torch=10.78 -> cgemv
+[okc] tune qkv_gate m=16: sk2=13.41 torch=18.05 -> sk2
+[okc] tune unpooler m=16: sk2=17.79 torch=22.62 -> sk2
+[okc] tune o m=32: sk2=9.54 torch=10.34 -> sk2
+[okc] tune pooler m=32: sk2=19.1 torch=25.82 -> sk2
+[okc] tune unpooler m=32: sk2=19.01 torch=22.75 -> sk2
+[okc] tune router m=128: rk=9.86 wide=12.38 gemm=13.63 torch=20.99 -> rk
+[okc] tune router m=256: rk=10.62 wide=13.6 gemm=17.31 torch=22.5 -> rk
+[okc] disabled: []
+V6|D|qkv_gate|20|def 18.5 ag 1.39 tT 0.99
+V6|D|qkv_gate|28|def 18.6 ag 1.40 tT 0.99
+V6|D|o|20|def 10.8 v32 0.93 nbol 1.40 ag 1.32 tT 0.99
+V6|D|o|28|def 10.8 v32 0.94 nbol 1.34 ag 1.31 tT 0.99
+V6|D|pooler|20|def 25.6 v32 0.78 ag 1.35 tT 0.97
+V6|D|pooler|28|def 25.7 v32 0.77 ag 1.34 tT 0.98
+V6|D|unpooler|20|def 23.3 v32 0.83 ag 1.66 tT 0.96
+V6|D|unpooler|28|def 23.2 v32 0.84 ag 1.67 tT 0.97
+V6|D|router|20|def 10.4 n32 0.88
+V6|D|router|28|def 10.3 n32 0.90
+V6|D|qkv_gate|33|def 19.0 ag 1.28 tT 0.98
+V6|D|qkv_gate|40|def 19.1 ag 1.21 tT 0.98
+V6|D|qkv_gate|48|def 19.1 ag 1.17 tT 0.99
+V6|D|qkv_gate|64|def 19.4 ag 1.14 tT 0.99
+V6|D|qkv_gate|80|def 19.9 ag 1.25 tT 0.98
+V6|D|qkv_gate|100|def 20.3 ag 1.09 tT 0.98
+V6|D|qkv_gate|127|def 21.3 ag 0.99 tT 1.00
+V6|D|o|33|def 10.8 n128 1.29 ag 1.24 tT 1.01
+V6|D|o|40|def 11.0 n128 1.28 ag 1.24 tT 0.99
+V6|D|o|48|def 11.1 n128 1.23 ag 1.16 tT 1.00
+V6|D|o|64|def 11.0 n128 1.23 ag 1.15 tT 0.99
+V6|D|o|80|def 11.2 n128 1.14 ag 1.12 tT 1.01
+V6|D|o|100|def 11.6 n128 1.02 ag 1.06 tT 0.99
+V6|D|o|127|def 11.3 n128 0.97 ag 1.11 tT 0.99
+V6|D|pooler|33|def 25.8 ag 1.31 tT 0.98
+V6|D|pooler|40|def 26.6 ag 1.22 tT 0.95
+V6|D|pooler|48|def 26.9 ag 1.15 tT 0.97
+V6|D|pooler|64|def 27.7 ag 1.10 tT 0.96
+V6|D|pooler|80|def 27.6 ag 1.06 tT 0.99
+V6|D|pooler|100|def 28.4 ag 0.99 tT 0.99
+V6|D|pooler|127|def 27.6 ag 1.00 tT 0.90
+V6|D|unpooler|33|def 23.1 ag 1.69 tT 0.98
+V6|D|unpooler|40|def 23.3 ag 1.59 tT 0.97
+V6|D|unpooler|48|def 23.3 ag 1.48 tT 0.98
+V6|D|unpooler|64|def 24.1 ag 1.43 tT 0.95
+V6|D|unpooler|80|def 23.7 ag 1.11 tT 0.97
+V6|D|unpooler|100|def 24.3 ag 1.09 tT 0.97
+V6|D|unpooler|127|def 24.7 ag 1.09 tT 0.94
+V6|D|router|33|def 14.7 v128 0.62
+V6|D|router|40|def 14.7 v128 0.63
+V6|D|router|48|def 14.9 v128 0.64
+V6|D|router|64|def 14.7 v128 0.66
+V6|D|router|80|def 14.7 v128 0.66
+V6|D|router|100|def 15.2 v128 0.64
+V6|D|router|127|def 16.4 v128 0.60
+V6|D|qkv_gate|129|def 21.3 ag 1.65 tT 1.00
+V6|D|qkv_gate|160|def 22.6 ag 1.17 tT 1.00
+V6|D|qkv_gate|200|def 31.5 ag 1.14 tT 0.75
+V6|D|qkv_gate|255|def 24.0 ag 0.92 tT 1.05
+V6|D|o|129|def 11.9 nbol 1.84 ag 1.42 tT 1.02
+V6|D|o|160|def 11.9 nbol 1.73 ag 1.32 tT 0.99
+V6|D|o|200|def 12.4 nbol 1.50 ag 1.16 tT 0.99
+V6|D|o|255|def 13.5 nbol 1.22 ag 0.95 tT 0.97
+V6|D|pooler|129|def 27.8 ag 1.42 tT 0.93
+V6|D|pooler|160|def 29.7 ag 1.10 tT 1.00
+V6|D|pooler|200|def 34.5 ag 1.06 tT 0.99
+V6|D|pooler|255|def 38.2 ag 0.75 tT 0.98
+V6|D|unpooler|129|def 27.4 ag 1.73 tT 0.97
+V6|D|unpooler|160|def 25.5 ag 1.67 tT 0.94
+V6|D|unpooler|200|def 26.0 ag 1.29 tT 0.96
+V6|D|unpooler|255|def 28.3 ag 0.98 tT 0.99
+V6|D|router|129|def 15.3 v256 0.69
+V6|D|router|160|def 16.6 v256 0.63
+V6|D|router|200|def 17.2 v256 0.65
+V6|D|router|255|def 15.7 v256 0.72
+V6|D|qkv_gate|257|def 24.2 ag 2.57 tT 0.99
+V6|D|qkv_gate|300|def 25.1 ag 2.01 tT 1.00
+V6|D|qkv_gate|384|def 33.1 ag 1.13 tT 1.01
+V6|D|o|257|def 13.8 nbol 2.06 ag 1.66 tT 0.98
+V6|D|o|300|def 14.1 nbol 1.91 ag 1.48 tT 0.99
+V6|D|o|384|def 15.9 nbol 1.37 ag 1.16 tT 1.00
+V6|D|pooler|257|def 41.9 ag 1.90 tT 0.97
+V6|D|pooler|300|def 41.0 ag 1.33 tT 0.99
+V6|D|pooler|384|def 50.9 ag 1.00 tT 1.04
+V6|D|unpooler|257|def 29.4 ag 2.30 tT 1.00
+V6|D|unpooler|300|def 32.0 ag 1.82 tT 0.99
+V6|D|unpooler|384|def 38.8 ag 1.22 tT 1.00
+V6|SUM|qkv_gate|9-15:v16@0.75 132-132:tT@0.96 144-144:tT@0.94 146-150:tT@0.96 152-152:tT@0.97 165-165:tT@0.95 170-170:tT@0.97 172-172:tT@0.97 174-174:tT@0.95 177-177:tT@0.88 179-179:tT@0.90 181-181:tT@0.89 187-187:tT@0.90 189-189:tT@0.96 193-200:tT@0.73 208-208:tT@0.96 213-213:tT@0.95 233-233:ag@0.96 237-237:tT@0.96 240-255:ag@0.92 261-261:tT@0.97 264-264:tT@0.97 270-270:tT@0.95 282-282:tT@0.95 290-290:tT@0.94 293-293:tT@0.94 299-299:tT@0.96 301-302:tT@0.94 309-309:tT@0.94 311-311:tT@0.96 324-324:tT@0.95 330-330:tT@0.97 333-333:tT@0.94 352-353:tT@0.88 367-367:tT@0.97
+V6|SUM|o|17-31:v32@0.94 113-120:n128@0.94 123-126:n128@0.96 249-251:ag@0.96 255-255:ag@0.95 304-304:tT@0.97
+V6|SUM|pooler|17-31:v32@0.78 40-40:tT@0.95 46-46:tT@0.96 48-48:tT@0.97 64-64:tT@0.96 68-68:tT@0.97 84-84:tT@0.97 89-95:tT@0.95 102-102:ag@0.96 105-111:tT@0.93 112-112:ag@0.95 115-115:ag@0.96 120-120:ag@0.94 121-127:tT@0.92 129-137:tT@0.94 139-143:tT@0.93 151-152:tT@0.96 161-192:ag@0.88 203-203:tT@0.96 208-255:ag@0.79 263-263:tT@0.96 266-266:tT@0.97 269-269:tT@0.97 278-278:tT@0.96 280-281:tT@0.95 284-284:tT@0.96 287-288:tT@0.96 294-294:tT@0.97 296-296:tT@0.96 304-304:tT@0.95 307-308:tT@0.94 310-314:tT@0.91 316-320:tT@0.92 325-326:tT@0.97 338-339:tT@0.96 341-342:tT@0.97
+V6|SUM|unpooler|9-15:v16@0.80 17-31:v32@0.84 42-43:tT@0.96 45-45:tT@0.94 49-49:tT@0.95 59-59:tT@0.97 61-61:tT@0.96 63-65:tT@0.96 67-67:tT@0.97 71-71:tT@0.96 73-74:tT@0.97 76-76:tT@0.96 80-80:tT@0.97 88-88:tT@0.97 96-97:tT@0.97 101-101:tT@0.96 103-112:tT@0.96 114-114:tT@0.96 120-127:tT@0.95 129-129:tT@0.97 131-132:tT@0.96 134-141:tT@0.95 143-143:tT@0.95 147-147:tT@0.97 149-149:tT@0.96 151-160:tT@0.95 165-165:tT@0.97 167-175:tT@0.94 177-191:tT@0.94 194-196:tT@0.96 198-198:tT@0.97 200-206:tT@0.96 221-221:tT@0.97 224-224:ag@0.87 225-226:tT@0.96 228-229:tT@0.96 240-240:ag@0.74 249-249:ag@0.96
+V6|SUM|router|9-15:n16@0.85 17-31:n32@0.88 33-127:v128@0.64 129-255:v256@0.68
+V6|DONE|646 routes, 1732 cells timed, 0 skipped, 22.2 s
+HQ|m32|base 18.62 us hyb 15.97 us ratio 0.857
+HQ|m128|base 19.49 us hyb 17.86 us ratio 0.916
+HQ|DONE|adopt=32,128 75.7 s

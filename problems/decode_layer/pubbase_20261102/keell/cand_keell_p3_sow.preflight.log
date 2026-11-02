@@ -1,0 +1,34 @@
+extract  cand_keell_p3_sow.py
+extract  cand_keell_p3.py
+compile  6 unique device TUs, jobs=1
+  ok    att7                 14.0s  20 kernels
+  ok    moe_main             14.5s  2 kernels
+  ok    bfp                   9.6s  66 kernels
+  ok    moe_tiny              7.6s  2 kernels
+  ok    moe_tiny2             7.4s  2 kernels
+  ok    moe_mid               7.5s  2 kernels
+PASS  cand_keell_p3_sow.py vs cand_keell_p3.py  61.6s
+
+static
+  PASS  size  889986 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_keell_p3.py
+  base PASS  size  993850 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  att7                20 kernels    14.0s    189 KiB source
+  PASS  moe_main             2 kernels    14.5s    152 KiB source
+  PASS  bfp                 66 kernels     9.6s    110 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  (88 kernels identical to base, 0 shown)
+
+diffs
+  note  build moe_mid only in base
+  note  build moe_tiny only in base
+  note  build moe_tiny2 only in base
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/keell/cand_keell_p3_sow.preflight.json

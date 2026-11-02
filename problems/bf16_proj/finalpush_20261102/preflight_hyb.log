@@ -1,0 +1,36 @@
+extract  cand_hyb.py
+RT12 off: RT12 disabled
+compile  3 unique device TUs, jobs=1
+  ok    import0               1.0s  11 kernels
+  ok    v18_m32x_qkv          1.1s  2 kernels
+  ok    v18_qkvbig_cfg0       0.5s  1 kernels
+FAIL  cand_hyb.py  3.5s
+
+static
+  PASS  size  687971 bytes
+  FAIL  entry  no TASK.md above the candidate
+
+builds
+  PASS  import0             11 kernels     1.0s     14 KiB source
+  PASS  v18_m32x_qkv         2 kernels     1.1s     34 KiB source
+  PASS  v18_qkvbig_cfg0      1 kernels     0.5s     15 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  import0            void ol_projection<128, 128, 4, 3, 1, 1, 1>(CUtensorMap_st, C... regs   90 spill    0/0    stack     0 smem       0 instr    575 MBAR   0 FENCE   1 BAR   3 ARR   6 HG   8 LDS    5 LDG    0 STG   5 SMAX  0 cta  2 lda   0 war   0
+  import0            void ol_projection<128, 64, 5, 3, 1, 1, 2>(CUtensorMap_st, CU... regs   90 spill    0/0    stack     0 smem       0 instr    567 MBAR   0 FENCE   1 BAR   3 ARR   7 HG   4 LDS    5 LDG    0 STG   5 SMAX  0 cta  1 lda   0 war   0
+  import0            void routertail_small_kernel<1, 16, 4>(int4 const*, __nv_bflo... regs   93 spill    0/0    stack     0 smem       0 instr    285 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   20 LDG   20 STG   4 SMAX  0 cta  5 lda   0 war   0
+  import0            void routertail_small_kernel<1, 16, 8>(int4 const*, __nv_bflo... regs   60 spill    0/0    stack     0 smem       0 instr    265 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   24 LDG   10 STG   4 SMAX  0 cta  4 lda   0 war   0
+  import0            void routertail_small_kernel<1, 8, 8>(int4 const*, __nv_bfloa... regs   94 spill    0/0    stack     0 smem       0 instr    262 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   16 LDG   20 STG   4 SMAX  0 cta  2 lda   0 war   0
+  import0            void routertail_small_kernel<2, 16, 4>(int4 const*, __nv_bflo... regs  111 spill    0/0    stack     0 smem       0 instr    327 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   20 LDG   24 STG   4 SMAX  0 cta  4 lda   0 war   0
+  import0            void routertail_small_kernel<2, 16, 8>(int4 const*, __nv_bflo... regs   74 spill    0/0    stack     0 smem       0 instr    292 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   24 LDG   12 STG   4 SMAX  0 cta  3 lda   0 war   0
+  import0            void routertail_small_kernel<2, 8, 8>(int4 const*, __nv_bfloa... regs  114 spill    0/0    stack     0 smem       0 instr    306 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   16 LDG   24 STG   4 SMAX  0 cta  2 lda   0 war   0
+  import0            void routertail_small_kernel<4, 16, 4>(int4 const*, __nv_bflo... regs  158 spill    0/0    stack     0 smem       0 instr    401 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   20 LDG   32 STG   4 SMAX  0 cta  3 lda   0 war   0
+  import0            void routertail_small_kernel<4, 16, 8>(int4 const*, __nv_bflo... regs   80 spill    0/0    stack     0 smem       0 instr    335 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   24 LDG   16 STG   4 SMAX  0 cta  3 lda   0 war   0
+  import0            void routertail_small_kernel<4, 8, 8>(int4 const*, __nv_bfloa... regs  158 spill    0/0    stack     0 smem       0 instr    383 MBAR   1 FENCE   2 BAR   3 ARR   1 HG   0 LDS   16 LDG   32 STG   4 SMAX  0 cta  1 lda   0 war   0
+  v18_m32x_qkv       void m32x_q_gemv<0, 4, 1, 1, 5, 0, 128, 0, 2304, 8192, 1, 4, ... regs   92 spill    0/0    stack     0 smem      16 instr    388 MBAR   0 FENCE   0 BAR   3 ARR   1 HG   0 LDS   16 LDG   16 STG   4 SMAX  0 cta  5 lda   0 war   0
+  v18_m32x_qkv       void m32x_q_gemv<1, 4, 1, 1, 5, 0, 128, 0, 2304, 8192, 1, 4, ... regs   93 spill    0/0    stack     0 smem      16 instr    484 MBAR   0 FENCE   0 BAR   3 ARR   1 HG   0 LDS   16 LDG   15 STG   4 SMAX  0 cta  5 lda   0 war   0
+  v18_qkvbig_cfg0    void qb_e12dcf82a592343f::qb_kernel<64, 36, 128, 3, 8, 539, 5... regs   90 spill    0/0    stack     0 smem       0 instr   1377 MBAR   1 FENCE   2 BAR   6 ARR  15 HG   4 LDS   37 LDG    0 STG   5 SMAX  0 cta  2 lda   0 war   0
+
+VERDICT FAIL
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/bf16_proj/finalpush_20261102/cand_hyb.preflight.json

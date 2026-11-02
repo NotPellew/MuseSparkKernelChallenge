@@ -1,0 +1,116 @@
+extract  cand_keell_p.py
+extract  cand_keell_orig.py
+compile  3 unique device TUs, jobs=1
+  ok    ext0                  8.5s  12 kernels
+  ok    prefill_main         10.7s  46 kernels
+  ok    prefill_main         11.0s  46 kernels
+WARN  cand_keell_p.py vs cand_keell_orig.py  31.1s
+
+static
+  PASS  size  377707 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_keell_orig.py
+  base PASS  size  370116 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  ext0                12 kernels     8.5s     62 KiB source
+  PASS  prefill_main        46 kernels    10.7s    202 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  prefill_main       void okc_moe::qk_prep_kernel<false, false, int, int>(__nv_bfl... regs   31 spill    0/0    stack     0 smem       0 instr    204 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG    4 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<false, false, int, long long>(__... regs   29 spill    0/0    stack     0 smem       0 instr    206 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG    4 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<false, false, long long, int>(__... regs   31 spill    0/0    stack     0 smem       0 instr    204 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG    4 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<false, false, long long, long lo... regs   29 spill    0/0    stack     0 smem       0 instr    206 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG    4 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<false, true, int, int>(__nv_bflo... regs   31 spill    0/0    stack     0 smem       0 instr    524 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG    6 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<false, true, int, long long>(__n... regs   31 spill    0/0    stack     0 smem       0 instr    526 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG    6 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<false, true, long long, int>(__n... regs   31 spill    0/0    stack     0 smem       0 instr    524 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG    6 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<false, true, long long, long lon... regs   31 spill    0/0    stack     0 smem       0 instr    526 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG    6 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, false, int, int>(__nv_bflo... regs   32 spill    0/0    stack    40 smem    1024 instr    546 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    2 LDG    7 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, false, int, long long>(__n... regs   32 spill    0/0    stack    40 smem    1024 instr    548 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    2 LDG    7 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, false, long long, int>(__n... regs   32 spill    0/0    stack    40 smem    1024 instr    546 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    2 LDG    7 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, false, long long, long lon... regs   32 spill    0/0    stack    40 smem    1024 instr    548 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    2 LDG    7 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, true, int, int>(__nv_bfloa... regs   32 spill    0/0    stack    40 smem    1024 instr    873 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    4 LDG    9 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, true, int, long long>(__nv... regs   32 spill    0/0    stack    40 smem    1024 instr    877 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    4 LDG    9 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, true, long long, int>(__nv... regs   32 spill    0/0    stack    40 smem    1024 instr    873 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    4 LDG    9 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::qk_prep_kernel<true, true, long long, long long... regs   32 spill    0/0    stack    40 smem    1024 instr    877 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    4 LDG    9 STG   3 SMAX  0 cta 16 lda   0 war   0
+  prefill_main       void okc_moe::boundary_kernel<128, false, false, 1>(__nv_bflo... regs  254 spill    0/0    stack     0 smem    1024 instr   1242 MBAR   0 FENCE   0 BAR   2 ARR   0 HG   0 LDS    2 LDG   72 STG  38 SMAX  0 cta  2 lda   0 war   0
+  prefill_main       void okc_moe::boundary_kernel<512, false, false, 0>(__nv_bflo... regs   64 spill    0/0    stack     0 smem    1024 instr    464 MBAR   0 FENCE   0 BAR   2 ARR   0 HG   0 LDS    8 LDG   18 STG  35 SMAX  0 cta  2 lda   0 war   0
+  prefill_main       void okc_moe::boundary_kernel<512, true, false, 0>(__nv_bfloa... regs   64 spill    0/0    stack     0 smem    1024 instr    590 MBAR   0 FENCE   0 BAR   2 ARR   0 HG   0 LDS    8 LDG   22 STG  35 SMAX  0 cta  2 lda   0 war   0
+  prefill_main       void okc_moe::boundary_kernel<512, true, false, 2>(__nv_bfloa... regs   64 spill    4/4    stack     8 smem    1024 instr    764 MBAR   0 FENCE   0 BAR   2 ARR   0 HG   0 LDS    8 LDG   33 STG  35 SMAX  0 cta  2 lda   0 war   0
+  prefill_main       void okc_moe::moe_gemm_kernel<false>(okc_moe::Args)              regs  168 spill    0/0    stack     0 smem       0 instr   3597 MBAR   6 FENCE  11 BAR  18 ARR  10 HG  24 LDS   54 LDG    9 STG  42 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_moe::moe_gemm_kernel<true>(okc_moe::Args)               regs  168 spill    0/0    stack     0 smem       0 instr   4708 MBAR   6 FENCE  11 BAR  18 ARR  10 HG  24 LDS   54 LDG    9 STG  42 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_moe::moe_gather_kernel<false>(__nv_bfloat16 const*, ... regs   45 spill    0/0    stack     0 smem    1024 instr    817 MBAR   1 FENCE   0 BAR   1 ARR   0 HG   0 LDS   20 LDG   13 STG  34 SMAX  0 cta  5 lda   0 war   0
+  prefill_main       void okc_moe::moe_gather_kernel<true>(__nv_bfloat16 const*, _... regs   54 spill    0/0    stack     0 smem    1024 instr   2438 MBAR   1 FENCE   0 BAR   2 ARR   0 HG   0 LDS   23 LDG   11 STG  81 SMAX  0 cta  4 lda   0 war   0
+  prefill_main       okc_moe::moe_combine_kernel(__nv_bfloat16 const*, int const*,... regs   80 spill    0/0    stack    64 smem    1024 instr   1094 MBAR   0 FENCE   0 BAR   7 ARR   0 HG   0 LDS   16 LDG   44 STG   2 SMAX  0 cta  3 lda   0 war   0
+  prefill_main       void okc_moe::moe_gemm_persistent<false>(okc_moe::Args)          regs  168 spill    0/0    stack     0 smem       0 instr   4009 MBAR  12 FENCE  13 BAR  21 ARR  20 HG  44 LDS   99 LDG    9 STG  63 SMAX  2 cta  1 lda   0 war   2
+  prefill_main       void okc_moe::moe_gemm_persistent<true>(okc_moe::Args)           regs  168 spill    0/0    stack     0 smem       0 instr   4938 MBAR  12 FENCE  13 BAR  15 ARR  20 HG  44 LDS   78 LDG    9 STG  42 SMAX  2 cta  1 lda   0 war   2
+  prefill_main       void okc_moe::moe_fused_persistent<0>(okc_moe::FusedArgs)        regs  168 spill    0/0    stack     8 smem       0 instr   5425 MBAR  32 FENCE  15 BAR  29 ARR  14 HG  36 LDS  120 LDG    9 STG  67 SMAX  2 cta  1 lda   0 war   2
+  prefill_main       void okc_moe::moe_fused_persistent<1>(okc_moe::FusedArgs)        regs  168 spill    0/0    stack     8 smem       0 instr   8070 MBAR  46 FENCE  21 BAR  45 ARR  18 HG  44 LDS  178 LDG   11 STG 109 SMAX  2 cta  1 lda   0 war   2
+  prefill_main       void okc_attn::attn_fwd_kernel<2, 0, false, false, false, fal... regs  168 spill    0/0    stack     0 smem       0 instr   1807 MBAR   1 FENCE   2 BAR   2 ARR   6 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_attn::attn_fwd_kernel<2, 0, true, false, false, fals... regs  168 spill    0/0    stack     0 smem       0 instr   1852 MBAR   1 FENCE   2 BAR   2 ARR   6 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_attn::attn_fwd_kernel<2, 16, false, false, false, fa... regs  168 spill    0/0    stack     0 smem       0 instr   1938 MBAR   1 FENCE   2 BAR   2 ARR   6 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_attn::attn_fwd_kernel<3, 0, false, false, false, fal... regs  128 spill    0/0    stack     0 smem       0 instr   1806 MBAR   1 FENCE   2 BAR   2 ARR   6 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_attn::attn_fwd_kernel<3, 0, false, true, false, true... regs  128 spill    0/0    stack     0 smem       0 instr   4571 MBAR   1 FENCE   2 BAR  19 ARR  10 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_attn::attn_fwd_kernel<3, 0, true, false, false, fals... regs  128 spill    0/0    stack     0 smem       0 instr   1853 MBAR   1 FENCE   2 BAR   2 ARR   6 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_attn::attn_fwd_kernel<3, 16, false, false, false, fa... regs  128 spill    0/0    stack     0 smem       0 instr   1939 MBAR   1 FENCE   2 BAR   2 ARR   6 HG   0 LDS    0 LDG   22 STG  38 SMAX  2 cta  1 lda   0 war   0
+  prefill_main       void okc_attn::attn_combine2_kernel<2>(float const*, int, int... regs   32 spill    0/0    stack     0 smem       0 instr    540 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG   90 STG   2 SMAX  0 cta  8 lda   0 war   0
+  prefill_main       void okc_attn::attn_combine_sk_kernel<2, 24>(float const*, in... regs   32 spill    0/0    stack     0 smem       0 instr    576 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG   93 STG   2 SMAX  0 cta  8 lda   0 war   0
+  (20 kernels identical to base, 38 shown)
+
+diffs
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb0ELb1EiiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 477->524
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb0ELb1EixEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  regs 29->31  instr 478->526
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb0ELb1ExiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 477->524
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb0ELb1ExxEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  regs 29->31  instr 478->526
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb0EiiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 482->546
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb0EixEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 484->548
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb0ExiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 482->546
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb0ExxEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 484->548
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb1EiiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 785->873
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb1EixEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 788->877
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb1ExiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 785->873
+  note  prefill_main  _ZN7okc_moe14qk_prep_kernelILb1ELb1ExxEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instr 788->877
+  note  prefill_main  _ZN7okc_moe17moe_gather_kernelILb1EEEvPK13__nv_bfloat16S3_PKiS5_S5_S5_PhPiiS7_P4int4S7_S7_iS7_S7_S7_  instr 2405->2438
+  note  prefill_main  _ZN7okc_moe18moe_combine_kernelEPK13__nv_bfloat16PKiS4_PKfS2_PS0_  instr 1062->1094
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi0ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 1743->1807
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi0ELb1ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 1788->1852
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi2ELi16ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 1874->1938
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 1742->1806
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb0ELb1ELb0ELb1ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 4507->4571
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi0ELb1ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 1789->1853
+  note  prefill_main  _ZN8okc_attn15attn_fwd_kernelILi3ELi16ELb0ELb0ELb0ELb0ELb0ELb0ELb0EEEvNS_8AttnArgsE  instr 1875->1939
+  note  prefill_main  _ZN8okc_attn20attn_combine2_kernelILi2EEEvPKfiiPK13__nv_bfloat16PS3_ff  instr 532->540
+  note  prefill_main  _ZN8okc_attn22attn_combine_sk_kernelILi2ELi24EEEvPKfPKiiiiPK13__nv_bfloat16PS5_ff  instr 568->576
+
+flags
+  WARN  instr              prefill_main  _ZN7okc_moe14qk_prep_kernelILb0ELb0EiiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instructions 172->204 (+18.6%)
+  WARN  instr              prefill_main  _ZN7okc_moe14qk_prep_kernelILb0ELb0EixEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instructions 174->206 (+18.4%)
+  WARN  instr              prefill_main  _ZN7okc_moe14qk_prep_kernelILb0ELb0ExiEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instructions 172->204 (+18.6%)
+  WARN  instr              prefill_main  _ZN7okc_moe14qk_prep_kernelILb0ELb0ExxEEvPK13__nv_bfloat16PKT1_PKT2_PKfPhSC_SC_SB_SB_  instructions 174->206 (+18.4%)
+  WARN  instr              prefill_main  _ZN7okc_moe15boundary_kernelILi128ELb0ELb0ELi1EEEvPK13__nv_bfloat16PKfS3_S5_S5_S3_PfPS1_PiiS3_S6_S5_S5_  instructions 986->1242 (+26.0%)
+  WARN  instr              prefill_main  _ZN7okc_moe15boundary_kernelILi512ELb0ELb0ELi0EEEvPK13__nv_bfloat16PKfS3_S5_S5_S3_PfPS1_PiiS3_S6_S5_S5_  instructions 400->464 (+16.0%)
+  WARN  instr              prefill_main  _ZN7okc_moe15boundary_kernelILi512ELb1ELb0ELi0EEEvPK13__nv_bfloat16PKfS3_S5_S5_S3_PfPS1_PiiS3_S6_S5_S5_  instructions 462->590 (+27.7%)
+  WARN  new-spill          prefill_main  _ZN7okc_moe15boundary_kernelILi512ELb1ELb0ELi2EEEvPK13__nv_bfloat16PKfS3_S5_S5_S3_PfPS1_PiiS3_S6_S5_S5_  spill stores 0->4  loads 0->4
+  WARN  instr              prefill_main  _ZN7okc_moe15boundary_kernelILi512ELb1ELb0ELi2EEEvPK13__nv_bfloat16PKfS3_S5_S5_S3_PfPS1_PiiS3_S6_S5_S5_  instructions 618->764 (+23.6%)
+  WARN  fence              prefill_main  _ZN7okc_moe15moe_gemm_kernelILb0EEEvNS_4ArgsE  MEMBAR 0->6
+  WARN  fence              prefill_main  _ZN7okc_moe15moe_gemm_kernelILb0EEEvNS_4ArgsE  FENCE.VIEW.ASYNC 5->11
+  WARN  instr              prefill_main  _ZN7okc_moe15moe_gemm_kernelILb1EEEvNS_4ArgsE  instructions 3643->4708 (+29.2%)
+  WARN  fence              prefill_main  _ZN7okc_moe15moe_gemm_kernelILb1EEEvNS_4ArgsE  MEMBAR 0->6
+  WARN  fence              prefill_main  _ZN7okc_moe15moe_gemm_kernelILb1EEEvNS_4ArgsE  FENCE.VIEW.ASYNC 5->11
+  WARN  occupancy          prefill_main  _ZN7okc_moe17moe_gather_kernelILb0EEEvPK13__nv_bfloat16S3_PKiS5_S5_S5_PhPiiS7_P4int4S7_S7_iS7_S7_S7_  regs 39->45 drops CTAs/SM 6->5 (threads 256)
+  WARN  fence              prefill_main  _ZN7okc_moe19moe_gemm_persistentILb0EEEvNS_4ArgsE  MEMBAR 0->12
+  WARN  fence              prefill_main  _ZN7okc_moe19moe_gemm_persistentILb0EEEvNS_4ArgsE  FENCE.VIEW.ASYNC 1->13
+  WARN  instr              prefill_main  _ZN7okc_moe19moe_gemm_persistentILb1EEEvNS_4ArgsE  instructions 3803->4938 (+29.8%)
+  WARN  fence              prefill_main  _ZN7okc_moe19moe_gemm_persistentILb1EEEvNS_4ArgsE  MEMBAR 0->12
+  WARN  fence              prefill_main  _ZN7okc_moe19moe_gemm_persistentILb1EEEvNS_4ArgsE  FENCE.VIEW.ASYNC 1->13
+  WARN  fence              prefill_main  _ZN7okc_moe20moe_fused_persistentILi0EEEvNS_9FusedArgsE  MEMBAR 24->32
+  WARN  fence              prefill_main  _ZN7okc_moe20moe_fused_persistentILi0EEEvNS_9FusedArgsE  FENCE.VIEW.ASYNC 7->15
+  WARN  instr              prefill_main  _ZN7okc_moe20moe_fused_persistentILi1EEEvNS_9FusedArgsE  instructions 6958->8070 (+16.0%)
+  WARN  fence              prefill_main  _ZN7okc_moe20moe_fused_persistentILi1EEEvNS_9FusedArgsE  MEMBAR 34->46
+  WARN  fence              prefill_main  _ZN7okc_moe20moe_fused_persistentILi1EEEvNS_9FusedArgsE  FENCE.VIEW.ASYNC 9->21
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/prefill_layer/pubbase_20261102/keell/cand_keell_p.preflight.json
+EXIT=2

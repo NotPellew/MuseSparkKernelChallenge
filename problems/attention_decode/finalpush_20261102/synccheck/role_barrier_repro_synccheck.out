@@ -1,0 +1,26 @@
+== variant 0
+========= COMPUTE-SANITIZER
+========= Barrier error detected. Divergent thread(s) in block.
+=========     at [clone void k<(int)0>(int *)] void producer_segment<(int)0>(int *, int)+0x520
+=========     by thread (320,0,0) in block (0,0,0)
+=========         Device Frame: void k<(int)0>(int *)+0x80
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========         Host Frame: cudaLaunchKernel [0x80007] in role_barrier_repro
+=========         Host Frame: main [0x8dc8] in role_barrier_repro
+========= 
+========= Barrier error detected. Divergent thread(s) in block.
+=========     at [clone void k<(int)0>(int *)] void producer_segment<(int)0>(int *, int)+0x520
+=========     by thread (321,0,0) in block (0,0,0)
+=========         Device Frame: void k<(int)0>(int *)+0x80
+=========     Saved host backtrace up to driver entry point at kernel launch time
+== variant 1
+========= COMPUTE-SANITIZER
+status no error; data mismatches: v0 role-split __syncthreads 0, v1 shared call site 0, v2 barrier.sync 0
+========= ERROR SUMMARY: 0 errors
+== variant 2
+========= COMPUTE-SANITIZER
+status no error; data mismatches: v0 role-split __syncthreads 0, v1 shared call site 0, v2 barrier.sync 0
+========= ERROR SUMMARY: 0 errors
+status unspecified launch failure; data mismatches: v0 role-split __syncthreads -63890776, v1 shared call site 32764, v2 barrier.sync 176
+========= ERROR SUMMARY: 608 errors
+========= ERROR SUMMARY: 607 errors were not printed. Use --print-limit option to adjust the number of printed errors

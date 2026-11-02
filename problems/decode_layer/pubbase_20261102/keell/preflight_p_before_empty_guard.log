@@ -1,0 +1,57 @@
+Mon Nov  2 10:20:58 UTC 2026
+MemAvailable_kB=20746344 MAX_JOBS=1
+extract  cand_keell_p.py
+extract  cand_keell_orig.py
+compile  11 unique device TUs, jobs=1
+  ok    att7                 13.7s  20 kernels
+  ok    moe_tiny              7.4s  2 kernels
+  ok    moe_tiny2             7.4s  2 kernels
+  ok    moe_mid               7.5s  2 kernels
+  ok    moe_main             14.3s  2 kernels
+  ok    bfp                   9.6s  66 kernels
+  ok    att7                 13.0s  20 kernels
+  ok    moe_tiny              7.5s  2 kernels
+  ok    moe_tiny2             7.5s  2 kernels
+  ok    moe_mid               7.5s  2 kernels
+  ok    moe_main             14.7s  2 kernels
+PASS  cand_keell_p.py vs cand_keell_orig.py  111.0s
+
+static
+  PASS  size  989308 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_keell_orig.py
+  base PASS  size  979654 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  att7                20 kernels    13.7s    187 KiB source
+  PASS  moe_tiny             2 kernels     7.4s    135 KiB source
+  PASS  moe_tiny2            2 kernels     7.4s    135 KiB source
+  PASS  moe_mid              2 kernels     7.5s    137 KiB source
+  PASS  moe_main             2 kernels    14.3s    151 KiB source
+  PASS  bfp                 66 kernels     9.6s    109 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           void okc::moe_fused<false>(okc::Params)                          regs  145 spill    0/0    stack     0 smem       0 instr   5163 MBAR   7 FENCE   2 BAR  12 ARR  14 HG   0 LDS  172 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  15
+  moe_tiny           void okc::moe_fused<true>(okc::Params)                           regs  145 spill    0/0    stack     0 smem       0 instr   5163 MBAR   7 FENCE   2 BAR  12 ARR  14 HG   0 LDS  172 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  15
+  moe_tiny2          void okc::moe_fused<false>(okc::Params)                          regs  145 spill    0/0    stack     0 smem       0 instr   5213 MBAR   7 FENCE   2 BAR  12 ARR  14 HG   0 LDS  172 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  15
+  moe_tiny2          void okc::moe_fused<true>(okc::Params)                           regs  145 spill    0/0    stack     0 smem       0 instr   5213 MBAR   7 FENCE   2 BAR  12 ARR  14 HG   0 LDS  172 LDG  132 STG  20 SMAX  0 cta  1 lda   3 war  15
+  moe_mid            void okc::moe_fused<false>(okc::Params)                          regs  149 spill    0/0    stack     0 smem       0 instr   5333 MBAR   5 FENCE   2 BAR  12 ARR  15 HG   0 LDS  174 LDG  104 STG  21 SMAX  0 cta  1 lda   3 war  18
+  moe_mid            void okc::moe_fused<true>(okc::Params)                           regs  149 spill    0/0    stack     0 smem       0 instr   5333 MBAR   5 FENCE   2 BAR  12 ARR  15 HG   0 LDS  174 LDG  104 STG  21 SMAX  0 cta  1 lda   3 war  18
+  moe_main           void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  23872 MBAR 147 FENCE   1 BAR  69 ARR  66 HG 512 LDS  550 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main           void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  23872 MBAR 147 FENCE   1 BAR  69 ARR  66 HG 512 LDS  550 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  (86 kernels identical to base, 8 shown)
+
+diffs
+  note  moe_main  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 23124->23872  LDG 275->291
+  note  moe_main  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 23124->23872  LDG 275->291
+  note  moe_mid  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 5329->5333
+  note  moe_mid  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 5329->5333
+  note  moe_tiny  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 5159->5163
+  note  moe_tiny  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 5159->5163
+  note  moe_tiny2  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 5209->5213
+  note  moe_tiny2  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 5209->5213
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/keell/cand_keell_p.preflight.json

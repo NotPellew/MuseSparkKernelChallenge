@@ -1,0 +1,219 @@
+--- cand_keell_p2.py
++++ cand_keell_p3.py
+@@ -1,6 +1,7 @@
+ # okc: problem=muse_decode_layer
+-# NotPellew v2: real BF16 attention boundaries, completed Gluon GEMM casts,
+-# and full-row post-gather boundary-2; no zero-tail norm precomputation.
++# NotPellew v3: WGS proxy fences, shared-slot WAR, predicate-only MFIN waits,
++# checked resident cooperative launches with PDL; attention/dense slot repairs.
++# Retains v2 BF16 boundaries and full-row post-gather boundary-2.
+ # Public base: https://github.com/keell0renz/muse-open-kernel-challenge
+ # Commit: 8e30e1be994db4310794b8d04e90d18d895deb84; Apache-2.0.
+ # Modified by team NotPellew (portable audit copy).
+@@ -1988,6 +1989,7 @@
+       }
+     }
+     if constexpr (WS) {   // this warp is done with the stage
++      fence_proxy_async();  // all generic shared reads precede producer refill
+       __syncwarp();
+       if (OKC_XP_ARRALL || lane == 0) mbar_arrive(&S.empty[(tb + i) % STAGES]);
+     }
+@@ -2328,6 +2330,8 @@
+       for (int e = 0; e < 8; ++e) asm volatile("" : "+r"(pa[e >> 2][e & 3]));
+     }
+     if constexpr (WS) {   // K (wgmma) and V (conversion) of the stage are consumed
++      fence_proxy_async();  // WGMMA completion alone does not order generic V reads
++      __syncwarp();
+       if (OKC_XP_ARRALL || lane == 0) mbar_arrive(&S.empty[st]);
+     }
+     if constexpr (PTR) {   // the previous tile's PV is done with its V^T slot
+@@ -3605,7 +3609,22 @@
+     }
+   }
+   if (!p.flat && cs > 1 && !clusters) kern = kn[0];   // (sm_80 emulation of clusters: run-time mode)
+-  if (cl || pdl) {
++  const bool cooperative = q.coop && !cl;
++  if (cooperative) {
++    int dev = -1, nsm_now = 0, occ_now = 0, coop = 0;
++    TORCH_CHECK(cudaGetDevice(&dev) == cudaSuccess, "attention device query failed");
++    TORCH_CHECK(cudaDeviceGetAttribute(&nsm_now, cudaDevAttrMultiProcessorCount, dev) == cudaSuccess && nsm_now > 0,
++                "attention SM count query failed");
++    TORCH_CHECK(cudaDeviceGetAttribute(&coop, cudaDevAttrCooperativeLaunch, dev) == cudaSuccess && coop,
++                "attention requires cooperative-launch support");
++    TORCH_CHECK(cudaFuncSetAttribute(kern, cudaFuncAttributeMaxDynamicSharedMemorySize, sm) == cudaSuccess,
++                "attention selected-kernel smem attribute failed");
++    TORCH_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&occ_now, kern,
++                p.flat ? Cfg<L, true>::NTX : Cfg<L, false>::NTX, sm) == cudaSuccess && occ_now > 0 &&
++                (long long)grid.x * grid.y * grid.z <= (long long)occ_now * nsm_now,
++                "attention grid exceeds actual cooperative residency");
++  }
++  if (cl || pdl || cooperative) {
+     // cluster dims and / or programmatic stream serialization (PDL: this grid may start while the preceding
+     // kernel finishes; the kernel waits with griddepcontrol.wait before reading qkv)
+     cudaLaunchConfig_t cfg = {};
+@@ -3613,7 +3632,7 @@
+     cfg.blockDim = dim3(p.flat ? Cfg<L, true>::NTX : Cfg<L, false>::NTX, 1, 1);
+     cfg.dynamicSmemBytes = (cl && OKC_CLSM > sm) ? OKC_CLSM : sm;   // (OKC_CLSM: one cluster CTA per SM)
+     cfg.stream = stream;
+-    cudaLaunchAttribute attr[2];
++    cudaLaunchAttribute attr[3] = {};
+     int na = 0;
+     if (cl) {
+       attr[na].id = cudaLaunchAttributeClusterDimension;
+@@ -3627,9 +3646,14 @@
+       attr[na].val.programmaticStreamSerializationAllowed = 1;
+       ++na;
+     }
++    if (cooperative) {
++      attr[na].id = cudaLaunchAttributeCooperative;
++      attr[na++].val.cooperative = 1;
++    }
+     cfg.attrs = attr;
+     cfg.numAttrs = na;
+-    cudaLaunchKernelEx(&cfg, kern, q);
++    const cudaError_t err = cudaLaunchKernelEx(&cfg, kern, q);
++    TORCH_CHECK(err == cudaSuccess, "attention extended launch failed: ", cudaGetErrorString(err));
+   } else {
+     kern<<<grid, p.flat ? Cfg<L, true>::NTX : Cfg<L, false>::NTX, sm, stream>>>(q);
+   }
+@@ -5779,6 +5803,7 @@
+       }
+       // phase B stage st reads inter columns 256 st .. +255: the 2 phase-A units (x 4 warpgroups) that wrote them
+       if (pb && !(OKC_WGSX & 8)) { while (ld_acquire(mf_da(p, S) + j * 16 + st) < 8) __nanosleep(32); }
++      asm volatile("fence.proxy.async.global;\n" ::: "memory");  // acquired xA/xB publication -> TMA
+       uint64_t* bar = S.bars + BX_F + xs;
+       const uint32_t bytes = (uint32_t)npad * 512u;
+       asm volatile("mbarrier.arrive.expect_tx.shared::cta.b64 _, [%0], %1;\n" ::"r"(smem_u32(bar)), "r"(bytes) : "memory");
+@@ -5827,6 +5852,7 @@
+     for (int k = 0; k < GB; ++k)
+       if (d[k]) *d[k] = v[k];
+   }
++  asm volatile("fence.proxy.async.global;\n" ::: "memory");  // every xA writer, before CTA publication
+   CTA_SYNC();
+   if (tid == 0) {  // count this CTA's rows per job (release: the CTA's stores are ordered before by the barrier)
+     int jj = 0;
+@@ -5901,6 +5927,7 @@
+     }
+ #endif
+   }
++  if (!PB) asm volatile("fence.proxy.async.global;\n" ::: "memory");  // every xB writer (direct and split finish)
+ }
+ template <bool PB>
+ __device__ __forceinline__ void wgs_flush(const Params& p, Smem& S, WgsPend& pd) {
+@@ -6036,8 +6063,10 @@
+ #endif
+       if (lg < 3) {
+         cwn = *reinterpret_cast<const uint4*>(pc + (((lg + 1) * 4 + wp) * 32 + lane) * 16);
+-      } else if (lane == 0) {
+-        mbar_arrive1(S.bars + BW_E + ws);  // every code and scale of this stage is in registers: weights slot free
++      } else {
++        asm volatile("fence.proxy.async.shared::cta;\n" ::: "memory");
++        __syncwarp();
++        if (lane == 0) mbar_arrive1(S.bars + BW_E + ws);  // all lanes' code/scale reads precede slot reuse
+       }
+ #pragma unroll
+       for (int h = 0; h < 4 / GS; ++h) {
+@@ -6557,7 +6586,7 @@
+           const int e = S.eid[tk * 8 + tid], tot = S.cnt[e];
+           const int target = 64 * (tot > SK_T ? (tot + FT_T - 1) / FT_T : 1);
+           const int* cp = p.mfl + MF_CE + S.gen * 32 + e;
+-          for (int n = 0; ld_acquire(cp) < target && n < 4000000; ++n) { if (OKC_MFS) __nanosleep(OKC_MFS); }
++          while (ld_acquire(cp) < target) { if (OKC_MFS) __nanosleep(OKC_MFS); }
+         }
+       }
+       CTA_SYNC();
+@@ -6615,7 +6644,7 @@
+           const int e = S.eid[tk * 8 + tid], tot = S.cnt[e];
+           const int target = 64 * (tot > SK_T ? (tot + FT_T - 1) / FT_T : 1);
+           const int* cp = p.mfl + MF_CE + S.gen * 32 + e;
+-          for (int n = 0; ld_acquire(cp) < target && n < 4000000; ++n) { if (OKC_MFS) __nanosleep(OKC_MFS); }
++          while (ld_acquire(cp) < target) { if (OKC_MFS) __nanosleep(OKC_MFS); }
+         }
+       }
+       CTA_SYNC();
+@@ -6858,34 +6887,42 @@
+ #endif
+   p.out = (__nv_bfloat16*)out.data_ptr();
+   p.dbg = scratch.size() > 3 ? (unsigned long long*)scratch[3].data_ptr() : nullptr;
+-  static bool attr = false;
+-  size_t sm = okc_smem_bytes();
+-  if (!attr) {
+-    cudaError_t e0 = cudaFuncSetAttribute(okc::moe_fused<false>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm);
+-    cudaError_t e1 = cudaFuncSetAttribute(okc::moe_fused<true>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm);
+-    (void)e0; (void)e1;
+-    attr = true;
+-  }
+-  cudaStream_t st = at::cuda::getCurrentCUDAStream();
+-  // large batches run the variant with the fat path inlined (and wgmma); small ones keep it out of line, which
+-  // leaves the skinny loop's code and registers as tuned
++  const size_t sm = okc_smem_bytes();
++  const cudaError_t e0 = cudaFuncSetAttribute(okc::moe_fused<false>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm);
++  const cudaError_t e1 = cudaFuncSetAttribute(okc::moe_fused<true>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sm);
++  TORCH_CHECK(e0 == cudaSuccess && e1 == cudaSuccess, "WGS smem attribute failed: ",
++              cudaGetErrorString(e0 != cudaSuccess ? e0 : e1));
++  int occ0 = 0, occ1 = 0, dev = -1, nsm = 0, coop = 0;
++  const cudaError_t o0 = cudaOccupancyMaxActiveBlocksPerMultiprocessor(&occ0, okc::moe_fused<false>, okc::NTL, sm);
++  const cudaError_t o1 = cudaOccupancyMaxActiveBlocksPerMultiprocessor(&occ1, okc::moe_fused<true>, okc::NTL, sm);
++  TORCH_CHECK(o0 == cudaSuccess && o1 == cudaSuccess && occ0 >= 1 && occ1 >= 1,
++              "WGS requires resident CTAs with actual block size and dynamic smem");
++  TORCH_CHECK(cudaGetDevice(&dev) == cudaSuccess && dev == x.get_device(), "WGS device mismatch");
++  TORCH_CHECK(cudaDeviceGetAttribute(&nsm, cudaDevAttrMultiProcessorCount, dev) == cudaSuccess && nsm > 0,
++              "WGS SM count query failed");
++  TORCH_CHECK(cudaDeviceGetAttribute(&coop, cudaDevAttrCooperativeLaunch, dev) == cudaSuccess && coop,
++              "WGS requires cooperative-launch support");
++  const int occ = p.M >= OKC_BIGM ? occ1 : occ0;
++  TORCH_CHECK(grid > 0 && grid <= (int64_t)nsm * occ, "WGS grid exceeds cooperative residency: ", grid,
++              " > ", (int64_t)nsm * occ);
++  cudaLaunchConfig_t cfg = {};
++  cfg.gridDim = dim3((unsigned)grid);
++  cfg.blockDim = dim3(okc::NTL);
++  cfg.dynamicSmemBytes = sm;
++  cfg.stream = at::cuda::getCurrentCUDAStream();
++  cudaLaunchAttribute attrs[2] = {};
++  int na = 0;
+   if (g_okc_pdl) {
+-    cudaLaunchConfig_t cfg = {};
+-    cfg.gridDim = dim3((unsigned)grid);
+-    cfg.blockDim = dim3(okc::NTL);
+-    cfg.dynamicSmemBytes = sm;
+-    cfg.stream = st;
+-    cudaLaunchAttribute at[1];
+-    at[0].id = cudaLaunchAttributeProgrammaticStreamSerialization;
+-    at[0].val.programmaticStreamSerializationAllowed = 1;
+-    cfg.attrs = at;
+-    cfg.numAttrs = 1;
+-    if (p.M >= OKC_BIGM) cudaLaunchKernelEx(&cfg, okc::moe_fused<true>, p);
+-    else cudaLaunchKernelEx(&cfg, okc::moe_fused<false>, p);
+-    return;
+-  }
+-  if (p.M >= OKC_BIGM) okc::moe_fused<true><<<(int)grid, okc::NTL, sm, st>>>(p);
+-  else okc::moe_fused<false><<<(int)grid, okc::NTL, sm, st>>>(p);
++    attrs[na].id = cudaLaunchAttributeProgrammaticStreamSerialization;
++    attrs[na++].val.programmaticStreamSerializationAllowed = 1;
++  }
++  attrs[na].id = cudaLaunchAttributeCooperative;
++  attrs[na++].val.cooperative = 1;
++  cfg.attrs = attrs;
++  cfg.numAttrs = na;
++  const cudaError_t err = p.M >= OKC_BIGM ? cudaLaunchKernelEx(&cfg, okc::moe_fused<true>, p)
++                                         : cudaLaunchKernelEx(&cfg, okc::moe_fused<false>, p);
++  TORCH_CHECK(err == cudaSuccess, "WGS cooperative launch failed: ", cudaGetErrorString(err));
+ }
+ 
+ 
+@@ -7564,6 +7601,7 @@
+       for (int q = 0; q < NL; ++q)
+         asm volatile("ld.shared.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(wr[q].x), "=r"(wr[q].y), "=r"(wr[q].z), "=r"(wr[q].w) : "r"(src + q * 512));
+     }
++    asm volatile("fence.proxy.async.shared::cta;\n" ::: "memory");  // all generic weight reads precede async slot refill
+     __syncwarp();
+     if (lane == 0) mbar_arrive(empty0 + 8 * slot);
+     if (dg == 3) {
+@@ -8359,6 +8397,7 @@
+       }
+       // the stage's shared memory is in registers now: hand the slot back before decoding and multiplying
+       if (UPW == 1 && uu == 0) {
++        asm volatile("fence.proxy.async.shared::cta;\n" ::: "memory");  // all LDS/LDSM complete before async slot refill
+         __syncwarp();
+         if (lane == 0) mbar_arrive(empty0 + 8 * slot);
+       }

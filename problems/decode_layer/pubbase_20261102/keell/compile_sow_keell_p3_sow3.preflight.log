@@ -1,0 +1,19 @@
+extract  compile_sow_keell_p3_sow3.py
+compile  1 unique device TUs, jobs=1
+  ok    moe_tiny              7.8s  2 kernels
+PASS  compile_sow_keell_p3_sow3.py  9.4s
+
+static
+  PASS  size  784 bytes
+  PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             2 kernels     7.8s     50 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           void oks::sow_kernel<false>(oks::Params)                         regs  146 spill    0/0    stack     0 smem       0 instr   2533 MBAR   6 FENCE   3 BAR   5 ARR   7 HG   0 LDS  100 LDG   55 STG  23 SMAX  0 cta  1 lda   0 war   0
+  moe_tiny           void oks::sow_kernel<true>(oks::Params)                          regs  168 spill    0/0    stack     0 smem       0 instr   5122 MBAR   6 FENCE   3 BAR   7 ARR   7 HG   0 LDS  117 LDG   71 STG  42 SMAX  0 cta  1 lda   0 war   0
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/keell/compile_sow_keell_p3_sow3.preflight.json

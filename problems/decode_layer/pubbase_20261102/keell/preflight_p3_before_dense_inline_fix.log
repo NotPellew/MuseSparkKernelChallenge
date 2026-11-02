@@ -1,0 +1,157 @@
+extract  cand_keell_p3.py
+extract  cand_keell_p2.py
+compile  9 unique device TUs, jobs=1
+  ok    att7                 13.5s  20 kernels
+  ok    moe_tiny              7.9s  2 kernels
+  ok    moe_tiny2             7.7s  2 kernels
+  ok    moe_mid               7.8s  2 kernels
+  ok    moe_main             14.8s  2 kernels
+  ok    bfp                   9.6s  66 kernels
+  ok    att7                 13.4s  20 kernels
+  ok    moe_main             14.9s  2 kernels
+  ok    bfp                  10.0s  66 kernels
+WARN  cand_keell_p3.py vs cand_keell_p2.py  100.7s
+
+static
+  PASS  size  993764 bytes
+  PASS  entry  prepare, kernel_fn
+  base  cand_keell_p2.py
+  base PASS  size  990660 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  att7                20 kernels    13.5s    189 KiB source
+  PASS  moe_tiny             2 kernels     7.9s    135 KiB source
+  PASS  moe_tiny2            2 kernels     7.7s    135 KiB source
+  PASS  moe_mid              2 kernels     7.8s    137 KiB source
+  PASS  moe_main             2 kernels    14.8s    152 KiB source
+  PASS  bfp                 66 kernels     9.6s    109 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  att7               void (anonymous namespace)::attn_kernel<1, true, 0>((anonymou... regs  128 spill    0/0    stack     0 smem       0 instr   3596 MBAR   5 FENCE   4 BAR  17 ARR   6 HG   0 LDS  138 LDG   57 STG  45 SMAX  2 cta  2 lda   0 war   0
+  att7               void (anonymous namespace)::attn_kernel<8, true, 0>((anonymou... regs   80 spill    0/0    stack     0 smem       0 instr   7336 MBAR  16 FENCE   9 BAR  22 ARR   4 HG   0 LDS  171 LDG  156 STG 211 SMAX  2 cta  2 lda   0 war   0
+  moe_main           void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  24150 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  634 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main           void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  24150 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  634 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  bfp                void sk2_kernel<1, 16, 1, 1, 8, 1, 6, false, true, 4, 3, floa... regs   59 spill    0/0    stack     0 smem       0 instr    624 MBAR   1 FENCE   2 BAR   7 ARR   5 HG   0 LDS   32 LDG    0 STG   1 SMAX  0 cta  3 lda   0 war   0
+  bfp                void sk2_kernel<1, 16, 1, 1, 8, 1, 6, false, true, 4, 3, floa... regs   61 spill    0/0    stack     0 smem       0 instr    643 MBAR   1 FENCE   2 BAR   7 ARR   5 HG   0 LDS   32 LDG    0 STG   1 SMAX  0 cta  3 lda   0 war   0
+  bfp                void sk2_kernel<1, 16, 4, 1, 4, 1, 4, true, false, 2, 1, __nv... regs   78 spill    0/0    stack     0 smem       0 instr    862 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   37 LDG    0 STG   1 SMAX  0 cta  2 lda   0 war   0
+  bfp                void sk2_kernel<1, 16, 4, 1, 4, 1, 4, true, false, 2, 1, __nv... regs   80 spill    0/0    stack     0 smem       0 instr    880 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   37 LDG    0 STG   1 SMAX  0 cta  2 lda   0 war   0
+  bfp                void sk2_kernel<1, 16, 4, 1, 4, 1, 5, true, false, 2, 1, __nv... regs   80 spill    0/0    stack     0 smem       0 instr    874 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   37 LDG    0 STG   1 SMAX  0 cta  2 lda   0 war   0
+  bfp                void sk2_kernel<1, 16, 4, 1, 4, 1, 5, true, false, 2, 1, __nv... regs   80 spill    0/0    stack     0 smem       0 instr    892 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   37 LDG    0 STG   1 SMAX  0 cta  2 lda   0 war   0
+  bfp                void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv... regs   80 spill    0/0    stack     0 smem       0 instr    893 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   41 LDG    0 STG   1 SMAX  0 cta  1 lda   0 war   0
+  bfp                void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv... regs   84 spill    0/0    stack     0 smem     128 instr   1460 MBAR   5 FENCE   5 BAR   8 ARR  13 HG   0 LDS   92 LDG   20 STG   9 SMAX  0 cta  1 lda   0 war  16
+  bfp                void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv... regs   80 spill    0/0    stack     0 smem       0 instr    911 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   41 LDG    0 STG   1 SMAX  0 cta  1 lda   0 war   0
+  bfp                void sk2_kernel<1, 16, 4, 1, 8, 1, 5, true, false, 2, 1, __nv... regs   86 spill    0/0    stack     0 smem     128 instr   1503 MBAR   5 FENCE   5 BAR   8 ARR  13 HG   0 LDS   92 LDG   20 STG   9 SMAX  0 cta  1 lda   0 war  16
+  bfp                void sk2_kernel<1, 8, 1, 1, 8, 1, 6, false, true, 4, 3, float... regs   59 spill    0/0    stack     0 smem       0 instr    624 MBAR   1 FENCE   2 BAR   7 ARR   5 HG   0 LDS   32 LDG    0 STG   1 SMAX  0 cta  3 lda   0 war   0
+  bfp                void sk2_kernel<1, 8, 1, 1, 8, 1, 6, false, true, 4, 3, float... regs   61 spill    0/0    stack     0 smem       0 instr    645 MBAR   1 FENCE   2 BAR   7 ARR   5 HG   0 LDS   32 LDG    0 STG   1 SMAX  0 cta  3 lda   0 war   0
+  bfp                void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_... regs   78 spill    0/0    stack     0 smem       0 instr    861 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   37 LDG    0 STG   1 SMAX  0 cta  2 lda   0 war   0
+  bfp                void sk2_kernel<1, 8, 4, 1, 4, 1, 4, true, false, 2, 1, __nv_... regs   80 spill    0/0    stack     0 smem       0 instr    879 MBAR   1 FENCE   5 BAR   3 ARR   7 HG   0 LDS   37 LDG    0 STG   1 SMAX  0 cta  2 lda   0 war   0
+  bfp                void sk2_kernel<1, 8, 4, 1, 8, 1, 6, true, false, 2, 1, __nv_... regs   85 spill    0/0    stack     0 smem     128 instr   1467 MBAR   5 FENCE   5 BAR   8 ARR  13 HG   0 LDS   92 LDG   20 STG   9 SMAX  0 cta  1 lda   0 war  16
+  bfp                void sk2_kernel<1, 8, 4, 1, 8, 1, 6, true, false, 2, 1, __nv_... regs   86 spill    0/0    stack     0 smem     128 instr   1503 MBAR   5 FENCE   5 BAR   8 ARR  13 HG   0 LDS   92 LDG   20 STG   9 SMAX  0 cta  1 lda   0 war  16
+  bfp                void sk2_kernel<2, 32, 1, 1, 8, 1, 4, false, true, 4, 3, floa... regs   91 spill    0/0    stack     0 smem       0 instr    682 MBAR   1 FENCE   2 BAR   7 ARR   5 HG   0 LDS   36 LDG    0 STG   1 SMAX  0 cta  2 lda   0 war   0
+  bfp                void sk2_kernel<2, 32, 1, 1, 8, 1, 4, false, true, 4, 3, floa... regs   94 spill    0/0    stack     0 smem       0 instr    704 MBAR   1 FENCE   2 BAR   7 ARR   5 HG   0 LDS   36 LDG    0 STG   1 SMAX  0 cta  2 lda   0 war   0
+  bfp                void sk2_kernel<2, 32, 4, 1, 8, 1, 3, true, false, 2, 1, __nv... regs  126 spill    0/0    stack     0 smem     128 instr   1470 MBAR   5 FENCE   5 BAR   8 ARR  10 HG   0 LDS   71 LDG   20 STG   9 SMAX  0 cta  1 lda   0 war   6
+  bfp                void sk2_kernel<2, 32, 4, 1, 8, 1, 3, true, false, 2, 1, __nv... regs  130 spill    0/0    stack     0 smem     128 instr   1523 MBAR   5 FENCE   5 BAR   8 ARR  10 HG   0 LDS   71 LDG   20 STG   9 SMAX  0 cta  1 lda   0 war   6
+  bfp                void skinny_tma_kernel<1, 16, 1, 4, 4, true, false, false, __... regs   63 spill    0/0    stack     0 smem     128 instr   1794 MBAR   5 FENCE   2 BAR   5 ARR   7 HG   0 LDS   62 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<1, 1, 8, 4, 3, false, true, false, flo... regs   79 spill    0/0    stack     0 smem     128 instr   1751 MBAR   5 FENCE   2 BAR   4 ARR   6 HG   0 LDS   83 LDG   10 STG  15 SMAX  0 cta  2 lda   0 war   0
+  bfp                void skinny_tma_kernel<1, 1, 8, 4, 8, true, false, false, __n... regs   72 spill    0/0    stack     0 smem     128 instr   2029 MBAR   5 FENCE   2 BAR   5 ARR  11 HG   0 LDS  100 LDG   10 STG  15 SMAX  0 cta  3 lda   0 war   0
+  bfp                void skinny_tma_kernel<1, 2, 8, 4, 4, true, false, false, __n... regs   64 spill    0/0    stack     0 smem     128 instr   1959 MBAR   5 FENCE   2 BAR   5 ARR   7 HG   0 LDS  100 LDG   10 STG  15 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<1, 4, 1, 4, 8, true, false, false, __n... regs   80 spill    0/0    stack     0 smem     128 instr   1848 MBAR   5 FENCE   2 BAR   5 ARR  11 HG   0 LDS   62 LDG   10 STG  19 SMAX  0 cta  4 lda   0 war   0
+  bfp                void skinny_tma_kernel<1, 4, 4, 4, 4, true, false, false, __n... regs   64 spill    0/0    stack     0 smem     128 instr   1994 MBAR   5 FENCE   2 BAR   5 ARR   7 HG   0 LDS   92 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<1, 9, 2, 4, 4, true, false, false, __n... regs   63 spill    0/0    stack     0 smem     128 instr   1817 MBAR   5 FENCE   2 BAR   5 ARR   7 HG   0 LDS   72 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<2, 16, 1, 4, 4, true, false, true, __n... regs   64 spill    0/0    stack     0 smem     128 instr   1923 MBAR   6 FENCE   3 BAR   5 ARR   7 HG   4 LDS   64 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<2, 1, 8, 4, 3, false, true, false, flo... regs   95 spill    0/0    stack     0 smem     128 instr   1764 MBAR   5 FENCE   2 BAR   4 ARR   6 HG   0 LDS   85 LDG   10 STG  15 SMAX  0 cta  2 lda   0 war   0
+  bfp                void skinny_tma_kernel<2, 4, 4, 4, 4, true, false, true, __nv... regs   64 spill    0/0    stack     0 smem     128 instr   2127 MBAR   6 FENCE   3 BAR   5 ARR   7 HG   4 LDS   94 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<2, 8, 2, 4, 4, true, false, true, __nv... regs   64 spill    0/0    stack     0 smem     128 instr   1987 MBAR   6 FENCE   3 BAR   5 ARR   7 HG   4 LDS   74 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<2, 9, 2, 4, 4, true, false, false, __n... regs   64 spill    0/0    stack     0 smem     128 instr   1849 MBAR   5 FENCE   2 BAR   5 ARR   7 HG   0 LDS   74 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<4, 16, 1, 4, 4, true, false, true, __n... regs   80 spill    0/0    stack     0 smem     128 instr   1950 MBAR   6 FENCE   3 BAR   5 ARR   7 HG   4 LDS   64 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<4, 1, 8, 4, 3, false, true, false, flo... regs   95 spill    0/0    stack     0 smem     128 instr   1824 MBAR   5 FENCE   2 BAR   4 ARR   6 HG   0 LDS   89 LDG   10 STG  15 SMAX  0 cta  2 lda   0 war   0
+  bfp                void skinny_tma_kernel<4, 4, 4, 4, 4, true, false, true, __nv... regs   80 spill    0/0    stack     0 smem     128 instr   2148 MBAR   6 FENCE   3 BAR   5 ARR   7 HG   4 LDS   94 LDG   10 STG  19 SMAX  0 cta  1 lda   0 war   0
+  bfp                void skinny_tma_kernel<4, 9, 1, 8, 4, true, false, false, __n... regs   88 spill    0/0    stack     0 smem     128 instr   1902 MBAR   5 FENCE   2 BAR   5 ARR   7 HG   0 LDS   79 LDG   10 STG  19 SMAX  0 cta  2 lda   0 war   0
+  (54 kernels identical to base, 40 shown)
+
+flags
+  WARN  fence              att7  _ZN43_GLOBAL__N__X_00_att7_cu_73fefd8611attn_kernelILi1ELb1ELi0EEEvNS_6ParamsE  MEMBAR 4->5
+  WARN  fence              att7  _ZN43_GLOBAL__N__X_00_att7_cu_73fefd8611attn_kernelILi1ELb1ELi0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 3->4
+  WARN  fence              att7  _ZN43_GLOBAL__N__X_00_att7_cu_73fefd8611attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE  MEMBAR 13->16
+  WARN  fence              att7  _ZN43_GLOBAL__N__X_00_att7_cu_73fefd8611attn_kernelILi8ELb1ELi0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 6->9
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi1ELi1ELi8ELi1ELi6ELb0ELb1ELi4ELi3EfLb0ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi1ELi1ELi8ELi1ELi6ELb0ELb1ELi4ELi3EfLb0ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi1ELi1ELi8ELi1ELi6ELb0ELb1ELi4ELi3EfLb1ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi1ELi1ELi8ELi1ELi6ELb0ELb1ELi4ELi3EfLb1ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi4ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi4ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi4ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi4ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi8ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi8ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi8ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi8ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi8ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi8ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi8ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi16ELi4ELi1ELi8ELi1ELi5ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi1ELi1ELi8ELi1ELi6ELb0ELb1ELi4ELi3EfLb0ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi1ELi1ELi8ELi1ELi6ELb0ELb1ELi4ELi3EfLb0ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi1ELi1ELi8ELi1ELi6ELb0ELb1ELi4ELi3EfLb1ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi1ELi1ELi8ELi1ELi6ELb0ELb1ELi4ELi3EfLb1ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi4ELi1ELi4ELi1ELi4ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb0EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi4ELi1ELi8ELi1ELi6ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi4ELi1ELi8ELi1ELi6ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi4ELi1ELi8ELi1ELi6ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi1ELi8ELi4ELi1ELi8ELi1ELi6ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi2ELi32ELi1ELi1ELi8ELi1ELi4ELb0ELb1ELi4ELi3EfLb0ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi2ELi32ELi1ELi1ELi8ELi1ELi4ELb0ELb1ELi4ELi3EfLb0ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z10sk2_kernelILi2ELi32ELi1ELi1ELi8ELi1ELi4ELb0ELb1ELi4ELi3EfLb1ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  MEMBAR 0->1
+  WARN  fence              bfp  _Z10sk2_kernelILi2ELi32ELi1ELi1ELi8ELi1ELi4ELb0ELb1ELi4ELi3EfLb1ELb0EEv14CUtensorMap_stPKhPK13__nv_bfloat16PT10_PK4int2ijiiiiPyS2_PfSC_Pii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z10sk2_kernelILi2ELi32ELi4ELi1ELi8ELi1ELi3ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi2ELi32ELi4ELi1ELi8ELi1ELi3ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb0ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi2ELi32ELi4ELi1ELi8ELi1ELi3ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  MEMBAR 4->5
+  WARN  fence              bfp  _Z10sk2_kernelILi2ELi32ELi4ELi1ELi8ELi1ELi3ELb1ELb0ELi2ELi1E13__nv_bfloat16Lb1ELb1EEv14CUtensorMap_stPKhPKS0_PT10_PK4int2ijiiiiPyS3_PfSC_Pii  FENCE.VIEW.ASYNC 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi16ELi1ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi16ELi1ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi1ELi8ELi4ELi3ELb0ELb1ELb0EfEvPK5uint4PK13__nv_bfloat16PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi1ELi8ELi4ELi3ELb0ELb1ELb0EfEvPK5uint4PK13__nv_bfloat16PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi1ELi8ELi4ELi8ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi1ELi8ELi4ELi8ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi2ELi8ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi2ELi8ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi4ELi1ELi4ELi8ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi4ELi1ELi4ELi8ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi4ELi4ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi4ELi4ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi9ELi2ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi1ELi9ELi2ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi16ELi1ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 5->6
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi16ELi1ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 2->3
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi1ELi8ELi4ELi3ELb0ELb1ELb0EfEvPK5uint4PK13__nv_bfloat16PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi1ELi8ELi4ELi3ELb0ELb1ELb0EfEvPK5uint4PK13__nv_bfloat16PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi4ELi4ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 5->6
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi4ELi4ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 2->3
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi8ELi2ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 5->6
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi8ELi2ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 2->3
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi9ELi2ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi2ELi9ELi2ELi4ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi4ELi16ELi1ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 5->6
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi4ELi16ELi1ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 2->3
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi4ELi1ELi8ELi4ELi3ELb0ELb1ELb0EfEvPK5uint4PK13__nv_bfloat16PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi4ELi1ELi8ELi4ELi3ELb0ELb1ELb0EfEvPK5uint4PK13__nv_bfloat16PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi4ELi4ELi4ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 5->6
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi4ELi4ELi4ELi4ELi4ELb1ELb0ELb1E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 2->3
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi4ELi9ELi1ELi8ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  MEMBAR 4->5
+  WARN  fence              bfp  _Z17skinny_tma_kernelILi4ELi9ELi1ELi8ELi4ELb1ELb0ELb0E13__nv_bfloat16EvPK5uint4PKS0_PT7_PfPiPK4int2ijiiiiiiii  FENCE.VIEW.ASYNC 1->2
+  WARN  fence              moe_main  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  MEMBAR 147->179
+  WARN  fence              moe_main  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 1->89
+  WARN  fence              moe_main  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  MEMBAR 147->179
+  WARN  fence              moe_main  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 1->89
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/keell/cand_keell_p3.preflight.json

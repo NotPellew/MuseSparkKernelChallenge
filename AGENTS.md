@@ -61,6 +61,7 @@ Everything above this line is the organizers' text, kept byte-identical. This se
 - **Portability (HARD, Yannic 10-31 09:39): "everything that is not portable to serving should not be used".** A change that does not carry over to real SGLang serving of Muse Spark (TP8 / EP8, 60 layers) goes into no candidate, check or submit, even when it is legal and faster on the board. Harness-only gains count as tuning to the test. Known cases (`dev/research/serving_portability_audit_2026-10-31.md`, `dev/research/stack10r_review_sol_2026-10-31.md`):
   - the router stays FP32 at T <= 8 as in SGLang (a BF16 router activation there is out, N1);
   - no norm sums before a TP all-reduce (O1, N2);
+  - no work that relies on the harness's identity all-gather leaving columns zero, e.g. pre-computing the next norm over unpooler columns 1024-8191 at T <= 8 (N2b, Yannic 2026-11-02);
   - every SGLang BF16 activation boundary is kept: a completed GEMM output is rounded to BF16 before its norm / nonlinear consumer, router logits stay FP32 (B2; this is also `TASK.md` "Activations");
   - one MoE weight layout per layer, as serving can hold only one (`serving/PORT_PLAN_moe.md` item 5; four layouts = 202.5 GiB over 60 layers, B3).
 - **D1 (10-31): the auto-submit rule covers every board, decode included.** Submit without asking only when ALL hold:
@@ -69,14 +70,20 @@ Everything above this line is the organizers' text, kept byte-identical. This se
   - both states of every prepare-time switch are gated;
   - two clean reviews from different vendors.
   Re-assert the md5 right before `okc submit`. No re-rolls, and no renamed copies for another draw.
+- **Final push (Yannic 2026-11-02 ~10:05 UTC, until the boards close; plan `dev/research/FINAL_PUSH_20261102/PLAN.md`):**
+  - Judge-first: the okc check is the A/B. The submit gate becomes: at least 3 judge checks of the SAME md5 beating the board file by more than the noise band; two reviews from different vendors; the 2,000-replay soak on the box only for async / mbarrier / split-K / launch-order changes; and the md5 re-asserted. This replaces D1's box A/B. The box runs only the soak and one nsys pass, as plain scripts, not sealed packets.
+  - A plain okc check needs ONE quick rule and portability review, by a vendor other than the builder's. Submits keep two reviews.
+  - A public Apache-2.0 decode file (keell0renz, trxphxle) may become our base after a portability and rules audit, with attribution. We submit only if our own improvements beat that base measurably.
+  - Gate correction (Yannic 2026-11-02 ~11:22 UTC): the same md5 returns the judge's cached result, so "3 checks of the same md5" is impossible. The gate is ONE check of the exact md5 beating the board file's mean judge draw by more than the noise band (decode 1 %, bf16 1 %, attention 2 %, MoE 2 %, prefill 3 %), plus two different-vendor reviews, the soak for async code, and the md5 re-asserted.
+  - Soak timing (Yannic 2026-11-02): judge checks may run BEFORE the 2,000-replay soak. The soak is required only before a submit. A check result of async code counts as speed plus basic correctness, never as race-free.
 - `okc withdraw` only with Yannic's explicit OK. There is no automatic withdraw path.
 - **Overall rank = the decode-step speedup** (`TASK.md:128`). A standalone win counts only once it is ported into the decode file. The current decode board file is `problems/decode_layer/stack/stack10/cand_stack10.py` (1c7a451e, judge 2.1347x).
-- **Quotas:** 10 `okc submit` + 20 `okc check` per problem per day, reset 00:00 UTC (`okc problems`). Prefer checks; a submit needs a passing okc check of the same md5 that showed the gain (Yannic 10-29), plus D1.
+- **Quotas:** 10 `okc submit` + 20 `okc check` per problem per day, reset 00:00 UTC (`okc problems`); on 2026-11-02 `okc problems` showed 5 scored + 10 checks per problem per day. Prefer checks; a submit needs a passing okc check of the same md5 that showed the gain (Yannic 10-29), plus D1.
 - **Deadlines:** the kernel problems close Nov 4, 11:59 pm PT (Nov 5, 08:59 CET). The serving track runs Nov 5-19 and is the only one with cash prizes. There is no official Q&A channel (only a legal-disputes contact and the unofficial Guild board), so the final manual review is a known risk: where a rule is ambiguous, take the conservative reading.
 
 ### Box (H200 dev VM)
-- **Weekend standing GO (Yannic 10-31, t311u/t312u correction):** reviewed H200 batches may run across the whole weekend at whatever time is needed while the eu-north1 spot price stays **under $2/GPU-h**. The earlier Monday 03:00 / 07:00 CET GO-end and derived Sunday latest-start rules are superseded.
-  - No keepalive or idle VM: keep the keepalive/keeper disabled, `HOLD_START` armed between batches, and stop the VM when reviewed work drains. T3 checks the price before queueing; at $2 or more, hold and ask Yannic.
+- **Weekend standing GO (Yannic 10-31, t311u/t312u correction; price updated by Yannic 2026-11-01):** reviewed H200 batches may run across the whole weekend at whatever time is needed while the eu-north1 spot price stays **strictly under $3/GPU-h**. This supersedes the earlier $2 price cap. The earlier Monday 03:00 / 07:00 CET GO-end and derived Sunday latest-start rules are superseded.
+  - No keepalive or idle VM: keep the keepalive/keeper disabled, `HOLD_START` armed between batches, and stop the VM when reviewed work drains. T3 checks the price before queueing; at $3 or more, hold and ask Yannic.
   - Target by **Monday 2026-11-02 evening CET:** a portable decode candidate validated/timed on H200 against SGLang and board leaders across relevant batches, sufficient for a serving-track competitiveness/cost go/no-go. This is a planning target, not a new exact-hour authorization expiry.
   - **J2 budget decision:** 27,420 s (full declared stage-cap sum), with queue timeout raised by the existing slack; issue a NEW sealed version and independently review its exact release before running. Never edit old seals in place.
   - Outside the standing GO: Yannic's GO per batch. Current review/path/clock/closure requirements and one-start-attempt-per-hour remain binding.
@@ -89,14 +96,14 @@ Everything above this line is the organizers' text, kept byte-identical. This se
   - a P4 clock log, with clock gates read back at supported steps;
   - never reuse a results dir;
   - **a separate per-kernel nsys pass on BOTH arms** (Yannic's standing rule), kept apart from clean, unprofiled CUDA-graph timing.
-- Local RTX 5070 Ti (sm_120): only via `dev/gpurun` (one job at a time, 8 GB cap, at most 3 compiles; `OKC_NOLOCK` only for CPU-only jobs). Sub-agents may run any local experiment that cannot crash the PC. The decode MoE kernels (cooperative WGS launch, sm_90a) run only on the H200, so a local A/B cannot cover MoE.
+- Local RTX 5070 Ti (sm_120): only via `dev/gpurun` (one job at a time, 8 GB cap; `OKC_NOLOCK` only for CPU-only jobs). **Yannic 2026-11-01: as many full local compiler runs as needed for any thread; this supersedes the earlier 3-compile count cap.** Before compiler launch require MemAvailable >= 10 GiB, keep `MAX_JOBS=1`, and retain all actual run/nvcc counts and receipts; no GPU execution authority follows from this compiler grant. Sub-agents may run any local experiment that cannot crash the PC. The decode MoE kernels (cooperative WGS launch, sm_90a) run only on the H200, so a local A/B cannot cover MoE.
 
 ### Evidence
 - Label every number MEASURED (file / line) or CLAIMED (basis). Close an idea only on a measurement or an accepted impossibility argument; a failed implementation does not kill the direction.
 - Report time moved, not just removed. Roofline first. ncu durations / shares are never time. Our stacks are not bit-deterministic, so compare outcome rates against an A/A, not bits.
 - **D3 (10-31):** blind multi-model reasons passes run only on rows that have a causal test arm.
 - **Timing reports (Yannic 10-31):** after every timing run, a lowest-level per-operation table with numbers copied by script from the raw measurements: for every kernel, queue and op, its execution time, the wait before and after (with a reason for each wait), and its time vs the memory- or compute-bound floor. Visuals are lane diagrams (one row per stream, boxes sized by measured time, arrows for cross-stream waits), not tables.
-- Before a judge check of a change that touches async copies, mbarriers or split-K atomics, run at least 2,000 queued CUDA-graph replays per scored shape and compare them with synced runs: such replay-only race bugs pass synced benches and the judge (Guild t/42, `dev/kb/infra.md:158`).
+- Before a judge check (final push 11-02: before a SUBMIT) of a change that touches async copies, mbarriers or split-K atomics, run at least 2,000 queued CUDA-graph replays per scored shape and compare them with synced runs: such replay-only race bugs pass synced benches and the judge (Guild t/42, `dev/kb/infra.md:158`).
 
 ### Legality and code
 - The organizers' rules above and each `TASK.md` "Rules" section are binding. Ideas that break them are flagged "RULE-BREAK". A RULE-BREAK variant may be measured locally only to quantify the win for Yannic (Yannic 10-30: size what looser tolerance, lower precision or skipped guardrails would buy, then hunt legal tricks that capture part of it); it is never okc-checked, submitted or ported into a candidate file.

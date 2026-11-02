@@ -1,0 +1,30 @@
+pf2 -> pf3 SASS delta (judge nvcc 13.0.88, sm_90a, preflight dumps); 18 of 20 kernels byte-identical
+main = up to the role code's last unpredicated EXIT; tail = out-of-line blocks after it (non-converged fallbacks)
+
+attn_kernel<8,true,0> (flat q_len 8: v16f, v32f, flat tests)
+  instructions                 pf2   6651  pf3   6756  delta +105
+  main path                    pf2   6083  pf3   6094  delta +11
+  out-of-line tail             pf2    560  pf3    649  delta +89
+  STL (main)                   pf2      0  pf3      1  delta +1
+  LDL (main)                   pf2      0  pf3      1  delta +1
+  STL (tail)                   pf2      0  pf3      1  delta +1
+  LDL (tail)                   pf2      0  pf3      0  delta +0
+  BAR.SYNC 0x0                 pf2      6  pf3      6  delta +0
+  BAR.SYNC Rx, Rx (fallback)   pf2      0  pf3      2  delta +2
+  WARPSYNC.COLLECTIVE (tail)   pf2     33  pf3     45  delta +12
+  WARPSYNC (main)              pf2      6  pf3      7  delta +1
+  opcode-sequence similarity  0.6744
+
+attn_kernel<1,true,0> (flat q_len 1: d16f, d32f, flat tests)
+  instructions                 pf2   3528  pf3   3528  delta +0
+  main path                    pf2   3039  pf3   3039  delta +0
+  out-of-line tail             pf2    480  pf3    480  delta +0
+  STL (main)                   pf2      0  pf3      0  delta +0
+  LDL (main)                   pf2      0  pf3      0  delta +0
+  STL (tail)                   pf2      0  pf3      0  delta +0
+  LDL (tail)                   pf2      0  pf3      0  delta +0
+  BAR.SYNC 0x0                 pf2      5  pf3      5  delta +0
+  BAR.SYNC Rx, Rx (fallback)   pf2      0  pf3      0  delta +0
+  WARPSYNC.COLLECTIVE (tail)   pf2     39  pf3     39  delta +0
+  WARPSYNC (main)              pf2      6  pf3      6  delta +0
+  opcode-sequence similarity  0.9974

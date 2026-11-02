@@ -1,0 +1,37 @@
+W1102 11:44:27.531000 3974440 torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda-13.4'
+extract  cand_keell_orig_sch0.py
+extract  cand_keell_orig.py
+compile  5 unique device TUs, jobs=1
+  ok    ext0                 12.5s  20 kernels
+  ok    ext1#2                7.0s  1 kernels
+  ok    ext2#3                4.4s  5 kernels
+  ok    ext1#2                7.0s  1 kernels
+  ok    ext2#3                4.4s  5 kernels
+FAIL  cand_keell_orig_sch0.py vs cand_keell_orig.py  36.0s
+
+static
+  PASS  size  280990 bytes
+  FAIL  entry  no TASK.md above the candidate
+  base  cand_keell_orig.py
+  base PASS  size  281018 bytes
+  base PASS  entry  kernel_fn
+
+builds
+  PASS  ext0                20 kernels    12.5s    138 KiB source
+  PASS  ext1#2               1 kernels     7.0s     46 KiB source
+  PASS  ext2#3               5 kernels     4.4s     64 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  ext1#2             void wst_ct14b<4, 2, 4, 1, 0, 0>(unsigned char const*, unsign... regs   80 spill    0/0    stack     0 smem       0 instr   4854 MBAR  11 FENCE   7 BAR  11 ARR   4 HG   0 LDS  167 LDG   64 STG  23 SMAX  2 cta  1 lda   0 war   0
+  ext2#3             vfgns::b1vp2::vp2_kernel(__nv_bfloat16 const*, int const*, in... regs   97 spill    0/0    stack     0 smem       0 instr   2373 MBAR   3 FENCE   3 BAR   5 ARR   1 HG   0 LDS   30 LDG   10 STG   9 SMAX  0 cta  2 lda   0 war   0
+  (24 kernels identical to base, 2 shown)
+
+diffs
+  note  ext1#2  _Z9wst_ct14bILi4ELi2ELi4ELi1ELi0ELi0EEvPKhS1_PKiS3_PfS4_S4_PKffiiiiiiPK13__nv_bfloat16iiPS7_PiS6_S1_PKxfff  instr 4690->4854
+
+flags
+  WARN  occupancy          ext2#3  _ZN5vfgns5b1vp210vp2_kernelEPK13__nv_bfloat16PKiS5_PKxPhS8_PKfiffffPyPS1_fi  regs 80->97 drops CTAs/SM 3->2 (threads 256)
+
+VERDICT FAIL
+
+json  /tmp/opus_attn_sch0/cand_keell_orig_sch0.preflight.json

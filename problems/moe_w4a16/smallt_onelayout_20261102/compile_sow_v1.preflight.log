@@ -1,0 +1,36 @@
+extract  compile_sow_v1.py
+extract  compile_exact_p.py
+compile  4 unique device TUs, jobs=1
+  ok    moe_tiny              7.8s  1 kernels
+  ok    moe_tiny2             7.6s  1 kernels
+  ok    moe_mid               6.9s  1 kernels
+  ok    moe_main_wgs         14.5s  2 kernels
+PASS  compile_sow_v1.py vs compile_exact_p.py  38.3s
+
+static
+  PASS  size  990 bytes
+  PASS  entry  prepare, kernel_fn
+  base  compile_exact_p.py
+  base PASS  size  560 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             1 kernels     7.8s     31 KiB source
+  PASS  moe_tiny2            1 kernels     7.6s     31 KiB source
+  PASS  moe_mid              1 kernels     6.9s     31 KiB source
+  PASS  moe_main_wgs         2 kernels    14.5s    148 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           oks::sow_kernel(oks::Params)                                     regs  149 spill    0/0    stack     0 smem       0 instr   2268 MBAR   6 FENCE   3 BAR   5 ARR   5 HG   0 LDS   77 LDG   55 STG  23 SMAX  0 cta  1 lda   0 war   0
+  moe_tiny2          oks::sow_kernel(oks::Params)                                     regs  156 spill    0/0    stack     0 smem       0 instr   2203 MBAR   6 FENCE   3 BAR   5 ARR   5 HG   0 LDS   75 LDG   55 STG  23 SMAX  0 cta  1 lda   0 war   0
+  moe_mid            oks::sow_kernel(oks::Params)                                     regs  155 spill    0/0    stack     0 smem       0 instr   2406 MBAR   6 FENCE   3 BAR   5 ARR   5 HG   0 LDS   91 LDG   55 STG  23 SMAX  0 cta  1 lda   0 war   0
+  (2 kernels identical to base, 3 shown)
+
+diffs
+  note  build moe_mid only in candidate
+  note  build moe_tiny only in candidate
+  note  build moe_tiny2 only in candidate
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/moe_w4a16/smallt_onelayout_20261102/compile_sow_v1.preflight.json
