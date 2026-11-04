@@ -258,3 +258,11 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
 - MEASURED: all 14 previously untested widths pass qualification bounds and are bit-exact; 60 layers x 8 ranks pass guards; default-environment build with 8 racing ranks takes 154 s; GPU peak 33.55 GiB; host RAM peak 16.7 of 201 GB.
 - The first session's drop was a guest power event (`Power key pressed short`), not the batch. A session must retry fetches, run the launcher detached from SSH, and pull evidence incrementally; this recovered the first session's files too.
 - REVISIT: non-root control crashed with PermissionError on `/nonexistent` instead of falling back.
+
+## Self-test gate measurement, 2026-11-04 (`h200/results/gate_20261104T190317Z`)
+
+- MEASURED, sealed verdict DOES NOT SUPPORT: on the self-test's own inputs 24 of 25 failures are single dominant-element one-step flips (row errors drop from about 6e-3 to about 1e-4 once one-step differences are removed). One is not (L59.r2 iso32): both M0d and stock are 2 steps from the oracle at the dominant element. Which side is off is not established.
+- MEASURED: stock fails the same gates (12 failures vs M0d's 27), so the old limits are unsound on real weights for stock as well. M0d's dominant flip rate is 2.13x stock's (report only).
+- MEASURED: no visible systematic bias in clean M0d at block level (mean -1.4e-4 step, worst -0.036, stock worst -0.036). Block-level bias catches the dense defects at 12.7-19x noise. Excess catches scale and output-group defects at 52-81x.
+- MEASURED: a defect of about one step on a single row cannot be separated from row noise by any tested statistic (best 1.05x).
+- Do not widen a limit from this batch: its bounds are candidates only and need a held-out re-probe.

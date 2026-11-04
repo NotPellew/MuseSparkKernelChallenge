@@ -4,6 +4,14 @@ Written 2026-11-04 04:14 UTC (after `date -u`) by the packaging sub-agent. This 
 Nothing in it was run: no `okc serve check`/`submit`, no `okc submit`/`check`, no box. Labels: MEASURED (receipt), CLAIMED (basis).
 What `okc` prints is INFERRED from `okc serve help ...` and `strings` on okc 0.7.1 and from `serving/PORT_PLAN_moe.md:286-294`; it is not a documented schema. Read the real output before trusting any field name below.
 
+## Agreement-probe addendum (T3, 2026-11-04T17:00:26Z; read this first)
+
+Yannic approved one unscored check of these exact bytes **as an agreement probe only**, after the real-weight probe found that frozen M0d falls back to stock on 9 of 32 sampled (layer, rank) items (`serving/m0_20261104_realprobe/DIAGNOSIS_fallback.md`). The known blocker does not stop this check. Below, read every statement about M0d with that in mind:
+
+- The run is a mixture of about 80 % M0d and 20 % stock (CLAIMED). With a per-layer all-reduce most layers are likely to have a stock rank, so **the result says nothing about M0d's speed**. Do not apply the "gain under 5 % is suspect" test in section 3 as a verdict; low speed is expected here.
+- A failed agreement result is a strong warning. A pass proves less, because stock makes up the rest of the mixture.
+- Run it once. No retry of these bytes. A scored run of these bytes is not planned and would need a separate OK from Yannic.
+
 ## 0. Hard limits (state them to Yannic when asking for any action)
 
 - **Opening: 2026-11-05 12:00 PT = 20:00 UTC** (`dev/kb/serving.md` section 1). Do not run anything before it (`date -u`).

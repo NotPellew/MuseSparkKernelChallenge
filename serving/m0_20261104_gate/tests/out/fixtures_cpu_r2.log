@@ -1,0 +1,70 @@
+OK   L1 grid ordinal round-trips every finite BF16 pattern (-0 -> +0)
+OK   L2 the ordinal is monotone in value (each step one representable value)
+OK   L3 one grid step: 1.0 -> 1.0078125, 4.0 -> 3.984375 (lower binade), -4.0 -> -3.984375, 0 -> 2^-133  [[1.0078125, 3.984375, -3.984375, 9.183549615799121e-41]]
+OK   L4 one-ULP flip of the dominant element: rel == ulp/||row|| == the one-ULP floor; counterfactual 0; excess 0; ulpmax 1  [rel 6.9879e-03 floor 6.9879e-03]
+OK   L5 bias = +1 / (number of significant elements) for one away-from-zero step; significance = |ref| >= 2^-8 max  [n_sig 4096]
+OK   L6 three steps toward zero: excess == (|delta| - one step)/||row||, bias negative, ulpmax 3, counterfactual keeps it  [excess 5.459e-05 want 5.459e-05]
+OK   L7 away-from-zero is positive for negative values too; crossing zero is negative
+OK   L8 the counterfactual gate test: a row failing on ONE dominant-element step passes without it; a 3-step failure does not  [[{'gate': 'row', 'value': 0.005524608933680404, 'cf_value': 0.0, 'bound': 0.0052, 'cf_passes': True}] | [{'gate': 'row', 'value': 0.016573826801041212, 'cf_value': 0.016573826801041212, 'bound': 0.0052, 'cf_passes': False}]]
+OK   L9 block statistics: block 0's bias equals the mean move over its significant elements; blocks are row ranges  [0.0016 vs 0.0016]
+OK   L10 bump() is the qualification's OracleExt rule (seed 11, frac share, step bits away from zero, selected rows only)
+OK   L11 FP8 scale defect: byte+8 doubles the e4m3 value (or byte-8 halves it where +8 would leave 0x40..0x7E); nothing else changes; its record holds positions, counts and sha256 digests only (round 2, B2: no scale byte)  [{'doubled': 15, 'halved': 1}]
+OK   L12 element dump: the differing element, both bit patterns, its signed distance, the dominant facts
+OK   L13 cause test: a dominant one-step flip that fails the row gate is F1 (the dominant flip alone explains it)  [{'worst_row': 2, 'dominant': 7, 'share': 0.5000610426077402, 'm0d_dom_steps': 1, 'stock_dom_steps': 0, 'm0d_equals_stock_at_dom': False, 'others_differing': 0, 'others_sig_2plus': 0, 'value': 0.005524608933680404, 'cf_all_one_step': 0.0, 'cf_dominant_only': 0.0, 'bound': 0.0052, 'fails': True, 'dominant_alone_explains': True, 'one_step_explains': True, 'class': 'F1'}]
+OK   L14 cause test: one step on EVERY element is F2 (one-step, not dominant) - its systematic bias is the bias statistic's job  [{'class': 'F2', 'cf_dominant_only': 0.005523934501774861}]
+OK   L15 cause test: a three-step dominant error REFUTES (removing one-step disagreements does not pass the gate)  [REFUTES]
+OK   L16 cause test on a batch gate (T8 / pooled): the unit is every row; stock equal to M0d at the dominant element is recorded  [NOT REPRODUCED]
+OK   L17 dose: a fixed-share bump's achieved dose in grid steps equals the share (+-3 %), both directions; a toward-zero bump has NEGATIVE bias  [0.464 0.464 -0.464]
+OK   S1 bash -n box/run_gate.sh
+OK   S1 bash -n box/detached.sh
+OK   S2 the launcher's rp_lib.sh pin equals the file's md5 (checked before it is sourced)  [229f9acb3c148d20e43a1de9ca89ea99]
+OK   S3 gate_probe's realprobe.py pin equals the file's md5 (checked before import)  [29f0846e1981e24db25d4bfebb650044]
+OK   S4 PINS_v2.md5 verifies (PREREG_v2.md sealed; every reused file pinned)
+OK   S4b the launcher checks the round-2 seal (PINS_v2.md5) first
+OK   S5 the item list: 9 fallbacks, 8 forced-sweep failures, 4 controls; 25 failing gate instances
+OK   R1 the sealed expectations are the retained record's values (read independently from stage_q1.json, md5 1ca7aee0)
+OK   R2 B1 regression: driven by the RETAINED real values, the producer's module_values + assemble_got reproduce every recorded value of all 21 items with ZERO mismatches (round 1's producer gave 147)  [0 mismatches over 21 items]
+OK   R3 the producer's gating on the real values reproduces the batch's own pass / fail flag for every gate of every item (T<8 batches recorded but not gated; pooled gated)
+OK   R4 every one of the 25 real failing instances registers as a failure of its gate kind under this producer's gating
+OK   R5 negative control: one real value off by 1e-6 relative is exactly one mismatch  [[['T5', 'row', 0.0002836501373829613, 0.0002836498537331076]]]
+OK   R6 the summary's completeness constants and dose nominals equal the producer's (cases, rows, shares, epsilon)
+OK   C1 the plan is the realprobe plan's own items (same ids, files, byte ranges): 104 slices, 19.03 GB <= 20e9 < the 25e9 cap  [19025420288]
+OK   C2 the pinned fetcher accepts the real plan against the pinned manifest and REFUSES it under a 1 GB cap before any request  [rc 2 ms, 0.000 GB (0.0 MB/s), resets 0, abort {'kind': 'refused', 'error': 'plan 19025420288 B exceeds the cap 1000000000 B'}]
+OK   C3 the launcher passes --cap-bytes 25000000000 to the fetcher
+OK   C4 fake server: cap one byte below the plan -> refused, no request sent  [rc 2]
+OK   C5 fake server: cap == plan -> complete, bytes read == planned == cap, exact bytes  [rc 0 400000]
+L1.r0 fallback: reproduced=True 5.9s
+L59.r2 fallback: reproduced=True 5.7s
+L1.r1 control: reproduced=True 6.0s
+L1.r0 control: reproduced=True 5.9s
+L59.r2 fallback: reproduced=True 6.4s
+L1.r1 control: reproduced=True 5.9s
+OK   P1 the measure stage ran every item through the frozen module's rebuild and _run (stub kernel), the oracle and stock stand-ins: 18 cases + pooled, both arms, per-item JSON + row and block tables  [19 cases]
+OK   P2 every planted defect is wired: required Q-expert / K-expert / K-expert-neg / K-scale16 (iso1024 block 5), Q-row / O-group16 (T128 row 7); report-only Q-expert-neg / -tuned / -iso32, K-scale1 / -mid, Q-row-tuned, O-elem4
+OK   P3 the scale defect goes through the KERNEL path: the FastMoe is rebuilt from the modified bytes (same build), its output moves; its record is positions / counts / digests only  [ulpmax 128]
+OK   P4 both kernel-path expert defects move block 5 (K-expert away from zero, K-expert-neg TOWARD zero: negative bias); the fixed-share bumps land exactly at their dose (steps 0.465 / 0.97)  [K+ 0.693 K- -0.696 doses 0.467 0.963]
+OK   P4b the exact no-local-routes invariant is measured for both arms; the cause facts exist for every failing instance  [{'no_local_routes': True, 'm0d_exact_zero': True, 'stock_exact_zero': True}]
+OK   P4c NO weight or scale data in any result record (deny-listed keys, sentinel scale-byte runs, sentinel gain): none  [[]]
+OK   P4d the leak scan catches round 1's record shape (positive control)
+OK   P5 failing gates carry the full oracle / M0d / stock vectors of their worst row (4096 BF16 patterns each) and a cause record each  [2 failing gate instances in the fixture manifest, 2 dumps]
+OK   P6 the clean stand-in run: complete, reproduced, C1-C3 hold, every required defect separated (R = 4) -> SUPPORTS (exit 0)  [rc 0 SUPPORTS (narrow, PREREG_v2 7): the cause is confirmed (one-step rounding; dominant-element flips 2 of 2) and the named arithmetic-class defects separated from noise on these 21 items; candidate bounds only, NOT deployable; the held-out re-probe is the independent test failing instances 2]
+   (stand-in separation: Q-expert: 339.1, Q-row: 96.2, K-expert: 501.2, K-expert-neg: 503.5, K-scale16: 33117.8, O-group16: 3523.2)
+OK   P M1 an item record missing: exit 3 (INCOMPLETE)  [rc 3 INCOMPLETE (1 problems): NO VERDICT]
+OK   P M2 a row table truncated: exit 3 (INCOMPLETE)  [rc 3 INCOMPLETE (1 problems): NO VERDICT]
+OK   P M3 the measure stage killed by its cap: exit 3 (INCOMPLETE)  [rc 3 INCOMPLETE (1 problems): NO VERDICT]
+OK   P M4 a case missing: exit 3 (INCOMPLETE)  [rc 3 INCOMPLETE (1 problems): NO VERDICT]
+OK   P M5 not reproduced: exit 1 (did not reproduce)  [rc 1 DOES NOT SUPPORT THE FIX: 1 items did not reproduce the batch's gate values; go to Yannic]
+OK   P M6 a failing instance's cause record missing: exit 3 (INCOMPLETE)  [rc 3 INCOMPLETE (1 problems): NO VERDICT]
+OK   P M7 a stock failure not explained: exit 1 (cause is not confirmed)  [rc 1 DOES NOT SUPPORT THE FIX: the cause is not confirmed (M0d / stock do not behave as the one-step rounding claim says); go]
+OK   P M8 stock never shows the dominant one-ULP mechanism: exit 1 (cause is not confirmed)  [rc 1 DOES NOT SUPPORT THE FIX: the cause is not confirmed (M0d / stock do not behave as the one-step rounding claim says); go]
+OK   P M9 a required defect too weak on every statistic: exit 1 (not separated)  [rc 1 DOES NOT SUPPORT THE FIX: a required arithmetic-class defect is not separated from legitimate noise at its achieved dose]
+OK   P M9b a required defect's achieved dose out of its band (under-dosed): not evidence: exit 1 (not separated)  [rc 1 DOES NOT SUPPORT THE FIX: a required arithmetic-class defect is not separated from legitimate noise at its achieved dose]
+OK   P M9c a required defect over-dosed (accidentally strong fixture): not evidence: exit 1 (not separated)  [rc 1 DOES NOT SUPPORT THE FIX: a required arithmetic-class defect is not separated from legitimate noise at its achieved dose]
+OK   P M9d a toward-zero (negative) defect bias is separated as well (two-sided): exit 0 (SUPPORTS)  [rc 0 SUPPORTS (narrow, PREREG_v2 7): the cause is confirmed (one-step rounding; dominant-element flips 2 of 2) and the named ]
+OK   P M9e an instance whose failure needs multi-step errors REFUTES: exit 1 (cause is not confirmed)  [rc 1 DOES NOT SUPPORT THE FIX: the cause is not confirmed (M0d / stock do not behave as the one-step rounding claim says); go]
+OK   P M9f M0d nonzero on the no-local-routes batch: exit 1 (no-local-routes)  [rc 1 DOES NOT SUPPORT THE FIX: M0d broke the exact no-local-routes invariant; go to Yannic]
+OK   P M9g M0d's dominant-flip rate far above stock's (outside [1/4, 4]): exit 1 (cause is not confirmed)  [rc 1 DOES NOT SUPPORT THE FIX: the cause is not confirmed (M0d / stock do not behave as the one-step rounding claim says); go]
+OK   P M10 fetch failed closed: exit 4 (FETCH FAILED CLOSED)  [rc 4 FETCH FAILED CLOSED (pin_mismatch): no verdict; tell T3]
+OK   P7 an empty results dir: INCOMPLETE (exit 3), never a verdict, no crash
+
+GATE_FIXTURES 61/61 OK
