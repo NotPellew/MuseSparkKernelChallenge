@@ -266,3 +266,9 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
 - MEASURED: no visible systematic bias in clean M0d at block level (mean -1.4e-4 step, worst -0.036, stock worst -0.036). Block-level bias catches the dense defects at 12.7-19x noise. Excess catches scale and output-group defects at 52-81x.
 - MEASURED: a defect of about one step on a single row cannot be separated from row noise by any tested statistic (best 1.05x).
 - Do not widen a limit from this batch: its bounds are candidates only and need a held-out re-probe.
+
+## L59.r2 and the self-test design, 2026-11-04 (`serving/m0_20261104_gate/`)
+
+- MEASURED (`L59R2_ANALYSIS.md`, not yet independently reviewed): the one REFUTES case is a rounding near-tie that stock shares; M0d and stock are bit-identical on 4092 of 4096 elements there. One GEMM1 output sits 1.24e-4 of a BF16 step from a boundary after about 100-fold cancellation, so FP32 and FP64 accumulation round it differently, and it amplifies through GEMM2 and the RMS norm to 2 output steps. The FP64 oracle is the odd one out. The sealed verdict stays DOES NOT SUPPORT.
+- Lesson: an FP64 oracle is not ground truth for a stock-FP32 path near ties, so a per-row comparison with it misfires on real weights.
+- Design proposal (`DESIGN_new_selftest.md`, unreviewed, held until the agreement probe): exact checks first, plus iso1024 block-level bias and excess. A one-step single-row defect stays undetectable.
