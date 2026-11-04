@@ -1,0 +1,75 @@
+OK   A1 clean fetch: exit 0, every item's bytes equal the source slice, bytes counted == planned  [rc 0 used 848999]
+OK   A2 fail closed on 'wrong_oid': exit 10, abort pin_mismatch, the affected item never completes  [rc 10 abort pin_mismatch b.bin False]
+OK   A2 fail closed on 'no_linked_etag': exit 10, abort missing_content_address, the affected item never completes  [rc 10 abort missing_content_address b.bin False]
+OK   A2 fail closed on 'wrong_xet': exit 10, abort pin_mismatch, the affected item never completes  [rc 10 abort pin_mismatch b.bin False]
+OK   A2 fail closed on 'no_xet': exit 10, abort missing_content_address, the affected item never completes  [rc 10 abort missing_content_address b.bin False]
+OK   A2 fail closed on 'wrong_size': exit 10, abort pin_mismatch, the affected item never completes  [rc 10 abort pin_mismatch b.bin False]
+OK   A2 fail closed on 'no_etag': exit 10, abort missing_content_address, the affected item never completes  [rc 10 abort missing_content_address b.bin False]
+OK   A2 fail closed on 'wrong_etag': exit 10, abort pin_mismatch, the affected item never completes  [rc 10 abort pin_mismatch b.bin False]
+OK   A2 fail closed on 'wrong_cr': exit 10, abort pin_mismatch, the affected item never completes  [rc 10 abort pin_mismatch b.bin False]
+OK   A2 fail closed on 'no_redirect': exit 10, abort missing_content_address, the affected item never completes  [rc 10 abort missing_content_address b.bin False]
+OK   A2 fail closed on 'range_ignored': exit 12, abort fatal_http, the affected item never completes  [rc 12 abort fatal_http b.bin False]
+OK   A3 a 200 to a ranged GET is refused before its body is read (no byte of the 200 body counted or kept)  [used 299000 completed 299000]
+OK   A2 fail closed on '404': exit 12, abort fatal_http, the affected item never completes  [rc 12 abort fatal_http b.bin False]
+OK   A2 fail closed on 'bad_host': exit 12, abort fatal_http, the affected item never completes  [rc 12 abort fatal_http b.bin False]
+OK   A4 resume after connection resets: exit 0, content exact, resets counted, no byte fetched twice  [rc 0 resets 10 used 848999 planned 848999]
+OK   A5 persistent resets: retries exhausted, the item is failed, not completed  [rc 3]
+OK   A6 HTTP 429 once: retried, exit 0, content exact  [rc 0]
+OK   A7 cap: a plan above the transfer cap is refused before any request (exit 2, no request sent)  [rc 2 {'head': 0, 'get': 0, 'get_bytes': 0}]
+OK   A8 cap: a reservation beyond the cap raises BudgetExceeded (hard abort)
+OK   A9 cap: received bytes beyond the cap raise BudgetExceeded
+OK   A10 cap: a single request larger than the remaining budget is refused before it is sent
+OK   A11 deadline passed: exit 3 (stopped), nothing completed  [rc 3]
+OK   A12 a plan made from another manifest is refused (exit 2)  [rc 2]
+OK   A13 an item outside its pinned file is refused (exit 2)  [rc 2]
+OK   A14 a leftover .bin in the scratch is refused (exit 2)  [rc 2]
+OK   A15 the test server must be 127.0.0.1 (no other http target)
+OK   A16 production client: only https CDN hosts under hf.co / huggingface.co
+OK   A17 the mirror revision must be a pinned commit sha, not a branch
+OK   A18 hfrange sends no Authorization header and reads no token
+OK   A19 SIGTERM to the pid in fetcher.pid (the fetcher itself): exit 3 'stopped' within seconds; only complete items are .bin (exact bytes), the interrupted ones are not  [rc 3 status stopped 5.0s complete ['a', 'b']]
+OK   B1 plan made from the pinned manifest (md5)
+OK   B2 every item inside its pinned file
+OK   B3 every item is a slice of its tensor (bytes == shape x dtype, inside the tensor)
+OK   B4 Q1 covers layers 59, 2, 31 x ranks 0..7 (24 items x 4 tensors)
+OK   B5 plan total <= 34e9 < cap 35e9  [33450511360]
+OK   B6 mirrors matched the official oids
+OK   B7 small tensors for all 60 NVFP4 layers
+OK   B8 fetch order: q1small, q3front, q1, q2small, q2scales
+OK   C0 positive control: clean records -> NO BLOCKER; COMPLETE, exit 0  [rc 0 [] []]
+OK   C0b REPORT.md written with every question's section
+OK   C B1 crash (Q1 exit 4): exit 1 with a 'B1 crash' blocker  [rc 1 ['B1 crash: stage q1 CRASH rc 4: RuntimeError: boom']]
+OK   C B1 hang (Q3 killed at its cap while computing): exit 1 with a 'B1 hang' blocker  [rc 1 ["B1 hang: stage q3 killed by its cap during 'gpu:q3:L59.r3' (rc 124)"]]
+OK   C B1 illegal access text in a log: exit 1 with a 'B1 illegal' blocker  [rc 1 ["B1 illegal access / CUDA error text in stage q4's log: 'CUDA error'"]]
+OK   C B1/B6 a Q5 rank crashed: exit 1 with a 'B1/B6' blocker  [rc 1 ['B1/B6 Q5 rank 3: rc 4 verdict CRASH RuntimeError: x']]
+OK   C B1 a Q1 item raised (recorded ERROR, the stage went on): exit 1 with a 'B1 crash: Q1' blocker  [rc 1 ['B1 crash: Q1 L59 r4 raised RuntimeError: CUDA']]
+OK   C B1 a Q3 item raised (recorded ERROR): exit 1 with a 'B1 crash: Q3' blocker  [rc 1 ['B1 crash: Q3 L59 r2 raised KeyError: x']]
+OK   C B2 nonfinite Q3: exit 1 with a 'B2' blocker  [rc 1 ['B2 nonfinite: Q3 L59 r5 R8: 3 M0d elements']]
+OK   C B2 nonfinite Q4: exit 1 with a 'B2' blocker  [rc 1 ['B2 nonfinite: Q4 board@0 default T24: 1']]
+OK   C B2 nonfinite Q5 forward: exit 1 with a 'B2' blocker  [rc 1 ['B2 nonfinite: Q5 rank 0 T8: 2 elements']]
+OK   C B2 nonfinite Q1 forward: exit 1 with a 'B2' blocker  [rc 1 ['B2 nonfinite: Q1 L59 r0 forward T8: 1']]
+OK   C B2 nonfinite Q1 self-test replay: exit 1 with a 'B2' blocker  [rc 1 ['B2 nonfinite: Q1 L59 r2 self-test replay T1: 1']]
+OK   C B3 Q1 fallback on one real layer / rank: exit 1 with a 'B3 fallback' blocker  [rc 1 ['B3 fallback: Q1 L2 r1: [fast-moe m0d] experts@64: stock Marlin (RuntimeError: self-test T<8 pooled (28 rows): rel L2 1.05e-03)']]
+OK   C B3 Q3 prepare fallback: exit 1 with a 'B3 fallback' blocker  [rc 1 ["B3 fallback: Q3 L59 r4: ['stock Marlin (...)']"]]
+OK   C B3 Q2 guard refusal: exit 1 with a 'B3 certain fallback' blocker  [rc 1 ["B3 certain fallback: Q2 layer 17 guard refusal [(2, 'global scales must be finite and positive')]"]]
+OK   C B3 Q2 header / exclusion: exit 1 with a 'B3 certain fallback' blocker  [rc 1 ["B3 certain fallback: Q2 layer 44 header / exclusion does not match the fast path's contract"]]
+OK   C B3 Q2 post_norm_eps: exit 1 with a 'B3 certain fallback' blocker  [rc 1 ["B3 certain fallback: Q2 config post_norm_eps != the kernel's 1e-8"]]
+OK   C B4 Q1 LUT build: exit 1 with a 'B4 LUT' blocker  [rc 1 ['B4 LUT: Q1 L59 r7 selected build LUT']]
+OK   C B4 Q2 sampled byte outside PRMT: exit 1 with a 'B4 LUT' blocker  [rc 1 ['B4 LUT: Q2 layer 50: a sampled scale byte outside 0x08..0x7E (that rank-layer selects the LUT build)']]
+OK   C B5 Q4 bound exceeded: exit 1 with a 'B5 Q4 numerics' blocker  [rc 1 ['B5 Q4 numerics: m0d default board@0 T24: vs oracle 1.30e-03, worst row 2.0e-03']]
+OK   C B5 Q4 bit-exact mismatch: exit 1 with a 'B5 Q4 soak' blocker  [rc 1 ['B5 Q4 soak default T24: fail 1 synced fail 0 bits differ synced 0 queued 1 ']]
+OK   C B6 Q5 default-env build failure: exit 1 with a 'B6 default' blocker  [rc 1 ['B6 default-environment build failure: Q5 rank 5']]
+OK   C B6 Q5 missing ranks: exit 1 with a 'B6 Q5' blocker  [rc 1 ['B6 Q5: 7 rank records, 8 expected']]
+OK   C capped while WAITING for data: not a blocker, INCOMPLETE (exit 3)  [rc 3 []]
+OK   C fetch failed closed (oid) without a blocker: exit 4, 'stop and tell T3'  [rc 4]
+OK   C plain-PRMT bytes are REPORT only (exit 0)  [rc 0]
+OK   C Q4 stopped early (inventory only): INCOMPLETE, not a bound blocker  [rc 3 []]
+OK   C a skipped stage is INCOMPLETE, not a pass  [rc 3]
+OK   D1 a stage that overruns its cap is killed at the cap (rc 124 within cap + 25 s)  [rc 124 elapsed 4]
+OK   D2 the batch's hard end clips a nominal cap  [clipped 70]
+OK   D3 a stage with no time left before the hard end is skipped with a reason
+OK   D4 killed while computing -> HANG; killed while waiting for data -> CAPPED-WAITING  [HANG / CAPPED-WAITING]
+OK   L1 live: the executor on the real mirror (headers only, chunked 4 KiB, every request oid-checked): exit 0, bytes == the pinned header md5s  [rc 0 15728 B {'resolves': 8, 'gets': 8, 'resets': 0, 'http_errors': 0}]
+
+FIXTURES 72/72 OK in 38 s
+rc=0

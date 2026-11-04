@@ -1,0 +1,139 @@
+{
+ "verdict": "REALPROBE BLOCKER (8): stop the first check and go to Yannic",
+ "exit": 1,
+ "blockers": [
+  "B3 fallback (full sweep, certain in serving): Q1 L2 r0: [fast-moe m0d] experts@0: stock Marlin (RuntimeError: self-test T1: worst row 2.044e-02 (tol 0.0052) vs the stock-boundary oracle)",
+  "B3 fallback (full sweep, certain in serving): Q1 L2 r1: [fast-moe m0d] experts@32: stock Marlin (RuntimeError: self-test T1: worst row 2.046e-02 (tol 0.0052) vs the stock-boundary oracle)",
+  "B3 fallback (full sweep, certain in serving): Q1 L2 r2: [fast-moe m0d] experts@64: stock Marlin (RuntimeError: self-test T1: worst row 2.038e-02 (tol 0.0052) vs the stock-boundary oracle)",
+  "B3 fallback (full sweep, certain in serving): Q1 L2 r3: [fast-moe m0d] experts@96: stock Marlin (RuntimeError: self-test T1: worst row 2.047e-02 (tol 0.0052) vs the stock-boundary oracle)",
+  "B3 fallback (full sweep, certain in serving): Q1 L2 r4: [fast-moe m0d] experts@128: stock Marlin (RuntimeError: self-test T1: worst row 2.046e-02 (tol 0.0052) vs the stock-boundary oracle)",
+  "B3 fallback (full sweep, certain in serving): Q1 L2 r5: [fast-moe m0d] experts@160: stock Marlin (RuntimeError: self-test T1: worst row 2.050e-02 (tol 0.0052) vs the stock-boundary oracle)",
+  "B3 fallback (full sweep, certain in serving): Q1 L2 r6: [fast-moe m0d] experts@192: stock Marlin (RuntimeError: self-test T1: worst row 2.042e-02 (tol 0.0052) vs the stock-boundary oracle)",
+  "B3 fallback (full sweep, certain in serving): Q1 L2 r7: [fast-moe m0d] experts@224: stock Marlin (RuntimeError: self-test T1: worst row 2.038e-02 (tol 0.0052) vs the stock-boundary oracle)"
+ ],
+ "invalid": [],
+ "stop_tell_t3": [],
+ "incomplete": [],
+ "reports": [
+  "non-root control (report only): OK; FAST (the build dir was writable after all) in 0.01 s; {'uid': 1000, 'gid': 1000, 'HOME': '/home/yannic', 'build_root': '/home/yannic/.cache/torch_extensions'}",
+  "Q5 MEASURED memory: peak 31.8 GiB of 150.0 GiB (412 NVML samples, 250 ms; before the race 0.6 GiB); 80 GB-card headroom 42.7 GiB",
+  "Q2 layer 2: a scale byte below 0x40: plain PRMT build there (extra cold build)",
+  "cleanup verified by the daemon: container absent True, scratch absent True"
+ ],
+ "stages": {
+  "q5build": {
+   "stage": "q5build",
+   "dir": "01_q5build",
+   "rc": 0,
+   "progress": "done:q5build",
+   "error": null,
+   "state": "OK"
+  },
+  "stockwarm": {
+   "stage": "stockwarm",
+   "dir": "01b_stockwarm",
+   "rc": 0,
+   "progress": "done:stockwarm",
+   "error": null,
+   "state": "OK"
+  },
+  "q1": {
+   "stage": "q1",
+   "dir": "02_q1",
+   "rc": 0,
+   "progress": "done:q1",
+   "error": null,
+   "state": "OK"
+  },
+  "q3": {
+   "stage": "q3",
+   "dir": "03_q3",
+   "rc": 0,
+   "progress": "done:q3",
+   "error": null,
+   "state": "OK"
+  },
+  "q2": {
+   "stage": "q2",
+   "dir": "04_q2",
+   "rc": 0,
+   "progress": "done:q2",
+   "error": null,
+   "state": "OK"
+  },
+  "q4": {
+   "stage": "q4",
+   "dir": "05_q4",
+   "rc": 0,
+   "progress": "done:q4",
+   "error": null,
+   "state": "OK"
+  },
+  "q5nonroot": {
+   "stage": "q5nonroot",
+   "dir": "06_q5nonroot",
+   "rc": 0,
+   "progress": "done:q5nonroot",
+   "error": null,
+   "state": "OK"
+  }
+ },
+ "fetch": {
+  "status": "complete",
+  "started_utc": "2026-11-04T13:08:18Z",
+  "updated_utc": "2026-11-04T13:08:18Z",
+  "elapsed_s": 0.0,
+  "cap_bytes": 45000000000,
+  "bytes_used": 40572465152,
+  "bytes_reserved": 0,
+  "mb_per_s": 151804864.3,
+  "items_total": 2241,
+  "items_done": 2241,
+  "items_failed": [],
+  "groups": {
+   "q1small": {
+    "items": 20,
+    "done": 20,
+    "bytes_planned": 57344,
+    "bytes_done": 57344
+   },
+   "q3front": {
+    "items": 21,
+    "done": 21,
+    "bytes_planned": 306286592,
+    "bytes_done": 306286592
+   },
+   "q1": {
+    "items": 128,
+    "done": 128,
+    "bytes_planned": 28991029248,
+    "bytes_done": 28991029248
+   },
+   "q2small": {
+    "items": 280,
+    "done": 280,
+    "bytes_planned": 802816,
+    "bytes_done": 802816
+   },
+   "q2scales": {
+    "items": 1792,
+    "done": 1792,
+    "bytes_planned": 11274289152,
+    "bytes_done": 11274289152
+   }
+  },
+  "client": {
+   "resolves": 0,
+   "gets": 0,
+   "resets": 0,
+   "http_errors": 0
+  },
+  "abort": null,
+  "mirror": {
+   "repo": "unsloth/Muse-Spark-Open-816B-A42B-NVFP4",
+   "rev": "fc6908f53c6882d4ec48fca5ba144e41d21e1f92"
+  },
+  "deadline_epoch": 1793801298.78161
+ },
+ "generated_utc": "2026-11-04T13:08:18Z"
+}

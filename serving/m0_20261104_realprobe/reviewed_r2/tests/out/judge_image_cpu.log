@@ -1,0 +1,62 @@
+36e9d2b9711455b78be3d1de0f9525e4  /tmp/rp_jtree_pv1nCO/python/sglang/srt/layers/moe/muse_spark_fast_moe.py
+Wed Nov  4 11:24:45 AM UTC 2026
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+WARNING: The NVIDIA Driver was not detected.  GPU functionality will not be available.
+   Use the NVIDIA Container Toolkit to start this container with GPU support; see
+   https://docs.nvidia.com/datacenter/cloud-native/ .
+
+/tmp/rp_jtree_pv1nCO/python/sglang/srt/layers/quantization/awq/awq.py:53: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+/tmp/rp_jtree_pv1nCO/python/sglang/srt/layers/quantization/gguf.py:69: UserWarning: Only CUDA, MUSA and NPU support GGUF quantization currently.
+  warnings.warn(f"Only CUDA, MUSA and NPU support GGUF quantization currently.")
+Cannot detect CUDA architecture.
+OK   J1 the qualification's env_check passes on the M0d tree (module pinned, Arm A switches present)
+OK   J2 judge flags published explicitly: overlap modes off, marlin backend  [{'enable_two_batch_overlap': False, 'enable_single_batch_overlap': False, 'enable_pdmux': False, 'published': 'explicit --quantization modelopt_fp4 --moe-runner-backend marlin', 'moe_runner_backend': 'MoeRunnerBackend.MARLIN'}]
+OK   J3 rank slices load with the tensor map's dtypes / shapes  [{'gate_up_proj': ('torch.uint8', (32, 8192, 2048)), 'gate_up_proj_weight_scale': ('torch.float8_e4m3fn', (32, 8192, 256)), 'down_proj': ('torch.uint8', (32, 4096, 2048)), 'down_proj_weight_scale': ('torch.float8_e4m3fn', (32, 4096, 256)), 'gate_up_proj_weight_scale_2': ('torch.float32', (32, 2)), 'down_proj_weight_scale_2': ('torch.float32', (32,)), 'gate_up_proj_input_scale': ('torch.float32', (32, 2)), 'down_proj_input_scale': ('torch.float32', (32,))}]
+OK   J4 the REAL MuseSpark1xFp4Experts (EP offset 96) takes every slice; marlin backend; expert map = one block of 32
+OK   J5 build failure in the real hook: FALLBACK, reason recorded, the process latches (_GIVE_UP)  [[fast-moe m0d] experts@96: stock Marlin (Sentinel: SENTINEL build -DOKC_NW=16 -DOKC_FAST1=0 -DOKC_EPI4=0 -DOKC_WGS=1 -DOKC_PRMTSC=1 -DOKC_SC6W=1 -DOKC_MRND=2 -D]
+OK   J6 on a refusal the hook takes stock's branch (Marlin aliases set, then the natives dropped after the repack)
+OK   J7 stub kernel: the real hook takes the FAST path with the SC6 build (bytes 0x48..0x7E) and frees the natives  [FAST SC6 [fast-moe m0d] experts@96: fast path, prmt=1 sc6=1 eager_done_a=1/0 (chunks outside/inside 4..32 tokens) stock_rounding=]
+OK   J8 the full-precision replay reproduces the module's logged self-test summary string exactly  [T1:r3.0e+00 T2:r3.0e+00 T8:3.0e+00/r3.1e+00 T<8x3:3.0e+00 iso32:7.5e+00/r7.9e+00/e7.9e+00  | T1:r3.0e+00 T2:r3.0e+00 T8:3.0e+00/r3.1e+00 T<8x3:3.0e+00 iso32:7.5e+00/r7.9e+00/e7.9e+00 ]
+OK   J9 the replay records every gate with value, bound and headroom (pooled 28-row gate present)
+OK   J10 the real class's forward runs the fast path (finite, [T, 4096] bf16)
+   (stub FAST + replay 78 s)
+OK   J11 Q2 measured all 60 layers from the fake scratch  [60]
+OK   J12 Q2 must-FAIL: a zero global scale on layer 17 rank 2 is a guard refusal there (and nowhere else)  [{2: 'global scales must be finite and positive'}]
+OK   J13 Q2 must-FAIL: an inexact post-expert norm gain on layer 44 refuses all 8 ranks  [{0: "post_expert_norm gain is not exactly 1 + bf16(w')", 1: "post_expert_norm gain is not exactly 1 + bf16(w')", 2: "post_expert_norm gain is not exactly 1 + bf16(w')", 3: "post_expert_norm gain is no]
+OK   J14 Q2 no other guard refusal (clean layers pass every guard)  [[17, 44]]
+OK   J15 Q2 must-FAIL: a sampled 0x05 scale byte on layer 50 -> LUT layer; a 0x3F byte on layer 12 -> plain PRMT; nothing else  [lut [50] prmt [12]]
+OK   J16 Q2 uses the Q1 census where the full slice exists (L59 rank 3), samples elsewhere  [{0: 'none fetched', 1: 'none fetched', 2: 'none fetched', 3: 'census (all 32 experts)', 4: 'none fetched', 5: 'none fetched', 6: 'none fetched', 7: 'none fetched'}]
+OK   J17 Q2 header check: layers 1-60 NVFP4 with the contract's shapes, not excluded; layers 0 / 61 BF16 and excluded  [[] {0: {'gate_up_proj': 'BF16', 'has_nvfp4_scale': False, 'excluded': [True, True]}, 61: {'gate_up_proj': 'BF16', 'has_nvfp4_scale': False, 'excluded': [True, True]}}]
+OK   J18 Q2 config: post_norm_eps equals the kernel's 1e-8
+OK   J19 rp_summary re-derives the real Q2 record: B3 on layers 17 (1 rank) and 44 (all 8 ranks) only, B4 on layer 50 only, PRMT layer 12 report-only, and no INVALID evidence  [[17, 44] 10 X []]
+OK   J20 Q3 front end via SGLang's own code (R and E): serving's router path by width (FP32 on bf16(h) at T <= 8, split2 BF16 hi+lo above), FusedMuseSparkRouting.forward_native, bf16_gemm_dispatch; bf16 [T, 4096], top-8 distinct of 256, renormalised weights  [{('R', 1): 'fp32 F.linear on bf16(h).float()', ('R', 8): 'fp32 F.linear on bf16(h).float()', ('R', 32): 'split2 (BF16 hi+lo)', ('R', 256): 'split2 (BF16 hi+lo)', ('E', 1): 'fp32 F.linear on bf16(h).float()', ('E', 8): 'fp32 F.linear on bf16(h).float()', ('E', 32): 'split2 (BF16 hi+lo)', ('E', 256): 'split2 (BF16 hi+lo)'} gemm Bf16GemmBackend.AUTO; SGLang's own rule on this CPU said split2(32)=False]
+OK   J21 Q3 cmp_case: identical arms give 0 gap, bit share 1, A/A 0
+OK   J22 Q5 helper: the container write listing runs (find -xdev -newer)
+OK   J23 Q5 helper: torch's default extension root resolves without TORCH_EXTENSIONS_DIR  [/root/.cache/torch_extensions]
+Q1 L1 r3: FAST SC6 mode full hook 56.339s replay=True forced_full_pass=True
+Q1 L59 r3: FAST SC6 mode short hook 52.534s replay=True forced_full_pass=True
+OK   J24 stage_q1 end to end (stub): L1 r3 FAST with the FULL sweep (serving's first layer); L59 r3 FAST with serving's later-layer sweep, seeded by layer 1's key on that rank; both recomputations reproduce the logged strings; 3 finite forwards; Marlin backend  [L1 FAST full True | L59 FAST short True layer 1 passed on this rank with this key -> serving's later-layer sweep]
+OK   J25 stage_q1: the 30 items without fetched slices are NO DATA (not a pass), verdict INCOMPLETE  [30 INCOMPLETE]
+Q1 L1 r3: FALLBACK [fast-moe m0d] experts@96: stock Marlin (RuntimeError: self-test T8: rel L2 3.024e+00 (tol 1e-12), worst row 3.211e+00 (tol 10.0) vs the stock-boundary oracle) mode full hook 50.714s replay=None forced_full_pass=None
+Q1 L59 r3: FALLBACK [fast-moe m0d] experts@96: stock Marlin (RuntimeError: self-test T8: rel L2 3.027e+00 (tol 1e-12), worst row 3.109e+00 (tol 10.0) vs the stock-boundary oracle) mode full hook 49.695s replay=None forced_full_pass=None
+OK   J26 must-FAIL: a self-test failure is a FALLBACK with the module's reason on layer 1 (full sweep) and, since layer 1 fell back (not cached), layer 59 runs the full sweep again and falls back too; the rebuilt FastMoe's recomputation shows the failing gate  [L1 FALLBACK | L59 FALLBACK full [fast-moe m0d] experts@96: stock Marlin (RuntimeError: self-test T8: rel L2 3.027e+00 (tol 1e-12), w False]
+OK   J27 rp_summary on the real Q1 record: both fallbacks are B3 blockers (serving's admission mode), the NO DATA items INCOMPLETE  [["B3 fallback in serving's admission mode (full): Q1 L1 r3: [fast-moe m0d] experts@96: stock Marlin (RuntimeError: self-test T8: rel L2 3.024e+00 (tol 1e-12), worst row 3.211e+00 (tol 10.0) vs the stock-boundary oracle)", "B3 fallback in serving's admission mode (full): Q1 L59 r3: [fast-moe m0d] experts@96: stock Marlin (RuntimeError: self-test T8: rel L2 3.027e+00 (tol 1e-12), worst row 3.109e+00 (tol 10.0) vs the stock-boundary oracle)"] []]
+OK   J28 rp_summary on the stub's 'clean' Q1 record: its reduced sweep (3 sizes) is INVALID evidence (missing gates), never a pass  [[] ["Q1 L1 r3: FAST without the recomputed gates ['T3', 'T4', 'T5', 'T6', 'T7', 'T16']"]]
+
+JUDGE_IMAGE_CPU 28/28 OK
+Wed Nov  4 11:32:34 AM UTC 2026
