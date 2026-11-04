@@ -1,0 +1,51 @@
+Wed Nov  4 03:57:21 AM UTC 2026
+$ python3 -I serving/tools/check_patch.py --selftest
+  [ok  ] clean patch: ok=True want=True
+  [ok  ] outside python/sglang: ok=False want=False
+  [ok  ] model_loader: ok=False want=False
+  [ok  ] bad extension: ok=False want=False
+  [ok  ] rename: ok=False want=False
+  [ok  ] mode change: ok=False want=False
+  [ok  ] binary: ok=False want=False
+  [ok  ] long added line: ok=False want=False
+  [ok  ] forbidden token: ok=False want=False
+  [ok  ] not a diff: ok=False want=False
+  [ok  ] size limit: 771091 bytes, ok=False want=False
+  [ok  ] 400-char added line: ok=True want=True
+  [ok  ] 401-char added line: ok=False want=False
+selftest: PASS
+rc=0
+$ python3 -I serving/tools/check_patch.py serving/release_m0d_20261104/patch.diff
+patch    serving/release_m0d_20261104/patch.diff
+size     229966 / 737280 bytes  (31.2% of 720 KB)
+files    4
+  python/sglang/srt/environ.py  (+8 lines, 1 hunks)
+  python/sglang/srt/layers/muse_spark_fp4_moe.py  (+10 lines, 2 hunks)
+  python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py  (+14 lines, 2 hunks)
+  python/sglang/srt/layers/moe/muse_spark_fast_moe.py  (+4186 lines, 1 hunks)
+lines    +4218 / -0  longest added line 367 / 400
+result   CLEAN
+rc=0
+$ ... --json
+{
+  "ok": true,
+  "size_bytes": 229966,
+  "size_limit": 737280,
+  "files": 4,
+  "paths": [
+    "python/sglang/srt/environ.py",
+    "python/sglang/srt/layers/muse_spark_fp4_moe.py",
+    "python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py",
+    "python/sglang/srt/layers/moe/muse_spark_fast_moe.py"
+  ],
+  "added_lines": 4218,
+  "removed_lines": 0,
+  "longest_added_line": 367,
+  "violations": [],
+  "warnings": []
+}
+rc=0
+added lines 4218 max bytes 367 max chars 367
+non-ASCII bytes in patch: 0
+removed lines: 0
+tabs in added lines: 0

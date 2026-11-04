@@ -1,0 +1,55 @@
+Wed Nov  4 03:56:51 AM UTC 2026
+git version 2.53.0
+# emulating okc serve diff (strings in okc 0.7.1: 'git add -N python/sglang', '--no-ext-diff', '--no-renames', '--no-color', 'git diff against the base commit', 'empty: nothing changed under python/sglang/ yet'); flags order/base ref are INFERRED, not read from source
+230147 /tmp/opencode/rel_m0d_apply/emulated.diff
+229966 /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/release_m0d_20261104/patch.diff
+460113 total
+6240c6c4f10e86d4d6ee61b983b3e751  /tmp/opencode/rel_m0d_apply/emulated.diff
+d3dc7926f67935872d8a0234ffd25c6b  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/release_m0d_20261104/patch.diff
+/tmp/opencode/rel_m0d_apply/emulated.diff /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/release_m0d_20261104/patch.diff differ: byte 196, line 5
+ python/sglang/srt/environ.py                       |    8 +
+ .../sglang/srt/layers/moe/muse_spark_fast_moe.py   | 4186 ++++++++++++++++++++
+ python/sglang/srt/layers/muse_spark_fp4_moe.py     |   10 +
+ .../layers/quantization/muse_spark_nvfp4_moe.py    |   14 +
+ 4 files changed, 4218 insertions(+)
+--- same, with -- python/sglang omitted
+6240c6c4f10e86d4d6ee61b983b3e751  -
+--- head of frozen patch
+diff --git a/python/sglang/srt/environ.py b/python/sglang/srt/environ.py
+index e6cf0dd..f339dd4 100644
+--- a/python/sglang/srt/environ.py
++++ b/python/sglang/srt/environ.py
+@@ -1766,6 +1766,14 @@
+     # Use the experimental FlyDSL split-K paged GQA kernel for Muse Spark's
+     # short-window decode layers on gfx950.
+     SGLANG_MUSE_FLYDSL_DECODE = EnvBool(False)
++    # Run the NVFP4 routed experts on layers/moe/muse_spark_fast_moe.py instead of Marlin
++    # (--moe-runner-backend marlin only); a layer that fails its load-time checks keeps Marlin.
++    SGLANG_ENABLE_MUSE_SPARK_FAST_MOE = EnvBo
+--- CRLF / NUL / trailing newline
+0
+0
+00000020: 7761 7463 6864 6f67 2e63 616e 6365 6c28  watchdog.cancel(
+00000030: 290a                                     ).
+--- header lines of all diff blocks
+1:diff --git a/python/sglang/srt/environ.py b/python/sglang/srt/environ.py
+2:index e6cf0dd..f339dd4 100644
+3:--- a/python/sglang/srt/environ.py
+4:+++ b/python/sglang/srt/environ.py
+20:diff --git a/python/sglang/srt/layers/muse_spark_fp4_moe.py b/python/sglang/srt/layers/muse_spark_fp4_moe.py
+21:index 97b1474..bdffb83 100644
+22:--- a/python/sglang/srt/layers/muse_spark_fp4_moe.py
+23:+++ b/python/sglang/srt/layers/muse_spark_fp4_moe.py
+48:diff --git a/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py b/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py
+49:index f6d450a..eb685a2 100644
+50:--- a/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py
+51:+++ b/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py
+80:diff --git a/python/sglang/srt/layers/moe/muse_spark_fast_moe.py b/python/sglang/srt/layers/moe/muse_spark_fast_moe.py
+81:new file mode 100644
+82:index 0000000..2cd954a
+83:--- /dev/null
+84:+++ b/python/sglang/srt/layers/moe/muse_spark_fast_moe.py
+python/sglang/srt/environ.py blob f339dd41abce7f1d4fa23ffdbba364f221179394
+python/sglang/srt/layers/muse_spark_fp4_moe.py blob bdffb836a629c390a569364614698534bba51027
+python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py blob eb685a260b94e0c180fc352c08f8477f14e79e27
+python/sglang/srt/layers/moe/muse_spark_fast_moe.py blob 2cd954ac36e6f4a9fa3974e26517011cf06007e9

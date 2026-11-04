@@ -1,0 +1,49 @@
+# Checks a-f on the frozen M0d patch: results and reasoning
+
+Written 2026-11-04 04:14 UTC (after `date -u`). Patch md5 `d3dc7926f67935872d8a0234ffd25c6b`; all checks CPU-only, local, no quota,
+no box/GPU. Raw output next to this file; the scripts that produced each log are kept beside it. MEASURED = a receipt here.
+
+| Check | Result | Receipt |
+|---|---|---|
+| a. Apply to clean a55ab7d5 | **PASS**: `git apply --check` rc 0 and apply rc 0; exactly 4 files change, none outside `python/sglang/`; the module is byte-identical to the overlay (36e9d2b9) and the other 3 files equal their overlay md5s; pre-image blob ids match `a55ab7d5`, post-image blob ids match | `check_a_apply.log`, `check_a_blobs.log` |
+| b. Format vs `okc serve diff` | **PASS with two harmless byte differences** (see below) | `check_b_format.log`, `check_b_alt_appliers.log` |
+| c. `check_patch.py` | **CLEAN**; `--selftest` PASS 13/13 | `check_c_rules.log` |
+| d. Default path | **PASS**: with no extra environment and the judge's flags the fast WGS path with `-DOKC_DET=1` is taken and no guard fires (details below); two box-vs-judge environment differences recorded as findings | `check_d/` |
+| e. Syntax / import | **PASS**: 4 files byte-compile on host python 3.14.4 and in the image (python 3.12.3); fresh-interpreter CPU imports OK for `environ`, `muse_spark_nvfp4_moe`, `muse_spark_fp4_moe`, `muse_spark_fast_moe` and `models.muse_spark` | `check_e_imports.log` |
+| f. Licence | **PASS**: Apache-2.0 statement at module line 7; retained NOTICE (module lines 29-61) equals `UPSTREAM_NOTICE` line for line; meets Kimi's B1 bar (see `../RULES_CHECK.md` section 5) | `check_f_licence.log` |
+| extra. `MD5SUMS_ALL` | 442/442 entries OK, md5 of the manifest `619aea4563351328769e5938fc2a6799` | `check_md5sums_all.log` |
+
+## b. Format: what `okc serve diff` produces, and the two differences
+
+`okc serve help diff` says only "write your patch to patch.diff"; `okc serve help check` says "check a patch on one short rung, unscored; --no-wait". Neither describes the format.
+`strings` on the okc 0.7.1 binary (INFERRED, not a spec) shows it runs `git add -N python/sglang` and then `git diff` with `--no-ext-diff --no-renames --no-color` and the default `a/` `b/` prefixes
+("git diff against the base commit in %s", "empty: nothing changed under python/sglang/ yet"), and sends `{"patch": "<git diff>"}` to the server, which applies "static checks".
+
+I emulated that on the applied scratch tree (`git add -N python/sglang; git diff --no-ext-diff --no-renames --no-color HEAD -- python/sglang`, git 2.53.0). The result (230,147 B) is **not** byte-identical to the frozen file (229,966 B):
+
+1. **File order.** `git diff` sorts paths, so the new module comes second; the frozen file has it last (after `quantization/muse_spark_nvfp4_moe.py`). Matters: no; the order of file sections is irrelevant to `git apply` / `patch` and to `check_patch.py`.
+2. **Hunk headers.** `git diff` appends function context (`@@ -1766,6 +1766,14 @@ class Envs:`); the frozen file has bare `@@ -a,b +c,d @@`. Matters: no; both are valid unified diffs. Verified by splitting both diffs per file: all other bytes are identical (the new-file section is byte-identical, 226,151 B each), and the three modified-file sections are equal after stripping the text after the second `@@`.
+
+Applying the frozen file: `git apply --check` OK, `git apply` OK, `patch -p1 --dry-run --fuzz=0` OK (`check_b_alt_appliers.log`). Pre- and post-image blob ids in the `index` lines are the real ones.
+A third observation: `git apply --whitespace=error --check` **fails** (rc 128, "6 lines add whitespace errors"), because the module's retained NOTICE copies `UPSTREAM_NOTICE`'s lines that end in a single trailing space (`# `). The default mode (`warn`)
+accepts it. An `okc serve diff` output would carry the same six lines (same content). Unknown whether the judge applies with strict whitespace; if it did, every diff containing these lines would be rejected, including one made by `okc serve diff` itself. Recorded as finding F2.
+
+## d. The default path
+
+Environment and method: judge image `lmsysorg/sglang:dev-muse-spark-open`, `--network none --read-only`, `CUDA_VISIBLE_DEVICES=` (torch 2.14.1+cu130, no GPU), the scratch export of a55ab7d5 + the frozen patch mounted read-only as `PYTHONPATH`.
+The only `SGLANG_*` variables present are the image's own build tags (`SGLANG_IMAGE_TAG`, `SGLANG_BUILD_COMMIT`, `SGLANG_BUILD_URL`, `SGLANG_RUST_BUILD_MODE`); none of ours is set (`check_d/run1.out`, line `A.env_matching...`).
+
+1. **Switch defaults (MEASURED, `run1.out`).** `SGLANG_ENABLE_MUSE_SPARK_FAST_MOE` = True; `..._EAGER_DONE_A` = True; `..._EAGER_DONE_A_SMALL_T` = False; `_arm_a()` resolves to `(True, False)`; the module reads no environment variable of its own (`G.os.environ/getenv reads: []`).
+2. **The judge's flags (MEASURED).** `--tp-size 8 --ep-size 8 --quantization modelopt_fp4 --moe-runner-backend marlin`, DFLASH, hierarchical cache etc. parsed with `ServerArgs.add_cli_args`: `enable_two_batch_overlap` False, `enable_single_batch_overlap` False, `enable_pdmux` False, `moe_dp_size` 1, `moe_a2a_backend` none. Published (`ServerArgs(model_path="dummy", tp_size=8, ep_size=8, quantization="modelopt_fp4", moe_runner_backend="marlin")`, which resolves offline): `get_exec().overlap.*` and `get_disagg().enable_pdmux` are all False, parallel widths (tp, ep, moe_tp, moe_dp) = (8, 8, 1, 1). The namespace paths the guard reads exist (`exec.overlap`, `disagg`). No code in `arg_groups/` writes these three fields (grep, no assignment; they are only read).
+3. **Guards (MEASURED).** `_check_serving_mode()` on the published judge context returns `None`. Negative controls on the same function: each of the three flags set True returns its refusal text; an unpublished context returns "server config unreadable". Expert TP: `derive_parallel_widths(tp=8, ep=8)` gives `moe_tp_size` 1, so `expert_tp` is False.
+4. **The real class (MEASURED, `run2.out`).** The real `MuseSpark1xFp4Experts` (tp8/ep8, `num_experts` 256, 32 local experts, offsets 0, 32, ..., 224, hidden 4096, inter 4096, top-8, BF16, real `ModelOptFp4Config` group 16, real `MuseSpark1xRMSNormWithInputScale` with eps 1e-8) was built for **all 8 EP ranks**; `_check_ep`, `_check_norm`, `_check_shapes`, `_check_layer`, `_check_serving_mode` and `_kernel_norm_weight` all pass, and `prepare_layer` runs up to the extension build, where a sentinel replaces `_load_kernel` and shows the exact defines it would hand to nvcc:
+   `-DOKC_NW=16 -DOKC_FAST1=0 -DOKC_EPI4=0 -DOKC_WGS=1 -DOKC_PRMTSC=1 -DOKC_SC6W=1 -DOKC_MRND=2 -DOKC_DET=1`.
+   Stand-ins, stated honestly: `torch.cuda.is_available`, capability (9,0) and an SM count of 132 are faked; the layer tensors are CPU tensors whose Python-level `is_cuda` reports True; no kernel is built or run.
+5. **DET reaches nvcc (MEASURED + AST read).** `#define OKC_DET 0` is the CUDA default (`K:1964`); the only place that builds define tuples is `_module_defines` (`K:3652-3653`, appends `-DOKC_MRND=2 -DOKC_DET=1`); the only call sites of the builder are `_load_kernel` -> `_child_build` (AST: `_child_build` at `K:3741`, `_load_kernel` at `K:4137`); nothing calls `_ext()` with the default tuple. All three scale-suffix states (SC6, plain PRMT, LUT) times both Arm A builds carry `-DOKC_DET=1` (`run1.out`, section F). With defaults (True, False) there are two distinct builds per scale state (DAI on / `-DOKC_WGSDAI=0`).
+6. **vs the box's `default` configuration (MEASURED, `check_d/box_vs_judge_default.log`).** The defines of the box's three M0d prepares (`QUAL/01_build/run/stage_build.json`) are identical to the tuples the judge default produces, for all three scale states. The box pinned `_ARM_A` to `CONFIGS["default"] = (True, False)`, the same as the env-resolved default. The box published `ServerArgs(model_path="dummy")` (TP1/EP1 defaults; guard flags all False), the judge has tp8/ep8 with the same False flags.
+
+   Settings the box set that the judge will not set (finding F4): `TORCH_EXTENSIONS_DIR`, `HOME`, `TRITON_CACHE_DIR` (fresh, writable per-run directories), `MAX_JOBS=2`, `PYTHONDONTWRITEBYTECODE`, `PYTHONUNBUFFERED`, `--user 1001:1001`, `--ipc=host`, `--ulimit memlock=-1`, `--gpus all`; also `M0_BOX_LOCAL=0`, `M0_BOX_FORCE_FAIL=` (box-script knobs only). Consequence: the judge's torch extension build directory is wherever its default points (usually `$HOME/.cache/torch_extensions`). If that directory is not writable or nvcc is unusable, the build child fails; the module then latches `_GIVE_UP` and **every layer silently serves stock Marlin** (a log warning, no error). Stock Marlin itself JIT-builds at runtime in that image (MEASURED cold stock T1 first call 214.88 s with an active ninja/nvcc, `QUAL/OPERATOR_REPORT.md`), so the judge's build path very probably works (CLAIMED inference). `MAX_JOBS` only changes ninja's parallelism (startup time, not behavior); the box's cold extra builds took 124.5 s wall for 10 variants. The hang watchdog's message tells an operator to relaunch with `SGLANG_ENABLE_MUSE_SPARK_FAST_MOE=0`; the judge cannot do that (`K:3748-3754`).
+
+   Differences that are not settings but matter for expectations: the box used a single H200 with synthetic weights, stand-in layers and `publish(..., role="test")`; the judge has 8 ranks, NCCL, real weights and the real loader calling `_process_weights_for_marlin` (`model_loader/loader.py` `postprocess_weights`, unmodified).
+
+Not run (and not runnable locally): real checkpoint tensors through the guards and the startup self-test (the pooled small-T gate has 1.32x headroom on synthetic weights, `QUAL/06_startup/run/stage_startup.json` layer 0 `small_t.pooled_headroom`; a layer that misses a gate stays on stock Marlin, which is safe and slower; the first failure of a build or a deadline latches stock for the rest of the process).

@@ -1,0 +1,18 @@
+# 1. defines handed to nvcc: judge default (CPU run of the patched module) vs the box's M0d 'default' prepares
+  box prepare prmt=True sc6=True: identical to judge-default tuples (prmt=1 sc6=1): True
+  box prepare prmt=True sc6=False: identical to judge-default tuples (prmt=1 sc6=0): True
+  box prepare prmt=False sc6=False: identical to judge-default tuples (prmt=0 sc6=0): True
+# 2. guard flags the box published: {'enable_two_batch_overlap': False, 'enable_single_batch_overlap': False, 'enable_pdmux': False} | judge flags published (run1): [False, False, False]
+# 3. Arm A: box pinned mod._ARM_A = CONFIGS['default'] = (True, False); judge default resolves to [True, False]
+# 4. box variant/module md5: 36e9d2b9711455b78be3d1de0f9525e4 ; tree module: /tmp/m0qual_tree_D3zSnK/python/sglang/srt/layers/moe/muse_spark_fast_moe.py
+# 5. env vars the box set inside the container (name=value):
+    PYTHONPATH=/tmp/m0qual_tree_D3zSnK/python
+    HOME=/tmp/m0qual_cache_yPOHvF/home
+    TORCH_EXTENSIONS_DIR=/tmp/m0qual_cache_yPOHvF/torch_ext
+    TRITON_CACHE_DIR=/tmp/m0qual_cache_yPOHvF/triton
+    PYTHONDONTWRITEBYTECODE=1
+    PYTHONUNBUFFERED=1
+    MAX_JOBS=2
+    M0_BOX_LOCAL=0
+    M0_BOX_FORCE_FAIL=
+# 6. other docker options: ['--pull=never', '--name', '--gpus', '--ipc=host', '--ulimit', '--user', '--signal=TERM', '--kill-after=30s', '--out']

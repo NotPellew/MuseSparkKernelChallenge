@@ -221,3 +221,11 @@ Stage 2 development starts **only after** these three steps pass on the `okc-h20
 - MEASURED startup: 60 prepares 34.35 s (first 4.77 s, later median 0.50 s), banks 49.2 GiB, scratch 0.153 GiB. Cold stock T1 first call 214.9 s (stock Marlin build, ninja/nvcc).
 - NOT RUN: real weights, TP8/EP8, exact-token agreement, throughput, TTFT. The first evidence on those is the 8-GPU helper `box/full_depth_8gpu.sh` (rental, needs Yannic's yes) or `okc serve check` after opening (c=16 only).
 - REVISIT: A/A offset at T8/T32, if the small-T ratio ever decides between M0c and M0d. M0c is frozen as the fallback, but it failed the T8 chain test on nondeterminism, so it is not an equivalent candidate.
+
+## M0d release package and final reviews, 2026-11-04 (`serving/release_m0d_20261104/`)
+
+- Frozen patch d3dc7926. Sol and Kimi: READY-WITH-RISKS for the first unscored `okc serve check`, not for a scored submit. No patch blocker.
+- MEASURED (Kimi K1, numerics JSON): M0d's gap to stock is systematically larger than stock's own A/A noise (T128 worst batch 7.05e-4 vs 2.84e-4; T8 7.49e-4 vs 0). The judge's bar is self-calibrated and real-weight agreement is unmeasured, so no probability is defensible. "M0d passes the first check" is not an expectation we hold.
+- MEASURED (source): fallback to stock is per layer, per process, no cross-rank vote; a green check can be partly or wholly stock, and speed cannot prove coverage. Fallback itself is safe by source inspection (same BF16 partial and all-reduce), but mixed states are untested. Import and watchdog-start failures escape the fallback.
+- MEASURED (source): the judge's speculative graph widths are T = 8, 16, 24, ... 64, 80, 96, ... 256; T24, 40, 48, 56, 80, 96, 112, 144, 160, 176, 192, 208, 224, 240 have no direct numeric case (Kimi K4). REVISIT if a box session is ever approved.
+- Do not run `okc serve diff` in `serving/sglang`: its working tree holds an older overlay.
