@@ -1,0 +1,67 @@
+{
+ "variant": "m0b",
+ "checks": [
+  {
+   "check": "parent never called load_inline",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "check": "parent import with the build lock held elsewhere < 30 s",
+   "ok": true,
+   "detail": "import 0.00s after a 28.0s child build"
+  },
+  {
+   "check": "build lock still held elsewhere during the parent load",
+   "ok": true,
+   "detail": "/tmp/b1_ext_s5_3nx5k/sgl_msfm_m0b_ced87258_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_sc6w1_okc_mrnd1_okc_dq71_sm120/lock"
+  },
+  {
+   "check": "registered under _ext's key incl. DQ7",
+   "ok": true,
+   "detail": "('-DOKC_MRND=1', '-DOKC_DQ7=1')"
+  },
+  {
+   "check": "PDL initialised off by the parent",
+   "ok": true,
+   "detail": "[0]"
+  },
+  {
+   "check": "second load and _ext() reuse it, no new child, no load_inline",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "imported library runs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "control: load_inline in a fresh process blocks on that lock",
+   "ok": true,
+   "detail": "still waiting on the lock after 25 s (killed)"
+  },
+  {
+   "check": "build child primary contexts (report)",
+   "ok": true,
+   "detail": "[0]"
+  },
+  {
+   "check": "2 s build deadline -> _StartupDeadline",
+   "ok": true,
+   "detail": "_StartupDeadline('extension build exceeded 2s (child process group killed)') after 2.0s"
+  },
+  {
+   "check": "killed child's process group has no live member",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "pre-fix code (reviewed_r1) calls load_inline in the parent: the check turns red on it",
+   "ok": true,
+   "detail": "load_inline calls 1"
+  }
+ ],
+ "ok": true,
+ "seconds": 57.6
+}

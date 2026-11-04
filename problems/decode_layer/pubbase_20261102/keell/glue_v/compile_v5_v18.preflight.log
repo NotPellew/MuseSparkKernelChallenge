@@ -1,0 +1,21 @@
+extract  compile_v5_v18.py
+compile  2 unique device TUs, jobs=1
+  ok    moe_tiny              0.7s  1 kernels
+  ok    moe_tiny2             0.4s  1 kernels
+PASS  compile_v5_v18.py  2.2s
+
+static
+  PASS  size  979 bytes
+  PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             1 kernels     0.7s     15 KiB source
+  PASS  moe_tiny2            1 kernels     0.4s      7 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           void qb_e12dcf82a592343f::qb_kernel<64, 36, 128, 3, 8, 539, 5... regs   90 spill    0/0    stack     0 smem       0 instr   1377 MBAR   1 FENCE   2 BAR   6 ARR  15 HG   4 LDS   37 LDG    0 STG   5 SMAX  0 cta  2 lda   0 war   0
+  moe_tiny2          void ol_projection<128, 128, 4, 3, 1, 1, 1>(CUtensorMap_st, C... regs   90 spill    0/0    stack     0 smem       0 instr    575 MBAR   0 FENCE   1 BAR   3 ARR   6 HG   8 LDS    5 LDG    0 STG   5 SMAX  0 cta  2 lda   0 war   0
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/keell/glue_v/compile_v5_v18.preflight.json

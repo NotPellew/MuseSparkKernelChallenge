@@ -1,0 +1,143 @@
+mode current: box driver /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/box/m0_box.py, 8-GPU client /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/box/full_depth_client.py
+M0QUAL build START 2026-11-03T09:34:09Z out=/tmp/m0fix_9p4z1q_s/run local=0
+M0QUAL build VERDICT FAIL
+OK  stage verdict FAIL -> exit 1 (got 1)
+M0QUAL build START 2026-11-03T09:34:09Z out=/tmp/m0fix_pb_kxkrw/run local=0
+M0QUAL build VERDICT INVALID
+OK  stage verdict INVALID -> exit 3 (got 3)
+M0QUAL build START 2026-11-03T09:34:09Z out=/tmp/m0fix_yfvdj3jn/run local=0
+M0QUAL build VERDICT PASS
+OK  stage verdict PASS -> exit 0 (got 0)
+M0QUAL build START 2026-11-03T09:34:09Z out=/tmp/m0fix_w3qslwwm/run local=0
+M0QUAL build VERDICT REPORT
+OK  stage verdict REPORT -> exit 0 (got 0)
+M0QUAL build START 2026-11-03T09:34:09Z out=/tmp/m0fix_ngc16tie/run local=0
+M0QUAL build VERDICT CRASH (RuntimeError: boom)
+OK  stage CRASH -> nonzero exit (got 4)
+OK  summary: clean complete inventory -> exit 0, QUALIFICATION PASS (got 0, PASS)
+OK  summary: numerics FAIL (exit 1) -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: missing soak verdict -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: skipped startup -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: soak PASS without mandatory_soak_complete -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: timing with an INVALID P4 log (round 6: reported) -> exit 0, QUALIFICATION PASS (got 0, PASS)
+OK  summary: controls clock log INSUFFICIENT (round 6: reported) -> exit 0, QUALIFICATION PASS (got 0, PASS)
+OK  summary: numerics clock log INVALID (the H200 rerun's power-cap dips) (round 6: reported) -> exit 0, QUALIFICATION PASS (got 0, PASS)
+OK  summary: nsys without its report -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: partial request (stages 1,2) clean -> exit 0, QUALIFICATION PARTIAL (got 0, PARTIAL)
+OK  summary: timing per-round clock rule INVALID -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: timing JSON without a clock rule -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: timing shapes miss serving T256 (R-S B-R6-2, summary re-check) -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: timing shapes duplicate T8 -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: timing T32 with too few clean rounds (499 of 1000) -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary with the round-5 clock switches: numerics clock log INVALID -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary with the round-5 clock switches: timing with an INVALID P4 log -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  launcher refuses --inject-fail without --local (exit 2, before any work) (rc 2)
+OK  nsys: every graph's inputs (x, ids, weights) alive at its replay (dead input indices: [])
+OK  soak_one: clean run -> PASS (pass=True, fail=0, synced_fail=0)
+OK  soak_one: NaN in a later synced control (replay 5 = input 1, repeat 2) -> FAIL (pass=False, fail=0, synced_fail=1)
+OK  soak_one: NaN in a queued output (replay 12) -> FAIL (pass=False, fail=1, synced_fail=0)
+OK  soak_one: nonzero output for the no-local input -> FAIL (pass=False)
+OK  numerics_verdict: clean cases -> PASS (got PASS; [])
+OK  numerics_verdict: NaN vs-oracle metric -> FAIL (got FAIL; ['m0c default board@96 T8: vs oracle nan, worst row 1.00e-03'])
+OK  numerics_verdict: NaN row metric -> FAIL (got FAIL; ['m0c default board@96 T8: vs oracle 4.00e-04, worst row nan'])
+OK  numerics_verdict: x2^-20 case far from stock, close to the oracle (T3: oracle-gated, stock defect reported) -> PASS (got PASS; [])
+OK  numerics_verdict: x2^-20 case far from the oracle (still oracle-gated) -> FAIL (got FAIL; ['m0c default board@96 x2^-20_T32: vs oracle 5.00e-03, worst row 1.00e-03'])
+OK  numerics_verdict: x2^-8 case far from stock (stock-gated, no exemption) -> FAIL (got FAIL; ['m0c default board@96 x2^-8_T32: batch vs stock 1.00e+00 > bound 0.0015 (stock A/A 0.0)'])
+OK  numerics_verdict: one row vs stock above max(floor, 4 x A/A) -> FAIL (got FAIL; ['m0c default board@96 T8: row vs stock 8.00e-03 > bound 0.0075 (stock A/A 0.0)'])
+OK  numerics_verdict: isolated expert vs stock above its bound -> FAIL (got FAIL; ['m0c default board@96 iso32: expert vs stock 5.00e-03 > bound 0.004 (stock A/A 0.0)'])
+OK  numerics_verdict: bit-identical share below stock A/A - 0.10 -> FAIL (got FAIL; ['m0c default board@96 T8: bit-identical vs stock 0.850 < stock A/A 1.0000 - 0.1'])
+OK  numerics_verdict: non-finite stock A/A arm -> FAIL (got FAIL; ['m0c default board@96 T8: the stock A/A arm is not finite'])
+OK  numerics_verdict: NaN vs-stock metric -> FAIL (got FAIL; ['m0c default board@96 T8: batch vs stock nan > bound 0.0015 (stock A/A 0.0)'])
+OK  numerics_verdict: M0 control far from stock (report only) -> PASS (got PASS; [])
+OK  numerics_verdict: oracle-only layout (no stock comparator) -> PASS (got PASS; [])
+c=4: 40/40 requests in 0.0s, 8546659.8 tok/s, TTFT median 0.100s, 0 problems
+OK  full_depth run: complete fake run -> exit 0 (rc 0)
+c=4: 31/40 requests in 0.0s, 12372622.7 tok/s, TTFT median 0.100s, 2 problems
+  RUN PROBLEM worker error: ConnectionError: injected
+  RUN PROBLEM 31 rows, expected 40
+OK  full_depth run: a worker error -> exit 1 (rc 1)
+c=4: 40/40 requests in 0.0s, 10830072.0 tok/s, TTFT median 0.100s, 1 problems
+  RUN PROBLEM short/0/1: 219 completion tokens, 219 logprob tokens (want 220)
+OK  full_depth run: a 219-token reply -> exit 1 (rc 1)
+c=4: 40/40 requests in 0.0s, 11260123.1 tok/s, TTFT median 0.100s, 6 problems
+  RUN PROBLEM long2k/0/0: first-turn prompt 100 tokens < 2100
+  RUN PROBLEM long16k/0/0: first-turn prompt 100 tokens < 16500
+  RUN PROBLEM long2k/1/0: first-turn prompt 100 tokens < 2100
+  RUN PROBLEM long16k/1/0: first-turn prompt 100 tokens < 16500
+  RUN PROBLEM long2k/2/0: first-turn prompt 100 tokens < 2100
+  RUN PROBLEM long2k/3/0: first-turn prompt 100 tokens < 2100
+OK  full_depth run: long-class prompts shorter than their class -> exit 1 (rc 1)
+OK  full_depth compare: identical -> exit 0 (rc 0)
+OK  full_depth compare: one missing request -> exit 1 (rc 1)
+OK  full_depth compare: one text mismatch -> exit 1 (rc 1)
+OK  full_depth compare: TTFT 3x the reference -> exit 1 (rc 1)
+OK  full_depth compare: one 219-token reply -> exit 1 (rc 1)
+OK  full_depth layers: all 8 ranks x 60 layers fast -> exit 0 (rc 0)
+OK  full_depth layers: one rank with 59 layers -> exit 1 (rc 1)
+OK  full_depth layers: a stock fallback line -> exit 1 (rc 1)
+OK  full_depth layers: a Traceback -> exit 1 (rc 1)
+OK  full_depth layers: stock arm with no fast-MoE line -> exit 0 (rc 0)
+OK  full_depth layers: stock arm that logged fast-MoE -> exit 1 (rc 1)
+OK  build stage: a failed build keeps its original child's complete output (error line + all 5,000 stdout chars), one build child only (full_log build_fail_m0b_9.log, children 1)
+OK  round 7 permanent must-FAIL: R-S's shared decoder-scale mutation exactly as R-S built it (M0b module oracle functions, corrupted _dequant, kernel == wrong oracle) -> FAIL on the independent reference AND the round-5 bit floor (got FAIL; indep 0.7998, vs stock bit 0.7998, wrong vs right oracle 0.7998)
+OK  ... and with a reference that shared the bug, the round-5 bit floor alone -> FAIL (got FAIL; ['m0c default late@96 x2^-8_T32: bit-identical vs stock 0.800 < stock A/A 1.0000 - 0.1'])
+OK  round 7 permanent must-FAIL: the same mutation under M0c's stock-scale semantics, accumulators at 1.125 x 2^-7 (visible after rounding) -> FAIL on the independent reference AND the round-5 bit floor (got FAIL; indep 0.7998, vs stock bit 0.7998, wrong vs right oracle 0.7998)
+OK  documented: R-S's exact construction under M0c semantics is output-invisible (wrong == right M0c oracle bit for bit), so the candidate's output there IS the correct one (wrong vs right oracle 1.0000, vs stock 1.0000)
+OK  round-7 rule: R-K's no-subnormal case (exact == stock-scale model, zero subnormal share, 0.89 vs stock) -> FAIL (got FAIL; ['m0c default board@96 T8: bit-identical vs stock 0.890 < stock A/A 1.0000 - 0.1'])
+OK  round-7 rule: the H200 M0b values as a candidate (0.8846 vs stock) -> FAIL (round-5 floor, exactly) (got FAIL; ['m0c default late@96 x2^-8_T32: bit-identical vs stock 0.885 < stock A/A 1.0000 - 0.1'])
+OK  round-7 rule: a candidate at the H200 case reproducing stock's rounding (0.975 vs stock) -> PASS (got PASS; [])
+OK  round-7 rule: independent reference differs from the module oracle (0.9999) -> FAIL (got FAIL; ["m0c default board@96 T8: the box's independent reference differs from the module oracle (bit-identical 0.9999, must be exactly 1)"])
+OK  round-7 rule: independent-reference identity missing -> FAIL (got FAIL; ['m0c default board@96 T8: no independent-reference identity recorded'])
+OK  round-7 rule: independent-reference identity NaN -> FAIL (got FAIL; ["m0c default board@96 T8: the box's independent reference differs from the module oracle (bit-identical nan, must be exactly 1)"])
+OK  round-7 rule: bit share above 1 (1.1) -> FAIL (got FAIL; ['m0c default board@96 T8: bit-identical vs stock 1.100 < stock A/A 1.0000 - 0.1'])
+OK  round-7 rule: bit share negative -> FAIL (got FAIL; ['m0c default board@96 T8: bit-identical vs stock -1.000 < stock A/A 1.0000 - 0.1'])
+OK  round-7 rule: M0b control at the H200 case (report only) next to a clean candidate -> PASS (got PASS; [])
+OK  round-7 rule: round-6 relaxation fields cannot rescue a low share (exact 0.8735, stock-scale 0.9932, share 0.8846) -> FAIL (got FAIL; ['m0c default late@96 x2^-8_T32: bit-identical vs stock 0.885 < stock A/A 1.0000 - 0.1'])
+OK  control: reviewed_r6's driver PASSES R-K's no-subnormal case (the defect round 7 removes) (got PASS)
+OK  ref_bf16 == torch's FP64 -> FP32 -> BF16 (bit for bit, signed zeros and ties incl.) (0 differ)
+OK  ref_stock_first (own floor-based round-half-even) == the M0c module's _stock_first (bit for bit, signs of zero incl.) (0 differ)
+OK  ref_dequant (own E2M1 table, nibble order, E4M3 decode) == the module's _dequant 
+OK  ref_reference (stock-scale) == the M0c module oracle, ref_reference (exact) == the M0b module oracle, bit for bit (down-GEMM outputs below 2^-7: 13.9 %) (M0c 1.0, M0b 1.0, M0c vs M0b oracle 0.9184)
+OK  clock rule: steady at the expected 1980 MHz, no slowdown bit -> VALID, every round clean []
+OK  clock rule: one measured-size dip (0.4 s power cap) in a 3.5 s bucket -> VALID (T32 clean 743 ~ 743)
+OK  clock rule: two 0.4 s dips in one serving bucket -> INVALID ['T32: 485 clean of 1000 rounds (need 500)']
+OK  must-FAIL (R-K B-R6-2): every read at 1965 MHz, no slowdown bit, expected 1980 -> INVALID (was VALID in round 6) ['T8: 0 clean of 20 rounds (need 20)']
+OK  clock rule: one bucket at an off clock (1965 MHz, no bit) -> INVALID ['T8: 0 clean of 1000 rounds (need 500)']
+OK  must-FAIL: a majority-low clock (3 of 4 buckets at 1965 MHz) -> INVALID ['T8: 0 clean of 200 rounds (need 100)']
+OK  clock rule: no independent expected clock -> INVALID ['no independent expected SM clock']
+OK  clock rule: no NVML reads -> INVALID 
+OK  must-FAIL (R-S B-R6-2): only T8 timed (30 clean rounds) -> INVALID (was VALID in round 6) ['serving T32 timed 0 times (exactly once required)', 'serving T128 timed 0 times (exactly once required)']
+OK  must-FAIL: serving T256 missing -> INVALID ['serving T256 timed 0 times (exactly once required)']
+OK  must-FAIL: serving T8 timed twice -> INVALID ['serving T8 timed 2 times (exactly once required)']
+OK  clock rule: the 0.25 s window edges (mask [True, False, False, False, True])
+OK  timing stats: clean-round medians drop the dirty round; all-round stats kept 
+OK  timing stage: a clean stub run over all serving buckets -> REPORT, exit 0 (rc 0, verdict REPORT, why None)
+OK  timing stage: NVML init failure -> INVALID, exit 3 (not CRASH) (rc 3, verdict INVALID, why ['NVML init: RuntimeError: NVML Shared Library Not Found'])
+OK  timing stage: an NVML read failure mid-run -> INVALID, exit 3 (not CRASH), rounds so far kept (rc 3, verdict INVALID, why ['serving T32 timed 0 times (exactly once required)', 'serving T128 timed 0 times (exactly once required)', 'serving T25, 24 rounds kept)
+OK  timing stage: a persistent 1965 MHz clock (expected 1980) -> INVALID, exit 3 (rc 3, verdict INVALID, why ['T8: 0 clean of 30 rounds (need 20)', 'T32: 0 clean of 30 rounds (need 20)', 'T128: 0 clean of 30 rounds (need 20)', 'T)
+OK  timing stage: only T8 timed -> INVALID, exit 3 (rc 3, verdict INVALID, why ['serving T32 timed 0 times (exactly once required)', 'serving T128 timed 0 times (exactly once required)', 'serving T25)
+OK  inventory: complete planned inventory (453 cases) -> PASS (got PASS; [])
+OK  inventory: empty M0b case list after a successful prepare -> FAIL (got FAIL; ["453 of 453 expected m0c cases missing, e.g. [('default', 'board', 0, 'T1'), ('default', 'board', 0, 'T1024'), ('default', 'board', 0, 'T1024skew')]"])
+OK  inventory: only M0 control cases -> FAIL (got FAIL; ["453 of 453 expected m0c cases missing, e.g. [('default', 'board', 0, 'T1'), ('default', 'board', 0, 'T1024'), ('default', 'board', 0, 'T1024skew')]"])
+OK  inventory: one planned case missing -> FAIL (got FAIL; ["1 of 453 expected m0c cases missing, e.g. [('default', 'lut', 96, 'nolocal8')]"])
+OK  inventory: one case duplicated -> FAIL (got FAIL; ["1 m0c cases outside the plan or duplicated, e.g. [('default', 'board', 0, 'T1')]"])
+OK  inventory: a board case without its stock comparator -> FAIL (got FAIL; ['m0c default board@0 T1: no stock comparator (none: lost)'])
+OK  inventory: the tiny case without its stock-defect label -> FAIL (got FAIL; ['m0c default board@0 x2^-20_T32: the tiny case lacks its reported-stock-defect label'])
+OK  inventory: no expected inventory recorded -> FAIL (got FAIL; ['no expected m0c case inventory recorded'])
+OK  inventory: a shrunk 'full' plan (count != 453) -> FAIL (got FAIL; ['expected inventory has 452 cases, pre-registered 453'])
+OK  inventory: quick (local) inventory, complete -> PASS (got PASS; [])
+OK  mixed soak: a failure only in a synced control FAILs (pass=False, queued fail=0, synced_fail=[{'slot': 0, 'input': 0, 'finite': False}])
+OK  mixed soak: that synced-only failure keeps a raw witness holding the failing observation (witness files ['witness_mixed_synced_slot0_input0.pt'], NaN kept True)
+OK  compare: complete, identical -> exit 0 (rc 0)
+OK  compare: empty evidence on both sides -> exit 1 (rc 1)
+OK  compare: the same one-request subset on both sides -> exit 1 (rc 1)
+OK  compare: 220 usage tokens but no logprob arrays -> exit 1 (rc 1)
+OK  compare TTFT p90 gate: only long-context TTFT 100x slower (R-K regression) -> exit 1 (rc 1)
+OK  compare TTFT p90 gate: only long-context TTFT 3x slower -> exit 1 (rc 1)
+OK  compare TTFT p90 gate: only first-turn TTFT 3x slower -> exit 1 (rc 1)
+OK  compare TTFT p90 gate: TTFT identical -> exit 0 (rc 0)
+OK  8-GPU launcher: every docker run carries --pull=never (4 docker run lines)
+OK  8-GPU launcher refuses an absent image (exit 2) before allocating results (rc 2: image m0fixture/absent:never absent locally (never pulled here))
+OK  8-GPU launcher refuses a differently pinned image ID (exit 2) before allocating results (rc 2: 7bb2b0a, pinned sha256:0000000000000000000000000000000000000000000000000000000000000000 (pass --image-id to pin another))
+OK  8-GPU launcher: no results directory allocated by the refused runs 
+BOX_FIXTURES current: 118/118 OK

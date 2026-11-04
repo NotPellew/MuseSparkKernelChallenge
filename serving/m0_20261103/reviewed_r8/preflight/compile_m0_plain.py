@@ -1,0 +1,20 @@
+"""Compile-only adapter (dev/tools/preflight.py): the generated M0 module, WGS + PRMTSC (and the LUT build via the fallback slot). NEVER submit."""
+from pathlib import Path
+import importlib.util
+p = (Path(__file__).resolve().parent / '../out/overlay/python/sglang/srt/layers/moe/muse_spark_fast_moe.py').resolve()
+spec = importlib.util.spec_from_file_location('m0_plain_pf', p)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+_ext = m._ext
+
+
+def prepare(weights):
+    raise RuntimeError("compile-only adapter")
+
+
+def kernel_fn(data, state):
+    raise RuntimeError("compile-only adapter")
+
+
+def _main_defines(sfx):
+    return tuple(m.MAIN_DEFINES) + () + (() if sfx else ('-DOKC_PRMTSC=1',))

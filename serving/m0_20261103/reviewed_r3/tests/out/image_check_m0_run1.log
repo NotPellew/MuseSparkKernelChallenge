@@ -1,0 +1,49 @@
+== CUDA ==
+CUDA Version 13.0.3
+B OK  shapes accepted None
+B OK  ep accepted None
+B OK  norm accepted None
+B OK  non-SM90 refused needs an SM90 device (the WGS build is sm_90a wgmma)
+B OK  group 32 refused 
+B OK  expert tp refused 
+B OK  offset 240 refused local expert range [240, 272) outside 256 experts
+B OK  permuted expert map refused 
+B OK  missing param refused 
+B OK  negative global scale refused 
+B OK  norm gain exact 
+B OK  plain bank: aliased slots 
+B OK  plain bank: bytes 905969664 B = 864.0 MiB (want 864.0)
+B OK  plain bank: _copy_gib counts it once 0.8438 GiB
+B OK  sc6 bank: aliased slots 
+B OK  sc6 bank: bytes 880803840 B = 840.0 MiB (want 840.0)
+B OK  sc6 bank: _copy_gib counts it once 0.8203 GiB
+[fast-moe m0] experts@96: stock Marlin (needs an SM90 device (the WGS build is sm_90a wgmma))
+B OK  prepare_layer falls back off-SM90 
+B OK  layer untouched after fallback 
+B BAD load hook calls prepare_layer without a layout 
+B OK  forward hook returns fast_moe.forward 
+B OK  env default on 
+B OK  no layout env var 
+A fp64 spot T1: FP32-oracle vs FP64-oracle rel 2.72e-04
+A fp64 spot T4: FP32-oracle vs FP64-oracle rel 3.07e-04
+A T1 lo0           BAD oracle-vs-Marlin 5.94e-03  (old FP32 ref 5.29e-03)  max|d| 7.81e-03  bit-equal 0.283  94.65s
+A T4 lo0           BAD oracle-vs-Marlin 5.82e-03  (old FP32 ref 5.08e-03)  max|d| 7.81e-03  bit-equal 0.286  0.34s
+A T8 lo0           BAD oracle-vs-Marlin 5.99e-03  (old FP32 ref 5.22e-03)  max|d| 8.79e-03  bit-equal 0.285  0.51s
+A T16 lo0          BAD oracle-vs-Marlin 5.86e-03  (old FP32 ref 5.13e-03)  max|d| 9.77e-03  bit-equal 0.287  0.36s
+A T32 lo0          BAD oracle-vs-Marlin 5.90e-03  (old FP32 ref 5.15e-03)  max|d| 9.77e-03  bit-equal 0.287  0.53s
+A T64 lo0          BAD oracle-vs-Marlin 5.91e-03  (old FP32 ref 5.18e-03)  max|d| 9.77e-03  bit-equal 0.285  0.38s
+A T128 lo0         BAD oracle-vs-Marlin 5.90e-03  (old FP32 ref 5.16e-03)  max|d| 1.56e-02  bit-equal 0.286  0.37s
+A T256 lo0         BAD oracle-vs-Marlin 5.90e-03  (old FP32 ref 5.16e-03)  max|d| 1.56e-02  bit-equal 0.286  0.38s
+A T16 skewed lo0   BAD oracle-vs-Marlin 5.66e-03  (old FP32 ref 5.01e-03)  max|d| 7.81e-03  bit-equal 0.303  0.05s
+A T8 no local lo0  OK  oracle-vs-Marlin 0.00e+00  (old FP32 ref 0.00e+00)  max|d| 0.00e+00  bit-equal 1.000  0.0s
+A T1 lo96          BAD oracle-vs-Marlin 5.90e-03  (old FP32 ref 5.10e-03)  max|d| 7.81e-03  bit-equal 0.283  0.09s
+A T8 lo96          BAD oracle-vs-Marlin 5.94e-03  (old FP32 ref 5.21e-03)  max|d| 9.22e-03  bit-equal 0.284  0.33s
+A T32 lo96         BAD oracle-vs-Marlin 5.90e-03  (old FP32 ref 5.14e-03)  max|d| 1.07e-02  bit-equal 0.287  0.37s
+A T128 lo96        BAD oracle-vs-Marlin 5.90e-03  (old FP32 ref 5.15e-03)  max|d| 1.17e-02  bit-equal 0.285  0.38s
+A T1 lo224         BAD oracle-vs-Marlin 5.98e-03  (old FP32 ref 5.22e-03)  max|d| 7.81e-03  bit-equal 0.286  0.07s
+A T8 lo224         BAD oracle-vs-Marlin 5.90e-03  (old FP32 ref 5.21e-03)  max|d| 7.81e-03  bit-equal 0.286  0.31s
+A T32 lo224        BAD oracle-vs-Marlin 5.89e-03  (old FP32 ref 5.15e-03)  max|d| 1.17e-02  bit-equal 0.285  0.37s
+A T128 lo224       BAD oracle-vs-Marlin 5.89e-03  (old FP32 ref 5.16e-03)  max|d| 1.17e-02  bit-equal 0.287  0.37s
+IMAGE_CHECK_M0 BAD (A False, fp64 spot True, B False)
+rc=1
+exit=1

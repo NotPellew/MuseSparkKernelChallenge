@@ -1,0 +1,23 @@
+extract  compile_m0_lut.py
+compile  2 unique device TUs, jobs=1
+  ok    moe_main_wgs         14.2s  2 kernels
+  ok    moe_main_fallback    14.6s  2 kernels
+PASS  compile_m0_lut.py  29.5s
+
+static
+  PASS  size  650 bytes
+  PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_main_wgs         2 kernels    14.2s    148 KiB source
+  PASS  moe_main_fallback    2 kernels    14.6s    148 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  24191 MBAR 177 FENCE  89 BAR  77 ARR  66 HG 512 LDS  642 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  24191 MBAR 177 FENCE  89 BAR  77 ARR  66 HG 512 LDS  642 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_fallback  void okc::moe_fused<false>(okc::Params)                          regs   96 spill    4/24   stack     8 smem       0 instr  26267 MBAR 177 FENCE  89 BAR  77 ARR  66 HG 512 LDS 1666 LDG  291 STG 390 SMAX  0 cta  1 lda 608 war   6
+  moe_main_fallback  void okc::moe_fused<true>(okc::Params)                           regs   96 spill    4/24   stack     8 smem       0 instr  26267 MBAR 177 FENCE  89 BAR  77 ARR  66 HG 512 LDS 1666 LDG  291 STG 390 SMAX  0 cta  1 lda 608 war   6
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/preflight/compile_m0_lut.preflight.json

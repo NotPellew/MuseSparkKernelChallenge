@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Local dry run of the M0b qualification batch (round 3) on this PC (RTX 5070 Ti, sm_120), so the box run cannot die on a
+# path, mount, permission or import error: the EXACT launcher (run_m0_qual.sh) in --local mode, same judge image, same
+# mounts, same stage commands, with the WGS kernel stubbed (it is sm_90a-only) and reduced sizes.
+#   run A: every stage; each must leave a JSON verdict (PASS / REPORT), a P4 log, the nsys report and stats, a summary
+#          with QUALIFICATION PASS, host-owned files and launcher exit 0; plus the report-only realscan (stage 7) on a
+#          tiny fake checkpoint (3 layers, 4 experts, random bytes) built in the judge image, so its code path runs;
+#   run B: the same launcher with --inject-fail numerics --stages 2,3,6: numerics must FAIL with exit 1, soak and startup
+#          must be skipped (strict chain), the summary must say QUALIFICATION FAIL, and the launcher must exit nonzero.
+#   run C (first): the box's exact extension build matrix, {M0, M0b} x {SC6, plain, LUT} x {Arm A on, off}, compiled as
+#          FULL host + device builds through each module's own _ext with the box's names, flags and arch (sm_90a);
+#          all 12 must build (tests/box_build_matrix.sh). Device-only compiles missed the round-4 LUT failure.
+#   OKC_SKIP_STALE_LOCK_CLEANUP=1 OKC_GPU_STALL_S=0 OKC_GPU_MAX_S=5400 OKC_MEM=4G dev/gpurun bash serving/m0_20261103/box/local_preflight.sh
+# (the matrix and the stage builds compile inside docker, where gpurun's stall watchdog cannot see their CPU: it is
+# off for this job; the 90-minute hard cap stays)
+# Numbers from this run are plumbing only (labelled local=1 everywhere), never evidence.
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
+avail=$(awk '/MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo)
+((avail >= 10)) || { echo "LOCAL_PREFLIGHT refused: MemAvailable ${avail} GiB < 10"; exit 2; }
+bad=0
+note() { echo "  $1"; [[ "$2" == ok ]] || bad=1; }
+
+MATRIX="$(mktemp -d /tmp/m0qual_buildmatrix_XXXXXX)"
+OKC_NOLOCK=1 bash serving/m0_20261103/tests/box_build_matrix.sh "$MATRIX" 2>&1 | tee "$MATRIX/run.log"
+rc_c=${PIPESTATUS[0]}
+echo "LOCAL_PREFLIGHT run C checks (box build matrix, exit $rc_c, logs $MATRIX):"
+n_ok=$(python3 -c "import json,sys; print(sum(1 for r in json.load(open(sys.argv[1])) if r['ok']))" "$MATRIX/build_matrix.json" 2>/dev/null || echo 0)
+((rc_c == 0 && n_ok == 12)) && note "all 12 box builds compile (full host + device, sm_90a)" ok || note "box build matrix: $n_ok/12 built" bad
+
+CKPT="$(mktemp -d /tmp/m0qual_fakeckpt_XXXXXX)"
+docker run --rm --pull=never --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$CKPT:/ckpt" lmsysorg/sglang:dev-muse-spark-open python3 -c '
+import json, torch
+from safetensors.torch import save_file
+g = torch.Generator().manual_seed(3)
+wm, t = {}, {}
+for li in (2, 31, 59):
+    p = f"model.layers.{li}.mlp."
+    t[p + "pre_expert_norm.weight"] = (torch.randn(4096, generator=g) * 0.1).to(torch.bfloat16)
+    t[p + "experts.gate_up_proj"] = torch.randint(0, 256, (4, 8192, 2048), generator=g, dtype=torch.uint8)
+    t[p + "experts.gate_up_proj_weight_scale"] = torch.randint(0x30, 0x60, (4, 8192, 256), generator=g, dtype=torch.uint8).view(torch.float8_e4m3fn)
+save_file(t, "/ckpt/model-00001.safetensors")
+json.dump({"weight_map": {k: "model-00001.safetensors" for k in t}}, open("/ckpt/model.safetensors.index.json", "w"))
+json.dump({"rms_norm_eps": 1e-6}, open("/ckpt/config.json", "w"))
+print("fake checkpoint written")' 2>&1 | tail -1
+LOG_A="$(mktemp /tmp/m0qual_local_A_XXXXXX.log)"
+M0_BOX_LOCAL=1 bash serving/m0_20261103/box/run_m0_qual.sh --local --real-ckpt "$CKPT" 2>&1 | tee "$LOG_A"
+rc_a=${PIPESTATUS[0]}
+A="$(grep -o 'results=[^ ]*' "$LOG_A" | tail -1 | cut -d= -f2)"
+echo "LOCAL_PREFLIGHT run A checks (launcher exit $rc_a, results $A):"
+if [[ -n "$A" && -d "$A" ]]; then
+  for st in 01_build:build 02_numerics:numerics 03_soak:soak 04_timing:timing 04b_nsys:nsys 05_controls:controls 06_startup:startup; do
+    d="${st%%:*}" n="${st##*:}"
+    j="$A/$d/run/stage_$n.json"
+    if [[ -f "$j" ]]; then
+      v=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('verdict'))" "$j")
+      [[ "$v" == PASS || "$v" == REPORT ]] && note "$d: verdict $v, exit $(cat "$A/$d/exitcode")" ok || note "$d: verdict $v" bad
+    else
+      note "$d: missing $j" bad
+    fi
+    c="$A/$d/clk_$n.csv"
+    [[ -s "$c" ]] && note "$d: P4 log $(wc -l < "$c") lines" ok || note "$d: P4 log missing" bad
+  done
+  [[ -s "$A/04b_nsys/m0qual.nsys-rep" ]] && note "nsys report present" ok || note "nsys report missing" bad
+  ls "$A"/04b_nsys/stats*cuda_gpu_kern_sum*.csv >/dev/null 2>&1 && note "nsys kernel stats present" ok || note "nsys kernel stats missing" bad
+  python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if 'mandatory_soak_complete' in d else 1)" \
+    "$A/03_soak/run/stage_soak.json" 2>/dev/null && note "soak records mandatory_soak_complete" ok || note "soak lacks mandatory_soak_complete" bad
+  [[ -f "$A/02_numerics/run/numerics_rows.pt" ]] && note "numerics raw per-row / per-expert file present" ok || note "numerics_rows.pt missing" bad
+  python3 -c "import json,sys; d=json.load(open(sys.argv[1])); acc=[a for a in d.get('accumulators', []) if 'abs' in a]; sys.exit(0 if d.get('present') and len(d.get('layers', [])) == 3 and len(acc) == 12 else 1)" \
+    "$A/07_realscan/run/stage_realscan.json" 2>/dev/null && note "realscan (report only) read 3 fake layers and 12 expert accumulators" ok \
+    || note "realscan did not read the fake checkpoint" bad
+  [[ -f "$A/SUMMARY.json" && -f "$A/REPORT.md" ]] && note "summary written" ok || note "summary missing" bad
+  grep -q "QUALIFICATION PASS" "$A/summary.log" && note "summary: QUALIFICATION PASS" ok || note "summary: no QUALIFICATION PASS" bad
+  owner=$(find "$A" ! -user "$(id -u)" | head -3)
+  [[ -z "$owner" ]] && note "every result file owned by $(id -un)" ok || note "foreign-owned files: $owner" bad
+else
+  note "no results directory" bad
+fi
+((rc_a == 0)) && note "launcher exit 0" ok || note "launcher exit $rc_a" bad
+
+LOG_B="$(mktemp /tmp/m0qual_local_B_XXXXXX.log)"
+M0_BOX_LOCAL=1 bash serving/m0_20261103/box/run_m0_qual.sh --local --inject-fail numerics --stages 2,3,6 2>&1 | tee "$LOG_B"
+rc_b=${PIPESTATUS[0]}
+B="$(grep -o 'results=[^ ]*' "$LOG_B" | tail -1 | cut -d= -f2)"
+echo "LOCAL_PREFLIGHT run B checks (injected numerics FAIL; launcher exit $rc_b, results $B):"
+if [[ -n "$B" && -d "$B" ]]; then
+  v=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('verdict'))" "$B/02_numerics/run/stage_numerics.json" 2>/dev/null)
+  [[ "$v" == FAIL && "$(cat "$B/02_numerics/exitcode" 2>/dev/null)" == 1 ]] && note "numerics FAIL with exit 1" ok \
+    || note "numerics verdict $v exit $(cat "$B/02_numerics/exitcode" 2>/dev/null)" bad
+  [[ -f "$B/03_soak.skipped" && ! -d "$B/03_soak" ]] && note "soak skipped by the chain" ok || note "soak not skipped" bad
+  [[ -f "$B/06_startup.skipped" && ! -d "$B/06_startup" ]] && note "startup skipped by the chain" ok || note "startup not skipped" bad
+  grep -q "QUALIFICATION FAIL" "$B/summary.log" && note "summary: QUALIFICATION FAIL" ok || note "summary did not FAIL" bad
+else
+  note "no results directory for run B" bad
+fi
+((rc_b != 0)) && note "launcher exit $rc_b (nonzero)" ok || note "launcher exit 0 after a FAIL" bad
+rm -rf "$CKPT"
+echo "LOCAL_PREFLIGHT $([[ $bad == 0 ]] && echo OK || echo BAD) (A: $A, B: $B)"
+exit "$bad"

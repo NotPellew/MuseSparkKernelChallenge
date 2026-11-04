@@ -1,0 +1,29 @@
+extract  compile_b4_keell_p3_sow6_v6.py
+extract  compile_b4_keell_p3_sow6.py
+compile  2 unique device TUs, jobs=1
+  ok    moe_tiny             21.0s  2 kernels
+  ok    moe_tiny             16.5s  2 kernels
+WARN  compile_b4_keell_p3_sow6_v6.py vs compile_b4_keell_p3_sow6.py  38.2s
+
+static
+  PASS  size  874 bytes
+  PASS  entry  prepare, kernel_fn
+  base  compile_b4_keell_p3_sow6.py
+  base PASS  size  959 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             2 kernels    21.0s    153 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  27398 MBAR 177 FENCE  89 BAR  76 ARR  66 HG 512 LDS  665 LDG  268 STG 498 SMAX  0 cta  1 lda  32 war   2
+  moe_tiny           void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  27398 MBAR 177 FENCE  89 BAR  76 ARR  66 HG 512 LDS  665 LDG  268 STG 498 SMAX  0 cta  1 lda  32 war   2
+  (0 kernels identical to base, 2 shown)
+
+flags
+  WARN  fence              moe_tiny  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  MEMBAR 179->177
+  WARN  fence              moe_tiny  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  MEMBAR 179->177
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/keell/compile_b4_keell_p3_sow6_v6.preflight.json

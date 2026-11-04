@@ -1,0 +1,29 @@
+extract  compile_m0b_dai0_plain.py
+extract  compile_m0_dai0_plain.py
+compile  2 unique device TUs, jobs=1
+  ok    moe_main_wgs         15.1s  2 kernels
+  ok    moe_main_wgs         14.1s  2 kernels
+PASS  compile_m0b_dai0_plain.py vs compile_m0_dai0_plain.py  30.6s
+
+static
+  PASS  size  745 bytes
+  PASS  entry  prepare, kernel_fn
+  base  compile_m0_dai0_plain.py
+  base PASS  size  689 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_main_wgs         2 kernels    15.1s    149 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  25113 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  643 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  25113 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  643 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  (0 kernels identical to base, 2 shown)
+
+diffs
+  note  moe_main_wgs  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 24249->25113
+  note  moe_main_wgs  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 24249->25113
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/preflight/compile_m0b_dai0_plain.preflight.json

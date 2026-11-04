@@ -1,0 +1,127 @@
+{
+ "candidate": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/preflight/compile_m0d_dai0_plain.py",
+ "base": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/preflight/compile_m0c_dai0_plain.py",
+ "verdict": "WARN",
+ "seconds": 32.853,
+ "nvcc": "/home/yannic/.local/cuda13.0/nvcc13",
+ "jobs": 1,
+ "identical_device_code": false,
+ "static": {
+  "path": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/preflight/compile_m0d_dai0_plain.py",
+  "bytes": 786,
+  "parse": "ok",
+  "defined_n": 3,
+  "task": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/TASK.md",
+  "entrypoints": {
+   "prepare": true,
+   "kernel_fn": true
+  }
+ },
+ "static_rows": [
+  "PASS  size  786 bytes",
+  "PASS  entry  prepare, kernel_fn",
+  "base  compile_m0c_dai0_plain.py",
+  "base PASS  size  735 bytes",
+  "base PASS  entry  prepare, kernel_fn"
+ ],
+ "flags": [
+  {
+   "level": "WARN",
+   "kind": "fence",
+   "build": "moe_main_wgs",
+   "kernel": "_ZN3okc9moe_fusedILb0EEEvNS_6ParamsE",
+   "detail": "moe_main_wgs  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 89->98"
+  },
+  {
+   "level": "WARN",
+   "kind": "fence",
+   "build": "moe_main_wgs",
+   "kernel": "_ZN3okc9moe_fusedILb1EEEvNS_6ParamsE",
+   "detail": "moe_main_wgs  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 89->98"
+  }
+ ],
+ "notes": [],
+ "builds": [
+  {
+   "tag": "moe_main_wgs",
+   "name": "sgl_msfm_m0d_43628f2d_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_wgsdai0_okc_mrnd2_okc_det1_okc_prmtsc1_okc_dq71_sm90a",
+   "status": "ok",
+   "seconds": 17.101169804984238,
+   "nbytes": 160529,
+   "reused": false,
+   "flags": [
+    "-O3",
+    "-DOKC_NS=3",
+    "-DOKC_NSF=3",
+    "-DOKC_NW=16",
+    "-DOKC_FAST1=0",
+    "-DOKC_EPI4=0",
+    "-DOKC_WGS=1",
+    "-DOKC_WGSDAI=0",
+    "-DOKC_MRND=2",
+    "-DOKC_DET=1",
+    "-DOKC_PRMTSC=1",
+    "-DOKC_DQ7=1"
+   ],
+   "errors": [],
+   "kernels": [
+    {
+     "symbol": "_ZN3okc9moe_fusedILb0EEEvNS_6ParamsE",
+     "canon": "_ZN3okc9moe_fusedILb0EEEvNS_6ParamsE",
+     "regs": 96,
+     "spill_st": 0,
+     "spill_ld": 0,
+     "stack": 0,
+     "smem": 0,
+     "instr": 29889,
+     "nop": 63,
+     "counts": {
+      "MEMBAR": 179,
+      "FENCE.VIEW.ASYNC": 98,
+      "BAR": 69,
+      "SYNCS.ARRIVE": 66,
+      "HGMMA": 512,
+      "LDS": 706,
+      "LDG": 363,
+      "STG": 552,
+      "SETMAXREG": 0
+     },
+     "threads": 576,
+     "ctas_per_sm": 1,
+     "lds_after_arrive": 32,
+     "inflight_at_arrive": 1,
+     "sass_hash": "c463b1baeb82b15b",
+     "name": "void okc::moe_fused<false>(okc::Params)"
+    },
+    {
+     "symbol": "_ZN3okc9moe_fusedILb1EEEvNS_6ParamsE",
+     "canon": "_ZN3okc9moe_fusedILb1EEEvNS_6ParamsE",
+     "regs": 96,
+     "spill_st": 0,
+     "spill_ld": 0,
+     "stack": 0,
+     "smem": 0,
+     "instr": 29889,
+     "nop": 63,
+     "counts": {
+      "MEMBAR": 179,
+      "FENCE.VIEW.ASYNC": 98,
+      "BAR": 69,
+      "SYNCS.ARRIVE": 66,
+      "HGMMA": 512,
+      "LDS": 706,
+      "LDG": 363,
+      "STG": 552,
+      "SETMAXREG": 0
+     },
+     "threads": 576,
+     "ctas_per_sm": 1,
+     "lds_after_arrive": 32,
+     "inflight_at_arrive": 1,
+     "sass_hash": "c463b1baeb82b15b",
+     "name": "void okc::moe_fused<true>(okc::Params)"
+    }
+   ]
+  }
+ ]
+}

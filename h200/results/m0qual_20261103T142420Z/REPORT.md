@@ -1,0 +1,141 @@
+# M0C qualification summary (2026-11-03T14:42:20Z)
+
+results: `/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T142556Z_Dw0nOR`
+
+**QUALIFICATION FAIL** (requested stages 1,2,3,4,5,6; local=0; mode: box)
+
+- problem: startup: NOT OK (FAIL, exit 1)
+
+- **build** (01_build): OK -- verdict PASS, exit 0, P4 VALID
+  - 8 ranks racing on the default builds: wall 126.42 s, per rank [125.58, 125.71, 125.65, 125.89, 125.83, 125.76, 125.66, 126.06]; build child CUDA contexts [0]
+  - other builds in parallel: 78.56 s; stock prepare + first calls 250.87 s (prepare 11.53 s; first / second call per T [(1, 238.153, 0.001), (4, 0.544, 0.001), (8, 0.374, 0.001), (32, 0.256, 0.001), (128, 0.001, 0.001), (256, 0.001, 0.001), (385, 0.001, 0.001), (1024, 0.001, 0.001)])
+  - small-T margin, module self-test (report only): 5 of 5 prepares ran T = 1..7 (the module runs them on the first prepare per (device, defines); later layers run its short sweep)
+    - m0c default board: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c default plain: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c default lut: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0 default board: worst row 1.30e-03 at T2 (bound 0.0052, headroom x4.0); pooled 7.90e-04 over 28 rows (bound 0.001, headroom x1.27)
+    - m0b default board: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+- **numerics** (02_numerics): OK -- verdict PASS, exit 0, P4 VALID
+  - stock A/A (337 cases): batch max 3.18e-04, row max 2.20e-03, bit-identical min 0.9931
+  - m0c default: 357 cases; vs oracle max 1.02e-03, row max 2.97e-03; vs stock max 1.03e-03 median 4.64e-04, row max 2.87e-03, bit-identical min 0.930; independent reference = module oracle on 357/357
+  - m0c swapped: 96 cases; vs oracle max 1.02e-03, row max 2.75e-03; vs stock max 1.03e-03 median 4.75e-04, row max 2.76e-03, bit-identical min 0.930; independent reference = module oracle on 96/96
+  - m0 control (report only): 18 stock-compared cases; vs stock median 5.81e-03; bit-identical min 0.3069 (default board@0 T1)
+  - m0b control (report only): 33 stock-compared cases; vs stock median 4.84e-04; bit-identical min 0.1250 (default late@96 x2^-20_T32)
+  - report only: m0c vs the M0b control on identical inputs: 23/33 bit-identical; without any completed output below 2^-7: 13/14 bit-identical (by construction: all)
+  - report only: exact model vs stock bit min 0.8858 (default late@96 x2^-8_T32); stock-scale model vs stock bit min 0.9672 (default late@96 T256skew); down-GEMM outputs < 2^-7 max 1.000 (default board@0 x0_T32); m0c farthest from the exact model 1.02e-03 (default late@96 T1)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default board@0 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c swapped board@0 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default board@32 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default board@64 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default board@96 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default board@128 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default board@160 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default board@192 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default board@224 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c swapped board@224 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default early@96 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0b default late@96 x2^-20_T32: stock vs that variant's oracle 1.00e+00, variant vs stock 4.13e-08 (bit 0.125), variant vs its oracle 7.98e-04 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c default late@96 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - stock defect (reported, not gated; T3 decision before the run) m0c swapped late@96 x2^-20_T32: stock vs that variant's oracle 0.00e+00, variant vs stock 0.00e+00 (bit 1.0), variant vs its oracle 0.00e+00 (gated)
+  - small-T margin, module self-test (report only): 6 of 19 prepares ran T = 1..7 (the module runs them on the first prepare per (device, defines); later layers run its short sweep)
+    - m0c default board@0: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.60e-04 over 28 rows (bound 0.001, headroom x1.32)
+    - m0c swapped board@0: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.60e-04 over 28 rows (bound 0.001, headroom x1.32)
+    - m0 default board@0: worst row 1.50e-03 at T1 (bound 0.0052, headroom x3.47); pooled 8.20e-04 over 28 rows (bound 0.001, headroom x1.22)
+    - m0b default board@96: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c default plain@96: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c default lut@96: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+- **soak** (03_soak): OK -- verdict PASS, exit 0, P4 INVALID (reported, not gated: round-6 clock rules)
+  - P4: INVALID      busy   213/  339  sm 1695.0..1980.0 mem 3201.0..3201.0  SM clock not constant (1695-1980 MHz); slowdown bits: sw_power_cap 4/213  [/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T142556Z_Dw0nOR/03_soak/clk_soak.
+  - mandatory_soak_complete: True
+  - m0c default T1: PASS fail 0/2000, synced fail 0, max vs synced 4.29e-04, vs oracle 1.10e-03
+  - m0c default T4: PASS fail 0/2000, synced fail 0, max vs synced 2.16e-04, vs oracle 1.11e-03
+  - m0c default T8: PASS fail 0/2000, synced fail 0, max vs synced 1.48e-04, vs oracle 8.11e-04
+  - m0c default T16: PASS fail 0/2000, synced fail 0, max vs synced 1.12e-04, vs oracle 9.67e-04
+  - m0c default T32: PASS fail 0/2000, synced fail 0, max vs synced 7.94e-05, vs oracle 8.12e-04
+  - m0c default T128: PASS fail 0/2000, synced fail 0, max vs synced 4.67e-05, vs oracle 9.28e-04
+  - m0c default T256: PASS fail 0/2000, synced fail 0, max vs synced 2.55e-05, vs oracle 9.60e-04
+  - m0c swapped T1: PASS fail 0/2000, synced fail 0, max vs synced 4.09e-04, vs oracle 1.10e-03
+  - m0c swapped T4: PASS fail 0/2000, synced fail 0, max vs synced 2.19e-04, vs oracle 1.11e-03
+  - m0c swapped T8: PASS fail 0/2000, synced fail 0, max vs synced 1.48e-04, vs oracle 8.11e-04
+  - m0c swapped T16: PASS fail 0/2000, synced fail 0, max vs synced 1.11e-04, vs oracle 9.67e-04
+  - m0c swapped T32: PASS fail 0/2000, synced fail 0, max vs synced 7.94e-05, vs oracle 8.12e-04
+  - m0c swapped T128: PASS fail 0/2000, synced fail 0, max vs synced 2.28e-05, vs oracle 9.28e-04
+  - m0c swapped T256: PASS fail 0/2000, synced fail 0, max vs synced 2.55e-05, vs oracle 9.60e-04
+  - mixed: PASS fail 0/2000, synced fail 0, max vs synced 3.04e-05
+  - prefill T383: PASS max vs synced 0.00e+00
+  - prefill T384: PASS max vs synced 0.00e+00
+  - prefill T385: PASS max vs synced 5.64e-10
+  - prefill T400: PASS max vs synced 0.00e+00
+  - prefill T768: PASS max vs synced 0.00e+00
+  - prefill T1024: PASS max vs synced 0.00e+00
+  - prefill T16384: PASS max vs synced 0.00e+00
+  - small-T margin, module self-test (report only): 2 of 3 prepares ran T = 1..7 (the module runs them on the first prepare per (device, defines); later layers run its short sweep)
+    - m0c default board@96: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c swapped board@96: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+- **timing** (04_timing): OK -- verdict REPORT, exit 0, P4 INVALID (reported, not gated: round-6 clock rules)
+  - P4: INVALID      busy   469/  719  sm 1425.0..1980.0 mem 3201.0..3201.0  SM clock not constant (1425-1980 MHz); slowdown bits: sw_power_cap 36/469  [/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T142556Z_Dw0nOR/04_timing/clk_ti
+  - per-round clock rule: {'verdict': 'VALID', 'expected_sm_mhz': 1980, 'observed_modal_sm_mhz': 1980, 'off_clock_reads': 57, 'reads': 11660, 'slowdown_reads': {'sw_power_cap': 57}, 'why': []}
+  - GPU clocks (NVML): {'handle': 'PCI 00000000:8D:00.0', 'enforced_power_limit_w': 700.0, 'max_sm_mhz': 1980, 'applications_sm_mhz': 1980, 'expected_sm_mhz': 1980, 'expected_source': 'NVML applications SM clock'}; P4 of this stage (reported): INVALID
+  - T1 [clocks VALID, 300/300 clean rounds]: stock 91.4 us, m0 45.0 us, m0b 45.3 us, m0c 43.2 us, m0c_on 43.2 us, m0c_swapped 43.6 us, m0c_off 43.3 us, m0c_aa 43.1 us | m0c/stock 0.4655 [0.4391, 0.5076], m0/stock 0.4920 [0.4811, 0.5055], m0b/stock 0.4964 [0.4844, 0.5079], m0c/m0b 0.9470 [0.8821, 1.0232], m0c_aa/m0c 0.9954 [0.9697, 1.0300], m0c_on/m0c 0.9966 [0.8736, 1.1341], m0c_swapped/m0c 1.0008 [0.9693, 1.0417], m0c_off/m0c 1.0014 [0.8730, 1.1457] | gate: m0c vs oracle 1.24e-03 / row 1.24e-03; stock vs m0c 1.27e-03 (bit 0.9094), vs oracle 2.92e-04 (bit 0.9958)
+  - T4 [clocks VALID, 300/300 clean rounds]: stock 125.0 us, m0 60.6 us, m0b 60.4 us, m0c 60.7 us, m0c_on 59.7 us, m0c_swapped 59.7 us, m0c_off 59.8 us, m0c_aa 58.9 us | m0c/stock 0.4855 [0.4770, 0.4958], m0/stock 0.4846 [0.4767, 0.4943], m0b/stock 0.4833 [0.4740, 0.4914], m0c/m0b 1.0059 [0.9881, 1.0218], m0c_aa/m0c 0.9729 [0.9572, 0.9897], m0c_on/m0c 0.9814 [0.9643, 1.0005], m0c_swapped/m0c 0.9841 [0.9618, 1.0090], m0c_off/m0c 0.9861 [0.9672, 1.0047] | gate: m0c vs oracle 1.45e-04 / row 2.00e-04; stock vs m0c 1.37e-04 (bit 0.9986), vs oracle 5.12e-05 (bit 0.9998)
+  - T8 [clocks VALID, 1000/1000 clean rounds]: stock 167.8 us, m0 86.4 us, m0b 86.3 us, m0c 87.0 us, m0c_on 85.9 us, m0c_swapped 86.1 us, m0c_off 85.8 us, m0c_aa 85.0 us | m0c/stock 0.5184 [0.5111, 0.5242], m0/stock 0.5145 [0.5081, 0.5202], m0b/stock 0.5143 [0.5063, 0.5199], m0c/m0b 1.0078 [0.9922, 1.0252], m0c_aa/m0c 0.9764 [0.9642, 0.9885], m0c_on/m0c 0.9874 [0.9621, 1.0155], m0c_swapped/m0c 0.9915 [0.9655, 1.0126], m0c_off/m0c 0.9879 [0.9616, 1.0130] | gate: m0c vs oracle 8.19e-04 / row 1.47e-03; stock vs m0c 7.24e-04 (bit 0.9728), vs oracle 4.03e-04 (bit 0.9920)
+  - T16 [clocks VALID, 300/300 clean rounds]: stock 182.3 us, m0 82.9 us, m0b 82.9 us, m0c 83.5 us, m0c_on 81.7 us, m0c_swapped 81.6 us, m0c_off 81.7 us, m0c_aa 79.8 us | m0c/stock 0.4580 [0.4524, 0.4636], m0/stock 0.4551 [0.4486, 0.4602], m0b/stock 0.4551 [0.4487, 0.4605], m0c/m0b 1.0077 [0.9904, 1.0242], m0c_aa/m0c 0.9570 [0.9383, 0.9749], m0c_on/m0c 0.9779 [0.9393, 1.0117], m0c_swapped/m0c 0.9796 [0.9439, 1.0139], m0c_off/m0c 0.9805 [0.9414, 1.0178] | gate: m0c vs oracle 6.10e-04 / row 1.35e-03; stock vs m0c 3.45e-04 (bit 0.9899), vs oracle 5.26e-04 (bit 0.9871)
+  - T32 [clocks VALID, 1000/1000 clean rounds]: stock 186.2 us, m0 110.6 us, m0b 111.0 us, m0c 111.3 us, m0c_on 110.9 us, m0c_swapped 110.5 us, m0c_off 110.5 us, m0c_aa 109.2 us | m0c/stock 0.5974 [0.5926, 0.6019], m0/stock 0.5939 [0.5886, 0.5990], m0b/stock 0.5961 [0.5907, 0.6015], m0c/m0b 1.0020 [0.9923, 1.0121], m0c_aa/m0c 0.9821 [0.9730, 0.9907], m0c_on/m0c 0.9968 [0.9845, 1.0109], m0c_swapped/m0c 0.9928 [0.9818, 1.0032], m0c_off/m0c 0.9922 [0.9791, 1.0063] | gate: m0c vs oracle 5.50e-04 / row 1.17e-03; stock vs m0c 4.71e-04 (bit 0.9876), vs oracle 4.06e-04 (bit 0.9930)
+  - T64 [clocks VALID, 300/300 clean rounds]: stock 337.8 us, m0 157.0 us, m0b 157.5 us, m0c 157.3 us, m0c_on 157.1 us, m0c_swapped 157.3 us, m0c_off 156.2 us, m0c_aa 157.2 us | m0c/stock 0.4654 [0.4583, 0.4711], m0/stock 0.4643 [0.4599, 0.4694], m0b/stock 0.4662 [0.4628, 0.4705], m0c/m0b 0.9976 [0.9851, 1.0090], m0c_aa/m0c 1.0006 [0.9899, 1.0091], m0c_on/m0c 0.9991 [0.9828, 1.0175], m0c_swapped/m0c 1.0012 [0.9917, 1.0104], m0c_off/m0c 0.9921 [0.9764, 1.0131] | gate: m0c vs oracle 5.21e-04 / row 9.80e-04; stock vs m0c 4.32e-04 (bit 0.9890), vs oracle 3.58e-04 (bit 0.9918)
+  - T128 [clocks VALID, 1000/1000 clean rounds]: stock 477.9 us, m0 174.3 us, m0b 173.8 us, m0c 175.9 us, m0c_on 175.4 us, m0c_swapped 176.4 us, m0c_off 175.8 us, m0c_aa 175.7 us | m0c/stock 0.3679 [0.3638, 0.3718], m0/stock 0.3645 [0.3606, 0.3680], m0b/stock 0.3636 [0.3600, 0.3674], m0c/m0b 1.0115 [0.9989, 1.0247], m0c_aa/m0c 0.9991 [0.9853, 1.0134], m0c_on/m0c 0.9976 [0.9836, 1.0103], m0c_swapped/m0c 1.0020 [0.9879, 1.0185], m0c_off/m0c 1.0000 [0.9834, 1.0176] | gate: m0c vs oracle 5.83e-04 / row 1.92e-03; stock vs m0c 4.64e-04 (bit 0.9891), vs oracle 4.18e-04 (bit 0.9899)
+  - T256 [clocks VALID, 1000/1000 clean rounds]: stock 652.6 us, m0 218.8 us, m0b 219.1 us, m0c 220.2 us, m0c_on 218.7 us, m0c_swapped 218.0 us, m0c_off 217.3 us, m0c_aa 218.6 us | m0c/stock 0.3372 [0.3333, 0.3412], m0/stock 0.3350 [0.3308, 0.3388], m0b/stock 0.3356 [0.3336, 0.3378], m0c/m0b 1.0048 [0.9933, 1.0153], m0c_aa/m0c 0.9935 [0.9817, 1.0049], m0c_on/m0c 0.9940 [0.9826, 1.0054], m0c_swapped/m0c 0.9904 [0.9791, 1.0026], m0c_off/m0c 0.9876 [0.9768, 1.0003] | gate: m0c vs oracle 6.48e-04 / row 2.44e-03; stock vs m0c 4.97e-04 (bit 0.9878), vs oracle 4.97e-04 (bit 0.9881)
+  - T385 [clocks VALID, 300/300 clean rounds]: stock 719.2 us, m0 262.0 us, m0b 262.9 us, m0c 263.9 us, m0c_on 263.2 us, m0c_swapped 263.0 us, m0c_off 263.0 us, m0c_aa 263.2 us | m0c/stock 0.3668 [0.3645, 0.3700], m0/stock 0.3642 [0.3615, 0.3671], m0b/stock 0.3659 [0.3629, 0.3682], m0c/m0b 1.0035 [0.9959, 1.0110], m0c_aa/m0c 0.9979 [0.9905, 1.0063], m0c_on/m0c 0.9988 [0.9906, 1.0054], m0c_swapped/m0c 0.9967 [0.9891, 1.0044], m0c_off/m0c 0.9971 [0.9884, 1.0044] | gate: m0c vs oracle 5.70e-04 / row 2.42e-03; stock vs m0c 4.61e-04 (bit 0.9882), vs oracle 4.24e-04 (bit 0.9907)
+  - T1024 [clocks VALID, 300/300 clean rounds]: stock 1008.8 us, m0 714.3 us, m0b 716.3 us, m0c 717.4 us, m0c_on 717.3 us, m0c_swapped 712.9 us, m0c_off 713.8 us, m0c_aa 717.2 us | m0c/stock 0.7110 [0.7078, 0.7151], m0/stock 0.7082 [0.7050, 0.7123], m0b/stock 0.7096 [0.7063, 0.7138], m0c/m0b 1.0017 [0.9970, 1.0066], m0c_aa/m0c 1.0002 [0.9960, 1.0045], m0c_on/m0c 0.9999 [0.9952, 1.0053], m0c_swapped/m0c 0.9937 [0.9887, 0.9994], m0c_off/m0c 0.9950 [0.9902, 1.0004] | gate: m0c vs oracle 6.02e-04 / row 2.18e-03; stock vs m0c 4.86e-04 (bit 0.9869), vs oracle 4.20e-04 (bit 0.9901)
+  - T16384 [clocks INVALID, 0/30 clean rounds]:  |  | gate: m0c vs oracle 5.93e-04 / row 2.95e-03; stock vs m0c 4.74e-04 (bit 0.9874), vs oracle 4.21e-04 (bit 0.9898)
+  - small-T margin, module self-test (report only): 6 of 7 prepares ran T = 1..7 (the module runs them on the first prepare per (device, defines); later layers run its short sweep)
+    - m0 default board@96:m0: worst row 1.30e-03 at T2 (bound 0.0052, headroom x4.0); pooled 7.90e-04 over 28 rows (bound 0.001, headroom x1.27)
+    - m0b default board@96:m0b: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c default board@96:m0c: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c on board@96:m0c_on: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c swapped board@96:m0c_swapped: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c off board@96:m0c_off: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+  - pre-timing small-T gate m0: pooled 4.79e-04 over 28 rows (bound 0.001), worst row 1.12e-03 at T4 (bound 0.0052)
+  - pre-timing small-T gate m0b: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c_on: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c_swapped: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c_off: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c_aa: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate stock (28 rows): pooled vs m0c 5.74e-04 (bit 0.9815), vs its oracle 2.84e-04 (bit 0.9933); bounds {'batch': 0.0015, 'row': 0.0075, 'bit': 0.9}
+- **nsys** (04b_nsys): OK -- verdict REPORT, exit 0, P4 VALID
+  - nsys mandatory ranges: m0q/stock/T8: 60.0 x marlin_moe::Marlin; m0q/m0/T8: 30.0 x okc::moe_fused; m0q/m0b/T8: 30.0 x okc::moe_fused; m0q/m0c/T8: 30.0 x okc::moe_fused; m0q/m0c_on/T8: 30.0 x okc::moe_fused; m0q/m0c_swapped/T8: 30.0 x okc::moe_fused; m0q/m0c_off/T8: 30.0 x okc::moe_fused; m0q/m0c_aa/T8: 30.0 x okc::moe_fused; m0q/stock/T32: 60.0 x marlin_moe::Marlin; m0q/m0/T32: 30.0 x okc::moe_fused; m0q/m0b/T32: 30.0 x okc::moe_fused; m0q/m0c/T32: 30.0 x okc::moe_fused; m0q/m0c_on/T32: 30.0 x okc::moe_fused; m0q/m0c_swapped/T32: 30.0 x okc::moe_fused; m0q/m0c_off/T32: 30.0 x okc::moe_fused; m0q/m0c_aa/T32: 30.0 x okc::moe_fused; m0q/stock/T128: 60.0 x marlin_moe::Marlin; m0q/m0/T128: 30.0 x okc::moe_fused; m0q/m0b/T128: 30.0 x okc::moe_fused; m0q/m0c/T128: 30.0 x okc::moe_fused; m0q/m0c_on/T128: 30.0 x okc::moe_fused; m0q/m0c_swapped/T128: 30.0 x okc::moe_fused; m0q/m0c_off/T128: 30.0 x okc::moe_fused; m0q/m0c_aa/T128: 30.0 x okc::moe_fused; m0q/stock/T256: 60.0 x marlin_moe::Marlin; m0q/m0/T256: 30.0 x okc::moe_fused; m0q/m0b/T256: 30.0 x okc::moe_fused; m0q/m0c/T256: 30.0 x okc::moe_fused; m0q/m0c_on/T256: 30.0 x okc::moe_fused; m0q/m0c_swapped/T256: 30.0 x okc::moe_fused; m0q/m0c_off/T256: 30.0 x okc::moe_fused; m0q/m0c_aa/T256: 30.0 x okc::moe_fused
+  - small-T margin, module self-test (report only): 6 of 7 prepares ran T = 1..7 (the module runs them on the first prepare per (device, defines); later layers run its short sweep)
+    - m0 default board@96:m0: worst row 1.30e-03 at T2 (bound 0.0052, headroom x4.0); pooled 7.90e-04 over 28 rows (bound 0.001, headroom x1.27)
+    - m0b default board@96:m0b: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c default board@96:m0c: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c on board@96:m0c_on: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c swapped board@96:m0c_swapped: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+    - m0c off board@96:m0c_off: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.00e-04 over 28 rows (bound 0.001, headroom x1.43)
+  - pre-timing small-T gate m0: pooled 4.79e-04 over 28 rows (bound 0.001), worst row 1.12e-03 at T4 (bound 0.0052)
+  - pre-timing small-T gate m0b: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c_on: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c_swapped: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c_off: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate m0c_aa: pooled 6.15e-04 over 28 rows (bound 0.001), worst row 1.40e-03 at T5 (bound 0.0052)
+  - pre-timing small-T gate stock (28 rows): pooled vs m0c 5.74e-04 (bit 0.9815), vs its oracle 2.84e-04 (bit 0.9933); bounds {'batch': 0.0015, 'row': 0.0075, 'bit': 0.9}
+- **controls** (05_controls): OK -- verdict PASS, exit 0, P4 VALID
+  - OK  hook, default on: fast path, natives freed, stock repack not called
+  - OK  hook, master switch off: stock repack, fast module never imported, no build
+  - OK  hook, refused layer (group size 32): stock repack, no fast path
+  - OK  refusal, bad norm eps 1e-6: stock, tensors unchanged (md5 + pointer), stock output = pristine stock
+  - OK  refusal, permuted expert map: stock, tensors unchanged (md5 + pointer), stock output = pristine stock
+  - OK  refusal, expert TP: stock, tensors unchanged (md5 + pointer), stock output = pristine stock
+  - OK  refusal, self-test failure (bound 1e-12): stock, tensors unchanged (md5 + pointer), stock output = pristine stock
+  - OK  guard: enable_two_batch_overlap -> stock before any build
+  - OK  guard: enable_single_batch_overlap -> stock before any build
+  - OK  guard: enable_pdmux -> stock before any build
+  - OK  build failure (no nvcc): stock for this and later layers, one build attempt
+  - OK  hang watchdog exits the process with code 70
+- **startup** (06_startup): NOT OK -- verdict FAIL, exit 1, P4 INVALID (reported, not gated: round-6 clock rules)
+  - P4: INVALID      busy   329/  447  sm 1650.0..1980.0 mem 3201.0..3201.0  SM clock not constant (1650-1980 MHz); slowdown bits: sw_power_cap 4/329  [/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T142556Z_Dw0nOR/06_startup/clk_st
+  - 60 layers: first prepare 4.978 s, later median 0.508 s, sum 34.92 s; banks 49.219 GiB, scratch 0.1534 GiB x 1; memory {'start': {'allocated': 0.844, 'reserved': 2.002, 'max_allocated': 0.844, 'max_reserved': 2.002, 'device_used': 2.606}, 'after_layers': {'allocated': 50.248, 'reserved': 52.48, 'max_allocated': 51.978, 'max_reserved': 52.48, 'device_used': 53.153}, 'end': {'allocated': 50.293, 'reserved': 51.246, 'max_allocated': 51.978, 'max_reserved': 52.482, 'device_used': 51.987}}
+  - chain T8: max vs first 5.53e-01, memory after capture {'allocated': 50.249, 'reserved': 51.225, 'max_allocated': 51.978, 'max_reserved': 52.482, 'device_used': 51.966}
+  - chain T256: max vs first 0.00e+00, memory after capture {'allocated': 50.295, 'reserved': 51.246, 'max_allocated': 51.978, 'max_reserved': 52.482, 'device_used': 51.987}
+  - small-T margin, module self-test (report only): 1 of 60 prepares ran T = 1..7 (the module runs them on the first prepare per (device, defines); later layers run its short sweep)
+    - m0c layer 0: worst row 1.30e-03 at T5 (bound 0.0052, headroom x4.0); pooled 7.60e-04 over 28 rows (bound 0.001, headroom x1.32)

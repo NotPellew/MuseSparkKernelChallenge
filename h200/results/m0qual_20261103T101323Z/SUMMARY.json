@@ -1,0 +1,105 @@
+{
+ "results": "/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T101520Z_NyOTuj",
+ "requested": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6"
+ ],
+ "local": false,
+ "stages": [
+  {
+   "dir": "01_build",
+   "stage": "build",
+   "exitcode": "0",
+   "verdict": "PASS",
+   "p4": {
+    "verdict": "VALID",
+    "rc": 0,
+    "detail": "VALID        busy    77/ 4712  sm 1980.0..1980.0 mem 3201.0..3201.0  SM 1980 MHz constant, mem 3201 MHz constant, no slowdown bits  [/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T101520Z_NyOTuj/01_build/clk_build.csv]"
+   },
+   "status": "OK",
+   "p4_gated": false,
+   "p4_ok": true
+  },
+  {
+   "dir": "02_numerics",
+   "stage": "numerics",
+   "exitcode": "0",
+   "verdict": "PASS",
+   "p4": {
+    "verdict": "VALID",
+    "rc": 0,
+    "detail": "VALID        busy   792/ 1081  sm 1980.0..1980.0 mem 3201.0..3201.0  SM 1980 MHz constant, mem 3201 MHz constant, no slowdown bits  [/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T101520Z_NyOTuj/02_numerics/clk_numerics.csv]"
+   },
+   "status": "OK",
+   "p4_gated": false,
+   "p4_ok": true
+  },
+  {
+   "dir": "03_soak",
+   "stage": "soak",
+   "exitcode": "0",
+   "verdict": "PASS",
+   "p4": {
+    "verdict": "INVALID",
+    "rc": 1,
+    "detail": "INVALID      busy   203/  324  sm 1740.0..1980.0 mem 3201.0..3201.0  SM clock not constant (1740-1980 MHz); slowdown bits: sw_power_cap 3/203  [/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T101520Z_NyOTuj/03_soak/clk_soak.csv]"
+   },
+   "status": "OK",
+   "p4_gated": false,
+   "p4_ok": true
+  },
+  {
+   "dir": "04_timing",
+   "stage": "timing",
+   "exitcode": "3",
+   "verdict": "INVALID (clocks: per-round rule None: ['serving T8 recorded 0 times (exactly once required)', 'serving T32 recorded 0 times (exactly once required)', 'serving T128 recorded 0 times (exactly once required)', 'serving T256 recorded 0 times (exactly once required)'])",
+   "p4": {
+    "verdict": "VALID",
+    "rc": 0,
+    "detail": "VALID        busy    79/  306  sm 1980.0..1980.0 mem 3201.0..3201.0  SM 1980 MHz constant, mem 3201 MHz constant, no slowdown bits  [/home/okc/MuseSparkKernelChallenge/h200/results/m0qual_20261103T101520Z_NyOTuj/04_timing/clk_timing.csv]"
+   },
+   "clock_rule": {
+    "verdict": null,
+    "expected_sm_mhz": null,
+    "observed_modal_sm_mhz": null,
+    "off_clock_reads": null,
+    "reads": null,
+    "slowdown_reads": null,
+    "why": null
+   },
+   "status": "NOT OK",
+   "p4_gated": false,
+   "p4_ok": true
+  },
+  {
+   "dir": "04b_nsys",
+   "stage": "nsys",
+   "status": "SKIPPED",
+   "detail": "skipped: stage timing was not OK (strict chain)"
+  },
+  {
+   "dir": "05_controls",
+   "stage": "controls",
+   "status": "SKIPPED",
+   "detail": "skipped: stage timing was not OK (strict chain)"
+  },
+  {
+   "dir": "06_startup",
+   "stage": "startup",
+   "status": "SKIPPED",
+   "detail": "skipped: stage timing was not OK (strict chain)"
+  }
+ ],
+ "problems": [
+  "timing: NOT OK (INVALID (clocks: per-round rule None: ['serving T8 recorded 0 times (exactly once required)', 'serving T32 recorded 0 times (exactly once required)', 'serving T128 recorded 0 times (exactly once required)', 'serving T256 recorded 0 times (exactly once required)']), exit 3)",
+  "nsys: SKIPPED (skipped: stage timing was not OK (strict chain), exit None)",
+  "controls: SKIPPED (skipped: stage timing was not OK (strict chain), exit None)",
+  "startup: SKIPPED (skipped: stage timing was not OK (strict chain), exit None)"
+ ],
+ "qualification": "FAIL",
+ "utc": "2026-11-03T10:26:52Z"
+}

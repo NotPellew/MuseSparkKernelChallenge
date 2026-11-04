@@ -1,0 +1,73 @@
+box driver under test: /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/box/m0_box.py
+M0QUAL build START 2026-11-03T03:58:27Z out=/tmp/m0fix_1prmnylc/run local=0
+M0QUAL build VERDICT FAIL
+OK  stage verdict FAIL -> exit 1 (got 1)
+M0QUAL build START 2026-11-03T03:58:27Z out=/tmp/m0fix_dja7wa_e/run local=0
+M0QUAL build VERDICT INVALID
+OK  stage verdict INVALID -> exit 3 (got 3)
+M0QUAL build START 2026-11-03T03:58:27Z out=/tmp/m0fix_fgrr9piz/run local=0
+M0QUAL build VERDICT PASS
+OK  stage verdict PASS -> exit 0 (got 0)
+M0QUAL build START 2026-11-03T03:58:27Z out=/tmp/m0fix_c7nxyr4i/run local=0
+M0QUAL build VERDICT REPORT
+OK  stage verdict REPORT -> exit 0 (got 0)
+M0QUAL build START 2026-11-03T03:58:27Z out=/tmp/m0fix_7a6_p107/run local=0
+M0QUAL build VERDICT CRASH (RuntimeError: boom)
+OK  stage CRASH -> nonzero exit (got 4)
+OK  summary: clean complete inventory -> exit 0, QUALIFICATION PASS (got 0, PASS)
+OK  summary: numerics FAIL (exit 1) -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: missing soak verdict -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: skipped startup -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: soak PASS without mandatory_soak_complete -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: timing with INVALID clocks -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: controls clock log INSUFFICIENT -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: nsys without its report -> exit 1, QUALIFICATION FAIL (got 1, FAIL)
+OK  summary: partial request (stages 1,2) clean -> exit 0, QUALIFICATION PARTIAL (got 0, PARTIAL)
+OK  launcher refuses --inject-fail without --local (exit 2, before any work) (rc 2)
+OK  nsys: every graph's inputs (x, ids, weights) alive at its replay (dead input indices: [])
+OK  soak_one: clean run -> PASS (pass=True, fail=0, synced_fail=0)
+OK  soak_one: NaN in a later synced control (replay 5 = input 1, repeat 2) -> FAIL (pass=False, fail=0, synced_fail=1)
+OK  soak_one: NaN in a queued output (replay 12) -> FAIL (pass=False, fail=1, synced_fail=0)
+OK  soak_one: nonzero output for the no-local input -> FAIL (pass=False)
+OK  numerics_verdict: clean cases -> PASS (got PASS; [])
+OK  numerics_verdict: NaN vs-oracle metric -> FAIL (got FAIL; ['m0b default board@96 T8: vs oracle nan, worst row 1.00e-03'])
+OK  numerics_verdict: NaN row metric -> FAIL (got FAIL; ['m0b default board@96 T8: vs oracle 4.00e-04, worst row nan'])
+OK  numerics_verdict: x2^-20 case far from stock, close to the oracle (T3: oracle-gated, stock defect reported) -> PASS (got PASS; [])
+OK  numerics_verdict: x2^-20 case far from the oracle (still oracle-gated) -> FAIL (got FAIL; ['m0b default board@96 x2^-20_T32: vs oracle 5.00e-03, worst row 1.00e-03'])
+OK  numerics_verdict: x2^-8 case far from stock (stock-gated, no exemption) -> FAIL (got FAIL; ['m0b default board@96 x2^-8_T32: batch vs stock 1.00e+00 > bound 0.0015 (stock A/A 0.0)'])
+OK  numerics_verdict: one row vs stock above max(floor, 4 x A/A) -> FAIL (got FAIL; ['m0b default board@96 T8: row vs stock 8.00e-03 > bound 0.0075 (stock A/A 0.0)'])
+OK  numerics_verdict: isolated expert vs stock above its bound -> FAIL (got FAIL; ['m0b default board@96 iso32: expert vs stock 5.00e-03 > bound 0.004 (stock A/A 0.0)'])
+OK  numerics_verdict: bit-identical share below stock A/A - 0.10 -> FAIL (got FAIL; ['m0b default board@96 T8: bit-identical vs stock 0.850 < stock A/A 1.0000 - 0.1'])
+OK  numerics_verdict: non-finite stock A/A arm -> FAIL (got FAIL; ['m0b default board@96 T8: the stock A/A arm is not finite'])
+OK  numerics_verdict: NaN vs-stock metric -> FAIL (got FAIL; ['m0b default board@96 T8: batch vs stock nan > bound 0.0015 (stock A/A 0.0)'])
+OK  numerics_verdict: M0 control far from stock (report only) -> PASS (got PASS; [])
+OK  numerics_verdict: oracle-only layout (no stock comparator) -> PASS (got PASS; [])
+c=4: 40/40 requests in 0.0s, 7892001.8 tok/s, TTFT median 0.100s, 0 problems
+OK  full_depth run: complete fake run -> exit 0 (rc 0)
+c=4: 31/40 requests in 0.0s, 10698911.2 tok/s, TTFT median 0.100s, 2 problems
+  RUN PROBLEM worker error: ConnectionError: injected
+  RUN PROBLEM 31 rows, expected 40
+OK  full_depth run: a worker error -> exit 1 (rc 1)
+c=4: 40/40 requests in 0.0s, 10084339.4 tok/s, TTFT median 0.100s, 1 problems
+  RUN PROBLEM short/0/1: 219 completion tokens, 219 logprob tokens (want 220)
+OK  full_depth run: a 219-token reply -> exit 1 (rc 1)
+c=4: 40/40 requests in 0.0s, 10690120.5 tok/s, TTFT median 0.100s, 6 problems
+  RUN PROBLEM long2k/0/0: first-turn prompt 100 tokens < 2100
+  RUN PROBLEM long16k/0/0: first-turn prompt 100 tokens < 16500
+  RUN PROBLEM long2k/1/0: first-turn prompt 100 tokens < 2100
+  RUN PROBLEM long16k/1/0: first-turn prompt 100 tokens < 16500
+  RUN PROBLEM long2k/2/0: first-turn prompt 100 tokens < 2100
+  RUN PROBLEM long2k/3/0: first-turn prompt 100 tokens < 2100
+OK  full_depth run: long-class prompts shorter than their class -> exit 1 (rc 1)
+OK  full_depth compare: identical -> exit 0 (rc 0)
+OK  full_depth compare: one missing request -> exit 1 (rc 1)
+OK  full_depth compare: one text mismatch -> exit 1 (rc 1)
+OK  full_depth compare: TTFT 3x the reference -> exit 1 (rc 1)
+OK  full_depth compare: one 219-token reply -> exit 1 (rc 1)
+OK  full_depth layers: all 8 ranks x 60 layers fast -> exit 0 (rc 0)
+OK  full_depth layers: one rank with 59 layers -> exit 1 (rc 1)
+OK  full_depth layers: a stock fallback line -> exit 1 (rc 1)
+OK  full_depth layers: a Traceback -> exit 1 (rc 1)
+OK  full_depth layers: stock arm with no fast-MoE line -> exit 0 (rc 0)
+OK  full_depth layers: stock arm that logged fast-MoE -> exit 1 (rc 1)
+BOX_FIXTURES r3: 48/48 OK

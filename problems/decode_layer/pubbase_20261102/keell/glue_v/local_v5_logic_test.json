@@ -1,0 +1,193 @@
+{
+ "file": "cand_keell_p3_sow6_v5.py",
+ "md5": "07473f23da0167325149c10b6c135d46",
+ "gpu": "NVIDIA GeForce RTX 5070 Ti",
+ "evidence": "MEASURED local control flow (fake kernels), not H200",
+ "X0": {
+  "statements_verbatim": {
+   "tt_v14_qkv_qbig_mma": true,
+   "tt_v14_qkv_QKVBIG_CUDA": true,
+   "tt_v14_qkv_build_qkv": true,
+   "tt_v14_qkv_qbig_pack": true,
+   "tt_v14_qkv_prepare_qbig_candidates": true,
+   "tt_v14_qkv_run_qbig_candidate": true,
+   "tt_v14_qkv_EXPERIMENT_CONFIGS": true,
+   "tt_v14_qkv_ENABLED_ROUTES": true,
+   "tt_v14_qkv_prepare_qkvbig": true,
+   "tt_v14_qkv_run_qkvbig": true,
+   "OLAYER_CUDA": true,
+   "OLAYER_CPP": true,
+   "olayer_source": true,
+   "build_olayer": true,
+   "pack_olayer": true,
+   "OLAYER_PRIMARY_CONFIGS": true,
+   "OLAYER_NEARBY_CONFIGS": true,
+   "OLAYER_CONFIGS": true,
+   "prepare_olayer_candidates": true,
+   "run_olayer_candidate": true
+  },
+  "instances_ok": true,
+  "olayer_source_sha256_12": "bc00a60a1187"
+ },
+ "R1": {
+  "qkv_T128": [
+   [
+    128,
+    2304
+   ],
+   [
+    [
+     "qkv",
+     [
+      128,
+      8192
+     ],
+     true
+    ]
+   ]
+  ],
+  "o_T128": [
+   [
+    128,
+    8192
+   ],
+   [
+    [
+     "o",
+     [
+      128,
+      1024
+     ],
+     true
+    ]
+   ]
+  ],
+  "qkv_T256": [
+   null,
+   []
+  ],
+  "o_T127": [
+   null,
+   []
+  ],
+  "o_T129": [
+   null,
+   []
+  ],
+  "un_T128": [
+   null,
+   []
+  ],
+  "pr_T128": [
+   null,
+   []
+  ],
+  "o_wrongK": [
+   null,
+   []
+  ],
+  "qkv_3d": [
+   null,
+   []
+  ],
+  "o_fp32": [
+   null,
+   []
+  ],
+  "o_misaligned": [
+   null,
+   []
+  ],
+  "o_noncontig": [
+   [
+    128,
+    8192
+   ],
+   [
+    [
+     "o",
+     [
+      128,
+      1024
+     ],
+     true
+    ]
+   ]
+  ],
+  "no_np5": [
+   null,
+   []
+  ],
+  "state_none": [
+   null,
+   []
+  ]
+ },
+ "R2": {
+  "np5": [
+   [
+    1,
+    128,
+    8192
+   ],
+   1,
+   1,
+   0
+  ],
+  "equal_to_fake": true,
+  "parent": [
+   [
+    1,
+    128,
+    8192
+   ],
+   1,
+   0,
+   1
+  ]
+ },
+ "A1": {
+  "both_correct": [
+   "o",
+   "qkv"
+  ],
+  "qkv_scaled_1.01": [
+   "o"
+  ],
+  "o_scaled_1.01": [
+   "qkv"
+  ],
+  "o_wrong_shape": [
+   "qkv"
+  ],
+  "qkv_bf16_splitk8": [
+   "o",
+   "qkv"
+  ],
+  "o_bf16_splitk8": [
+   "o",
+   "qkv"
+  ],
+  "qkv_no_route": [
+   "o"
+  ]
+ },
+ "A1_note": "BF16-rounded split-K (8 slices) result per GEMM: adopted means the numeric bar alone does not catch that scheme; the real kernels' FP32-only reduction is established by source reading (cand_hyb2 NOTES / G3) and is not what this bar tests",
+ "P1": {
+  "not_armed": [],
+  "armed_fast": [
+   "o",
+   "qkv"
+  ],
+  "armed_slow_build": [],
+  "slow_build_prepare_s": 1.0,
+  "adopt_raises": []
+ },
+ "P1_arm_on_this_gpu": false,
+ "correct_gemm_rel_l2_vs_fp64_outliers": {
+  "qkv": 0.001658093151959454,
+  "o": 0.0016549674267921806
+ },
+ "seconds": 4.6,
+ "verdict": "PASS"
+}

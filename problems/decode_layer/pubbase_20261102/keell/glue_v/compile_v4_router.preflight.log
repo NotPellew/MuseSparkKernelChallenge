@@ -1,0 +1,19 @@
+extract  compile_v4_router.py
+compile  1 unique device TUs, jobs=1
+  ok    moe_tiny              0.6s  2 kernels
+PASS  compile_v4_router.py  1.4s
+
+static
+  PASS  size  781 bytes
+  PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_tiny             2 kernels     0.6s     11 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_tiny           router_fp32_kernel(float const*, float const*, float*, int)      regs   40 spill    0/0    stack     0 smem     256 instr    206 MBAR   0 FENCE   0 BAR   1 ARR   0 HG   0 LDS    1 LDG    9 STG   1 SMAX  0 cta  6 lda   0 war   0
+  moe_tiny           nprt::np_route_kernel(__nv_bfloat16 const*, float const*, flo... regs  231 spill    0/0    stack     0 smem       0 instr   2024 MBAR   0 FENCE   0 BAR   0 ARR   0 HG   0 LDS    0 LDG   37 STG  19 SMAX  0 cta  8 lda   0 war   0
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/problems/decode_layer/pubbase_20261102/keell/glue_v/compile_v4_router.preflight.json

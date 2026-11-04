@@ -1,0 +1,238 @@
+# M0b H200 qualification batch (serving Rank A), round 3, plain scripts — 2026-11-03
+
+Author: Opus (B-M). Scope approved by Yannic via T3: ONE single-GPU batch on the dev H200 today, at most 3 GPU-h,
+spot < $3/GPU-h, VM stopped after. Final-push rule: plain scripts, no sealed packets. These scripts take no VM, price,
+release or git actions; T3's operator does those around the one command below. Labels: MEASURED / CLAIMED.
+
+**M0b is the release candidate; M0 is only a numerics / timing control arm.** The batch covers Kimi's must-measure items
+1-4 and 6. Item 5 (full-depth agreement at c = 1..32) needs 8 GPUs: `full_depth_8gpu.sh` + `full_depth_client.py`,
+written for a serve check or an 8-GPU window, NOT RUN.
+
+## Round 3 changes (delta reviews `../REVIEW_RS_sol_r2.md`, `../REVIEW_RK_kimi_r2.md`)
+
+Box scripts and the 8-GPU helper only; the M0b module and patch are unchanged. Round 2 is frozen in `../reviewed_r2/`.
+
+| finding | round 3 |
+|---|---|
+| Sol B-R2-1 / Kimi R2-B1: FAIL exited 0, later stages kept running, the summary ignored verdicts and clocks | Exit codes: PASS / REPORT 0, FAIL 1, INVALID 3, CRASH 4. **Strict chain:** a stage runs only if every earlier requested stage is OK (below); otherwise it is skipped (`<dir>.skipped`). The launcher marks timing INVALID unless its P4 clock log is VALID. **The summary always runs.** It checks every requested stage (skip marker, exit code, JSON verdict, P4 log, nsys report, mandatory soak) and exits nonzero unless all are OK. It prints `QUALIFICATION PASS` only for the full set 1-6 (`PARTIAL` for a clean subset, `FAIL` otherwise). The launcher's exit is nonzero if any stage or the summary is not OK. **The soak verdict includes `mandatory_soak_complete`** (both configurations x T = 1, 4, 8, 16, 32, 128, 256, N >= 2,000, 512 MiB flush, sm_90). |
+| Sol B-R2-2: nsys graphs dropped `sids` / `stw` before replay | Every graph keeps its full static input tuple `(x, ids, weights)` and its output until after the profiled replays. The captured outputs pass the same oracle gate as timing before profiling. |
+| Sol B-R2-3: the soak could pass with a NaN synced control | Synced observations are cloned on the replay stream. **Every synced repeat** is checked: finite; the no-local input exactly zero; within the oracle bound; within 1e-3 of the first repeat. The oracles must be finite. Every comparison is fail-closed (`finite_le`: NaN and inf never pass; NaN-propagating max). The raw tensors of the first 4 failing occurrences per run are saved (`witness_*.pt`). `numerics_verdict` is fail-closed too. |
+| Sol B-R2-4: the tiny-activation case was exempt | Every case is gated. `x2^-20_T32` is gated against the double-rounding **oracle** with the normal oracle bounds, by **T3's decision recorded before the run** (below). Its distance from stock is reported as a stock defect (`stock_defects` in the stage JSON, a line in REPORT.md). 2^-8 and 2^6 stay stock-gated; 2^-16 and 2^-12 are not in the batch. Plain / LUT layouts are labelled oracle-only (no stock comparator), not stock-qualified. |
+| Kimi: stock comparison is not output-match evidence | **Stock A/A arm first.** For each (weights, offset) block, before any M0b run, every case runs on one prepared Marlin copy twice and on a second, separately prepared copy. **Per-case gates fixed now:** batch, worst row and (isolation) worst expert rel L2 vs stock each <= max(floor, 4 x the case's stock A/A statistic); bit-identical share >= the case's stock A/A share - 0.10. The per-configuration median vs stock must stay <= 1e-3. Max-abs errors are recorded. **Raw per-row / per-expert vectors** (vs oracle, vs stock, stock A/A) go to `numerics_rows.pt`, quantiles to the JSON. |
+| Sol risk 4: the mixed soak's two layers were clones | Layer 2 now has **different weights** (board seed + 1: other codes, scales, global scales and norm) at offset 160. A graph slot at **T = 400** (a 384-token main chunk + a 16-token small-T tail) is added. Witness tensors are saved for failing steps. Prefill repeats add T = 400. |
+| Kimi R2-B2 / R2-B3, 8-GPU helper | See "8-GPU helper" below. |
+
+## Tiny-activation case: T3 decision, recorded before any box run
+
+**Decision.** T3 decided at 2026-11-03 03:57 UTC (`date -u`), before any box run; the decision was written into the
+pinned script at 03:58 UTC.
+- The batch's tiny-activation case `x2^-20_T32` is gated against the double-rounding oracle with the normal oracle bounds
+  (batch 1.2e-3, worst row 5.2e-3).
+- Stock's divergence there is reported as a stock defect, not gated.
+- `TINY_STOCK_GATE = False` in `m0_box.py`. The other scaled cases are unaffected: `x0_T32` must be exactly zero, and
+  `x2^-8_T32` and `x2^6_T32` stay stock-gated.
+- The batch's scaled-activation cases are 0, 2^-8, 2^6 and 2^-20. The probe's other diverging scales (2^-16, and 2^-12
+  with its 1.5e-2 gap) are not in the batch, so no other case changes.
+
+**Evidence** (MEASURED, `../tests/out/tiny_activation_probe.json`). This PC's sm_120 card in the judge image; stock
+Marlin vs the exact double-rounding model, expert input scaled, T = 32, offset 96:
+
+| input scale | median gate/up accumulator | stock vs exact (rel L2) | bit-identical | stock A/A |
+|---|---|---|---|---|
+| 2^-20 (in the batch: oracle-gated) | 1.6e-2 | **1.00** | 0.000 | 0 (identical) |
+| 2^-16 (not in the batch) | 0.26 | **0.999** | 0.000 | 0 |
+| 2^-12 (not in the batch) | 4.2 | **1.5e-2** | 0.117 | 0 |
+| 2^-8 (in the batch: stock-gated) | 67 | 5.4e-4 | 0.976 | 0 |
+| 1 | 1.7e4 | 5.6e-4 | 0.974 | 0 |
+| 2^6 (in the batch: stock-gated) | 1.1e6 | 5.3e-4 | 0.975 | 0 |
+
+- **Mechanism (CLAIMED from source).** Stock decodes NVFP4 with a 2^-119 offset (`marlin_utils_fp4.py`: the global
+  scale times 2^(126 - 7)). At small inputs its MMA products and FP32 accumulator fall into the subnormal range and
+  lose their mantissa, so the BF16-rounded result is garbage or zero. M0b decodes with a 2^-62 offset and stays normal
+  there, as does its oracle.
+- **The H200 run re-measures stock's distance from the exact model on this case** and reports it (`oracle_vs_marlin`).
+
+**Why the regime does not occur in serving (CLAIMED).**
+- The expert input is `pre_expert_norm(hidden_states)` (stock code, run before the fast path in `_forward_marlin`). That
+  is an RMS norm, so each token row has RMS equal to the RMS of the norm's learned gain, independent of the residual
+  stream's magnitude.
+- Expected range: a row RMS of about 0.05..20, i.e. per-element magnitudes of about 1e-4..1e2. The probe's 2^-20 case
+  has a row RMS of about 1e-6, four to five orders of magnitude below that.
+- The table shows stock is already exact again at 2^-8 (about 4e-3 RMS).
+- If real expert inputs ever reached the diverging regime, stock Marlin, which serves this model today, would produce
+  garbage MoE outputs. That served quality is itself evidence the regime is not reached.
+- Real gain values were not read: no real-weight shard is on any machine.
+
+**Clock interpretations, confirmed by T3.**
+- A non-VALID clock log on a non-timing stage makes the batch exit nonzero, but later stages still run.
+- A clock-invalid timing stage stops the chain; a partial rerun via `--stages` is allowed.
+
+## Exact commands
+
+1. **Local preflight** (this PC, before any box time). It uses the same launcher, judge image and mounts, with the WGS
+   kernel stubbed; stage 1 builds a stub extension through the real child / flock / import path; sizes are reduced.
+   - Run A runs everything and must end in `QUALIFICATION PASS` with exit 0.
+   - Run B injects a numerics FAIL (`--inject-fail numerics --stages 2,3,6`, local only). It must stop the chain (soak and
+     startup skipped), end in `QUALIFICATION FAIL` and exit nonzero.
+   ```bash
+   OKC_SKIP_STALE_LOCK_CLEANUP=1 OKC_MEM=4G dev/gpurun bash serving/m0_20261103/box/local_preflight.sh
+   ```
+   It ends with `LOCAL_PREFLIGHT OK|BAD`.
+2. **CPU fixtures** (no GPU, no docker): each round-2 finding bites in round 3 and turns red on `reviewed_r2/`.
+   ```bash
+   CUDA_VISIBLE_DEVICES= .venv/bin/python -I serving/m0_20261103/tests/box_fixtures_cpu.py        # 48/48 OK
+   CUDA_VISIBLE_DEVICES= .venv/bin/python -I serving/m0_20261103/tests/box_fixtures_cpu.py --r2   # BAD on r2
+   ```
+3. **On the H200 host**, in the synced repository, after the operator's usual start / price gate / `up`:
+   ```bash
+   bash serving/m0_20261103/box/run_m0_qual.sh --fix-perms
+   ```
+   - `--fix-perms` applies only the two NON-recursive chowns of the 11-02 fix (`h200/results` and
+     `h200/results/.gpu.lock`), and only if the writable-results probe fails.
+   - `--stages 1,2,3,4,5,6` selects stages; a subset is a partial run (`QUALIFICATION PARTIAL` at best). Stage 1 also
+     warms the build cache for the others.
+   - `--as-root` runs the containers as root. The default runs them as the host user.
+   - `--inject-fail` is refused without `--local`.
+4. **After fetching** `h200/results/m0qual_<UTC>_<id>/`: `REPORT.md` and `SUMMARY.json` are written on the box.
+   Rerun the summary offline with `python3 serving/m0_20261103/box/m0_box.py summary --results <dir>` (no torch needed).
+
+## What it pins and checks before anything runs
+
+- **Pins.** `PINS.md5` (15 files), checked with `md5sum -c`; any mismatch fails the batch. The files:
+  - both module artifacts (M0 `096fc671`, M0b `7af36a5d`, unchanged since round 2), the three hook files and both
+    patches;
+  - `m0_box.py`, `run_m0_qual.sh`, `h200/replica_core.py`, `h200/gpu.sh`, `p4_validity.py`;
+  - the MoE board's `reference.py` / `checks.py` / `nvfp4.py`.
+
+  Each stage process re-checks the module md5s, that the PYTHONPATH tree's `muse_spark_fast_moe.py` is M0b's, and the
+  Arm A switches. It refuses the local fail hook on an sm_90 device, then publishes a server config with the judge's
+  overlap flags (all off).
+- **Host preflight.**
+  - Tools present (now including `python3`, for the launcher's verdict and clock checks); docker usable; the image
+    present (never pulled); the GPU is an H200.
+  - At least 5 GB free on the repo and on /tmp; the `serving/sglang` tree present.
+  - `h200/results` and its `.gpu.lock` writable (an mktemp probe).
+  - A container probe: a write / remove in the results dir and a tiny `load_inline` build as the host user.
+- **Fresh state.**
+  - Results: `mktemp -d h200/results/m0qual_<UTC>_XXXXXX` (never reused).
+  - Tree: `/tmp/m0qual_tree_*` = `serving/sglang/python` + M0b's four files, i.e. exactly base a55ab7d + `patch_m0b.diff`.
+  - Build caches: `/tmp/m0qual_cache_*`, fresh, so stage 1 times COLD builds.
+  - `batch_env.txt` holds one key per line (`local=`, `stages=`, ...); the summary reads the requested stages there.
+- **Clocks.** A P4 100 ms `nvidia-smi` log per stage (`clk_<stage>.csv`).
+  - Timing is OK only with a VALID log (`p4_validity.py` rc 0), checked by the launcher right after the stage.
+  - The summary checks every stage's log: INVALID, INSUFFICIENT or a tool error makes the batch exit nonzero. Only an
+    invalid timing log also stops the chain; clocks cannot change a correctness verdict.
+  - Clocks are only logged, never changed. Local runs skip P4 (the 5070 Ti boosts).
+
+## Stages, in decision order (caps are hard, enforced inside each container)
+
+**Chain:** build -> numerics -> soak -> timing -> nsys -> controls -> startup. A stage runs only if every earlier
+requested stage is OK:
+- PASS with exit 0;
+- timing: REPORT with exit 0 and a VALID P4 log;
+- nsys: REPORT with exit 0 and its `.nsys-rep`.
+
+| # | stage | what (Kimi item) | cap | CLAIMED wall |
+|---|---|---|---|---|
+| 1 | build | (1) Cold JIT as **8 concurrent "ranks"** racing for torch's build lock (judge torch 2.14: an fcntl flock) on the default first-layer builds. The build child's CUDA primary contexts. The 6 other builds in parallel. Every build loaded through `prepare_layer` (path gate, its self-test) and run at T = 1, 8, 32, 128, 256, 385. Stock Marlin's first calls. | 20 min | 6-9 min |
+| 2 | numerics | (2) Per block: **stock A/A first**. Then M0b vs stock and vs the boundary oracle, on the board's synthetic NVFP4 weights with real-format `[E, 2]` global scales, at **all 8 EP offsets**. T = 1, 4, 8, 16, 17, 31, 32, 33, 127, 128, 129, 255, 256, 257, 383, 384, 385, 768, 1024, plus a **16,384-token prefill**. Routes: skewed, isolation (T = 32 / 128), one-local, hot (T = 128 / 385), uniform, no-local. Activations x 0 / 2^-8 / 2^6 / 2^-20. Both Arm A configurations (swapped at offsets 0 / 224 and on late scales). Early / late scale ranges; plain and LUT layouts (oracle-only). M0 control at offsets 0 / 224. | 35 min | 8-13 min (stock A/A adds two Marlin runs per case) |
+| 3 | soak | (3) **CUDA-graph capture + 2,000 queued replays vs synced** for T = 1, 4, 8, 16, 32, 128, 256 in both Arm A configurations, each replay with a 512 MiB L2 flush; 16 inputs (no-local, hot, 14 board routings); every synced repeat checked. Then the **mixed run**: two layers with **different weights** sharing one scratch set; graphs at (L1, 8), (L2, 32), (L1, 128), (L2, 256), (L1, 1), (L2, 400) and eager (L2, 16), (L1, 385) in random order, with a 64 MiB side-stream copy every third step; 2,000 steps. Then **prefill** repeats at 383 / 384 / 385 / 400 / 768 / 1024 (50 each) and 16,384 (8). | 30 min | 7-11 min |
+| 4 | timing | (6) CUDA-graph replay timing (300 µs gate spin, 512 MiB L2 read, event-timed), order alternating forward / reverse. Arms: **stock, M0 control, M0b default (main on / small-T off), on / on, off / on, off / off, M0b A/A** (own load and bank). T = 1, 4, 8, 16, 32, 64, 128, 256, 385, 1024 (1,000 rounds at 8 / 32 / 128 / 256, 300 elsewhere) and 16,384 (30). Raw ns in `timing_raw.csv`. | 20 min | 3-5 min |
+| 4b | nsys | Separate process under `nsys profile`: the same 7 arms at T = 8 / 32 / 128 / 256, 30 interleaved replays each with NVTX ranges `m0q/<arm>/T<t>`; inputs retained and outputs gated before profiling; `nsys stats` CSVs. | 12 min | 3-5 min |
+| 5 | controls | (1) The real SGLang hook in fresh processes: default on -> fast; **master switch off -> stock, no import, no build**; a refused layer -> stock. In-process refusals (bad norm eps, permuted map, expert TP, self-test failure): tensors bit-identical (md5 + pointer), stock output within 1e-3 of pristine stock. **Concurrent-mode guard** (3 flags) refuses before any build. **Build failure** (no nvcc, empty cache): stock now and later, one attempt. **Hang watchdog**: exit 70. 12 checks, all must hold. | 12 min | 3-5 min |
+| 6 | startup | (4) **60 freshly loaded layers** in one process (M0b default; offsets cycling over 8): per-layer seconds, the first layer's full sweep, banks, one scratch set; memory at start, after the layers, after graph capture. **60-layer chain graphs** at T = 8 / 256, 20 queued replays vs the first, fail-closed. | 15 min | 3-4 min |
+
+- **Total.** Caps 144 min. CLAIMED wall about 35-55 min plus about 3 min of container starts. That fits the approved
+  3 GPU-h with VM boot and sync.
+- **SC6 eligibility.** MEASURED: real scale bytes 0x44..0x7E on L2 / L31 / L59 (`serving/REAL_WEIGHTS_2026-10-27.md`).
+  CLAIMED for the unscanned experts.
+- **Real-weight numerics are not possible on this box.** No real-weight shard exists.
+- **Intermediate gate/up, SiLU-product and down comparisons are not done.** There is no kernel debug hook. Isolation
+  batches, per-row errors and the scaled-activation cases are the substitute.
+
+## Pre-registered pass rules (round 3, fixed 2026-11-03 ~03:50 UTC, before any box run)
+
+- **[path] gate (every stage).** Every M0b `prepare_layer` returns its expected (main, small-T) define pair: MAIN +
+  PRMT / SC6 by the scale bytes, `-DOKC_WGSDAI=0` where that range's Arm A is off, `-DOKC_MRND=1`. A fallback or an
+  unexpected build fails the stage (timing / nsys: INVALID). An M0 control that falls back is dropped and reported.
+- **Stage 1 PASS:**
+  - all 8 ranks imported both default builds;
+  - all 6 other builds succeeded;
+  - all 4 prepares passed the path gate;
+  - all 24 forwards are finite.
+- **Stage 2 PASS** (M0b gated in every case; M0 report only). All comparisons are fail-closed.
+  - Every case finite, with a finite oracle; no-local and zero-activation cases exactly zero.
+  - **vs the oracle**, per case: batch <= 1.2e-3, worst row <= 5.2e-3, isolation worst expert <= 2.8e-3. These are the
+    self-test bounds: 2x stock Marlin's MEASURED distance from the M0b oracle, `../tests/out/image_check_m0b.json`.
+  - **vs stock**, per case: batch <= max(1.5e-3, 4 x stock A/A batch); worst row <= max(7.5e-3, 4 x stock A/A row);
+    isolation worst expert <= max(4e-3, 4 x stock A/A expert); bit-identical share >= stock A/A share - 0.10. A
+    non-finite stock A/A arm fails the case.
+  - The median vs stock per Arm A configuration must be <= 1e-3.
+  - **Basis of the floors.** 2 x sqrt(2) x stock's MEASURED worst distance from the M0b oracle (5.96e-4 batch -> the
+    accepted 1.5e-3; 2.55e-3 row; 1.37e-3 expert), rounded up. Two FP32-accumulating implementations with stock's
+    rounding points each sit about that far from the exact model. Stock's own run-to-run spread was MEASURED up to
+    2.1e-4 locally.
+  - **`x2^-20_T32`** is gated against the oracle only, by T3's decision above. Its stock distance is reported in
+    `stock_defects`, and it is out of the per-configuration median vs stock. Every other case is gated against both.
+- **Stage 3 PASS:**
+  - per (configuration, T): all 2,000 queued + 48 synced outputs finite; the oracles finite; the no-local input exactly
+    zero in every queued and synced output;
+  - every synced repeat within 1.2e-3 of the oracle and within 1e-3 of its first repeat;
+  - every queued output within 1e-3 of the same input's first synced output and within 1.8e-3 of the oracle;
+  - the mixed run: every step within 1e-3 of its slot's synced reference (no-local exactly zero), and the synced repeats
+    agree;
+  - prefill repeats within 1e-3;
+  - **`mandatory_soak_complete`** as above.
+
+  No bit-identity requirement (RUN_TEMPLATE item 11).
+- **Stage 4: REPORT**, gated by a VALID P4 log (else INVALID).
+  - Medians and paired per-round ratios with [p10, p90]. The A/A ratio `m0b_aa/m0b` is the noise band; believe a
+    difference only beyond it and the 2 % MoE band.
+  - Arm A per range (a proposal for T3's decision):
+    - small-T (T = 4, 8, 16, 32): `m0b_on/m0b`, `m0b_swapped/m0b`;
+    - main (T = 1, 64, 128, 256, 385, 1024, 16384): `m0b_off/m0b`, `m0b_swapped/m0b`;
+    - a default flips only if both beat it beyond the band at every size of its range.
+  - M0b epilogue cost: `m0b/m0`.
+- **Stage 4b: REPORT** (with its report file). Per-kernel times from `nsys stats`; never the timing number.
+- **Stage 5 PASS:** all 12 control checks hold.
+- **Stage 6 PASS:** all 60 layers prepare (path gate, no OOM), and both chain graphs are finite and within 1e-3 of
+  their first replay.
+
+**What the batch does not establish:** real-weight numerics, TP8 / EP8 collectives, full-depth token agreement,
+serving-step timing and TTFT, and the per-operation wait table / lane diagrams (the nsys report is kept for that).
+
+## 8-GPU helper (R-K item 5; NOT RUN, not part of this batch)
+
+`full_depth_8gpu.sh` starts fresh servers with the judge's flags: stock A (the reference), M0b, stock B (the A/A), and
+with `--with-graph-off` an M0b graphs-off control. Each serves `full_depth_client.py run` at c = 1, 4, 16, 32.
+- **Conversation classes:** short multi-turn; **long2k** (the first turn past the 2,048-token sliding window); **long16k**
+  (past one 16,384-token prefill chunk). Multi-turn, so prefix and hierarchical-cache reuse are exercised.
+- **Each request:** exactly 220 tokens, temperature 0. Every arm after stock A is teacher-forced with stock A's
+  replies.
+- **Fail-closed checks** (CPU fixtures in `../tests/box_fixtures_cpu.py`):
+  - `run` exits 1 on any worker error, a missing row, a reply without 220 tokens (usage and logprobs), or a long-class
+    first prompt shorter than its class (`usage.prompt_tokens` >= 2,100 / 16,500);
+  - `compare` exits 1 on any missing or extra request, a non-220 reply, any text mismatch, or a median TTFT above 2x
+    stock A at any concurrency. It prints exact-match share, first divergence, first- and later-turn TTFT p50 / p90 and
+    throughput;
+  - `layers` exits 1 unless every EP rank (offsets 0..224) logged exactly 60 fast-path layers with no stock fallback
+    and no Traceback. For stock arms it requires no fast-MoE line.
+- **Other gates in the script:** unclean server exits fail. DFlash `accept len` is extracted from the server log.
+- **The script exits 0 only if every arm and both comparisons pass.** A stock A/A mismatch also fails: agreement then
+  needs a reviewed decision, never an automatic pass.
+
+## Files
+
+- `run_m0_qual.sh`: host launcher.
+- `m0_box.py`: stage driver (`build | numerics | soak | timing | nsys | controls | startup | summary`).
+- `local_preflight.sh`: the local dry run (runs A and B).
+- `PINS.md5`: the batch's pinned inputs.
+- `full_depth_8gpu.sh`, `full_depth_client.py`: R-K item 5, NOT RUN.
+- `../tests/box_fixtures_cpu.py`: CPU bite tests; `../tests/tiny_activation_probe.py` / `.sh`: the stock tiny-input
+  probe.
+- Results layout: `h200/results/m0qual_<UTC>_<id>/{batch_env.txt, PINS.md5, probe.log, *.command, 0X_<stage>/ or
+  0X_<stage>.skipped, SUMMARY.json, REPORT.md, summary.log}`.
+  - Each stage directory holds `clk_<stage>.csv`, `<stage>.log`, `exitcode`, `verdict`, `run/stage_<stage>.json` and
+    any `run/witness_*.pt`.
+  - Numerics adds `run/numerics_rows.pt`; timing adds `timing_raw.csv` and `p4.txt`; nsys adds `m0qual.nsys-rep` and
+    `stats_*.csv`.

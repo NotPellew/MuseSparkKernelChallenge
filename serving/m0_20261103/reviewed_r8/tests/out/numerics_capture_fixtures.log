@@ -1,0 +1,35 @@
+OK  refmath.bf16_round == torch FP64 -> FP32 -> BF16 on 1e6 values (2^-140 .. 2^40, subnormals included) 
+OK  refmath.bf16_round == torch FP32 -> BF16 on 1e6 FP32 values 
+OK  refmath.e4m3_decode == torch float8_e4m3fn for all 254 finite codes (NaN codes NaN) 
+OK  stock_first: 2^-14 grid below 2^-7, ties to even (1.5 -> 2, 2.5 -> 2, 0.5 -> 0), the 2^-7 edge, normal above (got [6.103515625e-05, 0.0001220703125, 0.0001220703125, -0.0001220703125, 0.0, 0.0078125, 0.0078125, 0.0, 0.0])
+OK  synthetic layer: gate/up accumulators below 2^-7 = 0.25 exactly (rows 0-7 of 32 by construction) ({'n': 224, 'share_below_2^-7': 0.25})
+OK  synthetic layer: down share equals the independent per-row count (0.8303571428571429 vs 0.8303571428571429)
+OK  synthetic layer: O and Os equal the independent per-row recomputation bit for bit 
+OK  synthetic layer: O and Os differ on 153 of 192 outputs (the off-grid gate rows reach the output) 
+OK  paired(): stock-scale arm -> bit vs Os 1.0, O != out on exactly those outputs, recovery 1.0; exact arm -> bit vs O 1.0, recovery None 
+## arm stock: 1 expert processes, offsets [32]
+   down-GEMM accumulators below 2^-7: worst 0.8304 at rankX_pid2568734/L05; layers analyzed 1
+   recovery of O-vs-out disagreements by Os: min 1.000 over 1 layers
+NUMERICS_REPORT written /tmp/m0cap_fix_z7ixl8yd/report.json (2 coverage problems; report only)
+OK  pipeline: analyze.main exit 0 and the layer verified by the server-recorded checksums (None)
+OK  pipeline: gate/up share 0.25 and recovery 1.0 from the capture files 
+OK  pipeline: coverage lists the missing NVFP4 layers and EP offsets (report only) 
+## arm stock: 1 expert processes, offsets [32]
+   unverified layers (1): ['rankX_pid2568734/L05']
+NUMERICS_REPORT written /tmp/m0cap_fix_z7ixl8yd/report.json (2 coverage problems; report only)
+OK  pipeline: one corrupted checkpoint byte in the rank's slice -> layer 'unverified' (no statistics) (down_proj: checksum differs from the server's record (mapping not verified))
+OK  hook with M0_NUMERICS_CAPTURE unset: sitecustomize imports no capture_hook, installs no finder, writes nothing (stdout '0 0 []' )
+OK  positive control: with it set, sitecustomize installs capture_hook's finder (still no file before a capture) (stdout '1 1 []')
+OK  install() with the variable unset returns None 
+OK  byte bound: 19993 B on disk <= M0_CAPTURE_MAX_BYTES 20000, 108 writes skipped and counted 
+OK  patches: MuseSpark1xMoE tags its experts with (layer_idx 7, prefix) ([7, 'model.layers.7.mlp'] )
+OK  patches: a second model reusing layer index 7 in one process is tagged 1007 (no file collisions) (1007)
+OK  patches: the weights hook records then returns the original's result 
+OK  patches: forward returns the original output bit for bit (eager and while capturing); the pre-norm runs once per call; the original is called without it (pre-norm calls after 1 / 2 forwards [1, 2], original saw pre_expert_norm=None [True, True])
+OK  patches: one sample from the eager call, none while a CUDA graph is being captured (['gscale_L07.pt', 'meta.json', 'norms.jsonl', 'postnorm_L07.pt', 'sample_L07_c00000.pt', 'summary.jsonl', 'weights.jsonl'])
+OK  launcher: bash -n 
+OK  launcher refuses an absent image (with --numerics-capture-only) (exit 2) before any work (rc 2: image m0fixture/absent:never absent locally (never pulled here))
+OK  launcher refuses a bad --variant (exit 2) before any work (rc 2: --variant m0c|m0b)
+OK  launcher refuses a bad --capture-env (exit 2) before any work (rc 2: --capture-env takes M0_CAPTURE_<KNOB>=VALUE)
+OK  client layers: --variant m0c accepts 8 ranks x 60 m0c lines; the default (m0b) rejects them (m0c rc 0, default rc 1)
+NUMERICS_CAPTURE_FIXTURES: 27/27 OK

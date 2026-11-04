@@ -1,0 +1,36 @@
+extract  compile_m0b_dai0_lut.py
+extract  compile_m0_dai0_lut.py
+compile  4 unique device TUs, jobs=1
+  ok    moe_main_wgs         14.3s  2 kernels
+  ok    moe_main_fallback    14.7s  2 kernels
+  ok    moe_main_wgs         14.1s  2 kernels
+  ok    moe_main_fallback    14.7s  2 kernels
+PASS  compile_m0b_dai0_lut.py vs compile_m0_dai0_lut.py  58.5s
+
+static
+  PASS  size  712 bytes
+  PASS  entry  prepare, kernel_fn
+  base  compile_m0_dai0_lut.py
+  base PASS  size  678 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_main_wgs         2 kernels    14.3s    150 KiB source
+  PASS  moe_main_fallback    2 kernels    14.7s    150 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  25113 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  643 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  25113 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS  643 LDG  291 STG 390 SMAX  0 cta  1 lda  32 war   2
+  moe_main_fallback  void okc::moe_fused<false>(okc::Params)                          regs   96 spill   20/72   stack    16 smem       0 instr  27172 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS 1667 LDG  291 STG 390 SMAX  0 cta  1 lda 608 war   6
+  moe_main_fallback  void okc::moe_fused<true>(okc::Params)                           regs   96 spill   20/72   stack    16 smem       0 instr  27172 MBAR 179 FENCE  89 BAR  69 ARR  66 HG 512 LDS 1667 LDG  291 STG 390 SMAX  0 cta  1 lda 608 war   6
+  (0 kernels identical to base, 4 shown)
+
+diffs
+  note  moe_main_fallback  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 26310->27172
+  note  moe_main_fallback  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 26310->27172
+  note  moe_main_wgs  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  instr 24249->25113
+  note  moe_main_wgs  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  instr 24249->25113
+
+VERDICT PASS
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/preflight/compile_m0b_dai0_lut.preflight.json

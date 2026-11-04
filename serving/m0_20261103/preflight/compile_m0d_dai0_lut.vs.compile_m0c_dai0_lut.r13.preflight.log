@@ -1,0 +1,38 @@
+extract  compile_m0d_dai0_lut.py
+extract  compile_m0c_dai0_lut.py
+compile  4 unique device TUs, jobs=1
+  ok    moe_main_wgs         17.1s  2 kernels
+  ok    moe_main_fallback    17.6s  2 kernels
+  ok    moe_main_wgs         15.1s  2 kernels
+  ok    moe_main_fallback    15.5s  2 kernels
+WARN  compile_m0d_dai0_lut.py vs compile_m0c_dai0_lut.py  66.0s
+
+static
+  PASS  size  748 bytes
+  PASS  entry  prepare, kernel_fn
+  base  compile_m0c_dai0_lut.py
+  base PASS  size  692 bytes
+  base PASS  entry  prepare, kernel_fn
+
+builds
+  PASS  moe_main_wgs         2 kernels    17.1s    156 KiB source
+  PASS  moe_main_fallback    2 kernels    17.6s    156 KiB source
+
+kernels  (NOP excluded from instr; lda = LDS/LDSM after SYNCS.ARRIVE in the same block)
+  moe_main_wgs       void okc::moe_fused<false>(okc::Params)                          regs   96 spill    0/0    stack     0 smem       0 instr  29889 MBAR 179 FENCE  98 BAR  69 ARR  66 HG 512 LDS  706 LDG  363 STG 552 SMAX  0 cta  1 lda  32 war   1
+  moe_main_wgs       void okc::moe_fused<true>(okc::Params)                           regs   96 spill    0/0    stack     0 smem       0 instr  29889 MBAR 179 FENCE  98 BAR  69 ARR  66 HG 512 LDS  706 LDG  363 STG 552 SMAX  0 cta  1 lda  32 war   1
+  moe_main_fallback  void okc::moe_fused<false>(okc::Params)                          regs   96 spill   20/20   stack     8 smem       0 instr  31936 MBAR 179 FENCE  98 BAR  69 ARR  66 HG 512 LDS 1730 LDG  363 STG 552 SMAX  0 cta  1 lda 608 war   6
+  moe_main_fallback  void okc::moe_fused<true>(okc::Params)                           regs   96 spill   20/20   stack     8 smem       0 instr  31936 MBAR 179 FENCE  98 BAR  69 ARR  66 HG 512 LDS 1730 LDG  363 STG 552 SMAX  0 cta  1 lda 608 war   6
+  (0 kernels identical to base, 4 shown)
+
+flags
+  WARN  new-spill          moe_main_fallback  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  spill stores 8->20  loads 28->20
+  WARN  fence              moe_main_fallback  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 89->98
+  WARN  new-spill          moe_main_fallback  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  spill stores 8->20  loads 28->20
+  WARN  fence              moe_main_fallback  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 89->98
+  WARN  fence              moe_main_wgs  _ZN3okc9moe_fusedILb0EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 89->98
+  WARN  fence              moe_main_wgs  _ZN3okc9moe_fusedILb1EEEvNS_6ParamsE  FENCE.VIEW.ASYNC 89->98
+
+VERDICT WARN
+
+json  /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0_20261103/preflight/compile_m0d_dai0_lut.preflight.json

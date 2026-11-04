@@ -5,6 +5,11 @@ Submitted 12:12 UTC: MoE hard5 `5c409ff9d51f4248` **2.3197× (rank 93)**. Submit
 
 ## Open questions
 
+### 02:00 UTC 11-03: decode swap, the pre-registered pick says NO (nothing is blocked)
+- **Result:** both portable decode stacks passed their checks: p3_sow9n (without V6, Arm A) **2.1502**, p3_sow9 (with V6) **2.1303**.
+- **Rule:** the rule written before the checks (`dev/research/FINAL_PUSH_20261102/PREREG_DECODE_SWAP_p3sow9.md`) picks p3_sow9, because V6 was faster beyond the noise band at both T=256 shapes and slower at none of the four T>=128 shapes. p3_sow9's 2.1303 is below the 2.1347 swap bar, so there is no swap, no soak and no submit. stack10 stays the decode row.
+- **Question:** should I override the pre-registered pick and swap to p3_sow9n (2.1502)? **Recommendation: no.** Taking the better of two draws after seeing them is the selection the rule exists to prevent. The portable line's seven checks average 2.127, about 0.6 % under stack10's mean of draws (2.1394).
+
 ### 19:44 UTC 10-29: top-50 push, prep lanes running; box OFF. No decision needed yet
 - **Goal:** about +1.5-1.8 % on decode (2.1229 -> ~2.155-2.16). The submit rule is unchanged.
 - **Running (all desk / local):**

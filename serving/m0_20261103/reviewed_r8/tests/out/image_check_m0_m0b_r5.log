@@ -1,0 +1,80 @@
+== CUDA ==
+CUDA Version 13.0.3
+B OK  shapes accepted None
+B OK  ep accepted None
+B OK  norm accepted None
+B OK  non-SM90 refused needs an SM90 device (the WGS build is sm_90a wgmma)
+B OK  group 32 refused 
+B OK  expert tp refused 
+B OK  offset 240 refused local expert range [240, 272) outside 256 experts
+B OK  permuted expert map refused 
+B OK  missing param refused 
+B OK  negative global scale refused 
+B OK  norm gain exact 
+B OK  plain bank: aliased slots 
+B OK  plain bank: bytes 905969664 B = 864.0 MiB (want 864.0)
+B OK  plain bank: _copy_gib counts it once 0.8438 GiB
+B OK  sc6 bank: aliased slots 
+B OK  sc6 bank: bytes 880803840 B = 840.0 MiB (want 840.0)
+B OK  sc6 bank: _copy_gib counts it once 0.8203 GiB
+[fast-moe m0b] experts@96: stock Marlin (needs an SM90 device (the WGS build is sm_90a wgmma))
+B OK  prepare_layer falls back off-SM90 
+B OK  layer untouched after fallback 
+B OK  load hook calls prepare_layer without a layout 
+B OK  forward hook returns fast_moe.forward 
+B OK  env default on 
+B OK  no layout env var 
+B OK  Arm A env defaults: main on, small-T off 
+B OK  default: main build Arm A on (no -DOKC_WGSDAI=0) ('-DOKC_NW=16', '-DOKC_FAST1=0', '-DOKC_EPI4=0', '-DOKC_WGS=1', '-DOKC_PRMTSC=1', '-DOKC_SC6W=1', '-DOKC_MRND=1')
+B OK  default: small-T build Arm A off (-DOKC_WGSDAI=0) ('-DOKC_NW=16', '-DOKC_FAST1=0', '-DOKC_EPI4=0', '-DOKC_WGS=1', '-DOKC_PRMTSC=1', '-DOKC_SC6W=1', '-DOKC_WGSDAI=0', '-DOKC_MRND=1')
+B OK  switched: main off, small-T on 
+B OK  builds differ only in the Arm A define 
+B OK  stock rounding define present 
+B OK  self-test tolerance 0.0012
+B OK  row / expert bounds 5.20e-03 / 2.80e-03
+A fp64 spot T1: FP32-oracle vs FP64-oracle rel 2.63e-04
+A fp64 spot T4: FP32-oracle vs FP64-oracle rel 1.03e-04
+C OK  chunk dispatch main / small-T (T = 1..800) []
+C OK  guard: unpublished config refused server config unreadable (ValueError: config namespace 'exec' not published); one forward lane per device not shown
+C OK  guard: default flags accepted None
+C OK  guard: --enable-two-batch-overlap refused --enable-two-batch-overlap can run MoE forwards concurrently on one scratch set
+C OK  guard: --enable-single-batch-overlap refused --enable-single-batch-overlap can run MoE forwards concurrently on one scratch set
+C OK  guard: --enable-pdmux refused --enable-pdmux can run MoE forwards concurrently on one scratch set
+C OK  prepare_layer under --enable-two-batch-overlap: stock, no build, weights kept 
+[fast-moe m0b] experts@96: stock Marlin (--enable-two-batch-overlap can run MoE forwards concurrently on one scratch set)
+[fast-moe m0b] experts@96: stock Marlin (RuntimeError: stub: no build here)
+[fast-moe m0b] experts@96: stock Marlin (RuntimeError: fast path disabled earlier in this process: extension build/load: RuntimeError: stub: no build here)
+C OK  give-up latch: build failure -> stock now and for later layers, one attempt attempts 1, latch ['extension build/load: RuntimeError: stub: no build here']
+C OK  32 global experts refused (self-test routes around the rank) 32 global experts: the self-test needs at least 64
+C OK  exact stub passes the full sweep T1:0.0e+00/r0.0e+00 T4:0.0e+00/r0.0e+00 T8:0.0e+00/r0.0e+00 T16:0.0e+00/r0.0e+00 T17:0.0e+00/r0.0e+00 T32:0.0e+00/r0.0e+00 T128:0.0e+00/r0.0e+00 T256:0.0e+00/r0... (4s)
+C OK  past deadline -> _StartupDeadline _StartupDeadline('self-test oracle: the 1500s per-layer startup deadline passed')
+C OK  one expert off: caught by the expert gate (row and batch gates pass) expert rel 3.80e-03 in (2.8e-03, 5.2e-03), batch 6.64e-04; raised: self-test iso32: local expert 5 rel L2 3.817e-03 (tol 0.0028)
+C OK  one row off: caught by the row gate (batch gate passes) row rel 7.79e-03 > 5.2e-03, batch 6.83e-04; raised: self-test T128: rel L2 6.837e-04 (tol 0.0012), worst row 7.792e-03 (tol 0.0052) vs the stock-boundary oracle
+C OK  hang watchdog exits the process (code 70) with a log line rc 70 in 5.2s; stderr 'erts@96: a startup call is still blocked 1s after the 0s layer deadline (device hang?); exiting with code 70. Relaunch with SGLANG_ENABLE_MUSE_SPARK_FAST_MOE=0.'
+A T1 lo0           OK  oracle-vs-Marlin 4.76e-04  (old FP32 ref 5.29e-03)  max|d| 3.91e-03  bit-equal 0.980 | double-round model vs Marlin 4.76e-04 bit-equal 0.980 | 2^-119 4.76e-04 bit-equal 0.980 | +FTZ 4.76e-04 bit-equal 0.980 | worst row 4.76e-04  90.76s
+A T4 lo0           OK  oracle-vs-Marlin 4.92e-04  (old FP32 ref 5.08e-03)  max|d| 3.91e-03  bit-equal 0.977 | double-round model vs Marlin 4.92e-04 bit-equal 0.977 | 2^-119 4.92e-04 bit-equal 0.977 | +FTZ 4.92e-04 bit-equal 0.977 | worst row 8.75e-04  0.67s
+A T8 lo0           OK  oracle-vs-Marlin 5.96e-04  (old FP32 ref 5.22e-03)  max|d| 3.91e-03  bit-equal 0.970 | double-round model vs Marlin 5.96e-04 bit-equal 0.970 | 2^-119 5.96e-04 bit-equal 0.970 | +FTZ 5.96e-04 bit-equal 0.970 | worst row 1.04e-03  0.94s
+A T16 lo0          OK  oracle-vs-Marlin 5.22e-04  (old FP32 ref 5.13e-03)  max|d| 7.81e-03  bit-equal 0.976 | double-round model vs Marlin 5.22e-04 bit-equal 0.976 | 2^-119 5.22e-04 bit-equal 0.976 | +FTZ 5.22e-04 bit-equal 0.976 | worst row 1.10e-03  0.85s
+A T32 lo0          OK  oracle-vs-Marlin 5.57e-04  (old FP32 ref 5.15e-03)  max|d| 7.81e-03  bit-equal 0.974 | double-round model vs Marlin 5.57e-04 bit-equal 0.974 | 2^-119 5.57e-04 bit-equal 0.974 | +FTZ 5.57e-04 bit-equal 0.974 | worst row 1.15e-03  1.04s
+A T64 lo0          OK  oracle-vs-Marlin 5.70e-04  (old FP32 ref 5.18e-03)  max|d| 7.81e-03  bit-equal 0.973 | double-round model vs Marlin 5.70e-04 bit-equal 0.973 | 2^-119 5.70e-04 bit-equal 0.973 | +FTZ 5.70e-04 bit-equal 0.973 | worst row 1.45e-03  0.91s
+A T128 lo0         OK  oracle-vs-Marlin 5.54e-04  (old FP32 ref 5.16e-03)  max|d| 7.81e-03  bit-equal 0.975 | double-round model vs Marlin 5.54e-04 bit-equal 0.975 | 2^-119 5.54e-04 bit-equal 0.975 | +FTZ 5.54e-04 bit-equal 0.975 | worst row 1.23e-03  0.9s
+A T256 lo0         OK  oracle-vs-Marlin 5.37e-04  (old FP32 ref 5.16e-03)  max|d| 7.81e-03  bit-equal 0.975 | double-round model vs Marlin 5.37e-04 bit-equal 0.975 | 2^-119 5.37e-04 bit-equal 0.975 | +FTZ 5.37e-04 bit-equal 0.975 | worst row 1.25e-03  0.91s
+A T16 skewed lo0   OK  oracle-vs-Marlin 5.97e-04  (old FP32 ref 5.01e-03)  max|d| 3.91e-03  bit-equal 0.974 | double-round model vs Marlin 5.97e-04 bit-equal 0.974 | 2^-119 5.97e-04 bit-equal 0.974 | +FTZ 5.97e-04 bit-equal 0.974 | worst row 1.21e-03  0.11s
+A T8 no local lo0  OK  oracle-vs-Marlin 0.00e+00  (old FP32 ref 0.00e+00)  max|d| 0.00e+00  bit-equal 1.000 | double-round model vs Marlin 0.00e+00 bit-equal 1.000 | 2^-119 0.00e+00 bit-equal 1.000 | +FTZ 0.00e+00 bit-equal 1.000 | worst row 0.00e+00  0.0s
+A iso32 lo0        OK  oracle-vs-Marlin 2.56e-04  worst row 8.78e-04  worst expert 8.78e-04 (local 24)  bit-equal 0.994
+A iso128 lo0       OK  oracle-vs-Marlin 4.38e-04  worst row 2.55e-03  worst expert 1.37e-03 (local 10)  bit-equal 0.986
+A T1 lo96          OK  oracle-vs-Marlin 2.80e-04  (old FP32 ref 5.10e-03)  max|d| 1.95e-03  bit-equal 0.991 | double-round model vs Marlin 2.80e-04 bit-equal 0.991 | 2^-119 2.80e-04 bit-equal 0.991 | +FTZ 2.80e-04 bit-equal 0.991 | worst row 2.80e-04  0.22s
+A T8 lo96          OK  oracle-vs-Marlin 5.03e-04  (old FP32 ref 5.21e-03)  max|d| 7.81e-03  bit-equal 0.981 | double-round model vs Marlin 5.03e-04 bit-equal 0.981 | 2^-119 5.03e-04 bit-equal 0.981 | +FTZ 5.03e-04 bit-equal 0.981 | worst row 8.93e-04  0.8s
+A T32 lo96         OK  oracle-vs-Marlin 5.01e-04  (old FP32 ref 5.14e-03)  max|d| 7.81e-03  bit-equal 0.979 | double-round model vs Marlin 5.01e-04 bit-equal 0.979 | 2^-119 5.01e-04 bit-equal 0.979 | +FTZ 5.01e-04 bit-equal 0.979 | worst row 1.13e-03  0.89s
+A T128 lo96        OK  oracle-vs-Marlin 5.25e-04  (old FP32 ref 5.15e-03)  max|d| 7.81e-03  bit-equal 0.976 | double-round model vs Marlin 5.25e-04 bit-equal 0.976 | 2^-119 5.25e-04 bit-equal 0.976 | +FTZ 5.25e-04 bit-equal 0.976 | worst row 1.09e-03  0.89s
+A iso32 lo96       OK  oracle-vs-Marlin 2.43e-04  worst row 8.23e-04  worst expert 8.23e-04 (local 24)  bit-equal 0.994
+A iso128 lo96      OK  oracle-vs-Marlin 4.35e-04  worst row 2.50e-03  worst expert 1.32e-03 (local 10)  bit-equal 0.986
+A T1 lo224         OK  oracle-vs-Marlin 2.25e-04  (old FP32 ref 5.22e-03)  max|d| 3.91e-03  bit-equal 0.996 | double-round model vs Marlin 2.25e-04 bit-equal 0.996 | 2^-119 2.25e-04 bit-equal 0.996 | +FTZ 2.25e-04 bit-equal 0.996 | worst row 2.25e-04  0.16s
+A T8 lo224         OK  oracle-vs-Marlin 5.02e-04  (old FP32 ref 5.21e-03)  max|d| 3.91e-03  bit-equal 0.977 | double-round model vs Marlin 5.02e-04 bit-equal 0.977 | 2^-119 5.02e-04 bit-equal 0.977 | +FTZ 5.02e-04 bit-equal 0.977 | worst row 8.45e-04  0.74s
+A T32 lo224        OK  oracle-vs-Marlin 5.60e-04  (old FP32 ref 5.15e-03)  max|d| 7.81e-03  bit-equal 0.973 | double-round model vs Marlin 5.60e-04 bit-equal 0.973 | 2^-119 5.60e-04 bit-equal 0.973 | +FTZ 5.60e-04 bit-equal 0.973 | worst row 9.63e-04  0.88s
+A T128 lo224       OK  oracle-vs-Marlin 5.18e-04  (old FP32 ref 5.16e-03)  max|d| 7.81e-03  bit-equal 0.977 | double-round model vs Marlin 5.18e-04 bit-equal 0.977 | 2^-119 5.18e-04 bit-equal 0.977 | +FTZ 5.18e-04 bit-equal 0.977 | worst row 1.30e-03  0.89s
+A iso32 lo224      OK  oracle-vs-Marlin 2.43e-04  worst row 8.48e-04  worst expert 8.48e-04 (local 24)  bit-equal 0.995
+A iso128 lo224     OK  oracle-vs-Marlin 4.34e-04  worst row 2.47e-03  worst expert 1.31e-03 (local 10)  bit-equal 0.986
+A_bounds (m0b): Marlin worst batch 5.97e-04 (bound 1.2e-03), worst row 2.55e-03 (bound 5.2e-03), worst expert 1.37e-03 (bound 2.8e-03) -> batch stands, row stands, expert stands
+IMAGE_CHECK_M0B OK (A True, fp64 spot True, B True, C True, bounds True)
+rc=0

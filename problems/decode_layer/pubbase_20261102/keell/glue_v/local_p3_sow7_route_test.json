@@ -1,0 +1,222 @@
+{
+ "file": "cand_keell_p3_sow7.py",
+ "md5": "a9bbabcb4e5469279c65ee7ebe6fa56c",
+ "gpu": "NVIDIA GeForce RTX 5070 Ti",
+ "evidence": "MEASURED local sm_120 (not H200)",
+ "K0": {
+  "helpers_verbatim": true,
+  "kernel_text_in_file": true,
+  "route_norm_diff_lines": [
+   "-// the same picks).",
+   "-__device__ __forceinline__ void rt_route(const Params& p, Rt& R, int t, int lane, const float4 (&b4)[2]) {",
+   "-  const float4* lg = reinterpret_cast<const float4*>(p.logits + (size_t)t * 256);",
+   "+// the same picks). L2's rt_route; outputs: global ids, routing weights, local ids of token t.",
+   "+__device__ __forceinline__ void np_rt_route(const float* __restrict__ logits, const int* __restrict__ ls_p,",
+   "+                                            int* __restrict__ ids_out, float* __restrict__ w_out,",
+   "+                                            int* __restrict__ lid_out, int t, int lane, const float4 (&b4)[2]) {",
+   "+  const float4* lg = reinterpret_cast<const float4*>(logits + (size_t)t * 256);",
+   "-  const int ls = __ldcg(p.ls);",
+   "+  const int ls = __ldcg(ls_p);",
+   "-    R.rid[t * 8 + lane] = lid;",
+   "-    R.rw[t * 8 + lane] = wgt;",
+   "-    if (blockIdx.x == 0) {",
+   "-      p.ids_out[t * 8 + lane] = id;",
+   "-      if (p.dbg_w != nullptr) { p.dbg_w[t * 8 + lane] = wgt; p.dbg_l[t * 8 + lane] = lid; }",
+   "-    }",
+   "+    ids_out[t * 8 + lane] = id;",
+   "+    w_out[t * 8 + lane] = wgt;",
+   "+    lid_out[t * 8 + lane] = lid;",
+   "-// pre-expert norm of pooled row t by one warp (after griddepcontrol.wait) into Xs row t; the g words (same element",
+   "-// mapping as the pooled words) were prefetched to L1 before the wait",
+   "-__device__ __forceinline__ void rt_norm(const Params& p, __nv_bfloat16* Xs, int t, int lane) {",
+   "-  const uint4* src = reinterpret_cast<const uint4*>(p.pooled + (size_t)t * HD) + lane;",
+   "+// pre-expert norm of pooled row t by one warp (after griddepcontrol.wait) into x row t; the g words (same element",
+   "+// mapping as the pooled words) were prefetched to L1 before the wait. L2's rt_norm; output: global x row t.",
+   "+__device__ __forceinline__ void np_rt_norm(const __nv_bfloat16* __restrict__ pooled, const __nv_bfloat16* __restrict__ gpre,",
+   "+                                           __nv_bfloat16* __restrict__ xo, int t, int lane) {",
+   "+  const uint4* src = reinterpret_cast<const uint4*>(pooled + (size_t)t * 4096) + lane;",
+   "-  uint4* dst = reinterpret_cast<uint4*>(Xs + (size_t)t * HD) + lane;",
+   "-  uint4* dbg = (p.dbg_x != nullptr && blockIdx.x == 0) ? reinterpret_cast<uint4*>(p.dbg_x + (size_t)t * HD) + lane : nullptr;",
+   "+  uint4* dst = reinterpret_cast<uint4*>(xo + (size_t)t * 4096) + lane;",
+   "-    const uint4 gq = __ldg(reinterpret_cast<const uint4*>(p.gpre) + 32 * r + lane);",
+   "+    const uint4 gq = __ldg(reinterpret_cast<const uint4*>(gpre) + 32 * r + lane);",
+   "-    if (dbg != nullptr) dbg[32 * r] = v;",
+   "-"
+  ]
+ },
+ "identity": {
+  "cases": 216,
+  "I1_fail": 0,
+  "I2_route_fail": 0,
+  "I2_x90_fail": 0,
+  "E0_fail": 0,
+  "x90_vs_triton120_elems": 6
+ },
+ "replays_tree90": {
+  "1": {
+   "graph_replays": [
+    270,
+    0
+   ],
+   "pdl_replays": [
+    162,
+    0
+   ]
+  },
+  "2": {
+   "graph_replays": [
+    270,
+    0
+   ],
+   "pdl_replays": [
+    162,
+    0
+   ]
+  },
+  "3": {
+   "graph_replays": [
+    270,
+    0
+   ],
+   "pdl_replays": [
+    162,
+    0
+   ]
+  },
+  "4": {
+   "graph_replays": [
+    270,
+    0
+   ],
+   "pdl_replays": [
+    162,
+    0
+   ]
+  },
+  "5": {
+   "graph_replays": [
+    270,
+    0
+   ],
+   "pdl_replays": [
+    162,
+    0
+   ]
+  },
+  "6": {
+   "graph_replays": [
+    270,
+    0
+   ],
+   "pdl_replays": [
+    162,
+    0
+   ]
+  },
+  "7": {
+   "graph_replays": [
+    270,
+    0
+   ],
+   "pdl_replays": [
+    162,
+    0
+   ]
+  },
+  "8": {
+   "graph_replays": [
+    270,
+    0
+   ],
+   "pdl_replays": [
+    162,
+    0
+   ]
+  }
+ },
+ "D1_glue": {
+  "ok": true,
+  "rows": [
+   {
+    "M": 1,
+    "same_ids_x_lids_wts": true,
+    "triton_route_launches_off_on": [
+     1,
+     0
+    ]
+   },
+   {
+    "M": 2,
+    "same_ids_x_lids_wts": true,
+    "triton_route_launches_off_on": [
+     1,
+     0
+    ]
+   },
+   {
+    "M": 3,
+    "same_ids_x_lids_wts": true,
+    "triton_route_launches_off_on": [
+     1,
+     0
+    ]
+   },
+   {
+    "M": 5,
+    "same_ids_x_lids_wts": true,
+    "triton_route_launches_off_on": [
+     1,
+     0
+    ]
+   },
+   {
+    "M": 8,
+    "same_ids_x_lids_wts": true,
+    "triton_route_launches_off_on": [
+     1,
+     0
+    ]
+   }
+  ],
+  "np_rt_ok": {
+   "positive": true,
+   "T9": false,
+   "no_ext": false,
+   "ext_without_fn": false,
+   "logits_bf16": false,
+   "pooled_f32": false,
+   "bias_bf16": false,
+   "gpre_f32": false,
+   "ls_int64": false,
+   "logits_strided": false,
+   "bias_offset_view_4mod16": false,
+   "gpre_offset_view_2mod16": false,
+   "logits_offset_view": false,
+   "pooled_offset_view": false,
+   "x_offset_view": false,
+   "ids_int64": false,
+   "wts_shape": false,
+   "lids_strided": false,
+   "x_f32": false,
+   "max_t_0": false,
+   "scope": {
+    "accepted_T_1_to_33": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "offset_ptr_mod16": {
+     "bias_offset": 4,
+     "gpre_offset": 2
+    }
+   }
+  }
+ },
+ "seconds": 1.6,
+ "verdict": "PASS"
+}

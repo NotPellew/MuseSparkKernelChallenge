@@ -1,0 +1,126 @@
+X0 True
+R1 True
+R2 True
+[np5] qkv T=128 outliers=0 rel 1.65e-03 probe 0.00e+00
+[np5] qkv T=128 outliers=1 rel 1.66e-03 probe 0.00e+00
+[np5] o T=128 outliers=0 rel 1.63e-03 probe 0.00e+00
+[np5] o T=128 outliers=1 rel 1.65e-03 probe 0.00e+00
+[np5] qkv T=128 outliers=0 rel 1.01e-02 probe 1.00e-02
+[np5] o T=128 outliers=0 rel 1.63e-03 probe 0.00e+00
+[np5] o T=128 outliers=1 rel 1.66e-03 probe 0.00e+00
+[np5] qkv T=128 outliers=0 rel 1.65e-03 probe 0.00e+00
+[np5] qkv T=128 outliers=1 rel 1.66e-03 probe 0.00e+00
+[np5] o T=128 outliers=0 rel 1.01e-02 probe 9.93e-03
+[np5] qkv T=128 outliers=0 rel 1.65e-03 probe 0.00e+00
+[np5] qkv T=128 outliers=1 rel 1.66e-03 probe 0.00e+00
+[np5] o: bad output
+[np5] qkv T=128 outliers=0 rel 2.34e-03 probe 0.00e+00
+[np5] qkv T=128 outliers=1 rel 2.36e-03 probe 0.00e+00
+[np5] o T=128 outliers=0 rel 1.63e-03 probe 0.00e+00
+[np5] o T=128 outliers=1 rel 1.65e-03 probe 0.00e+00
+[np5] qkv T=128 outliers=0 rel 1.65e-03 probe 0.00e+00
+[np5] qkv T=128 outliers=1 rel 1.66e-03 probe 0.00e+00
+[np5] o T=128 outliers=0 rel 2.30e-03 probe 0.00e+00
+[np5] o T=128 outliers=1 rel 2.34e-03 probe 0.00e+00
+[np5] o T=128 outliers=0 rel 1.63e-03 probe 0.00e+00
+[np5] o T=128 outliers=1 rel 1.66e-03 probe 0.00e+00
+A1 True {'both_correct': ['o', 'qkv'], 'qkv_scaled_1.01': ['o'], 'o_scaled_1.01': ['qkv'], 'o_wrong_shape': ['qkv'], 'qkv_bf16_splitk8': ['o', 'qkv'], 'o_bf16_splitk8': ['o', 'qkv'], 'qkv_no_route': ['o']}
+[np5] T=128 v18 routes [] at 0s
+[np5] T=128 v18 routes ['o', 'qkv'] at 0s
+[np5] builds not done at 1s: cuBLASLt plans stay
+[np5] T=128 v18 routes [] at 1s
+[np5] adopt failed: RuntimeError('boom')
+[np5] T=128 v18 routes [] at 0s
+P1 True {'not_armed': [], 'armed_fast': ['o', 'qkv'], 'armed_slow_build': [], 'slow_build_prepare_s': 1.0, 'adopt_raises': []}
+{
+ "X0": {
+  "statements_verbatim": {
+   "tt_v14_qkv_qbig_mma": true,
+   "tt_v14_qkv_QKVBIG_CUDA": true,
+   "tt_v14_qkv_build_qkv": true,
+   "tt_v14_qkv_qbig_pack": true,
+   "tt_v14_qkv_prepare_qbig_candidates": true,
+   "tt_v14_qkv_run_qbig_candidate": true,
+   "tt_v14_qkv_EXPERIMENT_CONFIGS": true,
+   "tt_v14_qkv_ENABLED_ROUTES": true,
+   "tt_v14_qkv_prepare_qkvbig": true,
+   "tt_v14_qkv_run_qkvbig": true,
+   "OLAYER_CUDA": true,
+   "OLAYER_CPP": true,
+   "olayer_source": true,
+   "build_olayer": true,
+   "pack_olayer": true,
+   "OLAYER_PRIMARY_CONFIGS": true,
+   "OLAYER_NEARBY_CONFIGS": true,
+   "OLAYER_CONFIGS": true,
+   "prepare_olayer_candidates": true,
+   "run_olayer_candidate": true
+  },
+  "instances_ok": true,
+  "olayer_source_sha256_12": "bc00a60a1187"
+ },
+ "R2": {
+  "np5": [
+   [
+    1,
+    128,
+    8192
+   ],
+   1,
+   1,
+   0
+  ],
+  "equal_to_fake": true,
+  "parent": [
+   [
+    1,
+    128,
+    8192
+   ],
+   1,
+   0,
+   1
+  ]
+ },
+ "A1": {
+  "both_correct": [
+   "o",
+   "qkv"
+  ],
+  "qkv_scaled_1.01": [
+   "o"
+  ],
+  "o_scaled_1.01": [
+   "qkv"
+  ],
+  "o_wrong_shape": [
+   "qkv"
+  ],
+  "qkv_bf16_splitk8": [
+   "o",
+   "qkv"
+  ],
+  "o_bf16_splitk8": [
+   "o",
+   "qkv"
+  ],
+  "qkv_no_route": [
+   "o"
+  ]
+ },
+ "P1": {
+  "not_armed": [],
+  "armed_fast": [
+   "o",
+   "qkv"
+  ],
+  "armed_slow_build": [],
+  "slow_build_prepare_s": 1.0,
+  "adopt_raises": []
+ },
+ "correct_gemm_rel_l2_vs_fp64_outliers": {
+  "qkv": 0.001658093151959454,
+  "o": 0.0016549674267921806
+ }
+}
+PASS

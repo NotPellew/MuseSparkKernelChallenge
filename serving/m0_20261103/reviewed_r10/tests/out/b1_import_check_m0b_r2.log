@@ -1,0 +1,20 @@
+== CUDA ==
+CUDA Version 13.0.3
+Traceback (most recent call last):
+  File "/work/serving/m0_20261103/tests/b1_import_check.py", line 214, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/work/serving/m0_20261103/tests/b1_import_check.py", line 203, in main
+    ok_new = case_new(tmp, defines)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/serving/m0_20261103/tests/b1_import_check.py", line 116, in case_new
+    mod = fx._load_kernel(defines, time.monotonic() + 900)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/b1_fixture_84tai9bc/msfm_fixture_new.py", line 681, in _load_kernel
+    name, path = _child_build(defines, timeout_s=min(_BUILD_TIMEOUT_S, deadline - time.monotonic()))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/serving/m0_20261103/tests/b1_import_check.py", line 105, in child_then_lock
+    open(info["lock"], "x").close()  # torch's FileBaton: present = held by someone else
+    ^^^^^^^^^^^^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: '/tmp/b1_ext_4gq45n2o/sgl_msfm_m0b_ced87258_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_sc6w1_okc_mrnd1_okc_dq71_sm120/lock'
+rc=1

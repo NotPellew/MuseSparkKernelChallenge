@@ -1,0 +1,54 @@
+== CUDA ==
+CUDA Version 13.0.3
+B OK  shapes accepted None
+B OK  ep accepted None
+B OK  norm accepted None
+B OK  non-SM90 refused needs an SM90 device (the WGS build is sm_90a wgmma)
+B OK  group 32 refused 
+B OK  expert tp refused 
+B OK  offset 240 refused local expert range [240, 272) outside 256 experts
+B OK  permuted expert map refused 
+B OK  missing param refused 
+B OK  negative global scale refused 
+B OK  norm gain exact 
+B OK  plain bank: aliased slots 
+B OK  plain bank: bytes 905969664 B = 864.0 MiB (want 864.0)
+B OK  plain bank: _copy_gib counts it once 0.8438 GiB
+B OK  sc6 bank: aliased slots 
+B OK  sc6 bank: bytes 880803840 B = 840.0 MiB (want 840.0)
+B OK  sc6 bank: _copy_gib counts it once 0.8203 GiB
+[fast-moe m0] experts@96: stock Marlin (needs an SM90 device (the WGS build is sm_90a wgmma))
+B OK  prepare_layer falls back off-SM90 
+B OK  layer untouched after fallback 
+B OK  load hook calls prepare_layer without a layout 
+B OK  forward hook returns fast_moe.forward 
+B OK  env default on 
+B OK  no layout env var 
+B OK  Arm A env default on 
+B OK  Arm A on: no -DOKC_WGSDAI=0 ('-DOKC_NW=16', '-DOKC_FAST1=0', '-DOKC_EPI4=0', '-DOKC_WGS=1', '-DOKC_PRMTSC=1', '-DOKC_SC6W=1', '-DOKC_MRND=1')
+B OK  Arm A off: -DOKC_WGSDAI=0 ('-DOKC_NW=16', '-DOKC_FAST1=0', '-DOKC_EPI4=0', '-DOKC_WGS=1', '-DOKC_PRMTSC=1', '-DOKC_SC6W=1', '-DOKC_WGSDAI=0', '-DOKC_MRND=1')
+B OK  stock rounding define present 
+B OK  self-test tolerance 0.0006
+A fp64 spot T1: FP32-oracle vs FP64-oracle rel 2.63e-04
+A fp64 spot T4: FP32-oracle vs FP64-oracle rel 1.03e-04
+A T1 lo0           OK  oracle-vs-Marlin 4.76e-04  (old FP32 ref 5.29e-03)  max|d| 3.91e-03  bit-equal 0.980 | double-round model vs Marlin 4.76e-04 bit-equal 0.980 | 2^-119 4.76e-04 bit-equal 0.980 | +FTZ 4.76e-04 bit-equal 0.980  92.39s
+A T4 lo0           OK  oracle-vs-Marlin 4.92e-04  (old FP32 ref 5.08e-03)  max|d| 3.91e-03  bit-equal 0.977 | double-round model vs Marlin 4.92e-04 bit-equal 0.977 | 2^-119 4.92e-04 bit-equal 0.977 | +FTZ 4.92e-04 bit-equal 0.977  0.7s
+A T8 lo0           OK  oracle-vs-Marlin 5.96e-04  (old FP32 ref 5.22e-03)  max|d| 3.91e-03  bit-equal 0.970 | double-round model vs Marlin 5.96e-04 bit-equal 0.970 | 2^-119 5.96e-04 bit-equal 0.970 | +FTZ 5.96e-04 bit-equal 0.970  0.99s
+A T16 lo0          OK  oracle-vs-Marlin 5.22e-04  (old FP32 ref 5.13e-03)  max|d| 7.81e-03  bit-equal 0.976 | double-round model vs Marlin 5.22e-04 bit-equal 0.976 | 2^-119 5.22e-04 bit-equal 0.976 | +FTZ 5.22e-04 bit-equal 0.976  0.9s
+A T32 lo0          OK  oracle-vs-Marlin 5.57e-04  (old FP32 ref 5.15e-03)  max|d| 7.81e-03  bit-equal 0.974 | double-round model vs Marlin 5.57e-04 bit-equal 0.974 | 2^-119 5.57e-04 bit-equal 0.974 | +FTZ 5.57e-04 bit-equal 0.974  1.09s
+A T64 lo0          OK  oracle-vs-Marlin 5.70e-04  (old FP32 ref 5.18e-03)  max|d| 7.81e-03  bit-equal 0.973 | double-round model vs Marlin 5.70e-04 bit-equal 0.973 | 2^-119 5.70e-04 bit-equal 0.973 | +FTZ 5.70e-04 bit-equal 0.973  0.96s
+A T128 lo0         OK  oracle-vs-Marlin 5.54e-04  (old FP32 ref 5.16e-03)  max|d| 7.81e-03  bit-equal 0.975 | double-round model vs Marlin 5.54e-04 bit-equal 0.975 | 2^-119 5.54e-04 bit-equal 0.975 | +FTZ 5.54e-04 bit-equal 0.975  0.94s
+A T256 lo0         OK  oracle-vs-Marlin 5.37e-04  (old FP32 ref 5.16e-03)  max|d| 7.81e-03  bit-equal 0.975 | double-round model vs Marlin 5.37e-04 bit-equal 0.975 | 2^-119 5.37e-04 bit-equal 0.975 | +FTZ 5.37e-04 bit-equal 0.975  0.96s
+A T16 skewed lo0   OK  oracle-vs-Marlin 5.75e-04  (old FP32 ref 5.01e-03)  max|d| 3.91e-03  bit-equal 0.976 | double-round model vs Marlin 5.75e-04 bit-equal 0.976 | 2^-119 5.75e-04 bit-equal 0.976 | +FTZ 5.75e-04 bit-equal 0.976  0.12s
+A T8 no local lo0  OK  oracle-vs-Marlin 0.00e+00  (old FP32 ref 0.00e+00)  max|d| 0.00e+00  bit-equal 1.000 | double-round model vs Marlin 0.00e+00 bit-equal 1.000 | 2^-119 0.00e+00 bit-equal 1.000 | +FTZ 0.00e+00 bit-equal 1.000  0.0s
+A T1 lo96          OK  oracle-vs-Marlin 2.80e-04  (old FP32 ref 5.10e-03)  max|d| 1.95e-03  bit-equal 0.991 | double-round model vs Marlin 2.80e-04 bit-equal 0.991 | 2^-119 2.80e-04 bit-equal 0.991 | +FTZ 2.80e-04 bit-equal 0.991  0.23s
+A T8 lo96          OK  oracle-vs-Marlin 5.03e-04  (old FP32 ref 5.21e-03)  max|d| 7.81e-03  bit-equal 0.981 | double-round model vs Marlin 5.03e-04 bit-equal 0.981 | 2^-119 5.03e-04 bit-equal 0.981 | +FTZ 5.03e-04 bit-equal 0.981  0.84s
+A T32 lo96         OK  oracle-vs-Marlin 5.01e-04  (old FP32 ref 5.14e-03)  max|d| 7.81e-03  bit-equal 0.979 | double-round model vs Marlin 5.01e-04 bit-equal 0.979 | 2^-119 5.01e-04 bit-equal 0.979 | +FTZ 5.01e-04 bit-equal 0.979  0.93s
+A T128 lo96        OK  oracle-vs-Marlin 5.25e-04  (old FP32 ref 5.15e-03)  max|d| 7.81e-03  bit-equal 0.976 | double-round model vs Marlin 5.25e-04 bit-equal 0.976 | 2^-119 5.25e-04 bit-equal 0.976 | +FTZ 5.25e-04 bit-equal 0.976  0.94s
+A T1 lo224         OK  oracle-vs-Marlin 2.25e-04  (old FP32 ref 5.22e-03)  max|d| 3.91e-03  bit-equal 0.996 | double-round model vs Marlin 2.25e-04 bit-equal 0.996 | 2^-119 2.25e-04 bit-equal 0.996 | +FTZ 2.25e-04 bit-equal 0.996  0.17s
+A T8 lo224         OK  oracle-vs-Marlin 5.02e-04  (old FP32 ref 5.21e-03)  max|d| 3.91e-03  bit-equal 0.977 | double-round model vs Marlin 5.02e-04 bit-equal 0.977 | 2^-119 5.02e-04 bit-equal 0.977 | +FTZ 5.02e-04 bit-equal 0.977  0.78s
+A T32 lo224        OK  oracle-vs-Marlin 5.60e-04  (old FP32 ref 5.15e-03)  max|d| 7.81e-03  bit-equal 0.973 | double-round model vs Marlin 5.60e-04 bit-equal 0.973 | 2^-119 5.60e-04 bit-equal 0.973 | +FTZ 5.60e-04 bit-equal 0.973  0.93s
+A T128 lo224       OK  oracle-vs-Marlin 5.18e-04  (old FP32 ref 5.16e-03)  max|d| 7.81e-03  bit-equal 0.977 | double-round model vs Marlin 5.18e-04 bit-equal 0.977 | 2^-119 5.18e-04 bit-equal 0.977 | +FTZ 5.18e-04 bit-equal 0.977  0.94s
+IMAGE_CHECK_M0B OK (A True, fp64 spot True, B True)
+rc=0
+exit=0
