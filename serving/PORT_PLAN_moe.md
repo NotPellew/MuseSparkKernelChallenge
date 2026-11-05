@@ -337,6 +337,8 @@ BF16 activations, FP8 KV.
 
 ## 7. Validation ladder (no 8×H200 rental)
 
+**Superseded for new patches by `serving/tools/STAGES.md` (2026-11-05), which adds the real-weight stage this ladder lacks.**
+
 | rung | what | status |
 |---|---|---|
 | **P0 local sm_120** | Triton glue at serving shapes, `local_probe.py` | done: rel 1.6e-3 at T = 8…256 |

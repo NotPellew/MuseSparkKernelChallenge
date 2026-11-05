@@ -43,6 +43,7 @@ def conversation(
     rng: random.Random,
     results: list,
     idx: int,
+    ids: dict,
 ) -> None:
     # a long prompt, as replayed conversations are (the judge's cache hit is 0.92)
     prompt = [rng.randrange(args.vocab) for _ in range(args.prompt_tokens)]
@@ -75,6 +76,7 @@ def conversation(
         n = int(meta.get("completion_tokens", 0))
         ttft = float(meta.get("ttft", 0.0) or 0.0)
         text = out.get("text", "")
+        ids[f"{idx}.{turn}"] = out.get("output_ids")
         results.append(
             (
                 idx,
@@ -107,6 +109,7 @@ def main(argv=None) -> int:
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--timeout", type=float, default=1800.0)
     ap.add_argument("--seed", type=int, default=1234)
+    ap.add_argument("--save-ids", help="write each turn's output ids as JSON, to compare two runs")
     args = ap.parse_args(argv)
 
     base = args.url.rstrip("/")
@@ -120,11 +123,12 @@ def main(argv=None) -> int:
         return 2
 
     results: list = []
+    ids: dict = {}
     rng = random.Random(args.seed)
     t0 = time.perf_counter()
     threads = [
         threading.Thread(
-            target=conversation, args=(base, args, random.Random(args.seed + i), results, i)
+            target=conversation, args=(base, args, random.Random(args.seed + i), results, i, ids)
         )
         for i in range(args.concurrency)
     ]
@@ -133,19 +137,25 @@ def main(argv=None) -> int:
     for t in threads:
         t.join()
     wall = time.perf_counter() - t0
+    if args.save_ids:
+        with open(args.save_ids, "w") as fh:
+            json.dump(ids, fh, sort_keys=True)
 
     results.sort(key=lambda r: (r[0], r[1]))
     for idx, turn, msg in results:
         print(f"  req {idx} turn {turn}: {msg}")
     ok = sum(1 for r in results if r[2].startswith("tokens"))
-    bad = sum(1 for r in results if r[2].startswith(("WARNING", "HTTP", "Timeout", "Connect")))
+    # Anything that is not a completed turn is bad, and every planned turn must complete: a dropped
+    # connection (RemoteDisconnected, URLError) once slipped through here and exited 0.
+    bad = sum(1 for r in results if not r[2].startswith("tokens"))
+    planned = args.concurrency * args.turns
     tokens = ok * args.max_new_tokens
     print(
-        f"\n{ok} turns ok, {bad} bad, {tokens} tokens in {wall:.1f}s "
+        f"\n{ok} of {planned} turns ok, {bad} bad, {tokens} tokens in {wall:.1f}s "
         f"({tokens / wall:.1f} tok/s aggregate, "
         f"{tokens / wall / max(1, args.concurrency):.1f} tok/s/user)"
     )
-    return 0 if bad == 0 else 1
+    return 0 if bad == 0 and ok == planned else 1
 
 
 if __name__ == "__main__":

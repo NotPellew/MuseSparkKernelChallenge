@@ -73,6 +73,8 @@ A critical finding from architectural reconnaissance (`serving/RECON_2026-10-27.
 
 ## 5. Execution Plan & Stage Gates
 
+**Superseded for new patches by the staged check in `serving/tools/STAGES.md` (2026-11-05). The plan below is history.**
+
 ```mermaid
 flowchart TD
     S1["Stage 1: Tooling & Tiny Model (Complete)"] --> G1{"Gate: Tonight's H200 VM Session"}
@@ -308,3 +310,12 @@ Four independent read-only reviews, written 2026-11-05: `serving/release_m0d_202
 ## 2026-11-05: M0e v1 review (patch 9e745991)
 
 Both reviewers: FIX FIRST on patch and box plan (`serving/m0e_20261105/REVIEW_{sol,kimi}.md`). Compiled inputs for all six builds and the fast-path launch arguments match M0d by two independent methods (MEASURED, no new SASS comparison). Do not retry: scoring from a producer's own `path.ok`, or fixtures built only from happy-path records; each let a fabricated invalid run reach PASS (warm crash, refused fetch, empty launch counts, NaN or missing clean records). A green fixture count did not mean fail-closed. REVISIT: the fine-grained checks moved offline have no scheduled GPU run yet, and `offline/qualify_offline.py` v1 has known defects (Sol), so they are not coverage.
+
+## 2026-11-05: staged check for serving patches
+
+Rule: `AGENTS.md` "Serving patches"; commands and pass conditions: `serving/tools/STAGES.md`. Local runs while writing it (MEASURED, scratch copies, no box):
+- **Corrections to this file:** `check_patch.py` enforces 400 KB since M0e, so line 36's 720 KB and the 2026-11-05 note that it "still enforces 720 KB" are out of date. The live API still says 409,600 B, identical to `serving/organizer_snapshot_20261105/serving_api.json`.
+- **Stage 2 needs the H200, and now for a measured reason.** In the judge image on the RTX 5070 Ti, stock SGLang loads tiny and dies in prefill graph capture: out of memory at default flags, then `norm_residual.cuh:729` "Requested cluster size 16 exceeds this kernel/device limit 12" with a smaller pool. M0e's patched tree stops at the same line.
+- **`client.py` failed open:** a dropped connection exited 0 ("1 turns ok, 0 bad"). Fixed: every planned turn must finish. It also gained `--save-ids`. Tested on a fake server only, not on SGLang.
+- **`~/tiny-muse` from 10-27 fails `verify_tiny`** (old `post_expert_norm` name). A fresh `make_tiny.py` passes.
+- **M0e cannot take the fast path on tiny:** `_check_ep` refuses 32 global experts and the small-build bounds are unset. Its first fast path in a live server is `okc serve check`. REVISIT if a live-server rehearsal of it is wanted.
