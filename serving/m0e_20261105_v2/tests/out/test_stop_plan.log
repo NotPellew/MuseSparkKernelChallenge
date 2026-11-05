@@ -1,0 +1,17 @@
+OK   C1 deadline order: box hard end < poll end < recovery end; attempt 1 timeout ends before attempt 2; attempt 2 ends before the fuse
+OK   F1 normal: one attempt at S+1141, STOPPED observed by S+1176  [('STOPPED', 1, 1170.2, [(1141, 1170.0)])]
+OK   F2 slow vmctl: attempt 1 runs to its 120 s timeout, attempt 2 starts by S+1270 and ends by S+1315, STOPPED  [('STOPPED', [(1141, 1261), (1270.0, 1299.0)], 1299.2)]
+OK   F3 failing vmctl: two attempts, none running at or after S+1315; the fuse's stop is seen by S+1355  [('STOPPED', [(1141, 1143), (1270.0, 1272.0)], 1350.2)]
+OK   F4 cloud never stops: STOP_NOT_CONFIRMED, the session stops watching by S+1560, still exactly two attempts  [('RUNNING', 2, 1560.0)]
+OK   F5 hanging status and hanging stop: every status read <= 20 s, returns by S+1560  [(11, 1560)]
+OK   F6 early cleanup (exception at S+400): attempt 2 at attempt 1 + 130 s  [('STOPPED', [(400, 520), (530.0, 559.0)])]
+OK   F7 late cleanup at S+1300 (not reachable by the deadlines; defensive): attempt cut at S+1315, no second, fuse stop observed  [('STOPPED', [(1300, 1315)], 1351.6)]
+OK   F8 a raising vmctl call does not end the sequence; attempt 2 still runs  [('STOPPED', 2, [('STOP_ATTEMPT', {'n': 1, 'rel_start_s': 1141, 'timeout_s': 120, 'rc': 'exception OSError'}), ('STOP_ATTEMPT', {'n': 2, 'rel_start_s': 1270.0, 'timeout_s': 45.0, 'rc': 0})])]
+OK   F9 no session stop command overlaps the fuse window
+OK   R1 retry deadline: 40 s left at S+1100, 0.5 at S+1139.5, 0 after S+1140, pre-launch steps by S+290, 180 s per step  [[40.0, 0.5, 0.0, 90.0, 180.0, 180.0]]
+OK   E1 envelope rows a-e (billed minutes from S)  [[19.58, 21.73, 22.48, 25.0, 26.0]]
+OK   E2 the watching bound fits the remaining budget: 11.72 + 26.0 <= 45  [37.72]
+OK   W1 session.py (source check): no hard-coded 1080 / 1140 / 1200 / 1270 / 1320 / 1560 deadline left
+OK   W2 session.py (source check): the launch passes --hard-end-epoch S+BOX_HARD_END, retries use SP.retry_end, cleanup uses SP.stop_sequence, the fuse uses SP.FUSE_AT and its timeouts
+OK   W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + 960; stages end 120 s before it
+M0E_STOP_PLAN_TESTS 16/16 OK

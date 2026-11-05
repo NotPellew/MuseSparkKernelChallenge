@@ -304,3 +304,7 @@ Four independent read-only reviews, written 2026-11-05: `serving/release_m0d_202
 - **Fault policy (Sol):** detected memory damage must not fall back quietly, because admitted layers, scratch or the context may already be damaged.
 - **Stakes (CLAIMED, Kimi's model on MEASURED single-GPU MoE ratios and a modeled MoE share):** with every layer fast, step time improves about 1.17x at T8, 1.19x at T32, 1.42x at T128, 1.44x at T256. One fallback costs 0.24-0.51 % of a stock step. Never measured on a whole node.
 - **Reviewers disagree on where mixed-route and chunk checks belong:** Sol wants them at startup, Kimi wants them offline with a small startup set. Reshape targets agree: about 2,500-3,200 lines across 5-7 files, with no file above about 2,000 (CLAIMED).
+
+## 2026-11-05: M0e v1 review (patch 9e745991)
+
+Both reviewers: FIX FIRST on patch and box plan (`serving/m0e_20261105/REVIEW_{sol,kimi}.md`). Compiled inputs for all six builds and the fast-path launch arguments match M0d by two independent methods (MEASURED, no new SASS comparison). Do not retry: scoring from a producer's own `path.ok`, or fixtures built only from happy-path records; each let a fabricated invalid run reach PASS (warm crash, refused fetch, empty launch counts, NaN or missing clean records). A green fixture count did not mean fail-closed. REVISIT: the fine-grained checks moved offline have no scheduled GPU run yet, and `offline/qualify_offline.py` v1 has known defects (Sol), so they are not coverage.
