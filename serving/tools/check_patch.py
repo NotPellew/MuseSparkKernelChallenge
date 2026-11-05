@@ -13,7 +13,7 @@ Rules (serving/RULES.md, llms.txt, GET /api/v1/serving.rules):
   * only .py .cu .cuh .h .hpp .c .cc .cpp .json
   * no renames, no mode changes, no binary patches
   * no added line longer than 400 characters
-  * the whole diff is at most 720 KB
+  * the whole diff is at most 409,600 bytes (400 KB; GET /api/v1/serving rules.max_patch_bytes)
   * (extra, from the recon: nothing matching the judge's forbidden tokens)
 
 Exit code: 0 clean, 1 violations, 2 usage/parse error.
@@ -41,7 +41,7 @@ ALLOWED_EXT = (
     ".json",
 )
 MAX_LINE = 400
-MAX_BYTES = 720 * 1024  # 737280
+MAX_BYTES = 409600  # 400 KB (serving_api.json rules.max_patch_bytes, 2026-11-05); was 720 KB
 
 # Assembled so this file never contains the tokens it looks for.
 _FORBIDDEN = (
@@ -257,7 +257,7 @@ def check(text: str, size: int | None = None) -> Report:
 
     if rep.size > MAX_BYTES:
         rep.violations.append(
-            f"diff is {rep.size} bytes, over the {MAX_BYTES}-byte (720 KB) limit "
+            f"diff is {rep.size} bytes, over the {MAX_BYTES}-byte (400 KB) limit "
             f"by {rep.size - MAX_BYTES}"
         )
 
@@ -387,6 +387,24 @@ def _cases() -> list[tuple[str, str, bool, str]]:
     return cases
 
 
+def _padded(size: int) -> str:
+    """The clean diff plus one new file whose added lines bring the whole diff to exactly `size` bytes."""
+    head = _CLEAN + (
+        "diff --git a/python/sglang/pad.py b/python/sglang/pad.py\n"
+        "new file mode 100644\n"
+        "--- /dev/null\n"
+        "+++ b/python/sglang/pad.py\n"
+    )
+    line = "+# pad " + "y" * 92 + "\n"  # 100 bytes
+    est = (size - len(head)) // len(line)
+    for n in range(est + 2, max(0, est - 3), -1):
+        hunk = f"@@ -0,0 +1,{n + 1} @@\n"
+        rest = size - len(head) - len(hunk) - n * len(line)
+        if 3 <= rest <= len(line):
+            return head + hunk + line * n + "+#" + "z" * (rest - 3) + "\n"
+    raise ValueError(size)
+
+
 def selftest() -> int:
     failures = 0
     for name, text, should_pass, needle in _cases():
@@ -403,20 +421,15 @@ def selftest() -> int:
             if not rep.violations:
                 print("         ! (no violations reported)")
 
-    # size limit: pad the clean diff past 720 KB with one big hunk
-    pad = "".join(f"+# pad {i:06d} " + "y" * 40 + "\n" for i in range(14000))
-    big = _CLEAN + (
-        "diff --git a/python/sglang/pad.py b/python/sglang/pad.py\n"
-        "new file mode 100644\n"
-        "--- /dev/null\n"
-        "+++ b/python/sglang/pad.py\n"
-        f"@@ -0,0 +1,{pad.count(chr(10))} @@\n" + pad
-    )
-    rep = check(big)
-    good = not rep.ok and any("over the" in v for v in rep.violations)
-    print(f"  [{'ok  ' if good else 'FAIL'}] size limit: {rep.size} bytes, ok={rep.ok} want=False")
-    if not good:
-        failures += 1
+    # size limit: exactly MAX_BYTES passes, one byte more fails, and so does the 400-720 KB interval the old
+    # 720 KB ceiling let through (a 424,365-byte diff was reported clean)
+    for size, want in ((MAX_BYTES, True), (MAX_BYTES + 1, False), (424365, False), (737280, False)):
+        big = _padded(size)
+        rep = check(big)
+        good = rep.size == size and rep.ok == want and (want or any("over the" in v for v in rep.violations))
+        print(f"  [{'ok  ' if good else 'FAIL'}] size limit: {rep.size} bytes, ok={rep.ok} want={want}")
+        if not good:
+            failures += 1
 
     # a 400-char line is allowed, 401 is not
     for n, want in ((400, True), (401, False)):
@@ -459,7 +472,7 @@ def main(argv: list[str]) -> int:
     else:
         print(f"patch    {args.patch}")
         print(f"size     {rep.size} / {MAX_BYTES} bytes"
-              f"  ({100.0 * rep.size / MAX_BYTES:.1f}% of 720 KB)")
+              f"  ({100.0 * rep.size / MAX_BYTES:.1f}% of 400 KB)")
         print(f"files    {len(rep.files)}")
         for f in rep.files:
             print(f"  {f.path}  (+{len(f.added)} lines, {f.hunks} hunks)")
