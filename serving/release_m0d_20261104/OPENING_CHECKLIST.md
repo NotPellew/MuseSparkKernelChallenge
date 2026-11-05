@@ -4,6 +4,10 @@ Written 2026-11-04 04:14 UTC (after `date -u`) by the packaging sub-agent. This 
 Nothing in it was run: no `okc serve check`/`submit`, no `okc submit`/`check`, no box. Labels: MEASURED (receipt), CLAIMED (basis).
 What `okc` prints is INFERRED from `okc serve help ...` and `strings` on okc 0.7.1 and from `serving/PORT_PLAN_moe.md:286-294`; it is not a documented schema. Read the real output before trusting any field name below.
 
+## Date correction (T3, 2026-11-05 19:48 UTC; read this before everything else)
+
+The opening time in this file is out of date. The serving track opens **2026-11-10 9 am PT = 17:00 UTC = 18:00 CET** (organizers' news entry of 2026-11-03 15:45 PT; `GET /api/v1/serving` `tracks.serving.opens`). Submissions get a 409 until then. The organizers also changed the rules after this file was written: patch limit 400 KB, patches judged as PRs maintainers could accept, private board. `RULES_CHECK.md` was written against the old text and has to be redone before any check of these bytes. See `dev/kb/serving.md`, section "2026-11-05: organizers' changes we had missed".
+
 ## Agreement-probe addendum (T3, 2026-11-04T17:00:26Z; read this first)
 
 Yannic approved one unscored check of these exact bytes **as an agreement probe only**, after the real-weight probe found that frozen M0d falls back to stock on 9 of 32 sampled (layer, rank) items (`serving/m0_20261104_realprobe/DIAGNOSIS_fallback.md`). The known blocker does not stop this check. Below, read every statement about M0d with that in mind:
