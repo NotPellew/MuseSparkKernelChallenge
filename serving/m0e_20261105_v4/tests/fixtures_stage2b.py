@@ -1,0 +1,507 @@
+#!/usr/bin/env python3
+"""Fabricated stage 2b records for box/stage2b_score.py: one clean run that must PASS, and every case that must FAIL.
+The expected outcome and the finding it must name are written here, never taken from the scorer. Standard library only,
+no GPU, no network. Condition 2 follows serving/tools/STAGES.md md5 423953bf: patched against the FIRST stock run, at least
+stock against stock; stock matching itself on no turn = NOT INFORMATIVE, never a pass on agreement. Yannic's decisions of
+2026-11-06 (AskUserQuestion), asserted here: stage 2b PASSES on its other conditions while condition 2 is NOT INFORMATIVE,
+with the label on the verdict (Z0, Z1); NOT INFORMATIVE is exactly 0 stock self-matches, and from 1 up patched below stock
+is FAIL as written, even by chance (CF, CF1).   python3 -I -B serving/m0e_20261105_v4/tests/fixtures_stage2b.py  -> tests/out/fixtures_stage2b.log"""
+import importlib.util
+import json
+import random
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+M0E = HERE.parent
+spec = importlib.util.spec_from_file_location("s2b", M0E / "box/stage2b_score.py")
+S = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(S)
+RESULTS = []
+IMG = "/sgl-workspace/sglang/python/sglang"
+OVL = "/var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang"
+SO = {"srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so": "1" * 32}
+TOOLS = {  # literal: the bytes stage 2b was written against (serving/tools/tiny_muse, 2026-11-06)
+    "serving/tools/tiny_muse/make_tiny.py": "a7bb80bd4f40d614bdb6f389384008be",
+    "serving/tools/tiny_muse/st_io.py": "539a6f4bce55e4dce42498f91f6804c2",
+    "serving/tools/tiny_muse/verify_tiny.py": "e816f34500faa1a023224ac586c635cd",
+    "serving/tools/tiny_muse/launch_tiny.sh": "44852ff750c95e98c2c07e9dc50a9d77",
+    "serving/tools/tiny_muse/client.py": "9d00f2b16c7a908e235ef6e8e4b593c2"}
+LAYER = "[fast-moe] experts@0: stock Marlin (AdmissionRejected: 32 global experts: the self-test needs experts outside the rank)"
+SUMMARY = "[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)"
+BASE3 = {"srt/environ.py": "bd3fb3447653cb50ab8138a7410d675f", "srt/layers/muse_spark_fp4_moe.py": "dd41076f7e4f958a4907ef0d13367bfa",
+         "srt/layers/quantization/muse_spark_nvfp4_moe.py": "760f08d7b1f11404c1c727c62beac21b"}
+
+
+def check(name, cond, detail=""):
+    RESULTS.append(bool(cond))
+    print(f"{'OK  ' if cond else 'FAIL'} {name}" + (f"  [{detail}]" if detail else ""), flush=True)
+
+
+def tree():
+    out = {}
+    for line in (M0E / "manifest/tree_m0e.md5").read_text().splitlines():
+        h, rel = line.split("  ", 1)
+        out[rel.split("python/sglang/", 1)[1]] = h
+    return out
+
+
+def ids_for(load):
+    c = {"c1": 1, "c4": 4}[load]
+    rng = random.Random(1234)
+    return {f"{i}.{t}": [rng.randrange(8192) for _ in range(220)] for i in range(c) for t in range(3)}
+
+
+def client_out(load, *, bad_line=None, n_tokens=None, summary=None):
+    c = {"c1": 1, "c4": 4}[load]
+    n = c * 3
+    lines = ["server ok: HTTP 200, 0 B"]
+    for i in range(c):
+        for t in range(3):
+            if bad_line and bad_line[0] == (i, t):
+                lines.append(f"  req {i} turn {t}: {bad_line[1]}")
+                continue
+            tok = n_tokens.get((i, t), 220) if n_tokens else 220
+            lines.append(f"  req {i} turn {t}: tokens {tok:3d}  ttft    5.1 ms  wall    300.0 ms  itl  1.34 ms  ids-only")
+    lines.append("")
+    lines.append(summary or f"{n} of {n} turns ok, 0 bad, {n * 220} tokens in 1.0s (660.0 tok/s aggregate, 660.0 tok/s/user)")
+    return "\n".join(lines) + "\n"
+
+
+LIBS = ["/usr/bin/python3.12", "/usr/lib/x86_64-linux-gnu/libc.so.6",  # non-package files every real process maps
+        "/opt/sglang/lib/python3.12/site-packages/PIL/_imaging.cpython-312-x86_64-linux-gnu.so"]
+
+
+def processes(root, pp):
+    """Real-shaped session processes, as rehearsal 3's arm.json records them (2026-11-06, MEASURED there): the launcher's
+    python and its resource_tracker carry the arm's PYTHONPATH; the renamed workers show None (setproctitle overwrites the
+    environ area: tests/out/setproctitle_image_probe/); only the scheduler maps the package's TreeCore .so."""
+    return [{"pid": 101, "cmdline": "python3 -m sglang.launch_server --model-path /var/tmp/m0e_w/stage2b/tiny --port 30000",
+             "pythonpath": pp, "mapped": list(LIBS)},
+            {"pid": 142, "cmdline": "/opt/sglang/bin/python3 -c from multiprocessing.resource_tracker import main;main(8)",
+             "pythonpath": pp, "mapped": LIBS[:2]},
+            {"pid": 143, "cmdline": "sglang::scheduler", "pythonpath": None,
+             "mapped": sorted(LIBS + [f"{root}/{k}" for k in SO] + ["/usr/local/cuda/lib64/libcudart.so.13"])},
+            {"pid": 144, "cmdline": "sglang::detokenizer", "pythonpath": None, "mapped": list(LIBS)}]
+
+
+def arm_record(d, arm):
+    a = d / arm
+    patched = arm == "patched"
+    root = OVL if patched else IMG
+    t = tree()
+    files = {sub: ({"image": BASE3.get(sub), "overlay": h} if patched else {"image": BASE3.get(sub)}) for sub, h in t.items()}
+    return {"arm": arm, "launcher": "serving/tools/tiny_muse/launch_tiny.sh", "launcher_md5": TOOLS["serving/tools/tiny_muse/launch_tiny.sh"],
+            "client_md5": TOOLS["serving/tools/tiny_muse/client.py"], "port": 30000,
+            "pythonpath_given": str(Path(OVL).parent) if patched else None,
+            "caps": {"health_s": 600.0, "client_s": 60.0, "stop_s": 90.0}, "before": {"port_open": False, "gpu_used_mib": 4},
+            "health_s": 87.0 if arm != "stock_a" else 385.0,
+            "clients": {load: {"cmd": ["python3", "-I", "serving/tools/tiny_muse/client.py", "--concurrency", str(c), "--turns", "3",
+                                       "--save-ids", str(a / f"ids_{load}.json")], "rc": 0, "seconds": 1.2, "server_alive_after": True}
+                        for load, c in (("c1", 1), ("c4", 4))},
+            "proof": {"roots": {"image": IMG, **({"overlay": OVL} if patched else {})},
+                      "processes": processes(root, str(Path(OVL).parent) if patched else None),
+                      "mapped_package_files": [{"path": f"{root}/{k}", "md5": v} for k, v in SO.items()],
+                      "tree_m0e_files": files},
+            "stop": {"term_sent": True, "killed": False, "left": [], "seconds": 6.0, "server_rc": 0},
+            "after": {"port_open": False, "health_after_stop": False, "gpu_used_mib": 4}}
+
+
+def build(root: Path):
+    """A complete, clean stage 2b record set; returns a dict of the editable parts."""
+    d = root / "02b_tiny"
+    d.mkdir(parents=True)
+    w = {"tools": dict(TOOLS), "rc": {k: "0" for k in ("container_run", "image_pkg", "make_tiny", "verify_tiny", "overlay")},
+         "verify_log": "  [ok  ] ...\nverify_tiny: PASS\n",
+         "tiny_before": {n: "2" * 32 for n in S.TINY_FILES}, "tiny_after": None,
+         "overlay": {"ok": True, "patch_md5": S.PATCH_MD5, "compare_error_count": 0, "image_pkg": IMG, "overlay_pkg": OVL,
+                     "so_image": dict(SO), "so_overlay": dict(SO),
+                     "import_line": f"IMPORTS_OK {OVL}/__init__.py {OVL}/srt/mem_cache/rust_tree_core/extension.py "
+                                    f"{OVL}/srt/layers/moe/muse_spark_wgs/admission.py True"},
+         "handoff": {"container_present": False, "sglang_processes": [], "gpu_used_mib": 4, "gpu_compute_apps": [],
+                     "mem_available_mib": 198000, "scratch_present": False, "dev_shm": [], "dev_shm_new": [], "clean": True},
+         "arms": {}, "image_pkg": IMG}
+    for arm in S.ARMS:
+        w["arms"][arm] = {"rec": arm_record(d, arm), "out": {ld: client_out(ld) for ld in ("c1", "c4")},
+                          "ids": {ld: ids_for(ld) for ld in ("c1", "c4")},
+                          "log": "[2026-11-06 01:00:00] server_args=...\n" + (f"[2026-11-06 01:00:20] {LAYER}\n" * 2 +
+                                                                             f"[2026-11-06 01:00:21] {SUMMARY}\n" if arm == "patched" else "")
+                                 + "[2026-11-06 01:01:00] The server is fired up and ready to roll!\n",
+                          "not_run": None}
+    return d, w
+
+
+def write(d: Path, w: dict):
+    (d / "tools_md5.txt").write_text("".join(f"{h}  {n}\n" for n, h in w["tools"].items()))
+    for k, v in w["rc"].items():
+        (d / f"{k}.rc").write_text(f"{v}\n")
+    (d / "verify_tiny.log").write_text(w["verify_log"])
+    (d / "tiny_md5_before.txt").write_text("".join(f"{h}  {n}\n" for n, h in sorted(w["tiny_before"].items())))
+    after = w["tiny_after"] if w["tiny_after"] is not None else w["tiny_before"]
+    (d / "tiny_md5_after.txt").write_text("".join(f"{h}  {n}\n" for n, h in sorted(after.items())))
+    (d / "image_pkg.txt").write_text(w["image_pkg"] + "\n")
+    (d / "overlay.json").write_text(json.dumps(w["overlay"]))
+    if w["handoff"] is not None:
+        (d / "handoff.json").write_text(json.dumps(w["handoff"]))
+    for arm, x in w["arms"].items():
+        a = d / arm
+        a.mkdir()
+        if x["not_run"]:
+            (a / "not_run").write_text(x["not_run"] + "\n")
+            continue
+        if x["rec"] is not None:
+            (a / "arm.json").write_text(json.dumps(x["rec"]))
+        for ld in ("c1", "c4"):
+            if x["out"].get(ld) is not None:
+                (a / f"client_{ld}.out").write_text(x["out"][ld])
+            if x["ids"].get(ld) is not None:
+                (a / f"ids_{ld}.json").write_text(json.dumps(x["ids"][ld]))
+        (a / "server.log").write_text(x["log"])
+
+
+def run_case(name, want, edit=None, *, need=None, agreement=None, summary_has=(), status=None, label=None):
+    """want = None: the overall verdict is NOT asserted (the rule text leaves it open); it is printed as observed."""
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        d, w = build(root)
+        if edit:
+            edit(w, d)
+        write(d, w)
+        rc = S.final(root)
+        score = json.loads((d / "score.json").read_text())
+        got = score["verdict"]
+        text = " | ".join(f"{k}: {v}" for k, v in score["findings"])
+        ok = want is None or (got == want and rc == (0 if want == "STAGE 2 PASS" else 1))
+        summary = (d / "SUMMARY_2b.md").read_text()
+        ok = ok and all(x in summary for x in summary_has)
+        if status is not None:
+            ok = ok and score.get("agreement_status") == status
+        if label is not None:
+            ok = ok and score.get("verdict_label") == label and summary.startswith(f"# M0e stage 2b (tiny model): {label}")
+        if need:
+            ok = ok and need in text
+        if agreement:
+            ok = ok and all(score["agreement"].get(ld, {}).get(k) == v for ld, kv in agreement.items() for k, v in kv.items())
+        check(f"{name}: want {want or 'verdict not asserted'}" + (f" naming '{need}'" if need else ""), ok,
+              f"got {got} rc {rc}, output match {score.get('agreement_status')}: {text[:260]}")
+
+
+def proc(w, arm, cmd):
+    return next(q for q in w["arms"][arm]["rec"]["proof"]["processes"] if q["cmdline"].startswith(cmd))
+
+
+def v4_cases():
+    """Sol's v3 harness review B2 and T3's accepted rule (a)-(f) plus its additions (2026-11-06). Expected outcomes from
+    STAGES.md's package condition (each server's own maps under its arm's package, never the other; PYTHONPATH as given)
+    and the accepted rule: every process readable; stock carries no PYTHONPATH anywhere; a renamed worker's environment
+    is unreadable after setproctitle, so None there is not evidence, but any other wrong value is; exactly one scheduler,
+    whose own maps hold the arm's TreeCore .so; the aggregate equals the raw maps; mapped .so md5s are the image's."""
+    tc = next(iter(SO))
+    run_case("K1 Sol: the patched scheduler's PYTHONPATH /wrong/python", "STAGE 2 FAIL",
+             lambda w, d: proc(w, "patched", "sglang::scheduler").update(pythonpath="/wrong/python"), need="PYTHONPATH '/wrong/python'")
+    run_case("K2 Sol: the patched scheduler's maps unreadable", "STAGE 2 FAIL",
+             lambda w, d: proc(w, "patched", "sglang::scheduler").update(maps="unreadable", mapped=[]), need="maps unreadable")
+    run_case("K3 Sol: a stock arm's mapped TreeCore md5 wrong", "STAGE 2 FAIL",
+             lambda w, d: w["arms"]["stock_a"]["rec"]["proof"]["mapped_package_files"][0].update(md5="0" * 32),
+             need="is not the image's")
+    run_case("K4 T3: a stock renamed worker carrying the overlay PYTHONPATH", "STAGE 2 FAIL",
+             lambda w, d: proc(w, "stock_b", "sglang::scheduler").update(pythonpath=str(Path(OVL).parent)), need="stock must have none")
+    run_case("K4b T3: a stock detokenizer carrying any PYTHONPATH", "STAGE 2 FAIL",
+             lambda w, d: proc(w, "stock_a", "sglang::detokenizer").update(pythonpath="/somewhere"), need="stock must have none")
+    run_case("K5 the aggregate claims the overlay .so but no process maps it", "STAGE 2 FAIL",
+             lambda w, d: proc(w, "patched", "sglang::scheduler").update(
+                 mapped=[m for m in proc(w, "patched", "sglang::scheduler")["mapped"] if not m.startswith(OVL)]),
+             need="aggregate")
+
+    def raw_has_image(w, d):  # the patched scheduler also maps the image's .so, which the aggregate omits
+        proc(w, "patched", "sglang::scheduler")["mapped"].append(f"{IMG}/{tc}")
+    run_case("K5b a raw map the aggregate omits (the patched scheduler also maps the image's .so)", "STAGE 2 FAIL", raw_has_image,
+             need="aggregate")
+
+    def no_scheduler(w, d):
+        ps = w["arms"]["stock_b"]["rec"]["proof"]["processes"]
+        ps[:] = [q for q in ps if q["cmdline"] != "sglang::scheduler"]
+        w["arms"]["stock_b"]["rec"]["proof"]["processes"][0]["mapped"].append(f"{IMG}/{tc}")  # the aggregate stays consistent
+    run_case("K6 no sglang::scheduler process (its .so mapped by the launcher process instead)", "STAGE 2 FAIL", no_scheduler,
+             need="sglang::scheduler")
+
+    def two_schedulers(w, d):
+        ps = w["arms"]["patched"]["rec"]["proof"]["processes"]
+        ps.append({**proc(w, "patched", "sglang::scheduler"), "pid": 145})
+    run_case("K6b two sglang::scheduler processes", "STAGE 2 FAIL", two_schedulers, need="sglang::scheduler")
+    run_case("K7 a process whose command line was unreadable", "STAGE 2 FAIL",
+             lambda w, d: proc(w, "stock_a", "sglang::detokenizer").update(cmdline=None), need="command line unreadable")
+    run_case("K7b a process whose environment was unreadable", "STAGE 2 FAIL",
+             lambda w, d: proc(w, "patched", "sglang::detokenizer").update(pythonpath="unreadable"), need="environment unreadable")
+
+    def sched_maps_image(w, d):  # the patched scheduler runs the image's package; the aggregate agrees with the raw maps
+        q = proc(w, "patched", "sglang::scheduler")
+        q["mapped"] = [m.replace(OVL, IMG) for m in q["mapped"]]
+        w["arms"]["patched"]["rec"]["proof"]["mapped_package_files"] = [{"path": f"{IMG}/{tc}", "md5": SO[tc]}]
+    run_case("K9 the patched scheduler maps the image's TreeCore (raw maps and aggregate agree)", "STAGE 2 FAIL", sched_maps_image,
+             need="sglang::scheduler")
+    run_case("K8 control: a patched renamed worker whose environment does show the overlay path", "STAGE 2 PASS",
+             lambda w, d: proc(w, "patched", "sglang::scheduler").update(pythonpath=str(Path(OVL).parent)))
+
+
+def main() -> int:
+    run_case("P0 a complete clean run (stock deterministic, all 15 turns identical in every pair)", "STAGE 2 PASS",
+             agreement={"c1": {"stock_a_vs_stock_b": 3, "patched_vs_stock_a": 3, "status": "pass"},
+                        "c4": {"stock_a_vs_stock_b": 12, "patched_vs_stock_b_report_only": 12, "status": "pass"}},
+             summary_has=("Stage 2b is not agreement evidence",), status="c1 pass; c4 pass")
+
+    def nondet_ok(w, d):  # stock_a vs stock_b differ in 2 of 12 turns at c4; patched equals stock_a on all and stock_b on 10
+        b = w["arms"]["stock_b"]["ids"]["c4"]
+        for k in ("1.2", "3.0"):
+            b[k] = b[k][:100] + [(b[k][100] + 1) % 8192] + b[k][101:]
+    run_case("P1 stock-vs-stock mismatch recorded correctly (10 of 12); patched vs stock_a 12 >= 10: PASS", "STAGE 2 PASS", nondet_ok,
+             agreement={"c4": {"stock_a_vs_stock_b": 10, "patched_vs_stock_a": 12, "patched_vs_stock_b_report_only": 10,
+                               "status": "pass"}}, summary_has=("Stage 2b is not agreement evidence",))
+
+    def nondet_bad(w, d):  # stock_a == stock_b everywhere; patched differs from both on 4 turns at c4: 8 + 8 < 2 x 12
+        p = w["arms"]["patched"]["ids"]["c4"]
+        for k in ("0.0", "1.1", "2.2", "3.1"):
+            p[k] = p[k][:7] + [(p[k][7] + 3) % 8192] + p[k][8:]
+    run_case("N7 patched below stock's self-agreement (vs stock_a 8 < 12): FAIL, counts recorded", "STAGE 2 FAIL", nondet_bad,
+             need="patched-vs-stock_a 8 < stock-vs-stock 12",
+             agreement={"c4": {"stock_a_vs_stock_b": 12, "patched_vs_stock_a": 8, "patched_vs_stock_b_report_only": 8,
+                               "status": "FAIL"}})
+
+    # ---- STAGES.md 423953bf condition 2 on random weights (expected outcomes from its text; see the module docstring)
+    def bump(ids, keys, at=0):
+        for k in keys:
+            ids[k] = ids[k][:at] + [(ids[k][at] + 1) % 8192] + ids[k][at + 1:]
+
+    def zero_zero(w, d):  # the measured local input: stock never matches itself, patched never matches stock_a
+        for ld in ("c1", "c4"):
+            keys = list(w["arms"]["stock_a"]["ids"][ld])
+            bump(w["arms"]["stock_b"]["ids"][ld], keys)
+            bump(w["arms"]["patched"]["ids"][ld], keys, at=5)
+    run_case("Z0 0 >= 0 (stock 0 of 3 and 0 of 12, patched 0): STAGE 2 PASS on the other conditions, labelled NOT INFORMATIVE "
+             "at both loads and not agreement evidence; both counts recorded", "STAGE 2 PASS", zero_zero, status="not informative",
+             label="STAGE 2 PASS (output match: not informative; not agreement evidence)",
+             agreement={"c1": {"stock_a_vs_stock_b": 0, "patched_vs_stock_a": 0, "status": "not informative"},
+                        "c4": {"stock_a_vs_stock_b": 0, "patched_vs_stock_a": 0, "status": "not informative"}},
+             summary_has=("Condition 2 (output match): NOT INFORMATIVE.", "Stage 2b is not agreement evidence",
+                          "c1: stock_a vs stock_b 0 of 3; patched vs stock_a 0", "c4: stock_a vs stock_b 0 of 12; patched vs stock_a 0"))
+
+    def zero_more(w, d):  # stock 0 of 12 at c4, yet patched equals stock_a on 5: still no evidence
+        keys = list(w["arms"]["stock_a"]["ids"]["c4"])
+        bump(w["arms"]["stock_b"]["ids"]["c4"], keys)
+        bump(w["arms"]["patched"]["ids"]["c4"], keys[5:], at=3)
+    run_case("Z1 stock 0 of 12 but patched matches stock_a on 5: still NOT INFORMATIVE at c4; STAGE 2 PASS, labelled", "STAGE 2 PASS",
+             zero_more, label="STAGE 2 PASS (output match: c1 pass; c4 not informative; not agreement evidence)",
+             agreement={"c4": {"stock_a_vs_stock_b": 0, "patched_vs_stock_a": 5, "status": "not informative"},
+                        "c1": {"stock_a_vs_stock_b": 3, "status": "pass"}}, status="c1 pass; c4 not informative")
+
+    def chance(w, d):  # stock 3 of 12; patched, like a third stock draw, matches stock_a on 2: the rule text says FAIL
+        keys = list(w["arms"]["stock_a"]["ids"]["c4"])
+        bump(w["arms"]["stock_b"]["ids"]["c4"], keys[3:])
+        bump(w["arms"]["patched"]["ids"]["c4"], keys[2:], at=9)
+    run_case("CF a chance failure (stock 3 of 12, patched vs stock_a 2): FAIL as written, both counts recorded", "STAGE 2 FAIL",
+             chance, need="patched-vs-stock_a 2 < stock-vs-stock 3 (of 12 turns)",
+             agreement={"c4": {"stock_a_vs_stock_b": 3, "patched_vs_stock_a": 2, "status": "FAIL"}}, status="FAIL")
+
+    def one_match(w, d):  # the boundary: stock matches itself on exactly 1 turn, patched on none -> FAIL, not 'not informative'
+        keys = list(w["arms"]["stock_a"]["ids"]["c4"])
+        bump(w["arms"]["stock_b"]["ids"]["c4"], keys[1:])
+        bump(w["arms"]["patched"]["ids"]["c4"], keys, at=11)
+    run_case("CF1 stock 1 of 12, patched vs stock_a 0: FAIL as written (not informative is exactly 0)", "STAGE 2 FAIL", one_match,
+             need="patched-vs-stock_a 0 < stock-vs-stock 1 (of 12 turns)",
+             agreement={"c4": {"stock_a_vs_stock_b": 1, "patched_vs_stock_a": 0, "status": "FAIL"}}, status="FAIL",
+             label="STAGE 2 FAIL (output match: FAIL; not agreement evidence)")
+
+    def never_healthy(w, d):
+        r = w["arms"]["stock_a"]["rec"]
+        r.update(health_s=None, never_healthy_within_s=600.0, clients={})
+        r.pop("proof")
+        w["arms"]["stock_a"]["out"] = {}
+        w["arms"]["stock_a"]["ids"] = {}
+    run_case("N1 a server that never gets healthy", "STAGE 2 FAIL", never_healthy, need="never healthy within 600")
+
+    def exited(w, d):
+        r = w["arms"]["stock_b"]["rec"]
+        r.update(health_s=None, server_exit_before_healthy=1, clients={})
+        r.pop("proof")
+    run_case("N1b a server that exits before it is healthy", "STAGE 2 FAIL", exited, need="exited with 1 before it was healthy")
+
+    def dropped(w, d):
+        x = w["arms"]["stock_b"]
+        x["out"]["c4"] = client_out("c4", bad_line=((2, 1), "RemoteDisconnected: Remote end closed connection without response"),
+                                    summary="11 of 12 turns ok, 1 bad, 2420 tokens in 1.3s (1861.5 tok/s aggregate)")
+        x["rec"]["clients"]["c4"]["rc"] = 1
+        del x["ids"]["c4"]["2.1"]
+    run_case("N2 a dropped connection", "STAGE 2 FAIL", dropped, need="RemoteDisconnected")
+
+    def eleven(w, d):  # an inconsistent record: exit 0 but only 11 of 12 turns (the scorer must not trust the exit code)
+        x = w["arms"]["patched"]
+        x["out"]["c4"] = client_out("c4", summary="11 of 12 turns ok, 0 bad, 2420 tokens in 1.3s (x)").replace(
+            "  req 3 turn 2: tokens 220  ttft    5.1 ms  wall    300.0 ms  itl  1.34 ms  ids-only\n", "")
+    run_case("N3 11 of 12 turns (with exit 0)", "STAGE 2 FAIL", eleven, need="completed turns")
+
+    def short_turn(w, d):
+        x = w["arms"]["stock_a"]
+        x["out"]["c1"] = client_out("c1", n_tokens={(0, 1): 219})
+        x["ids"]["c1"]["0.1"] = x["ids"]["c1"]["0.1"][:219]
+    run_case("N4 a wrong turn length (219 tokens)", "STAGE 2 FAIL", short_turn, need="turns not of 220 tokens")
+
+    def short_ids_only(w, d):  # the client line says 220 but the saved ids are 219 long
+        w["arms"]["stock_b"]["ids"]["c4"]["0.0"] = w["arms"]["stock_b"]["ids"]["c4"]["0.0"][:219]
+    run_case("N4b saved ids shorter than 220 although the client line says 220", "STAGE 2 FAIL", short_ids_only,
+             need="is not 220 token ids")
+
+    def no_ids(w, d):
+        w["arms"]["patched"]["ids"]["c1"] = None
+    run_case("N5 a missing ids file", "STAGE 2 FAIL", no_ids, need="ids file missing")
+
+    def patched_is_stock(w, d):
+        r = w["arms"]["patched"]["rec"]
+        r["proof"]["mapped_package_files"] = [{"path": f"{IMG}/{k}", "md5": v} for k, v in SO.items()]
+    run_case("N6 the patched arm actually running stock code (its server maps the image's package)", "STAGE 2 FAIL",
+             patched_is_stock, need="mapped no file of its expected package")
+
+    def overlay_stock_bytes(w, d):
+        r = w["arms"]["patched"]["rec"]
+        r["proof"]["tree_m0e_files"]["srt/layers/quantization/muse_spark_nvfp4_moe.py"]["overlay"] = BASE3[
+            "srt/layers/quantization/muse_spark_nvfp4_moe.py"]
+    run_case("N6b the overlay holds a55ab7d5's (stock) bytes of a patched file", "STAGE 2 FAIL", overlay_stock_bytes,
+             need="overlay srt/layers/quantization/muse_spark_nvfp4_moe.py md5")
+
+    def stock_maps_overlay(w, d):
+        r = w["arms"]["stock_b"]["rec"]
+        r["proof"]["mapped_package_files"].append({"path": f"{OVL}/{next(iter(SO))}", "md5": "1" * 32})
+    run_case("N6c a stock arm that maps the overlay", "STAGE 2 FAIL", stock_maps_overlay, need="files of the other package")
+
+    def stock_pythonpath(w, d):
+        w["arms"]["stock_a"]["rec"]["proof"]["processes"][0]["pythonpath"] = str(Path(OVL).parent)
+    run_case("N6d a stock server with the overlay on PYTHONPATH", "STAGE 2 FAIL", stock_pythonpath, need="stock must have none")
+
+    def third_package(w, d):  # a server that maps files of a third sglang install (neither the image's nor the overlay)
+        w["arms"]["stock_b"]["rec"]["proof"]["mapped_package_files"].append(
+            {"path": "/opt/sglang/lib/python3.12/site-packages/sglang/srt/mem_cache/x.so", "md5": "6" * 32})
+    run_case("N6f a server mapping a third sglang package", "STAGE 2 FAIL", third_package, need="another sglang package")
+
+    def image_has_new_file(w, d):
+        w["arms"]["stock_a"]["rec"]["proof"]["tree_m0e_files"]["srt/layers/moe/muse_spark_wgs/admission.py"]["image"] = "3" * 32
+    run_case("N6e the image package already holds M0e's new files", "STAGE 2 FAIL", image_has_new_file, need="has the new file")
+
+    def no_summary(w, d):
+        w["arms"]["patched"]["log"] = w["arms"]["patched"]["log"].replace(f"[2026-11-06 01:00:21] {SUMMARY}\n", "")
+    run_case("N8 a missing summary line", "STAGE 2 FAIL", no_summary, need="want exactly one per-rank summary")
+
+    def dup_summary(w, d):
+        w["arms"]["patched"]["log"] += f"[2026-11-06 01:00:22] {SUMMARY}\n"
+    run_case("N8b a duplicated summary line", "STAGE 2 FAIL", dup_summary, need="want exactly one per-rank summary")
+
+    def surprise_fast(w, d):
+        x = w["arms"]["patched"]
+        x["log"] = ("[2026-11-06 01:00:00] server_args=...\n"
+                    "[2026-11-06 01:00:20] [fast-moe] experts@0: fast path, prmt=1 sc6=1, build 84.0s, repack+verify 0.20s, checks 0.30s, ok\n"
+                    f"[2026-11-06 01:00:20] {LAYER}\n"
+                    "[2026-11-06 01:00:21] [fast-moe] EP rank 0 of 1: 2 experts layers prepared: 1 fast, 1 stock Marlin "
+                    "(reasons: precondition: 1)\n")
+    run_case("N9 a surprise fast layer", "STAGE 2 FAIL", surprise_fast, need="SURPRISE FAST LAYER")
+
+    def wrong_reason(w, d):
+        w["arms"]["patched"]["log"] = w["arms"]["patched"]["log"].replace(
+            "32 global experts: the self-test needs experts outside the rank", "needs an SM90 device (the WGS build is sm_90a wgmma)")
+    run_case("N10 every layer stock, but for another reason than _check_ep", "STAGE 2 FAIL", wrong_reason,
+             need="want 2 per-layer refusals by _check_ep")
+
+    def import_failed(w, d):
+        w["arms"]["patched"]["log"] += "[2026-11-06 01:00:19] [fast-moe] import failed; stock Marlin\n"
+    run_case("N10b an M0e import failure in the patched log", "STAGE 2 FAIL", import_failed, need="unexpected [fast-moe] lines")
+
+    def stock_has_fastmoe(w, d):
+        w["arms"]["stock_b"]["log"] += f"[2026-11-06 01:00:21] {SUMMARY}\n"
+    run_case("N11 a stock server printing [fast-moe] lines", "STAGE 2 FAIL", stock_has_fastmoe, need="it ran patched code")
+
+    def verify_fail(w, d):
+        w["verify_log"] = "verify_tiny: 2 FAILED\n"
+        w["rc"]["verify_tiny"] = "1"
+    run_case("N12 verify_tiny not PASS", "STAGE 2 FAIL", verify_fail, need="verify_tiny")
+
+    def overlay_refused(w, d):
+        w["overlay"].update(ok=False, error="RuntimeError: overlay != reviewed tree", compare_error_count=3)
+        w["rc"]["overlay"] = "1"
+    run_case("N13 the overlay refused (image package differs from a55ab7d5)", "STAGE 2 FAIL", overlay_refused, need="overlay not OK")
+
+    def so_differ(w, d):
+        w["overlay"]["so_overlay"] = {k: "9" * 32 for k in SO}
+    run_case("N13b the overlay's .so files are not the image's", "STAGE 2 FAIL", so_differ, need="bundled .so")
+
+    def tool_changed(w, d):
+        w["tools"]["serving/tools/tiny_muse/client.py"] = "b" * 32
+    run_case("N14 client.py is not the pinned bytes", "STAGE 2 FAIL", tool_changed, need="client.py md5")
+
+    def model_changed(w, d):
+        w["tiny_after"] = {**w["tiny_before"], "model.safetensors": "4" * 32}
+    run_case("N15 the tiny model changed during stage 2b", "STAGE 2 FAIL", model_changed, need="tiny model changed")
+
+    def extra_model_file(w, d):
+        w["tiny_before"]["extra.bin"] = "5" * 32
+    run_case("N15b the tiny model dir has an unplanned file", "STAGE 2 FAIL", extra_model_file, need="tiny model files")
+
+    for label, field, value, need in (("GPU memory still used after the teardown", "gpu_used_mib", 70000, "GPU not free"),
+                                      ("the stage 2b container still present", "container_present", True, "container present"),
+                                      ("an SGLang process still alive", "sglang_processes", [{"pid": 7, "cmdline": "sglang::scheduler"}],
+                                       "SGLang processes alive"),
+                                      ("host memory still held (a left-behind 133-GB host KV pool)", "mem_available_mib", 66000,
+                                       "MemAvailable"),
+                                      ("the tiny model and overlay still on disk", "scratch_present", True, "scratch")):
+        def handoff(w, d, field=field, value=value):
+            w["handoff"][field] = value
+        run_case(f"N16 handoff: {label}", "STAGE 2 FAIL", handoff, need=need)
+
+    def no_handoff(w, d):
+        w["handoff"] = None
+    run_case("N16b no handoff record", "STAGE 2 FAIL", no_handoff, need="no handoff record")
+
+    def arm_skipped(w, d):
+        w["arms"]["patched"]["not_run"] = "not run: arm stock_b failed its stage 2b checks"
+    run_case("N17 an arm not run", "STAGE 2 FAIL", arm_skipped, need="not_run")
+
+    def not_stopped(w, d):
+        w["arms"]["stock_a"]["rec"]["stop"]["left"] = [4242]
+    run_case("N18 a server not stopped (a process of its session left)", "STAGE 2 FAIL", not_stopped, need="server not stopped")
+
+    def not_fresh(w, d):
+        w["arms"]["stock_b"]["rec"]["before"]["port_open"] = True
+    run_case("N18b a server not started fresh (port already answering)", "STAGE 2 FAIL", not_fresh, need="not started fresh")
+
+    def client_timeout(w, d):
+        w["arms"]["stock_a"]["rec"]["clients"]["c4"]["rc"] = "timeout"
+        w["arms"]["stock_a"]["out"]["c4"] = ""
+    run_case("N19 a client run killed by its timeout", "STAGE 2 FAIL", client_timeout, need="client exit timeout")
+
+    def extra_key(w, d):
+        w["arms"]["stock_b"]["ids"]["c4"]["4.0"] = w["arms"]["stock_b"]["ids"]["c4"]["0.0"]
+    run_case("N20 an unplanned turn in the ids file", "STAGE 2 FAIL", extra_key, need="ids keys")
+
+    def wrong_cmd(w, d):
+        w["arms"]["stock_a"]["rec"]["clients"]["c1"]["cmd"][4] = "2"
+    run_case("N21 a client command that is not STAGES.md's", "STAGE 2 FAIL", wrong_cmd, need="is not STAGES.md's")
+
+    def fake_launcher(w, d):
+        w["arms"]["patched"]["rec"]["launcher"] = "tests/fake_launch.sh"
+    run_case("N22 a non-pinned launcher (the test-only option used in production)", "STAGE 2 FAIL", fake_launcher,
+             need="not the pinned launch_tiny.sh")
+
+    def patched_no_pythonpath(w, d):
+        w["arms"]["patched"]["rec"]["pythonpath_given"] = None
+    run_case("N23 the patched arm started without the overlay's PYTHONPATH", "STAGE 2 FAIL", patched_no_pythonpath,
+             need="PYTHONPATH given")
+
+    def no_record(w, d):
+        w["arms"]["stock_a"]["rec"] = None
+    run_case("N24 an arm with no record at all", "STAGE 2 FAIL", no_record, need="no arm record")
+
+    v4_cases()
+    n = sum(RESULTS)
+    print(f"M0E_STAGE2B_FIXTURES {n}/{len(RESULTS)} OK")
+    return 0 if n == len(RESULTS) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

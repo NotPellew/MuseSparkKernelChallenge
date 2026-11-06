@@ -1,0 +1,49 @@
+# date -u: Fri Nov  6 08:39:55 AM UTC 2026
+# command: CUDA_VISIBLE_DEVICES= .venv/bin/python -I -B serving/m0e_20261105_v4/tests/test_finalizer.py
+# code under test (md5 now | v3 MD5SUMS entry):
+#   tools/finalize_bounds.py  f774510a17ac01a028c974a90abdcf59 | v3 f774510a17ac01a028c974a90abdcf59  (== v3)
+# ---- output
+M0E VERDICT PASS
+FAIL T1 refuses a wrong artifact hash
+FAIL T1 refuses a wrong pre-run patch md5
+FAIL T1 refuses an artifact that is not separable
+FAIL T1 refuses an artifact bound to another patch
+FAIL T1 refuses an artifact bound to another CUDA
+FAIL F1 refuses a negative bias bound  [(2, '                    ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT\nfinalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/run_pass\n')]
+FAIL F1 refuses an infinite excess bound  [(2, '                    ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT\nfinalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/run_pass\n')]
+FAIL F1 refuses a NaN bias bound  [(2, '                    ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT\nfinalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/run_pass\n')]
+FAIL F1 refuses a zero excess bound  [(2, '                    ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT\nfinalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/run_pass\n')]
+FAIL F2 refuses a results dir with no stage 3 record (no PASS)  [(2, 'H --patch-md5 PATCH_MD5 --artifact\n                          ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT\nfinalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/nowhere\n')]
+M0E VERDICT FAIL
+FAIL F2 refuses a stage 3 FAIL (a missed required defect)  [(2, ' --patch-md5 PATCH_MD5 --artifact\n                          ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT\nfinalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/run_fail\n')]
+FAIL F2 refuses a FAIL run whose recorded summary was edited to PASS (the scorer's recomputation decides)  [(2, ' --patch-md5 PATCH_MD5 --artifact\n                          ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT\nfinalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/run_fail\n')]
+FAIL F2 refuses an artifact that is not the PASS run's own frozen Part A artifact  [(2, ' --patch-md5 PATCH_MD5 --artifact\n                          ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT\nfinalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/run_pass\n')]
+FAIL T2 finalizes the fabricated artifact  [usage: finalize_bounds.py [-h] --patch PATCH --patch-md5 PATCH_MD5 --artifact
+                          ARTIFACT --artifact-sha256 ARTIFACT_SHA256 --out OUT
+finalize_bounds.py: error: unrecognized arguments: --results /tmp/tmphinqx50m/run_pass
+]
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261105_v4/tests/test_finalizer.py", line 143, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261105_v4/tests/test_finalizer.py", line 113, in main
+    ident = json.loads((td / "final/FINAL_IDENTITY.json").read_text())
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tmphinqx50m/final/FINAL_IDENTITY.json'
+# exit code: 1
+
+# ---- PROBE (same code under test, md5 f774510a17ac01a028c974a90abdcf59 == v3): the v3 CLI as shipped, without --results
+# command: CUDA_VISIBLE_DEVICES= .venv/bin/python -I -B /tmp/m0e4_EoYc4N/forkA/fin_probe.py serving/m0e_20261105_v4
+PROBE negative bias bound: exit 0 -> {"final_patch_md5": "e4eb6cb4c0ff616506e95fe0844fa1ea", "bounds": [-0.02, 0.000551237713], "changed_lines": 2}
+PROBE infinite excess bound: exit 0 -> {"final_patch_md5": "38380621719ec9196e7c72fff60c27e5", "bounds": [0.02130155212, Infinity], "changed_lines": 2}
+PROBE NaN bias bound: exit 1 -> a bound does not round-trip through repr
+PROBE zero excess bound: exit 0 -> {"final_patch_md5": "3865d6ad3e78b5dc44b5939bf40cdf18", "bounds": [0.02130155212, 0.0], "changed_lines": 2}
+PROBE the FAIL run's recorded verdict: FAIL
+PROBE a stage 3 FAIL run's Part A artifact: exit 0 -> {"final_patch_md5": "4ebefad08c71d5857f047edfdece8a05", "bounds": [0.02130155212, 0.000551237713], "changed_lines": 2}
+# probe exit 0

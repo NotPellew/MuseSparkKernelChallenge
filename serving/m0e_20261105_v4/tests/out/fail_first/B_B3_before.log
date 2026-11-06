@@ -1,0 +1,49 @@
+# fail-first receipt B3 (before), fork B of the M0e v4 round
+# date -u: Fri Nov  6 08:48:22 AM UTC 2026
+# command: CUDA_VISIBLE_DEVICES= TMPDIR=/tmp/m0e4_EoYc4N/forkB python3 -I -B serving/m0e_20261105_v4/tests/test_idle_guard.py
+# code under test (md5 now | v3 MD5SUMS entry | equal):
+#   box/idle_guard.sh  85500b4ec81c10f5782142b6ca301de0 | 85500b4ec81c10f5782142b6ca301de0 | EQUAL_TO_V3
+#   box/run_m0e.sh  b2ec98908f35689b640ac195c73ea0d6 | b2ec98908f35689b640ac195c73ea0d6 | EQUAL_TO_V3
+#   box/operator/stop_plan.py  6a7e57b42f257be6dba9dc4bc3d197c9 | 6a7e57b42f257be6dba9dc4bc3d197c9 | EQUAL_TO_V3
+# test file md5: 4c0e5205806d022b347fad56618cca08
+# ---- output
+OK   I0 both real check scripts extracted (live 20/15/90, creation 45/60)
+OK   I0b neither script reads run.lock
+OK   I0c this PC booted more than 60 min ago, so both grace periods are over (the checks reach the shutdown line)  [uptime 76885 s]
+OK   I1 live: nothing keeps the box up -> the real check powers it off
+OK   I2 live: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 live: a GPU compute process at that instant keeps it up
+OK   I4 live: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 live: a 91-min-old flag no longer keeps it up (FLAG_MAX_MIN=90)
+OK   I1 creation: nothing keeps the box up -> the real check powers it off
+OK   I2 creation: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 creation: a GPU compute process at that instant keeps it up
+OK   I4 creation: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 creation: a 91-min-old flag still keeps it up (no age limit)
+OK   G1 start: flag created, prior state 'created' recorded, refresher pid recorded  [IDLE_GUARD started (prior: created)
+]
+OK   G2 the refresher re-touches the flag (2-h-old mtime is fresh again within 2.5 s at a 1-s period)  [0.5]
+OK   G3 with the guard running, the live check does not power the box off even 2 h into the run
+OK   G4 stop: refresher gone, flag still there and fresh (the session's fetch stays protected)  [IDLE_GUARD refresher stopped; flag fresh
+]
+OK   G5 release: the flag this job created is removed, the state too; the real check works again  [IDLE_GUARD released (created)
+]
+OK   G6 a second release (session + delayed release) is a no-op  [IDLE_GUARD nothing to release
+]
+OK   G7 a pre-existing flag: kept, and its prior mtime restored on release  [(True, 'IDLE_GUARD started (prior: existed 1793954305)\n')]
+OK   G8 release while the refresher runs: the flag is not re-created and the refresher ends by itself
+FAIL B3a early EXIT (stop only) + a failed operator release: the flag keeps both variants up through the fetch grace, then the guard's own expiry releases it and both real checks power the idle box off  [('IDLE_GUARD started (prior: created)', [True, True], [False, False], True, True)]
+FAIL B3b launcher killed with its process group (no cleanup, no release): both variants stay up until the guard expires, then the expiry releaser (its own session) has removed the flag and both power the idle box off  [([True, True], [False, False], True, True)]
+FAIL B3c a pre-existing 2-h-old flag, no release call: after the expiry it still exists with its prior mtime, so the live check powers off (as before the job) and the creation check stays up (as before the job)  [(False, True, 8)]
+OK   B3d an older guard's expiry releaser leaves a newer guard's flag alone; the newer guard's release still restores the original state  [True]
+FAIL Q1 idle_guard.sh stop with no pid file (a guard that never started its refresher): nothing on stderr, exit 0  [/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261105_v4/box/idle_guard.sh: line 46: /tmp/m0e4_EoYc4N/forkB/tmp0gmw4a0n/results_nopid/idle_guard.pid: No such file or directory]
+OK   S1 run_m0e.sh (source check): the guard starts before stage 2b, until HARD_END, and the launcher refuses without it
+OK   S2 run_m0e.sh (source check): cleanup and the early EXIT trap stop the refresher; cleanup starts the delayed release
+OK   S3 session.py (source check): one bounded release call after the final fetch and before the stop sequence
+FAIL S4 run_m0e.sh (source check): the early EXIT trap (tree, base, patch failures) also starts the 900-s delayed release, as cleanup does  [trap 'rm -rf "$TREE" "$SCRATCH" 2>/dev/null; bash "$M0E/box/idle_guard.sh" stop "$RESULTS" >/dev/null 2>&1; stop_watchdog' EXIT]
+FAIL S5 idle_guard.sh (source check): acquisition (start) launches the expiry releaser in its own session at UNTIL + GRACE; the default grace (900 s) covers the session's recovery after the box hard end (stop_plan: 90 s)  [idle_guard.pid"
+  printf '{"flag": "%s", "prior": "%s", "refresh_s": %s, "until_epoch": %s, "flag_mtime": %s, "started_utc": "%s"}\n' \
+    "$FLAG" "$prior" "$EVERY" "$until" "$(stat -c %Y "$FLAG")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$res/idle_guard.json"
+  echo "IDLE_GUARD started (prior: $prior)"]
+M0E_IDLE_GUARD_TESTS 25/31 OK
+# exit code: 1

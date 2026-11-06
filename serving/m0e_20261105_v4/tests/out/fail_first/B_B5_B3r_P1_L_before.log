@@ -1,0 +1,27 @@
+# fail-first receipt B5_B3r_P1_L (before), fork B of the M0e v4 round
+# date -u: Fri Nov  6 08:49:01 AM UTC 2026
+# command: CUDA_VISIBLE_DEVICES= TMPDIR=/tmp/m0e4_EoYc4N/forkB python3 -I -B serving/m0e_20261105_v4/tests/test_operator_paths.py
+# code under test (md5 now | v3 MD5SUMS entry | equal):
+#   box/operator/session.py  49f4d73d9e6f8a1a9b5b6a0807c72b5f | 49f4d73d9e6f8a1a9b5b6a0807c72b5f | EQUAL_TO_V3
+#   box/operator/stop_plan.py  6a7e57b42f257be6dba9dc4bc3d197c9 | 6a7e57b42f257be6dba9dc4bc3d197c9 | EQUAL_TO_V3
+#   box/operator/remote_preflight.sh  2e736cb7f26eb9e9b11caa3ed47480ac | 2e736cb7f26eb9e9b11caa3ed47480ac | EQUAL_TO_V3
+#   box/run_m0e.sh  b2ec98908f35689b640ac195c73ea0d6 | b2ec98908f35689b640ac195c73ea0d6 | EQUAL_TO_V3
+# test file md5: c9e88c830f4536a36b45e49f4c0b13bc
+# ---- output
+FAIL B5a a stage 2b negative (real-shaped receipt: the stage 2b container, stage 3 never ran), daemon: absent -> the launcher's own exit code 20 stays the session's  [('90', 'batch_cleanup_inspection rc=1')]
+OK   B5b stage 3 ran: the receipt names the stage 3 container, batch_env both; daemon: both absent -> exit code kept (1)  [('1', '')]
+FAIL B5c stage 3 ran but the stage 2b container is still there (daemon) -> CLEANUP_NOT_VERIFIED, operator exit 90  [('0', '')]
+FAIL B5d a stage 2b negative whose container is still there (daemon) -> CLEANUP_NOT_VERIFIED, 90  [('90', 'batch_cleanup_inspection rc=1')]
+OK   B5e a name outside the launcher's scheme (the rehearsal's m0e2b_reh_...) -> refused, 90 (boundary not widened)  [('90', 'batch_cleanup_inspection rc=1')]
+FAIL B5f a receipt container the launcher never recorded (batch_env names another) -> refused, 90  [('0', '')]
+FAIL B3r0 session.py defines idle_check_receipt()
+FAIL B3r1 stop_plan.IDLE_CHECKS pins exactly the two reviewed versions (normalized md5 of the yaml and of the VM's creation-time user data, recomputed here from those sources)
+FAIL B3r2 session.py (source check): the receipt runs after ssh_ready and before the sync and the one launch  [[54, -1, 58, 71]]
+FAIL P1a remote_preflight.sh has a Docker data-root check
+FAIL L1 run_m0e.sh stop_fetcher when stage 3 never started a fetcher: exit 0, nothing on stderr  [bash: line 8: /tmp/m0e4_EoYc4N/forkB/tmpeog43mrt/fetch/fetcher.pid: No such file or directory]
+FAIL L2 run_m0e.sh tree symlinks: a wrong pre-existing symlink is corrected (-> ../.agents/skills)  [(0, '../wrong/skills', '')]
+OK   L2 run_m0e.sh tree symlinks: a regular file in its place is replaced (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   L2 run_m0e.sh tree symlinks: a missing symlink is created (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   L2 run_m0e.sh tree symlinks: a correct symlink is kept (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+M0E_OPERATOR_PATHS_TESTS 5/15 OK
+# exit code: 1
