@@ -1,0 +1,27 @@
+OK   T1 the real gate fails on the wrapper finding alone -> tolerated  [GATE server: stock_a: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh
+GATE stock_a FAIL
+ | TOLERATED (rehearsal launcher wrapper only): stock_a: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh]
+OK   T1b the same for stock_b  [GATE server: stock_b: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh
+GATE stock_b FAIL
+ | TOLERATED (rehearsal launcher wrapper only): stock_b: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh]
+OK   T2 wrapper finding + a WRONG PACKAGE (stock arm maps the overlay) -> NOT tolerated, the run stops  [a: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh'], ['package', "stock_a: the server mapped files of the other package /var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang: ['/var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang/srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so']"]]]
+OK   T3 wrapper finding + the patched arm running stock code -> NOT tolerated  [1e164a69 is not the pinned launch_tiny.sh'], ['package', 'patched: the server mapped no file of its expected package /var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang'], ['package', "patched: the server mapped files of the other package /sgl-workspace/sglang/python/sglang: ['/sgl-workspace/sglang/python/sglang/srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so']"]]]
+OK   T3b wrapper finding + a third sglang package -> NOT tolerated  [ib/python3.12/site-packages/sglang/srt/x.so']
+GATE stock_b FAIL
+ | NOT TOLERATED: 2 finding(s): [['server', 'stock_b: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh'], ['package', "stock_b: the server mapped files of another sglang package (neither root): ['/opt/sglang/lib/python3.12/site-packages/sglang/srt/x.so']"]]]
+OK   T4 a launcher finding with another md5 than the wrapper's -> NOT tolerated (exact match only)  [GATE server: stock_a: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh
+GATE stock_a FAIL
+ | NOT TOLERATED: 1 finding(s): [['server', 'stock_a: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh']]]
+OK   T5 wrapper finding + a server not started fresh -> NOT tolerated  [c9895bea1e164a69 is not the pinned launch_tiny.sh
+GATE hygiene: stock_a: not started fresh: port open True, GPU used 4 MiB
+GATE stock_a FAIL
+ | NOT TOLERATED: 2 finding(s): [['server', 'stock_a: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh'], ['hygiene', 'stock_a: not started fresh: port open True, GPU used 4 MiB']]]
+OK   T6 no gate record -> NOT tolerated  [GATE server: stock_a: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh
+GATE stock_a FAIL
+ | NOT TOLERATED: no readable gate record (FileNotFoundError)]
+OK   T7 another arm's gate record -> NOT tolerated  [NOT TOLERATED: 1 finding(s): [['server', 'stock_b: launcher /tmp/tmp5dr1h9im/scratch/stage2b/launch_rehearsal.sh 2a53b5680f6a7b76c9895bea1e164a69 is not the pinned launch_tiny.sh']]
+]
+OK   T8 harness wrapper: gate passes -> returns 0  [rc=0]
+OK   T8 harness wrapper: gate fails, tolerated -> returns 0  [rc=0]
+OK   T8 harness wrapper: gate fails, not tolerated -> returns 1  [rc=1]
+REHEARSAL2_TOLERANCE_TESTS 12/12 OK

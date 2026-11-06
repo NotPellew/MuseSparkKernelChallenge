@@ -274,6 +274,21 @@ substituted by the real script text run locally.
     MemAvailable bounds them. I removed them on this PC.
   - **No bug in the patch or the stage 3 files.**
 
+**Local rehearsal 2 (Yannic's GO 2026-11-06, once; NOT a stage 2b pass;** `tests/out/local_rehearsal_2/README.md`**):**
+- **The tolerance:** harness-only, exact-match, tested 12/12 before the run. The real gate stops on a wrong package, a
+  third sglang package or any second finding.
+- **stock_a:** completed again. Package proof: 1 file, the B3 fix holding.
+- **stock_b:** killed at 07:52:11 UTC by the harness's own disk abort. `/var/tmp` fell to 1,758 MiB free in about 6 s.
+  That abort was the only reason the run stopped.
+- **Not reached:** the patched arm and the output match.
+- **No v3, patch or stage 3 bug found.** The seal is untouched, and `md5sum -c` passed before and after.
+- **Peaks:** GPU 12,488 MiB; host MemAvailable at least 20,071 MiB.
+- **The 4.3 GB burst:** not established. stock_a's identical startup used about 0.1 GB, and other writers (T3's database,
+  OpenCode's database, a git repack) were active on the same disk.
+- **A full run needs** at least about 5.7 GB free at its start, or about 14 GB if each server wrote 4.3 GB. Neither has
+  margin at today's 6.0 GB.
+- **Per T3: not rerun.**
+
 **The CPU replacement check is not used as support anywhere** (`serving/tools/verification_20261106/cpu_check*.json`).
 - Its noise does not track the hardware (iso1024 |bias|, CPU vs H200: L1.r0 1.9e-4 vs 0.034, L59.r6 0.016 vs 0.013).
 - No bound, margin or budget figure in PREREG or here relies on it. PREREG section 2 says so.
