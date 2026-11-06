@@ -68,22 +68,30 @@ Build it fresh: `~/tiny-muse` from 2026-10-27 fails `verify_tiny` (old `post_exp
 
 **2b, one H200, judge image.** Three servers, each started fresh: stock, stock again, patched.
 ```bash
-MODEL=<dir> bash serving/tools/tiny_muse/launch_tiny.sh > server.log 2>&1 &     # healthy after more than 6 min on the H200
+MODEL=<dir> PY=python3 bash serving/tools/tiny_muse/launch_tiny.sh > server.log 2>&1 &
 python3 -I serving/tools/tiny_muse/client.py --concurrency 1 --turns 3 --save-ids ids_c1.json
 python3 -I serving/tools/tiny_muse/client.py --concurrency 4 --turns 3 --save-ids ids_c4.json
 ```
+Startup on the H200 (MEASURED, 2026-10-27 session 3, stock): cold, not healthy when a wait of about 6 min ended (job 0118: 280.41 s of
+prefill graph capture); warm in the same container, healthy after 87 and 81 s (jobs 0119, 0120: 7.83 s of capture in 0119).
+
 The patched arm runs the image's own package with the patch applied (`cp -r` it, `git apply`, `PYTHONPATH`; method of
 `serving/rehearsal_2026-10-30/make_overlay.py`). `pip install -e` does not work: the Rust `.so` files live only in the
-image's package. Compare two runs with:
+image's package. Count identical turns for stock against stock, and for patched against the first stock run, at each load:
 ```bash
-python3 -I -c 'import json,sys; a,b=[json.load(open(p)) for p in sys.argv[1:3]]; k=sorted(set(a)|set(b)); same=sum(a.get(x) is not None and a.get(x)==b.get(x) for x in k); print(f"{same} of {len(k)} turns identical"); sys.exit(same!=len(k))' ids_a.json ids_b.json
+python3 -I -c 'import json,sys; a,b=[json.load(open(p)) for p in sys.argv[1:3]]; k=sorted(set(a)|set(b)); same=sum(a.get(x)==b.get(x) for x in k); miss=sum(a.get(x) is None or b.get(x) is None for x in k); print(f"{same-sum(a.get(x) is None and b.get(x) is None for x in k)} of {len(k)} turns identical, {miss} without ids"); sys.exit(1 if miss or not k else 0)' ids_a.json ids_b.json
 ```
 
 **Pass:** all of these:
 1. `client.py` exits 0 in every arm at both loads: "3 of 3" and "12 of 12" turns ok, 0 bad. That means every planned
    turn finished with exactly 220 tokens.
-2. Layers on the stock path match stock as well as stock matches itself: patched-vs-stock identical turns are at least
-   stock-vs-stock's (rule D5, `serving/rehearsal_2026-10-30/README.md`). Never compare against a bare bit-identity bar.
+2. Layers on the stock path match stock as well as stock matches itself: at each load, patched-vs-stock identical turns
+   are at least stock-vs-stock's (rule D5, `serving/rehearsal_2026-10-30/README.md`). The command above only prints the
+   count and exits nonzero on missing ids. Never compare against a bare bit-identity bar.
+   **If stock matches itself on no turn, this rule gives no evidence; report it as not informative, never as a pass on
+   agreement.** That is what has been measured so far on random weights: 0 of 12 at c=4 and 0 of 3 at c=1 (5070 Ti, Triton),
+   0 of 80 on the H200 (`shard2`, rehearsal `report_det.md`; its "D5 PASS" was 0 >= 0). The cause is not established. Real
+   output agreement is first evidenced at stage 4.
 3. The patched log's per-rank summary states the fast and stock layer counts with reasons, and they are what the patch
    should do at TP1 / EP1. A layer on the fast path gives report-only agreement: random logits have tiny margins, so flips
    are overstated (same README, section 5).
@@ -91,10 +99,13 @@ python3 -I -c 'import json,sys; a,b=[json.load(open(p)) for p in sys.argv[1:3]];
 **Does not show:** the real drafter (`launch_tiny.sh` has none; `make_shard.py`'s `shard2` has one, and needs `rehearse.py`
 updated first, see Known gaps), verify shapes T = 8c, EP8, real weights, real agreement.
 
-**This PC cannot do 2b** (MEASURED 2026-11-05, RTX 5070 Ti, judge image, `lmsysorg/sglang:dev-muse-spark-open`). Stock
-SGLang loads tiny and dies in prefill graph capture: first out of memory at `--cuda-graph-max-bs-prefill` default, then
-with a smaller pool on `norm_residual.cuh:729`, "Requested cluster size 16 exceeds this kernel/device limit 12". The
-patched tree stops at the same line.
+**This PC cannot do 2b, but it can rehearse it** (MEASURED 2026-11-06, RTX 5070 Ti, judge image,
+`serving/tools/verification_20261106/`). At the plain flags, stock dies in prefill graph capture: out of memory first, then
+with a smaller pool on `norm_residual.cuh:729`, "Requested cluster size 16 exceeds this kernel/device limit 12". With
+`SGLANG_FORCE_FUSED_OP_BACKEND=triton`, `--cuda-graph-max-bs-prefill 2048 --mem-fraction-static 0.6 --hicache-ratio 0.2` and a
+16 GB container, stock and the M0e patch both serve: healthy in 25-35 s with caches kept, 3 of 3 and 12 of 12 turns of 220 ids,
+and `client.py` exits 1 when the server is killed. Run this before paying for an H200. It is not a 2b pass: other fused
+kernels, no drafter, and on a non-SM90 card the patch's hook does not run, so the patched arm is stock arithmetic.
 
 ### Stage 3: real weights on one H200
 
@@ -165,6 +176,11 @@ vendors and Yannic's separate OK. Quota: 3 checks and 1 scored run a day, reset 
   item fails a gate, including a late layer, and the required planted defects are caught. Stage 2a still runs. **It cannot
   show** anything about the sm_90a kernel or a live server, so stage 4 is then the first real run, and a stage 4 pass may lead
   to a scored run with Yannic's separate OK. The report names the replaced stages.
+  **A pass here is weak.** MEASURED on M0e `6afbe2f6` (`serving/tools/verification_20261106/`): all four derivation items
+  pass, 10 of 10 defects caught, with clean |bias| and excess inside the main bounds. But the FP32 model is the reference's
+  own arithmetic, so it cannot find a kernel defect, and its noise does not track hardware. iso1024 |bias|, CPU vs M0d on the
+  H200 (gate batch): L1.r0 1.9e-4 vs 0.034, L31.r3 7.5e-4 vs 0.036, L59.r6 0.016 vs 0.013, L59.r2 0.017 vs 0.014. Excess
+  reads about 1.5-2x low. So it tests the gates and plumbing, not the margin on real hardware.
 
 **Waivers:**
 
@@ -190,12 +206,20 @@ This replaces the ladder in `PORT_PLAN_moe.md` §7, which has no real-weight run
   is not a start GO: it still needs his GO, a fresh price and the review of the exact packet. Without that session M0e's
   small-build bounds stay unset, it admits no layer and it serves as stock. The live-server EP8 harness for M0e is not
   being built.
-- **M0e cannot take the fast path on tiny, on any GPU.** MEASURED in the judge image against M0e v2 patch `6afbe2f6`:
-  `_check_ep` refuses tiny ("32 global experts: the self-test needs experts outside the rank"), and until a
-  stage 3 artifact sets them, the small-build bounds reject every layer. On a non-SM90 card the hook does not run at all.
-  So stage 2 proves M0e's integration and stock path only, and M0e's first fast path in a live server is stage 4.
+- **M0e should not take the fast path on tiny.** MEASURED on CPU in the judge image against M0e v2 patch `6afbe2f6`, by direct
+  calls with tiny's values on a stand-in layer: `_check_ep` refuses ("32 global experts: the self-test needs experts outside
+  the rank"), and `run_selftest` rejects while the small-build bounds are unset. MEASURED on the RTX 5070 Ti: a real server
+  load logs no `[fast-moe]` line, as the source says for a non-SM90 card. **CLAIMED from source until stage 2b runs:** the
+  same refusal in a real server on the H200. So stage 2 should prove M0e's integration and stock path only, and M0e's first
+  fast path in a live server would be stage 4.
 - **The first real 220-token, agreement and TTFT evidence is stage 4.** Yannic ruled out an 8×H200 rental on 2026-10-27,
   so only 3 checks a day stand in for it.
 - **`rehearse.py` and `summarize.py` do not yet parse M0e's log.** `FAST_RE` expects `layout=`, which M0e no longer
   prints, and `n_fallback` also counts the summary line's "stock Marlin". They need an update before use with M0e.
+- **`serving/sglang`'s working tree is not the base.** It still carries M0d's overlay (three modified files, one added), and
+  the pinned list `sglang_base_tree.md5` omits exactly those, so its md5 check passes. Any box job that copies this tree and
+  then applies a patch inherits the overlay. MEASURED: `git apply --check` of the M0e v2 patch fails on those files, so
+  `m0e_20261105_v2/box/run_m0e.sh` would refuse after the VM has started (CLAIMED; not run on a box). It fails closed, but
+  it wastes a start. Stage 1's `make_tree.sh` cannot catch this, because it uses `git archive a55ab7d5`. v3 restores and checks
+  the exact a55ab7d5 file list (`serving/m0e_20261105_v3/REPORT.md` section 3).
 - **`tiny_muse/H200_COMMANDS.md` is stale:** it runs `launch_tiny.sh` with `python`, and step 5 uses `pip install -e`.
