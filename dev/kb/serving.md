@@ -330,3 +330,10 @@ Local only, 00:00-00:10 and 06:39-06:57 UTC. Evidence: `serving/tools/verificati
 - **`client.py` on real SGLang:** a server killed mid-run gives exit 1 ("12 of 40 turns ok, 1 bad"); `--save-ids` writes 220 ids per turn.
 - **Limits hit on the way:** at 12 GB the HiCache check fails ("only have -2.04 GB free"), because it keeps a 10 GiB host reserve.
 - **Confirmed:** `rehearse.py` `FAST_RE` does not match M0e's fast-path line and `n_fallback` counts its all-fast summary; `okc serve status` has `--wait` and `--json`; 0 of 20 bounds at 13.9 %, and about 30 % of layers then have all 8 ranks fast.
+
+## 2026-11-06: M0e v3 box plan and local rehearsal
+
+Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patch `6afbe2f6`, not run on a box.
+- **Do not rely on `run.lock` to keep the VM up.** The VM's idle check (`h200/h100_cloud_init.yaml`, 20 min idle, 15 min grace) never reads it. Only job files, a GPU process at that moment, a tty login, boot grace or a fresh `NO_IDLE_SHUTDOWN` flag (under 90 min old) keep it up. Earlier sessions were short enough not to hit this. v3's launcher refreshes the flag every 120 s; tested locally only.
+- **Do not copy `serving/sglang`'s working tree as a clean base.** It holds M0d's files and the pinned base list omits exactly those. v3 restores and checks the exact a55ab7d5 file list; the rehearsal exercised this on this PC.
+- **Local rehearsal (MEASURED, 07:25-07:28 UTC, RTX 5070 Ti, not a stage result):** cold start 127 s on this card, peak GPU memory 12,489 MiB, free host memory stayed at or above 20,156 MiB. It covered the first stock arm and the real failure path. The patched arm has not run under v3's driver.

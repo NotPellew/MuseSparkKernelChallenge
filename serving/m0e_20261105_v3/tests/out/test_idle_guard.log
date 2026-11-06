@@ -1,0 +1,29 @@
+OK   I0 both real check scripts extracted (live 20/15/90, creation 45/60)
+OK   I0b neither script reads run.lock
+OK   I0c this PC booted more than 60 min ago, so both grace periods are over (the checks reach the shutdown line)  [uptime 72579 s]
+OK   I1 live: nothing keeps the box up -> the real check powers it off
+OK   I2 live: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 live: a GPU compute process at that instant keeps it up
+OK   I4 live: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 live: a 91-min-old flag no longer keeps it up (FLAG_MAX_MIN=90)
+OK   I1 creation: nothing keeps the box up -> the real check powers it off
+OK   I2 creation: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 creation: a GPU compute process at that instant keeps it up
+OK   I4 creation: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 creation: a 91-min-old flag still keeps it up (no age limit)
+OK   G1 start: flag created, prior state 'created' recorded, refresher pid recorded  [IDLE_GUARD started (prior: created)
+]
+OK   G2 the refresher re-touches the flag (2-h-old mtime is fresh again within 2.5 s at a 1-s period)  [0.5]
+OK   G3 with the guard running, the live check does not power the box off even 2 h into the run
+OK   G4 stop: refresher gone, flag still there and fresh (the session's fetch stays protected)  [IDLE_GUARD refresher stopped; flag fresh
+]
+OK   G5 release: the flag this job created is removed, the state too; the real check works again  [IDLE_GUARD released (created)
+]
+OK   G6 a second release (session + delayed release) is a no-op  [IDLE_GUARD nothing to release
+]
+OK   G7 a pre-existing flag: kept, and its prior mtime restored on release  [(True, 'IDLE_GUARD started (prior: existed 1793950000)\n')]
+OK   G8 release while the refresher runs: the flag is not re-created and the refresher ends by itself
+OK   S1 run_m0e.sh (source check): the guard starts before stage 2b, until HARD_END, and the launcher refuses without it
+OK   S2 run_m0e.sh (source check): cleanup and the early EXIT trap stop the refresher; cleanup starts the delayed release
+OK   S3 session.py (source check): one bounded release call after the final fetch and before the stop sequence
+M0E_IDLE_GUARD_TESTS 24/24 OK
