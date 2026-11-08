@@ -1,0 +1,59 @@
+LOCAL PATH AUDIT — direct paths used by session.py, emergency_stop.py and fuse_fetch.sh.
+Permission gate PASS: 194 sync files have o+r; 26 parent directories inside repo have o+rx; repo root excluded.
+Notation: REPO=/home/yannic/Documents/Repos/MuseSparkKernelChallenge; OPS=REPO/h200/results/m0e_ops_20261108T194250Z.
+Every existing parent below was checked for existence/access; no output directory was created by this audit.
+REPO cwd: session.py:6. EXISTS, readable/writable/searchable.
+OPS: session.py:7. EXISTS, readable/writable/searchable; parent of all OPS direct inputs and outputs.
+OPS inputs: session.py, bounded.py, stop_plan.py, paths.json, check_pins.sh, local_sync_sha256.txt, sync_files.txt, remote_preflight.sh, host_memory.sh; session.py:8-9,208-209,244-245,259-268. ALL EXIST, readable.
+OPS fuse inputs: emergency_stop.py, bounded.py, stop_plan.py, fuse_fetch.sh; emergency_stop.py:8-9,24 and session.py:244-245. ALL EXIST, readable.
+REPO files in sync_files.txt and local_sync_sha256.txt, plus v4 PINS.md5/MD5SUMS inventories: session.py:208-209,224-225,259-263,288; check_pins.sh:3-10. ALL file parents EXIST.
+/tmp/okc_devbox_ensure.lock: append/lock, session.py:203-204. /tmp EXISTS; existing lock writable.
+REPO/h200/results/.testfirst_window.lock and .h200_exclusive_operations.lock: append/lock, session.py:203-204. Parent EXISTS; existing locks writable.
+REPO/h200/HOLD_START: existence/read, copy, move, restore/read-back; session.py:155-156,175,205-206,250; emergency_stop.py:14-15. File and REPO/h200 parent EXIST.
+REPO/h200/results/.last_start_attempt: stat only at session.py:222. File and parent EXIST.
+REPO/h200/vmctl.sh: executed by bash at session.py:38,170,252 and emergency_stop.py:25-26. File and parent EXIST; not executed by this audit.
+/home/yannic/.nebius/bin/nebius: executable path session.py:232. File and parent EXIST; not executed by this audit.
+/usr/bin/python3: fuse interpreter session.py:245. File and parent EXIST.
+OPS/hold_original: copied before fuse arming/session cleanup reads; session.py:206,155-156; emergency_stop.py:14-15. OPS parent EXISTS; creation precedes all reads.
+OPS/HOLD_START.moved: destination session.py:250. OPS parent EXISTS.
+OPS/last_date_utc.txt and events.jsonl: session.py:22,26. OPS parent EXISTS.
+OPS/<command-label>.stdout and <command-label>.stderr, including retry attempt suffixes, poll epoch labels, final_state_N and stop_attemptN: session.py:27-31. OPS parent EXISTS.
+OPS/vm_idle_check.sh and vm_idle_check.json: session.py:67-68. OPS parent EXISTS.
+OPS/raw_results_remote_inventory.sha256, final_fetch_inventory_audit.json, raw_results_fetch_verified.json: session.py:83,91,98 with sub=raw_results at :111. OPS parent EXISTS.
+OPS/remote_operator_cleanup.json and batch_cleanup_inspection.json: session.py:136,293. OPS parent EXISTS.
+OPS/fetched/: paths.json:2 and session.py:9,74. EXISTS, readable/writable/searchable and EMPTY.
+OPS/fetched/raw_results/**: session.py:74,79,87,96. fetched parent EXISTS; session creates raw_results before rsync/read; rsync creates nested metadata directories.
+OPS/remote_operator/**: session.py:100,113,131. OPS parent EXISTS; rsync creates remote_operator destination and nested metadata directories.
+OPS/incremental_only_files/raw_results/<relative-name>: session.py:95-96. OPS ancestor EXISTS; mkdir(parents=True) creates each parent BEFORE moving files.
+OPS/remote_operator_path and result_dir.txt: produced by session.py:267 and :109/:278 before fuse reads; fuse_fetch.sh:5-6,12 checks existence before read. OPS parent EXISTS.
+OPS/fuse_recovery/operator/** and fuse_recovery/results/**: fuse_fetch.sh:8-10,18-20. OPS ancestor EXISTS; mkdir -p creates target parents BEFORE rsync.
+OPS/emergency_stop.log: emergency_stop.py:19,31. OPS parent EXISTS.
+OPS/run.exitcode: session.py:281 creates before session.py:295 reads; no read on exceptional earlier exit. OPS parent EXISTS.
+All mark() receipt paths listed below have OPS as their existing parent; conditional reads follow their writers.
+OPS/result_dir.txt — session.py:109; OPS parent EXISTS.
+OPS/cleanup.started — session.py:141; OPS parent EXISTS.
+OPS/hold_restored.log — session.py:158; OPS parent EXISTS.
+OPS/stop.requested — session.py:168; OPS parent EXISTS.
+OPS/stop.attempts — session.py:172; OPS parent EXISTS.
+OPS/final_vm_state.log — session.py:174; OPS parent EXISTS.
+OPS/stopped.observed — session.py:176; OPS parent EXISTS.
+OPS/CLEANUP_COMPLETE — session.py:176; OPS parent EXISTS.
+OPS/HOLD_START_RESTORE_FAILED_VM_STOPPED — session.py:184; OPS parent EXISTS.
+OPS/STOP_NOT_CONFIRMED — session.py:190; OPS parent EXISTS.
+OPS/cleanup.finished — session.py:198; OPS parent EXISTS.
+OPS/session.started — session.py:207; OPS parent EXISTS.
+OPS/price.requested — session.py:230; OPS parent EXISTS.
+OPS/start_budget_epoch — session.py:239; OPS parent EXISTS.
+OPS/fuse.deadline — session.py:241; OPS parent EXISTS.
+OPS/start.requested — session.py:251; OPS parent EXISTS.
+OPS/ssh.ready — session.py:253; OPS parent EXISTS.
+OPS/remote_operator_path — session.py:267; OPS parent EXISTS.
+OPS/launch.requested — session.py:271; OPS parent EXISTS.
+OPS/result_dir.txt — session.py:278; OPS parent EXISTS.
+OPS/run.exitcode — session.py:281; OPS parent EXISTS.
+OPS/run.finished — session.py:281; OPS parent EXISTS.
+OPS/session.exitcode — session.py:295; OPS parent EXISTS.
+OPS/operator_error.txt — session.py:298; OPS parent EXISTS.
+OPS/session.exitcode — session.py:298; OPS parent EXISTS.
+Local credential/config paths implicitly used by installed SSH/cloud/systemd tools were not opened or enumerated; no secret material was read.
+LOCAL_PATH_AUDIT PASS: existing parents verified; conditional runtime-created parents precede their use.

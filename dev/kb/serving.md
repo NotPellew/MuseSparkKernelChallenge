@@ -343,3 +343,25 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - **Rehearsal 3 (MEASURED, RTX 5070 Ti, forced Triton, no drafter, not a stage result):** v3's driver ran stock, stock and patched arms on real SGLang: ready after 141 s cold, 23 s and 21 s warm, every turn 220 ids, the patched arm proven on the overlay. Output match 0 of 3 and 0 of 12 again. Peak GPU 12,514 MiB. The warm patched start supports cache carry-over on this card only.
 - **Disk:** the 2 GiB abort in rehearsal 2 was not from the server (container layer peaked at 200 MB in rehearsal 3). Other sessions' cargo builds can take several GB in minutes on this PC, so a local run needs real margin.
 - **Sol harness check of v3 (`serving/m0e_20261105_v3/REVIEW_harness_sol.md`): FIX FIRST.** Do not retry: taking the absolute value of a one-sided statistic when scoring detection (a negative excess counted as caught); trusting an aggregate package list over raw per-process evidence; a flag or stop step whose release depends only on the normal exit path. Reproduced by T3: both scorer false PASS cases.
+
+## 2026-11-08: M0e stages 2b and 3 PASS on one H200 (box job v12)
+- **Patch:** 6afbe2f6 (unchanged since 2026-11-05). Box job packet serving/m0e_20261105_v12/ (12 harness versions after cross-vendor reviews; the GPU code never changed). Results: h200/results/m0e_20261108T210612Z/ (MEASURED).
+- **Stage 2b:** PASS, output match NOT INFORMATIVE: stock matched itself on 0/3 (c1) and 0/12 (c4) turns. The tiny model runs on 1 GPU with all 32 experts local, so every layer goes to stock by design (`AdmissionRejected: ... the self-test needs experts outside the rank`). Stage 2b checked tokens, the stock path and logging, not the fast kernel.
+- **Stage 3:** PASS.
+  - **Part A** (L1.r0, L31.r3, L59.r2, L59.r6): separable. Small-build bounds: bias 0.0641 (clean 0.0088, defect 0.466), excess 0.00269 (clean 0.000193, defect 0.0375).
+  - **Part B:** 20/20 held-out (layer, rank) items admitted FAST, 0 false fallback. 200/200 planted defects were above their bound (closest Q-expert main L17.r2, at 3.38x). Clean statistics stayed at or below 0.61 of their bounds. Nothing was nonfinite.
+  - This is a smoke test: 0/20 bounds the false-fallback rate at 13.9 %; it does not measure it. Compare M0d, which fell back on 9 of 32 real items.
+- **Not covered:** real 8-GPU TP8/EP8 serving, token agreement, TTFT and speed. The first evidence on those is stage 4 (`okc serve check`, c=16 only).
+- **Lost starts (setup errors, no evidence):**
+  - start 1: dev-job evidence files were mode 600, and sudo rsync made them unreadable to the box user;
+  - start 2: session.py needs the local results dir to exist, and the prep docs never said so.
+  - Total for the day: about 21.3 GPU-min, about $0.50 at $1.40/GPU-h.
+- **Lessons:**
+  - Phrase Sol reviews of our own harness as QA, not "attacks": the OpenAI filter refused one turn.
+  - When review rounds keep finding new holes of the same class, simplify or validate centrally; that was decisions A, B and E.
+- **Add-on (report-only offline qualifier, serving/m0e_offline_20261108_v4/, run 2026-11-08 22:43-22:55 UTC, 11.6 GPU-min; h200/results/m0e_ops_20261108T221119Z/fetched/raw_results/), all PASS, MEASURED:**
+  - decode known answers: the kernel equals the CPU replica bit for bit in all 6 family x width cases, and all 11 planted decode mutants change every token's answer;
+  - global-scale on real weights: L1.r0 and L59.r2, 131,072 elements each, 0 differing;
+  - 92 token widths (1-1024) and 11 chunk handoffs: mixed-route statistic at most 0.0038, against a bound of 0.0625;
+  - 7 mutants caught.
+  - This covers the self-test's known blind spots for widths and decode. It does not cover 8-GPU serving or agreement.
