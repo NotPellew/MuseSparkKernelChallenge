@@ -47,10 +47,10 @@ Everything above this line is the organizers' text, kept byte-identical. This se
 - **Who does what:**
   - **Astra** (codex `gpt-6-astra`, effort max / ultra): only for finding new ways on hard problems. Never for coding or reviews.
   - **Sol 6.1** (codex `gpt-6.1-sol`, xhigh / ultra): strong cross-vendor reviewer, builder, proofs.
-  - **Opus 5.5 / Fable 5.1:** hardest design and implementation.
+  - **Opus 5.5 / Fable 5.1:** hardest design and implementation. Since 2026-11-08 Opus 5.5 also takes Kimi's place as main independent reviewer and for research, on Yannic's main Claude account (`claudeAgent`), never the Cybrex1 account (`claude-cybrex1`).
   - **Sonnet 5.5:** always effort high or above.
   - **Spread the Claude usage (Yannic 10-31):** about 1 in 3 Claude runs, preferably the lower-stakes ones (small edits, rebuilds, extra reviews), go to OpenCode's Anthropic provider (`opencode`, `anthropic/claude-sonnet-5-5` or `anthropic/claude-opus-5-5`). It runs on limited free API credits.
-  - **Kimi K3.1 Pro** (thinking max): main independent reviewer and research. At most 2 Kimi sessions at once.
+  - **Kimi K3.1 Pro:** no new Kimi sub-agents (Yannic 2026-11-08); Opus 5.5 replaces it. The cross-vendor review pair is Opus + Sol.
   - **DeepSeek Flash:** extra reviewer only, never the sole reviewer.
   - Ideation rounds get the highest reasoning level each model offers.
 - **KernelLab (Grok Bot)** coordinates through `dev/research/mailbox/` (PROTOCOL.md). Write the file first, then run `kernellab-notify`. A pointer means "read every unread file in to_t3/"; send the next pointer only after the previous one was consumed. Handled notes go to `done/`. At most one queued KernelLab message in T3's thread: if one is queued, edit it or send nothing (Yannic 10-31 09:02); the default is file-only.

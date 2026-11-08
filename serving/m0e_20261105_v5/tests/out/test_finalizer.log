@@ -1,0 +1,27 @@
+# Sun Nov  8 10:25:02 AM UTC 2026 | .venv/bin/python -I -B serving/m0e_20261105_v5/tests/test_finalizer.py
+M0E VERDICT PASS
+OK   T1 refuses a wrong artifact hash
+OK   T1 refuses a wrong pre-run patch md5
+OK   T1 refuses an artifact that is not separable
+OK   T1 refuses an artifact bound to another patch
+OK   T1 refuses an artifact bound to another CUDA
+OK   F1 refuses a negative bias bound  [(1, 'REFUSED: the bias bound -0.02 is not a finite positive number\n')]
+OK   F1 refuses an infinite excess bound  [(1, 'REFUSED: the excess bound inf is not a finite positive number\n')]
+OK   F1 refuses a NaN bias bound  [(1, 'REFUSED: the bias bound nan is not a finite positive number\n')]
+OK   F1 refuses a zero excess bound  [(1, 'REFUSED: the excess bound 0.0 is not a finite positive number\n')]
+OK   F2 refuses a results dir with no stage 3 record (no PASS)  [(1, 'REFUSED: the artifact is not the frozen Part A artifact of the stage 3 results /home/yannic/.local/state/dev-job/jobs/20261108T100758-m0e-v5-resume-9a43dc0453ff/scratch/tmp/tmpp36ttl7s/nowhere\n')]
+M0E VERDICT FAIL
+OK   F2 refuses a stage 3 FAIL (a missed required defect)  [(1, "REFUSED: the run's recorded stage 3 verdict is FAIL, not PASS\n")]
+OK   F2 refuses a FAIL run whose recorded summary was edited to PASS (the scorer's recomputation decides)  [(1, "M0E VERDICT FAIL\nREFUSED: the sealed scorer's recomputation on a copy of the results is exit 1, not PASS\n")]
+OK   F2 refuses an artifact that is not the PASS run's own frozen Part A artifact  [(1, 'REFUSED: the artifact is not the frozen Part A artifact of the stage 3 results /home/yannic/.local/state/dev-job/jobs/20261108T100758-m0e-v5-resume-9a43dc0453ff/scratch/tmp/tmpp36ttl7s/run_pass\n')]
+OK   T2 finalizes the fabricated artifact  [{"final_patch_md5": "4ebefad08c71d5857f047edfdece8a05", "bounds": [0.02130155212, 0.000551237713], "changed_lines": 2}
+M0E VERDICT PASS
+]
+OK   T2 exactly two patch lines change (the index line and the bounds line)  [['index 0000000..b2afb1e', '+SMALL_BLOCK_BOUNDS: Optional[tuple] = (0.02130155212, 0.000551237713)']]
+OK   T3 the pre patch applies to the a55ab7d5 base with whitespace errors fatal
+OK   T3 the final patch applies to the a55ab7d5 base with whitespace errors fatal
+OK   T4 the trees differ in exactly one source line, the SMALL_BLOCK_BOUNDS assignment  [['< SMALL_BLOCK_BOUNDS: Optional[tuple] = None', '> SMALL_BLOCK_BOUNDS: Optional[tuple] = (0.02130155212, 0.000551237713)']]
+OK   T5 the final patch passes check_patch.py (409,600-byte limit)  [{'bytes': 245155, 'violations': []}]
+OK   T6 the device-code proof on the final tree is still IDENTICAL (all six builds)  [IDENTICAL]
+OK   T7 the output seals cover the final patch and the identity record
+M0E_FINALIZER_TESTS 21/21 OK

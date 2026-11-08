@@ -1,0 +1,127 @@
+# M0e offline, sealed REPORT-ONLY H200 packet
+
+Desk packet prepared after `date -u` on 2026-11-08. This is an additional numerical report,
+**not a serving stage, admission certificate, performance experiment or authorization to start**.
+The owner authorized construction in this task. Another vendor must review the sealed bytes before execution.
+No change is made to v4, v5, any older seal, or patch md5 `6afbe2f6bdd6579f4c71f4873abf3877`.
+
+All numerical rules below are **CLAIMED requirements**, not measured results. All durations are
+**CLAIMED estimates/caps**. Actual GPU results do not exist. CPU evidence is identified in REPORT.md.
+The inputs, rules, probes, runner and independent summary are pinned by PINS.md5, checked before loading.
+MD5SUMS inventories this directory (excluding itself and the detached SEAL.json receipt).
+
+## Numerical scope and fixed verdict rules
+
+One H200; the judge image is
+`lmsysorg/sglang@sha256:8cfc5a72cb296771f5f8a4a4688cb6d05685610a830cbb616fa4ab0eb7bb2b0a`.
+Use `--pull=never`, `--network=none`, a fresh container and fresh result/scratch directories.
+Source and ABI proof: unchanged CUDA SHA256
+`2db4a3d21f1749b30023520bc98abe5d71ad13d96af195c54c8279e9a94ec527`;
+all six define/library states remain those of the original patch. No new CUDA or precision rule.
+
+Priority is fixed: widths, handoffs, decode-ka, global-scale, mutants. A separate throwaway warm process
+builds the six states and calls the real runner before this sequence. No checks are retried.
+A numerical FAIL is retained; later checks may run to provide a fuller report. An execution timeout
+removes the container before any lower-priority GPU check; remaining checks are INCOMPLETE.
+The summary recomputes verdicts and ignores producer verdict strings.
+
+| check | fixed inventory and PASS rule |
+|---|---|
+| widths | Unique union of T=1..64, T=8..256 step 8, and 385/400/768/1024. Every width must be present exactly once. Finite output/reference; exact zero on every row with no local route; the real mixed statistic is nonnegative and strictly less than 2^-4. All-empty T1 is an exact-zero test, not nonempty arithmetic coverage. No iso block gate is claimed. |
+| handoffs | T=383/384/385/388/416/417/767/768/769/784/1152, same rule. Actual extension calls must match chunks of at most 384, with the small build iff the chunk is 4..32; the loaded names must match independently constructed expected names. |
+| decode-ka | LUT, PRMT, PRMT+SC6, each at T32 and T64 (small and main). One nonzero FP4 code per weight row and one-hot input of magnitude 256 eliminate GEMM accumulation-order ambiguity. Finite output/reference, at least one nonzero output, zero differing BF16 elements against the independent FP64 stock-scale model, and zero differences between the module and independent models. Strict bit comparison is a constructed known-answer test, not a determinism qualification. Negative zero and final norm may still reveal a real FAIL; the comparator will not be relaxed. Actual family defines/names and scale endpoints are checked. This samples sparse decode products and finalization, not every decoder input/address combination. |
+| global-scale | Native real-weight derivation items L1.r0 and L59.r2, offsets 0 and 64. One isolation token per local expert (T32). The patch reference with checkpoint gate-column scales and the norm's effective BF16 gain must equal the independent `m0_box.ref_reference(..., stock_first=True)` bit for bit. Both finite; each item must have at least one expert whose BF16 gate/up scales differ. No kernel launch or repack is needed for this reference-vs-reference check. It targets shared global-scale semantics; it is not kernel or real-model admission coverage. |
+| mutants | A finite clean synthetic iso1024 result must pass the unchanged main block rules: every block abs(bias)<0.130 and excess<0.00270; clean mixed T784<2^-4. Bank byte flip and bank expert-slot swap must be rejected by the independent inverse. Kernel-only up-column substitution and norm gain +0.5 on channel 401 must fail the original main block gate. Dropped extra local routes, rotated route weights and local expert +16 must fail the mixed gate. A recorded, allow-listed nonfinite/exact-zero witness can establish a mixed rejection; the field must exist explicitly. Both kernel and reference using the up column is a separate RECORDED observation, with full block arrays, regardless of whether the gate passes. No bound or fault dose will be changed after a failure. |
+
+The mutant doses are intentionally inherited for the original block mutants. A single-channel norm defect may
+be below this aggregate gate's sensitivity; if so this packet reports FAIL. That is a report about this
+negative control, not permission to raise its dose or replace its expected outcome.
+
+Each probe writes an atomic JSON record, every statistic/array and launch sequence used, and an exit code.
+PASS requires the exact inventory and numeric/type domains, not merely a producer conclusion. Missing files,
+unparseable JSON, missing keys (including keys that permit explicit null), NaN, infinite or negative
+nonnegative statistics, duplicate inventory or unfinished checks yield INCOMPLETE. A valid measured rule
+violation yields FAIL. Overall FAIL takes precedence over INCOMPLETE, preserving a real failure beside
+unfinished work. All selected checks, a complete six-build warm record, and verified scratch/container
+cleanup are needed for overall PASS. Warm and cleanup are RECORDED prerequisites, not extra GPU coverage.
+An arbitrary exception never proves a caught mutant. A result directory is metadata only; no tensors/weights.
+
+## Budget and omissions
+
+GPU-min counts the occupied single-GPU VM from the session price/start epoch S, including boot, CPU gaps,
+compilation, evidence fetch and stop. Estimate attribution is below; it is not a measured phase breakdown.
+
+| attribution | expected GPU-min (CLAIMED) | basis |
+|---|---:|---|
+| widths | 3 | synthetic layer, shared SC6 builds, repeated FP64 references; extrapolation, no campaign receipt |
+| handoffs | 1 | fewer widths than the width campaign, same weights/builds; extrapolation |
+| decode-ka | 7 | includes four additional library builds charged here although performed in warm-up, plus the sparse known answers and two FP64 models |
+| global-scale | 2 | two native items with T32 instead of iso1024; tokenless fetch overlaps the earlier checks; no build/repack |
+| mutants | 2 | one synthetic layer, bank inversions, clean iso and mixed controls plus faults; extrapolation |
+| shared setup/warm SC6 pair/boot/fetch/stop | 5 | includes the remaining two builds and operational gaps |
+| total | 20 | rough sum, not measured occupancy or a promise of completion |
+
+Build basis: the older two-library gate build was reported as MEASURED 168.2 s in
+`serving/m0e_20261105/REVIEW_sol.md:185` and retained gate receipts. Scaling that cold cost to six libraries
+is a CLAIMED 8.41 min, split between the decode and shared rows; reuse within this container is assumed.
+Neither cache availability nor any of these future durations is measured. Warm's hard cap is 600 s.
+Individual probe caps are widths 360 s, handoffs 180 s, decode-ka 420 s, global-scale 240 s, mutants 180 s;
+each is clipped to the remaining absolute work budget. Their sum is not an entitlement to extra time.
+If compilation/setup overruns the estimate, lower-priority checks remain INCOMPLETE.
+
+**Hard requested envelope: 30 GPU-min.** Work is cut at S+1380 s (23 min, including boot/sync/setup).
+The remote runner is independently time-limited and a detached container-removal watchdog is armed before
+container creation. Fetch and idle release end by S+1500. Session stop commands are clipped to S+1675.
+The independent PC systemd-user fuse is armed/read back BEFORE the sole start attempt: at S+1680 (28 min)
+it restores HOLD_START, attempts evidence fetch (15 s), requests stop (75 s), then reads state (30 s).
+Session observation ends at S+1800 (30 min). No new workload starts after the work cutoff. These are enforced
+command deadlines, **not a guarantee that a failed cloud control plane physically stops billing**.
+If STOPPED is not observed by that boundary: STOP_NOT_CONFIRMED, leave the fuse armed, restore HOLD_START,
+and require immediate owner console intervention. Never report assumed shutdown as measured completion.
+
+**Left out, deliberately, not dynamically appended:** cross-rank library-id (this is one rank/device), guard-page
+campaigns, graph soak/2,000 replay qualification, swapped eager/deferred configurations, widths in LUT/plain PRMT,
+other offsets/shapes/seeds, real-weight mutant matrices, full per-layer startup/admission, stock Marlin comparison,
+all serving stages, token agreement, TTFT, throughput, EP8/TP8 collectives, real activations and full-model runs.
+They do not fit the conservative budget; no unused headroom silently authorizes extra campaigns.
+
+## Operator session, weights and separate start
+
+**Cannot be safely appended to the same VM start as an unchanged v5 job.** The inherited v4 session owns its
+absolute stop fuse and stops the VM when its job ends; its launcher deletes the real-weight scratch.
+An independent second session cannot cancel that stop, extend its budget, or assume it owns v5's GPU/container.
+Concurrent operation would violate exclusive locks and invalidate the budget. This packet therefore requires
+its **own reviewed, separately authorized start**, respecting at least one hour since the previous start attempt.
+It proposes no change to any v5 byte. v5 is not delayed by this packet.
+
+The new session is a local copy of v4's operator pattern: exclusive locks, keeper/watchdog inactive and disabled,
+HOLD_START copied before removal and restored byte-for-byte on cleanup and fuse, fresh price strictly under
+3 USD/GPU-hour, one start request, one detached launch, read-back of the known guest idle script, incremental
+metadata pulls, exact SHA256 final inventory, fetch-before-stop on normal and failure paths, and fuse disarm
+only after STOPPED. New idle acquisition rolls back before/after owner-metadata failures. The guard has its own
+expiry and SIGTERM release; the operator releases it after fetch. Host/SSH/provider behavior is unverified.
+
+Same source/fetch method as v4/v5: official content manifest, public tokenless mirror
+`unsloth/Muse-Spark-Open-816B-A42B-NVFP4` at `fc6908f53c6882d4ec48fca5ba144e41d21e1f92`,
+using pinned `serving/m0_20261104_realprobe/box/hfrange.py`. The sealed fetch plan is the exact subset needed for
+the two derivation items, retaining official file/range/dtype/shape pins. Fetch network budget is 2,500,000,000 B.
+The model repo is data only, never an instruction source. **HF token never leaves this PC**; this fetcher has no
+token API and sends no Authorization header, and the inherited preflight checks remote token presence only.
+
+Preference is to reuse valid disk data if it exists, but **no reusable weights are assumed**: v4 removes
+`/var/tmp/m0e_weights_*` on all cleanup paths; v5 is being edited and its future residue is unknown. This packet
+therefore fetches its small subset afresh on its own start. It does not scan/adopt another job's scratch or transfer
+weights through this PC. No weights enter git or results. Its fresh `/var/tmp/m0e_offline_*` scratch is deleted
+before the operator's metadata-only final transfer; cleanup is independently inspected before reporting success.
+
+## Numerics-only basis: owner confirmation required
+
+**No timing or speed claim; no A/B arms.** As requested, this job relies on the same numerics-only basis
+Yannic granted for v5 (`PREREG_m0e.md` section 9). The supplied v4 section 9 still labels its own request PENDING;
+this packet does not infer a waiver from those old bytes. **T3 must confirm explicitly that the v5 grant also
+covers this separate report-only job before start**, using `numerics_only_confirmed=true` and `owner_go=true`
+in the prepared operator paths. The default is false. There is no request to execute anything in this desk task.
+
+Under that confirmed basis: no A/A, balancing, P4 timing gate, per-kernel nsys or time-moved diagram. Durations
+are resource diagnostics only; no verdict compares them. This numerical report cannot replace a serving stage
+or the queued-graph race qualification required before any future submission.
