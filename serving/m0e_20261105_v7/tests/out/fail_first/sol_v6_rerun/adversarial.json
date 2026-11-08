@@ -1,0 +1,292 @@
+[
+  {
+    "case": "release_read_eio",
+    "start_rc": 0,
+    "release_rc": 0,
+    "release_out": "IDLE_GUARD released ()\n",
+    "after_expiry": {
+      "flag": true,
+      "state": false,
+      "owner": false,
+      "state_bytes": null,
+      "releasers": [],
+      "mtime": 1794142538.6792097
+    }
+  },
+  {
+    "case": "expiry_owner_read_eio",
+    "start_rc": 0,
+    "during_read_fault": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [],
+      "mtime": 1794142542.0822616
+    },
+    "after_fault_cleared": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [],
+      "mtime": 1794142542.0822616
+    }
+  },
+  {
+    "case": "term_while_release_fault",
+    "start_rc": 0,
+    "after_term": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [],
+      "mtime": 1794142547.2743409
+    },
+    "after_fault_cleared": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [],
+      "mtime": 1794142547.2743409
+    }
+  },
+  {
+    "case": "kill_releaser_early",
+    "start_rc": 0,
+    "after_expiry": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [],
+      "mtime": 1794142551.0573986
+    }
+  },
+  {
+    "case": "abort_race_v5",
+    "a_rc": 1,
+    "b_rc": 0,
+    "before_a_abort": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [
+        3387699,
+        3387702,
+        3387712
+      ],
+      "mtime": 1794142553.0884295
+    },
+    "after_a_abort": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [
+        3387712
+      ],
+      "mtime": 1794142553.5004358
+    },
+    "a_stderr": "IDLE_GUARD the expiry releaser of 1794142553_3387694 did not start\nIDLE_GUARD acquisition failed and was rolled back\n"
+  },
+  {
+    "case": "abort_race_v6",
+    "a_rc": 1,
+    "b_rc": 0,
+    "before_a_abort": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [
+        3387910,
+        3387912,
+        3387928
+      ],
+      "mtime": 1794142553.6964388
+    },
+    "after_a_abort": {
+      "flag": false,
+      "state": false,
+      "owner": false,
+      "state_bytes": null,
+      "releasers": [
+        3387928
+      ],
+      "mtime": null
+    },
+    "a_stderr": "IDLE_GUARD the expiry releaser of 1794142553_3387902 did not start\nIDLE_GUARD acquisition failed and was rolled back\n"
+  },
+  {
+    "case": "flag_symlink_after_plain",
+    "start_rc": 0,
+    "target_original_mtime": 1794135354,
+    "target_after_start": 1794142554.2764475,
+    "target_after_release": 1794142554.0,
+    "target_bytes": "sentinel"
+  },
+  {
+    "case": "truncated_state",
+    "start_rc": 0,
+    "release_rc": 0,
+    "release_out": "IDLE_GUARD released (crea)\n",
+    "after_expiry": {
+      "flag": true,
+      "state": false,
+      "owner": false,
+      "state_bytes": null,
+      "releasers": [],
+      "mtime": 1794142554.3814492
+    }
+  },
+  {
+    "case": "retry_default60",
+    "start_rc": 0,
+    "at_failed_release": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [
+        3388270
+      ],
+      "mtime": 1794142558.0915058
+    },
+    "one_second_after_recovery": {
+      "flag": true,
+      "state": true,
+      "owner": true,
+      "state_bytes": "created\n",
+      "releasers": [
+        3388270
+      ],
+      "mtime": 1794142558.0915058
+    }
+  },
+  {
+    "case": "refusal_matrix",
+    "rows": [
+      {
+        "field": "flag",
+        "type": "symlink",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      },
+      {
+        "field": "flag",
+        "type": "fifo",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      },
+      {
+        "field": "flag",
+        "type": "directory",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      },
+      {
+        "field": "state",
+        "type": "symlink",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      },
+      {
+        "field": "state",
+        "type": "fifo",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      },
+      {
+        "field": "state",
+        "type": "directory",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      },
+      {
+        "field": "owner",
+        "type": "symlink",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      },
+      {
+        "field": "owner",
+        "type": "fifo",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      },
+      {
+        "field": "owner",
+        "type": "directory",
+        "rc": 1,
+        "target_same": true,
+        "processes": []
+      }
+    ]
+  },
+  {
+    "case": "hook_T_boolean",
+    "exit": 0,
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "case": "memory_boolean",
+    "exit": 0,
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "case": "items_done_mapping",
+    "exit": 0,
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "case": "warm_built_invalid_list",
+    "exit": 0,
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "case": "phase_times_empty_negative",
+    "exit": 0,
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "case": "client_rc_boolean",
+    "exit": 0,
+    "verdict": "STAGE 2 PASS",
+    "findings": []
+  },
+  {
+    "case": "overlay_count_boolean",
+    "exit": 0,
+    "verdict": "STAGE 2 PASS",
+    "findings": []
+  },
+  {
+    "case": "so_digest_missing",
+    "exit": 0,
+    "verdict": "STAGE 2 PASS",
+    "findings": []
+  },
+  {
+    "case": "negative_gpu_memory",
+    "exit": 0,
+    "verdict": "STAGE 2 PASS",
+    "findings": []
+  }
+]

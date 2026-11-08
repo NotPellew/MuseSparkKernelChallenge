@@ -1,0 +1,79 @@
+# Sun Nov  8 01:57:13 PM UTC 2026 | env M0E_GUARD_IMPL=v7 python3 -I -B serving/m0e_20261105_v8/tests/test_idle_guard.py
+OK   I0 both real check scripts extracted (live 20/15/90, creation 45/60)
+OK   I0b neither script reads run.lock
+OK   I0c this PC booted more than 60 min ago, so both grace periods are over (the checks reach the shutdown line)  [uptime 181253 s]
+guard under test: v7 (/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261105_v7/box/idle_guard.py)
+OK   I1 live: nothing keeps the box up -> the real check powers it off
+OK   I2 live: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 live: a GPU compute process at that instant keeps it up
+OK   I4 live: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 live: a 91-min-old flag no longer keeps it up (FLAG_MAX_MIN=90)
+OK   I1 creation: nothing keeps the box up -> the real check powers it off
+OK   I2 creation: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 creation: a GPU compute process at that instant keeps it up
+OK   I4 creation: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 creation: a 91-min-old flag still keeps it up (no age limit)
+OK   C1 a pre-existing regular file: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], '/tmp_3o3340b/case1/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37251958, mtime 2026-11-08T13:57:13Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   C1 a pre-existing regular file 2 h old (this boot): start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], '/tmp_3o3340b/case2/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37251971, mtime 2026-11-08T11:57:13Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   C1 a pre-existing symlink to a file: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], '/tmp_3o3340b/case3/okc_dev/NO_IDLE_SHUTDOWN (mode 120777, inode 37251992, mtime 2026-11-08T13:57:14Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   C1 a pre-existing dangling symlink: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], '/tmp_3o3340b/case4/okc_dev/NO_IDLE_SHUTDOWN (mode 120777, inode 37251998, mtime 2026-11-08T13:57:14Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   C1 a pre-existing directory: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], 'p/tmp_3o3340b/case5/okc_dev/NO_IDLE_SHUTDOWN (mode 40700, inode 37362078, mtime 2026-11-08T13:57:14Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   C1 a pre-existing FIFO: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], 'p/tmp_3o3340b/case6/okc_dev/NO_IDLE_SHUTDOWN (mode 10600, inode 37362085, mtime 2026-11-08T13:57:14Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   C2a start: rc 0, the flag is a new regular file, the results dir records its inode and the job  [(0, {'created_utc': '2026-11-08T13:57:15Z', 'dev': 66306, 'flag': '/home/yannic/.local/state/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case7/okc_dev/NO_IDLE_SHUTDOWN', 'ino': 37362118, 'job_pid': 3531003, 'job_start': '18125424', 'refresh_s': 0.5, 'until_epoch': 1794146835}, '')]
+OK   C2b the refresher re-touches the flag (2-h-old mtime fresh again) and both real checks keep the box up
+OK   C2c stop: rc 0, the refresher is gone, the flag is still there and not deleted (the session's fetch stays protected)  [IDLE_GUARD stop: refresher 3531005 not running (stopped now or before); the flag is left for the session's fetch
+]
+OK   C2d release: rc 0, the flag is deleted, both real checks power the idle box off  [IDLE_GUARD release: removed (inode 37362118)
+]
+OK   C2e a second release: rc 0, nothing re-created  [IDLE_GUARD release: already absent (inode 37362118)
+]
+OK   C2f after the release the next start succeeds again (nothing of the guard is left behind)
+OK   C3 FLAG swapped to a symlink after start: the target's mtime and bytes are untouched by the refresher and by release, the link stays, release says rc 3 (not this job's flag), the refresher has stopped  [(0, 0.0, [], 3, "IDLE_GUARD release: the path holds something else (mode 120777, inode 37362137), not this job's flag (inode 37362130): left untouched")]
+OK   C4 the path now holds another regular file: neither the refresher nor release touches it (mtime, bytes, inode), release rc 3  [(0.0, 3, "IDLE_GUARD release: the path holds something else (mode 100600, inode 37362144), not this job's flag (inode 37362141): left untouched\n")]
+OK   C5a eight concurrent starts: exactly one rc 0, one flag, the winner's record names its inode, the losers wrote nothing  [[1, 1, 1, 1, 1, 0, 1, 1]]
+OK   C5b a loser's release (no record of its own) leaves the winner's flag exactly as it was  [(1, "tate/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case10/res0/idle_guard.json'): ownership cannot be verified, nothing removed")]
+OK   C6 release with the start record unreadable (mode 000): rc != 0, the flag is NOT removed and not reported released  [(1, "state/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case11/res/idle_guard.json'): ownership cannot be verified, nothing removed")]
+OK   C6 release with the start record truncated to a partial record: rc != 0, the flag is NOT removed and not reported released  [(1, 'RD release: the start record is missing or unreadable (Unterminated string starting at: line 1 column 2 (char 1)): ownership cannot be verified, nothing removed')]
+OK   C6 release with the start record a different shape (ino as a string): rc != 0, the flag is NOT removed and not reported released  [(1, "IDLE_GUARD release: the start record is missing or unreadable (not the start record's keys and types): ownership cannot be verified, nothing removed")]
+OK   C6 release with the start record a bool inode: rc != 0, the flag is NOT removed and not reported released  [(1, "IDLE_GUARD release: the start record is missing or unreadable (not the start record's keys and types): ownership cannot be verified, nothing removed")]
+OK   C6 release with the start record a duplicate key: rc != 0, the flag is NOT removed and not reported released  [(1, "IDLE_GUARD release: the start record is missing or unreadable (duplicate key 'ino'): ownership cannot be verified, nothing removed")]
+OK   C6 release with the start record deleted: rc != 0, the flag is NOT removed and not reported released  [(1, "state/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case16/res/idle_guard.json'): ownership cannot be verified, nothing removed")]
+OK   C7a the record cannot be written: start rc 1, the flag it created is removed again, no refresher  [ File exists: '/home/yannic/.local/state/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case17/res/idle_guard.json.tmp'): refusing; the flag this guard created: removed]
+OK   C7b the refresher cannot be recorded: start rc 1, the refresher is killed, the flag is removed  [] File exists: '/home/yannic/.local/state/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case18/res/idle_guard.pid.tmp'): refusing; the flag this guard created: removed]
+OK   C7c the flag cannot be created (directory not writable): start rc 1, nothing written anywhere  [o 13] Permission denied: '/home/yannic/.local/state/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case19/okc_dev/NO_IDLE_SHUTDOWN'): refusing (nothing of ours written)]
+OK   C7d the flag's directory cannot be read: start rc 1, nothing written  [0/okc_dev: [Errno 13] Permission denied: '/home/yannic/.local/state/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case20/okc_dev'
+IDLE_GUARD refusing (nothing written)]
+OK   C7e release cannot unlink (directory not writable): rc 1, the flag is still there and not reported removed  [unlink failed: [Errno 13] Permission denied: '/home/yannic/.local/state/dev-job/jobs/20261108T133750-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case21/okc_dev/NO_IDLE_SHUTDOWN' (inode 37362635)]
+OK   C8 start killed at 'locked': no flag, nothing written  [(-9, False, False, 1, None, True)]
+OK   C8 start killed at 'created': a flag without a record: release cannot verify it (rc 1), the next start refuses  [(-9, True, False, 1, (37362713, 32768), True)]
+OK   C8 start killed at 'recorded': flag + record, no refresher: release removes it  [(-9, True, True, 0, None, True)]
+OK   C8 start killed at 'forked': flag + record + a refresher without its pid file: release removes the flag, the refresher ends  [(-9, True, True, 0, None, True)]
+OK   C8 start killed at 'pidfile': a complete start killed before it returned: release removes the flag and stops the refresher  [(-9, True, True, 0, None, True)]
+OK   C8 release killed at 'release_locked': nothing changed: a later release removes the flag  [(-9, True, 0)]
+OK   C8 release killed at 'release_stopped': the refresher is stopped, the flag stays: a later release removes it  [(-9, True, 0)]
+OK   C8 release killed at 'release_done': the flag is gone: a later release is a no-op  [(-9, False, 0)]
+OK   C9a the launcher (job) is SIGKILLed: the refresher stops within its check period and no longer touches the flag  [(True, True)]
+OK   C9a' residual, as written (PREREG section 1): with no release the creation-time check keeps the box up on this flag (any age) and the live one after 90 min does not; the PC-side stop plan and fuse cover it
+OK   C9a'' release afterwards still removes the flag (its record is intact)  [IDLE_GUARD release: removed (inode 37385219)]
+OK   C9b UNTIL passes: the refresher stops by itself
+OK   C9c release while the refresher runs: the flag stays gone, the refresher is gone
+OK   C9d the refresher's pid record is unreadable: stop signals nothing (rc 0, says so); the refresher still ends when its job ends  [IDLE_GUARD stop: no readable refresher record (idle_guard.pid): nothing signalled]
+OK   C10a start while the lock is held: rc 1 after its bounded wait, nothing written  [0.52]
+OK   C10b release while the lock is held: rc 1, the flag stays
+OK   C10c once the lock is free, release removes the flag
+FAIL D1 a regular file last modified 3 days ago (before this boot's btime): deleted, logged (path, inode, mtime, btime, UTC) in idle_guard_stale.json and as a plain line, then the start proceeds with a new flag of its own  [(1, None, '', '0-m0e-v8-build-9c06ca784e3e/scratch/tmp/tmp_3o3340b/case35/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37385647, mtime 2026-11-05T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+FAIL D1b with that new flag both real checks keep the box up
+OK   D2 a regular file modified 1 h after this boot: refused, untouched (inode, mtime, bytes), nothing written, nothing moved aside  [(1, 'tmp_3o3340b/case36/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37385676, mtime 2026-11-07T14:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   D2 a regular file modified exactly at btime (not strictly earlier): refused, untouched (inode, mtime, bytes), nothing written, nothing moved aside  [(1, 'tmp_3o3340b/case37/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37385698, mtime 2026-11-07T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   D3 a symlink (to an old regular file) older than the boot: refused, the entry (and a link's target) untouched, nothing written  [(1, 'tmp_3o3340b/case38/okc_dev/NO_IDLE_SHUTDOWN (mode 120777, inode 37385765, mtime 2026-11-05T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   D4 a directory older than the boot: refused, the entry (and a link's target) untouched, nothing written  [(1, '/tmp_3o3340b/case39/okc_dev/NO_IDLE_SHUTDOWN (mode 40700, inode 37385849, mtime 2026-11-05T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   D5 a FIFO older than the boot: refused, the entry (and a link's target) untouched, nothing written  [(1, '/tmp_3o3340b/case40/okc_dev/NO_IDLE_SHUTDOWN (mode 10600, inode 37386278, mtime 2026-11-05T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   D6 btime unreadable (the stat file missing) beside a stale regular file: refused, the file left untouched  [(1, 'tmp_3o3340b/case41/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37386319, mtime 2026-11-05T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   D6 btime unreadable (no btime line) beside a stale regular file: refused, the file left untouched  [(1, 'tmp_3o3340b/case42/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37386336, mtime 2026-11-05T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   D6 btime unreadable (a malformed btime) beside a stale regular file: refused, the file left untouched  [(1, 'tmp_3o3340b/case43/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37386391, mtime 2026-11-05T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+OK   D6 btime unreadable (two btime lines) beside a stale regular file: refused, the file left untouched  [(1, 'tmp_3o3340b/case44/okc_dev/NO_IDLE_SHUTDOWN (mode 100600, inode 37386428, mtime 2026-11-05T13:57:33Z UTC): refusing (nothing written, the flag is left as it is)')]
+N/A  D7 a swap between the check and the unlink (three variants)  [needs v8's pause hook]
+N/A  D8 killed after the stale file was moved aside  [needs v8's step hook]
+N/A  D9 the stale log cannot be written  [v8's log]
+OK   D10 control: no flag and an unreadable btime: the start proceeds as v7 (btime is read only beside a regular file)
+M0E_IDLE_GUARD_TESTS 67/69 OK (v7)

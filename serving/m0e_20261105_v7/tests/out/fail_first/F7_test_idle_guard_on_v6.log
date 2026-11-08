@@ -1,0 +1,50 @@
+# Sun Nov  8 01:28:40 PM UTC 2026 | env M0E_GUARD_IMPL=v6 python3 -I -B serving/m0e_20261105_v7/tests/test_idle_guard.py
+OK   I0 both real check scripts extracted (live 20/15/90, creation 45/60)
+OK   I0b neither script reads run.lock
+OK   I0c this PC booted more than 60 min ago, so both grace periods are over (the checks reach the shutdown line)  [uptime 179540 s]
+guard under test: v6 (/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261105_v6/box/idle_guard.sh)
+OK   I1 live: nothing keeps the box up -> the real check powers it off
+OK   I2 live: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 live: a GPU compute process at that instant keeps it up
+OK   I4 live: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 live: a 91-min-old flag no longer keeps it up (FLAG_MAX_MIN=90)
+OK   I1 creation: nothing keeps the box up -> the real check powers it off
+OK   I2 creation: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 creation: a GPU compute process at that instant keeps it up
+OK   I4 creation: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 creation: a 91-min-old flag still keeps it up (no age limit)
+FAIL C1 a pre-existing regular file: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(0, False, True, True, ['idle_guard.json', 'idle_guard.pid'], '')]
+FAIL C1 a pre-existing regular file 3 days old: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(0, False, True, True, ['idle_guard.json', 'idle_guard.pid'], '')]
+OK   C1 a pre-existing symlink to a file: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], '/20261108T120906-m0e-v7-build-fd84721211bd/scratch/tmp/tmpjm0vr0d4/case3/okc_dev/NO_IDLE_SHUTDOWN is a symlink or not a regular file: refusing (nothing written)')]
+OK   C1 a pre-existing dangling symlink: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], '/20261108T120906-m0e-v7-build-fd84721211bd/scratch/tmp/tmpjm0vr0d4/case4/okc_dev/NO_IDLE_SHUTDOWN is a symlink or not a regular file: refusing (nothing written)')]
+OK   C1 a pre-existing directory: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], '/20261108T120906-m0e-v7-build-fd84721211bd/scratch/tmp/tmpjm0vr0d4/case5/okc_dev/NO_IDLE_SHUTDOWN is a symlink or not a regular file: refusing (nothing written)')]
+OK   C1 a pre-existing FIFO: start refuses (rc != 0), the entry, its bytes/mtime and any link target are untouched, nothing is written to the results dir, no process is left  [(1, True, True, True, [], '/20261108T120906-m0e-v7-build-fd84721211bd/scratch/tmp/tmpjm0vr0d4/case6/okc_dev/NO_IDLE_SHUTDOWN is a symlink or not a regular file: refusing (nothing written)')]
+OK   C2a start: rc 0, the flag is a new regular file, the results dir records its inode and the job  [(0, {'flag': '/home/yannic/.local/state/dev-job/jobs/20261108T120906-m0e-v7-build-fd84721211bd/scratch/tmp/tmpjm0vr0d4/case7/okc_dev/NO_IDLE_SHUTDOWN', 'prior': 'created', 'refresh_s': 0.5, 'until_epoch': 1794145122, 'expiry_epoch': 1794148722, 'guard_id': '1794144522_3439270', 'flag_mtime': 1794144522, 'started_utc': '2026-11-08T13:28:42Z'}, '')]
+OK   C2b the refresher re-touches the flag (2-h-old mtime fresh again) and both real checks keep the box up
+FAIL C2c stop: rc 0, the refresher is gone, the flag is still there and not deleted (the session's fetch stays protected)  [IDLE_GUARD refresher stopped; flag fresh
+]
+OK   C2d release: rc 0, the flag is deleted, both real checks power the idle box off  [IDLE_GUARD released (created)
+]
+OK   C2e a second release: rc 0, nothing re-created  [IDLE_GUARD nothing to release
+]
+OK   C2f after the release the next start succeeds again (nothing of the guard is left behind)
+FAIL C3 FLAG swapped to a symlink after start: the target's mtime and bytes are untouched by the refresher and by release, the link stays, release says rc 3 (not this job's flag), the refresher has stopped  [(0, 7201.5, [3439405, 3439410, 3439412, 3439430], 0, 'IDLE_GUARD released (created)')]
+FAIL C4 the path now holds another regular file: neither the refresher nor release touches it (mtime, bytes, inode), release rc 3  [(3601.5, 0, '')]
+OK   C5a eight concurrent starts: exactly one rc 0, one flag, the winner's record names its inode, the losers wrote nothing  [[1, 1, 1, 1, 0, 1, 1, 1]]
+FAIL C5b a loser's release (no record of its own) leaves the winner's flag exactly as it was  [(0, 'IDLE_GUARD released (created)')]
+N/A  C6 release with the start record unreadable (mode 000)  [v6 has no start record (it keeps STATE beside the flag)]
+N/A  C6 release with the start record truncated to a partial record  [v6 has no start record (it keeps STATE beside the flag)]
+N/A  C6 release with the start record a different shape (ino as a string)  [v6 has no start record (it keeps STATE beside the flag)]
+N/A  C6 release with the start record a bool inode  [v6 has no start record (it keeps STATE beside the flag)]
+N/A  C6 release with the start record a duplicate key  [v6 has no start record (it keeps STATE beside the flag)]
+FAIL C6 release with the start record deleted: rc != 0, the flag is NOT removed and not reported released  [(0, 'IDLE_GUARD released (created)')]
+N/A  C7 write faults  [v7 interface (the start record and its .tmp)]
+N/A  C8 kill at every step  [the step hook is v7's interface]
+FAIL C9a the launcher (job) is SIGKILLed: the refresher stops within its check period and no longer touches the flag  [(False, False)]
+OK   C9a' residual, as written (PREREG section 1): with no release the creation-time check keeps the box up on this flag (any age) and the live one after 90 min does not; the PC-side stop plan and fuse cover it
+OK   C9a'' release afterwards still removes the flag (its record is intact)  [IDLE_GUARD released (created)]
+FAIL C9b UNTIL passes: the refresher stops by itself
+FAIL C9c release while the refresher runs: the flag stays gone, the refresher is gone
+FAIL C9d the refresher's pid record is unreadable: stop signals nothing (rc 0, says so); the refresher still ends when its job ends  [IDLE_GUARD refresher stopped; flag fresh]
+N/A  C10 the guard lock  [v6 has no lock]
+M0E_IDLE_GUARD_TESTS 25/36 OK (v6)

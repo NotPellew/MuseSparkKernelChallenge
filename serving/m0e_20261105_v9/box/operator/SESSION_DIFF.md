@@ -1,0 +1,161 @@
+# Operator session for the M0e v9 job (stage 2b + stage 3): what changed against the gate start-2 session (NOT RUN)
+
+Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+2026-11-04 19:54 UTC and stopped the VM at 20:02:08; its own SESSION_DIFF.md traces it back to the working realprobe2
+recovery). `diff base session.py` shows 31 removed and 54 added lines in 25 hunks for v4 (MEASURED 2026-11-06, `diff | grep -c`; v3's
+were 31 / 38 / 23, which v3's copy of this file understated as 31 / 36 / 22). Every edit
+was made by a script asserting each occurrence count. The changes fall into two groups.
+
+## 1. Renames and the start window (v1, unchanged)
+
+| # | base | M0e |
+|---|---|---|
+| 1 | `stamp=ops.name.removeprefix('gate_ops_')` | `'m0e_ops_'` |
+| 2 | fuse unit `gate-stop-<stamp>` | `m0e-stop-<stamp>` |
+| 3 | result-dir pattern `h200/results/gate_<UTC>_<id>` (fetch, poll, discovery: 3 places) | `h200/results/m0e_<UTC>_<id>` |
+| 4 | remote operator dir `$HOME/gate_ops_XXXXXX` (create, two cleanup assertions, regex) | `$HOME/m0e_ops_XXXXXX` |
+| 5 | earliest start hard-coded to 2026-11-04 19:54:00 UTC | `paths.json` `earliest_utc`, which T3 sets only after Yannic's explicit GO; empty or malformed refuses (`NO_START_WINDOW_SET`) before any VM call |
+| 6 | launcher `serving/m0_20261104_gate/box/detached.sh` | `serving/m0e_20261105_v9/box/detached.sh` (v8: `..._v8/...`, v7: `..._v7/...`, v6: `..._v6/...`, v5: `..._v5/...`, v4: `..._v4/...`, v3: `..._v3/...`, v2: `..._v2/...`) |
+| 7 | cleanup inspection: container `gate_*`, scratch `/var/tmp/gate_weights_*` | `m0e_*`, `/var/tmp/m0e_weights_*` (v4: the launcher's two exact names, section 4) |
+
+## 2. The stop plan (v2, Sol R4 / Kimi 3.5)
+
+All deadlines now come from `stop_plan.py` (copied beside `session.py`), with S = the price-gate epoch.
+
+| # | base | M0e v2 |
+|---|---|---|
+| 8 | retries end by S+1200; a status read inside a retry had its own 30 s | `SP.retry_end`: 180 s per step, never past S+RECOVERY_END = 1140; the status read inside a retry is capped to what is left of the step |
+| 9 | the launcher ran to its own launch + 16 min | the launch passes `--hard-end-epoch S+1050`; `run_m0e.sh` only lowers HARD_END with it, so a late launch still ends by S+1050 |
+| 10 | host sampler end S+1200 | S+RECOVERY_END |
+| 11 | one `vmctl stop` (180 s), then 12 status reads 5 s apart | `SP.stop_sequence`: attempt 1 at once (by S+1141; 120 s), status reads every 5 s (20 s each), attempt 2 if not STOPPED at min(attempt 1 + 130 s, S+1270), cut at S+1315 so it never overlaps the fuse, then status reads until STOPPED or S+1560 |
+| 12 | nothing if STOPPED is never observed | `STOP_NOT_CONFIRMED` file + printed line: stop the VM from the Nebius console; the fuse is left as it is; HOLD_START is already restored |
+| 13 | fuse at S+1320 with `timeout 180` stop, `timeout 60` status (literals) | the same values, read from `SP.FUSE_AT`, `SP.FUSE_STOP_TIMEOUT`, `SP.FUSE_STATUS_TIMEOUT` |
+| 14 | poll loop to S+1080 (literal) | `SP.POLL_END` (same value) |
+
+`tests/test_stop_plan.py` drives `stop_sequence` and `retry_end` with a fake clock and a slow, failing, raising and
+never-stopping fake vmctl, plus a hanging status. It also checks the wiring above in the source (v2: 16/16; v4's count is in
+`tests/out/RUN_STATUS.md`). No VM was used.
+
+## 3. v3 (stage 2b before stage 3)
+
+`session.py` differs from v2's in three lines (MEASURED, `diff`): the launcher path `m0e_20261105_v2` -> `m0e_20261105_v3`,
+and one bounded `release_idle_flag` call (with its comment) after the final fetch and before the stop sequence. It hands
+back the box's idle-shutdown flag that the launcher keeps fresh (`box/idle_guard.sh`; the box's idle check ignores
+run.lock, see PREREG section 7). Every deadline moved through `stop_plan.py` alone: `STAGE2B_CAP = 3520 s`, the sum of the launcher's stage 2b
+step caps (`tests/test_stop_plan.py` C3 recomputes it from `run_m0e.sh`), is added after the launch, and v2's offsets after
+the box hard end are kept.
+
+| deadline (from S) | v2 | v3 |
+|---|---|---|
+| `BOX_HARD_END` (`--hard-end-epoch`) | 1050 | 4570 |
+| `POLL_END` | 1080 | 4600 |
+| `RECOVERY_END` | 1140 | 4660 |
+| `STOP2_AT` / `STOP_SESSION_END` | 1270 / 1315 | 4790 / 4835 |
+| `FUSE_AT` (systemd-user fuse) | 1320 | 4840 |
+| `CONFIRM_END` (stop watching) | 1560 | 5080 |
+
+`SYNC_FILES.txt` adds the five pinned tiny_muse tools (`make_tiny.py`, `st_io.py`, `verify_tiny.py`, `launch_tiny.sh`,
+`client.py`). `client.py` is uncommitted in the repo; the box refuses any bytes other than md5 9d00f2b1... (PINS_m0e.md5).
+The launcher exits 20 when stage 2b fails; the session treats every exit code alike (fetch, then the stop sequence).
+
+## 4. v4 (Sol's v3 harness review, B3-B5; NOT RUN)
+
+| # | v3 | v4 |
+|---|---|---|
+| 15 | retries end by S+RECOVERY_END (4660); then the idle-flag release with a full 20-s timeout, so stop attempt 1 could start at S+4680 (Sol B4, reproduced: `tests/out/fail_first/B_B4_before.log` C10) | `SP.retry_end(..., SP.RELEASE_TIMEOUT)`: retries end by S+4640 and none starts with < 1 s left; the release is capped by `SP.release_timeout` to end by S+4660 and skipped at or after it, so attempt 1 starts by S+4661 (C10: at S+4660.0) |
+| 16 | `stop_sequence` on a late entry: an unshortened 120-s stop at or after S+4835 (overlapping the fuse) and watching to max(S+5080, now + 20) | no session stop command at or after S+STOP_SESSION_END (4835), no status read starting < 1 s before S+CONFIRM_END (5080), each read capped to end by it, also on entry (F10-F12; the enclosing `cleanup()` driven with a fake clock: C10-C13) |
+| 17 | cleanup inspection `n.startswith('m0e_')`: a stage 2b negative (receipt container `m0e2b_<pid>_<epoch>`) became operator error 90 (Sol B5) | the receipt's container must be the launcher's recorded one (`batch_env.txt`: `container_2b`, and `container` when stage 3 ran), names exactly `m0e2b_<digits>_<digits>` / `m0e_<digits>_<digits>`; both containers asked of the daemon; the launcher's exit code (e.g. 20) stays the session's (`tests/test_operator_paths.py` B5a-f) |
+| 18 | the VM's live idle check never read | after SSH is up, before the sync: `sudo -n cat /usr/local/sbin/okc-idle-check` saved as `vm_idle_check.sh` + `vm_idle_check.json`; unless its normalized md5 is one of `SP.IDLE_CHECKS` (the yaml 20/15/90 or the creation-time 45/60 version) the session STOPS before the launch (B3r0-3) |
+
+On the box (launcher, not the session): the idle guard starts its own expiry releaser with the flag (UNTIL + 900 s, its own
+session, identity-bound; it also releases on SIGTERM, i.e. a guest shutdown before the expiry), and the early EXIT trap
+starts the 900-s delayed release as cleanup does (`tests/test_idle_guard.py` B3a-f, S4, S5). The launcher path is
+`m0e_20261105_v4` in `session.py` (two lines) and in `detached.sh` (v5: `m0e_20261105_v5`, section 5). `remote_preflight.sh` checks a separately mounted Docker data root for 5 GiB free (P1).
+
+**What a test now backs (MEASURED on CPU, 2026-11-06; no VM):** the items above, on fake clocks, stub ssh/daemon and the
+real idle-check scripts. **Not backed:** any live VM behaviour (the live idle script's bytes, real ssh timing, the cloud's
+stop latency).
+
+## 5. v5 (Kimi's v4 harness review; NOT RUN)
+
+`session.py` differs from v4's only in its two launcher-path lines (`m0e_20261105_v4` -> `m0e_20261105_v5`); `stop_plan.py`,
+`remote_preflight.sh`, the deadlines, the release reserve and the fuse are v4's bytes. On the box, `idle_guard.sh start` is
+now transactional (owner id, then the expiry releaser, verified running, then state and flag; any failure rolls back at
+once), so a refused acquisition leaves no flag for the session's release to miss (`tests/test_idle_guard.py` B3g-k).
+
+## 6. v6 (Kimi's narrow re-check of v5; NOT RUN)
+
+`session.py` differs from v5's only in its two launcher-path lines (`m0e_20261105_v5` -> `m0e_20261105_v6`); `stop_plan.py`,
+`remote_preflight.sh`, the deadlines, the release reserve and the fuse are v5's (= v4's) bytes. On the box, `idle_guard.sh`
+refuses a symlinked or non-regular FLAG/STATE/OWNER before any write, reads the owner id back before starting its releaser,
+releases in checked steps (flag, STATE, OWNER) and keeps its owner and releaser while STATE survives a rollback; the
+releaser retries a failed release every 60 s (`tests/test_idle_guard.py` B3l-p).
+
+**After the stop sequence** the session runs up to three local commands, each with the default 30-s timeout: the fuse
+disarm (only when STOPPED was observed) and two systemd timer checks (`session.py` cleanup). The session's last command
+therefore ends by S+5,080 + 90 = S+5,170 at most (86.17 min, arithmetic); Kimi measured S+5,169.2 (86.153 min) with
+hanging commands, reproduced on v6 (`tests/out/kimi_scripts/on_v6/post_watch_audit.json`). These are PC-side commands, not
+VM work. No deadline changed.
+
+## 7. v7 (Yannic's decisions A and B, 2026-11-08; NOT RUN)
+
+`session.py` differs from v6's only in its paths (`m0e_20261105_v6` -> `m0e_20261105_v7`) and in the one idle-flag release
+call of its cleanup. That call is now `python3 -I <remote>/serving/m0e_20261105_v7/box/idle_guard.py release
+<remote>/<results dir>`: the minimal guard deletes the flag only if it is still the inode its start record (in the results
+dir) names. The call has the same cap and clip as before (`SP.release_timeout`: at most 20 s, ending by S+4,660, none at
+or after it). It is also skipped when no results dir is known (`RELEASE_SKIPPED_NO_RESULTS_DIR`). When it is skipped or
+fails, the flag stays on the box and the stop sequence, the fuse and `STOP_NOT_CONFIRMED` cover it, exactly as before.
+There is no expiry releaser on the box any more.
+
+`stop_plan.py`'s code is v6's (= v4's); one comment and one docstring now name the v7 guard. `remote_preflight.sh` and
+`host_memory.sh` are v6's bytes. No deadline, cap, the fuse, the price gate or the idle-script receipt changed.
+`tests/test_stop_plan.py` recognises the new release command (its only change besides the paths), and its 27 cases
+still drive the real cleanup.
+
+## 8. v8 (Yannic's decision D, 2026-11-08; NOT RUN)
+
+`session.py` differs from v7's only in its paths (`m0e_20261105_v7` -> `m0e_20261105_v8`). Decision D lives in the box's
+guard alone (`box/idle_guard.py start`): no new session step, no new call. A stale flag the guard deletes is logged in the
+results dir (`idle_guard_stale.json` and a plain line in `idle_guard.log`), which the session's fetch brings back with the
+rest of the results; it is never a verdict input. Every deadline, cap, the fuse, the price gate and the idle-script receipt
+are v7's.
+
+## 9. v9 (Sol's narrow re-check of v8, FIX FIRST, 2026-11-08; NOT RUN)
+
+`session.py` differs from v8's only in its paths (`m0e_20261105_v8` -> `m0e_20261105_v9`; `tools/seal_v9.py` refuses
+otherwise). The two guard fixes (findings 1 and 2: decision D's moves are no-replace `renameat2` moves into a private
+directory) live in the box's guard alone (`box/idle_guard.py start`), and the stage 2b fix (finding 3: sealed limits)
+in the box's scorer alone (`box/stage2b_score.py`): no new session step, no new call. The stale-flag log's
+`moved_aside_as` becomes `private_dir`, `private_dir_left` and `move`; it is still never a verdict input. Every deadline, cap, the fuse, the
+price gate and the idle-script receipt are v8's (= v7's).
+
+## Unchanged (inherited behaviour, the reason it is reused)
+
+- Three local exclusive locks.
+- HOLD_START copied and restored byte-for-byte on every path.
+- The keeper and watchdog timers must be inactive and disabled.
+- At least 3600 s since the last start attempt.
+- A fresh eu-north1 H200 spot quote strictly under 3 USD/GPU-hour, used within 20 s.
+- The independent systemd-user VM-stop fuse, armed BEFORE the start (v2: S + 22 min; v3 and v4: S+FUSE_AT = S+4840,
+  80.7 min; stop timeout 180 s, then a 60-s status read).
+- One start attempt.
+- The elevated receiver `rsync -azR --rsync-path="sudo -n rsync" --files-from=<expanded SYNC_FILES>` for the root-owned
+  `serving/` tree.
+- Remote SHA256 of every synced file and the pins, before the launch.
+- The presence-only token audit (`remote_preflight.sh`).
+- Exactly one detached launch, within S + 5 min.
+- Polls until S+POLL_END (v2: S + 18 min; v3 and v4: S+4600, 76.7 min), with an incremental pull at least every 60 s.
+- Recovery (fetch, remote operator cleanup) by S+RECOVERY_END = S+4660 (77.7 min); v4: retries by S+4640, the release by
+  S+4660. Stop attempt 1 by S+4661 (120 s), attempt 2 by S+4790 cut at S+4835, watching ends at S+5080 (84.7 min).
+- The final exact-inventory fetch, then the cleanup inspection.
+- Fetch before stop on every path.
+- The fuse is disarmed only after STOPPED is observed.
+
+## Preparation (T3, after the reviews and Yannic's GO; not done here)
+
+A fresh `h200/results/m0e_ops_<UTC>/` holding:
+- this directory's `session.py`, `stop_plan.py`, `remote_preflight.sh`, `host_memory.sh` and `check_pins.sh`;
+- a `paths.json` from `paths.template.json`, with `earliest_utc` set;
+- `sync_files.txt` (the exact expansion of `SYNC_FILES.txt`) and `local_sync_sha256.txt`.
+
+`check_pins.sh` must print ALL_PINS_VERIFIED locally first.

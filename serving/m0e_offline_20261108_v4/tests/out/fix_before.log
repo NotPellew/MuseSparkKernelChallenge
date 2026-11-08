@@ -1,0 +1,134 @@
+test_B1_full_cli (__main__.Findings.test_B1_full_cli) ... FAIL
+test_B1_handoffs_all_empty (__main__.Findings.test_B1_handoffs_all_empty) ... FAIL
+test_B1_widths_all_empty (__main__.Findings.test_B1_widths_all_empty) ... FAIL
+test_B2_contradictory_numeric_witness (__main__.Findings.test_B2_contradictory_numeric_witness) ... FAIL
+test_B2_numeric_at_bound_caught (__main__.Findings.test_B2_numeric_at_bound_caught) ... ok
+test_B2_valid_null_witness (__main__.Findings.test_B2_valid_null_witness) ... ok
+test_B2_valid_numeric_escape (__main__.Findings.test_B2_valid_numeric_escape) ... ok
+test_B3_decode_impossible (__main__.Findings.test_B3_decode_impossible) ... FAIL
+test_B3_global_impossible (__main__.Findings.test_B3_global_impossible) ... FAIL
+test_B4_down_nonzero_codes (__main__.Findings.test_B4_down_nonzero_codes) ... FAIL
+test_B4_nonzero_products (__main__.Findings.test_B4_nonzero_products) ... FAIL
+test_B5_no_final_command_at_boundary (__main__.Findings.test_B5_no_final_command_at_boundary) ... FAIL
+
+======================================================================
+FAIL: test_B1_full_cli (__main__.Findings.test_B1_full_cli)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 39, in test_B1_full_cli
+    rc,d=cli(alter); self.assertEqual((rc,d['verdict']),(3,'INCOMPLETE'))
+                     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (0, 'PASS') != (3, 'INCOMPLETE')
+
+First differing element 0:
+0
+3
+
+- (0, 'PASS')
++ (3, 'INCOMPLETE')
+
+======================================================================
+FAIL: test_B1_handoffs_all_empty (__main__.Findings.test_B1_handoffs_all_empty)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 34, in test_B1_handoffs_all_empty
+    def test_B1_handoffs_all_empty(self): self.assertEqual(S.judge('handoffs',all_empty(records()['handoffs'])),'INCOMPLETE')
+                                          ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_B1_widths_all_empty (__main__.Findings.test_B1_widths_all_empty)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 33, in test_B1_widths_all_empty
+    def test_B1_widths_all_empty(self): self.assertEqual(S.judge('widths',all_empty(records()['widths'])),'INCOMPLETE')
+                                        ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_B2_contradictory_numeric_witness (__main__.Findings.test_B2_contradictory_numeric_witness)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 41, in test_B2_contradictory_numeric_witness
+    d=records()['mutants']; d['cases']['drop_second_route'].update(mixed=0.0,rejected='exact-zero violation'); self.assertEqual(S.judge('mutants',d),'INCOMPLETE')
+                                                                                                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_B3_decode_impossible (__main__.Findings.test_B3_decode_impossible)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 49, in test_B3_decode_impossible
+    d=records()['decode-ka']; d['rows'][0]['nonzero_elements']=32*4096+1; self.assertEqual(S.judge('decode-ka',d),'INCOMPLETE')
+                                                                          ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_B3_global_impossible (__main__.Findings.test_B3_global_impossible)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 51, in test_B3_global_impossible
+    d=records()['global-scale']; d['rows'][0]['distinct_scale_experts']=33; self.assertEqual(S.judge('global-scale',d),'INCOMPLETE')
+                                                                            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_B4_down_nonzero_codes (__main__.Findings.test_B4_down_nonzero_codes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 60, in test_B4_down_nonzero_codes
+    self.assertTrue(all(packed_code('down_proj',i)%8!=0 for i in range(64)))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_B4_nonzero_products (__main__.Findings.test_B4_nonzero_products)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 58, in test_B4_nonzero_products
+    self.assertEqual(zero,[],f'T{T}: every sampled gate and up code must have nonzero FP4 magnitude')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [0, 8, 16, 24] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+0
+
+- [0, 8, 16, 24]
++ [] : T32: every sampled gate and up code must have nonzero FP4 magnitude
+
+======================================================================
+FAIL: test_B5_no_final_command_at_boundary (__main__.Findings.test_B5_no_final_command_at_boundary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/tests/fix_round.py", line 73, in test_B5_no_final_command_at_boundary
+    self.assertEqual(calls,[],state)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['final_timers', 'final_timers_enabled'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'final_timers'
+
+- ['final_timers', 'final_timers_enabled']
++ [] : UNKNOWN
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.160s
+
+FAILED (failures=9)

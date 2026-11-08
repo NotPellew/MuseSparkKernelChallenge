@@ -1,0 +1,225 @@
+[
+  {
+    "suite": "stage3",
+    "case": "complete explicit-null control",
+    "expected": "PASS",
+    "actual": "PASS",
+    "exit": 0,
+    "contract_ok": true,
+    "findings": []
+  },
+  {
+    "suite": "stage3",
+    "case": "absent expert_swap value, valid witness remains",
+    "expected": "INVALID",
+    "actual": "INVALID",
+    "exit": 7,
+    "contract_ok": true,
+    "findings": [
+      [
+        "INVALID",
+        "part B L44.r0: mixed.expert_swap: no expert_swap field (incomplete record)"
+      ]
+    ]
+  },
+  {
+    "suite": "stage3",
+    "case": "explicit null expert_swap with same valid witness",
+    "expected": "PASS",
+    "actual": "PASS",
+    "exit": 0,
+    "contract_ok": true,
+    "findings": []
+  },
+  {
+    "suite": "stage3",
+    "case": "boolean unselected excess is not a finite statistic",
+    "expected": "INVALID",
+    "actual": "INVALID",
+    "exit": 7,
+    "contract_ok": true,
+    "findings": [
+      [
+        "INVALID",
+        "part B L44.r1: defects[0].excess: excess True is not a float >= 0.0"
+      ]
+    ]
+  },
+  {
+    "suite": "stage3",
+    "case": "infinite unselected bias is not finite",
+    "expected": "INVALID",
+    "actual": "INVALID",
+    "exit": 7,
+    "contract_ok": true,
+    "findings": [
+      [
+        "INVALID",
+        "L44.r1: K-scale16 (small) unselected statistic bias = inf is missing or not finite"
+      ]
+    ]
+  },
+  {
+    "suite": "stage3",
+    "case": "negative zero mixed clean is a nonnegative zero control",
+    "expected": "PASS",
+    "actual": "PASS",
+    "exit": 0,
+    "contract_ok": true,
+    "findings": []
+  },
+  {
+    "suite": "stage3",
+    "case": "empty defect list on one held-out item",
+    "expected": "INCOMPLETE",
+    "actual": "INCOMPLETE",
+    "exit": 3,
+    "contract_ok": true,
+    "findings": [
+      [
+        "INCOMPLETE",
+        "part B L44.r2: defects: defects: required defect Q-expert on the main build missing"
+      ],
+      [
+        "INCOMPLETE",
+        "part B L44.r2: defects: defects: required defect Q-expert on the small build missing"
+      ],
+      [
+        "INCOMPLETE",
+        "part B L44.r2: defects: defects: required defect K-expert on the main build missing"
+      ],
+      [
+        "INCOMPLETE",
+        "part B L44.r2: defects: defects: required defect K-expert on the small build missing"
+      ],
+      [
+        "INCOMPLETE",
+        "part B L44.r2: defects: defects: required defect K-expert-neg on the main build missing"
+      ],
+      [
+        "INCOMPLETE",
+        "part B L44.r2: defects: defects: required defect K-expert-neg on the small build missing"
+      ],
+      [
+        "INCOMPLETE",
+        "part B L44.r2: defects: defects: required defect K-scale16 on the main build missing"
+      ],
+      [
+        "INCOMPLETE",
+        "part B L44.r2: defects: defects: required defect K-scale16 on the small build missing"
+      ]
+    ]
+  },
+  {
+    "suite": "stage3",
+    "case": "duplicate defect record",
+    "expected": "INVALID",
+    "actual": "INVALID",
+    "exit": 7,
+    "contract_ok": true,
+    "findings": [
+      [
+        "INVALID",
+        "part B L44.r2: defects: defects: duplicate defect record ('Q-expert', 'main')"
+      ]
+    ]
+  },
+  {
+    "suite": "stage3",
+    "case": "items_done field absent",
+    "expected": "INCOMPLETE",
+    "actual": "INCOMPLETE",
+    "exit": 3,
+    "contract_ok": true,
+    "findings": [
+      [
+        "INCOMPLETE",
+        "20_part_b/stage_part_b.json: items_done: no items_done field (incomplete record)"
+      ],
+      [
+        "INCOMPLETE",
+        "want exactly one hook-path record, found 0"
+      ]
+    ]
+  },
+  {
+    "suite": "stage2b",
+    "case": "complete real-shaped control",
+    "expected": "STAGE 2 PASS",
+    "actual": "STAGE 2 PASS",
+    "exit": 0,
+    "contract_ok": true,
+    "package_findings": [],
+    "log_findings": [],
+    "agreement_status": "c1 pass; c4 pass"
+  },
+  {
+    "suite": "stage2b",
+    "case": "stock scheduler pythonpath field absent (not an explicit null)",
+    "expected": "STAGE 2 FAIL",
+    "actual": "STAGE 2 FAIL",
+    "exit": 1,
+    "contract_ok": true,
+    "package_findings": [
+      "stock_b: arm.json: proof.processes[2].pythonpath: no pythonpath field (incomplete record)"
+    ],
+    "log_findings": [],
+    "agreement_status": "c1 pass; c4 pass"
+  },
+  {
+    "suite": "stage2b",
+    "case": "patched scheduler pythonpath field absent (not the required recorded None)",
+    "expected": "STAGE 2 FAIL",
+    "actual": "STAGE 2 FAIL",
+    "exit": 1,
+    "contract_ok": true,
+    "package_findings": [
+      "patched: arm.json: proof.processes[2].pythonpath: no pythonpath field (incomplete record)"
+    ],
+    "log_findings": [],
+    "agreement_status": "c1 pass; c4 pass"
+  },
+  {
+    "suite": "stage2b",
+    "case": "scheduler maps another bundled .so but no TreeCore .so",
+    "expected": "STAGE 2 FAIL",
+    "actual": "STAGE 2 FAIL",
+    "exit": 1,
+    "contract_ok": true,
+    "package_findings": [
+      "patched: the sglang::scheduler process maps no TreeCore .so (srt/mem_cache/rust_tree_core) of its expected package /var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang"
+    ],
+    "log_findings": [],
+    "agreement_status": "c1 pass; c4 pass"
+  },
+  {
+    "suite": "stage2b",
+    "case": "genuine stock log with the otherwise valid overlay TreeCore proof",
+    "expected": "STAGE 2 FAIL",
+    "actual": "STAGE 2 FAIL",
+    "exit": 1,
+    "contract_ok": true,
+    "package_findings": [],
+    "log_findings": [
+      "patched: want exactly one per-rank summary '[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)', found []",
+      "patched: want 2 per-layer refusals by _check_ep, found 0"
+    ],
+    "agreement_status": "c1 pass; c4 pass"
+  },
+  {
+    "suite": "stage2b",
+    "case": "other bundled .so plus genuine stock log: condition 3 backstop",
+    "expected": "STAGE 2 FAIL",
+    "actual": "STAGE 2 FAIL",
+    "exit": 1,
+    "contract_ok": true,
+    "package_findings": [
+      "patched: the sglang::scheduler process maps no TreeCore .so (srt/mem_cache/rust_tree_core) of its expected package /var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang"
+    ],
+    "log_findings": [
+      "patched: want exactly one per-rank summary '[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)', found []",
+      "patched: want 2 per-layer refusals by _check_ep, found 0"
+    ],
+    "agreement_status": "c1 pass; c4 pass"
+  }
+]

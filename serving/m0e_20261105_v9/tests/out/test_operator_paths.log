@@ -1,0 +1,24 @@
+# Sun Nov  8 03:08:05 PM UTC 2026 | python3 -I -B serving/m0e_20261105_v9/tests/test_operator_paths.py
+OK   B5a a stage 2b negative (real-shaped receipt: the stage 2b container, stage 3 never ran), daemon: absent -> the launcher's own exit code 20 stays the session's  [('20', '')]
+OK   B5b stage 3 ran: the receipt names the stage 3 container, batch_env both; daemon: both absent -> exit code kept (1)  [('1', '')]
+OK   B5c stage 3 ran but the stage 2b container is still there (daemon) -> CLEANUP_NOT_VERIFIED, operator exit 90  [('90', 'CLEANUP_NOT_VERIFIED')]
+OK   B5d a stage 2b negative whose container is still there (daemon) -> CLEANUP_NOT_VERIFIED, 90  [('90', 'CLEANUP_NOT_VERIFIED')]
+OK   B5e a name outside the launcher's scheme (the rehearsal's m0e2b_reh_...) -> refused, 90 (boundary not widened)  [('90', 'batch_cleanup_inspection rc=1')]
+OK   B5f a receipt container the launcher never recorded (batch_env names another) -> refused, 90  [('90', 'batch_cleanup_inspection rc=1')]
+OK   B3r0 session.py defines idle_check_receipt()
+OK   B3r1 stop_plan.IDLE_CHECKS pins exactly the two reviewed versions (normalized md5 of the yaml and of the VM's creation-time user data, recomputed here from those sources)  [['creation-time 45/60, flag without age limit (VM API record)', 'yaml 20/15/90 (h200/h100_cloud_init.yaml)']]
+OK   B3r2 session.py (source check): the receipt runs after ssh_ready and before the sync and the one launch  [[54, 57, 59, 72]]
+OK   B3r3 stub ssh returns the live yaml 20/15/90: receipt saved with its variant, the session goes on  [('', 'yaml 20/15/90 (h200/h100_cloud_init.yaml)', [('idle_check_script', 'sudo -n cat /usr/local/sbin/okc-idle-check')])]
+OK   B3r3 stub ssh returns the creation-time 45/60: receipt saved with its variant, the session goes on  [('', 'creation-time 45/60, flag without age limit (VM API record)', [('idle_check_script', 'sudo -n cat /usr/local/sbin/okc-idle-check')])]
+OK   B3r3 stub ssh returns the live yaml with one value changed: STOP before the launch, receipt kept  [('IDLE_CHECK_SCRIPT_IS_NEITHER_KNOWN_VERSION_STOP', None, [('idle_check_script', 'sudo -n cat /usr/local/sbin/okc-idle-check')])]
+OK   B3r3 stub ssh returns the an empty answer: STOP before the launch, receipt kept  [('IDLE_CHECK_SCRIPT_IS_NEITHER_KNOWN_VERSION_STOP', None, [('idle_check_script', 'sudo -n cat /usr/local/sbin/okc-idle-check')])]
+OK   P1a remote_preflight.sh has a Docker data-root check
+OK   P1b Docker data root on a separate filesystem, 1 GiB free -> refused  [(1, 'docker_data_root /var/lib/docker-alt: separate filesystem, 1073741824 bytes free')]
+OK   P1b Docker data root on a separate filesystem, 9 GiB free -> passes  [(0, 'docker_data_root /var/lib/docker-alt: separate filesystem, 9663676416 bytes free\nBLOCK_PASSED')]
+OK   P1b Docker data root on a same filesystem as a checked path -> passes (already checked)  [(0, 'docker_data_root /var/lib/docker-alt: on a filesystem checked above\nBLOCK_PASSED')]
+OK   L1 run_m0e.sh stop_fetcher when stage 3 never started a fetcher: exit 0, nothing on stderr
+OK   L2 run_m0e.sh tree symlinks: a wrong pre-existing symlink is corrected (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   L2 run_m0e.sh tree symlinks: a regular file in its place is replaced (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   L2 run_m0e.sh tree symlinks: a missing symlink is created (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   L2 run_m0e.sh tree symlinks: a correct symlink is kept (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+M0E_OPERATOR_PATHS_TESTS 22/22 OK

@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""The M0e v2 scorer (box/m0e_score.py) on fabricated result directories. Every expected verdict below is a
+literal written from the PREREG, never computed by the scorer. Standard library only:
+  python3 -I -B serving/m0e_20261105_v7/tests/fixtures_scorer.py   -> tests/out/fixtures_scorer.log
+v7: the passing records are producer-complete (every key box/m0e_probe.py, the pinned hfrange.py and rp_lib.sh write, with
+their types), because the v7 scorer checks each record against its producer's strict schema. M0E_SCORER_PACKET=<packet
+dir> runs the same fixtures against another packet's scorer (the fail-first runs on v6's bytes)."""
+import copy
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PACKET = Path(os.environ.get("M0E_SCORER_PACKET") or HERE.parent)
+spec = importlib.util.spec_from_file_location("m0e_score", PACKET / "box/m0e_score.py")
+S = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(S)
+ITEMS = json.loads((HERE.parent / "manifest/items.json").read_text())["items"]
+A = [it["tag"] for it in ITEMS if it["part"] == "A"]
+B = [it["tag"] for it in ITEMS if it["part"] == "B"]
+CUDA = "2db4a3d21f1749b30023520bc98abe5d71ad13d96af195c54c8279e9a94ec527"
+# Literal SC6 build identity (from tests/out/device_code_proof.json), not the scorer's own derivation.
+SC6_DEFINES = [["-DOKC_NW=16", "-DOKC_FAST1=0", "-DOKC_EPI4=0", "-DOKC_WGS=1", "-DOKC_PRMTSC=1", "-DOKC_SC6W=1", "-DOKC_MRND=2", "-DOKC_DET=1"],
+               ["-DOKC_NW=16", "-DOKC_FAST1=0", "-DOKC_EPI4=0", "-DOKC_WGS=1", "-DOKC_PRMTSC=1", "-DOKC_SC6W=1", "-DOKC_WGSDAI=0", "-DOKC_MRND=2",
+                "-DOKC_DET=1"]]
+SC6_NAMES = ["sgl_msfm_m0d_43628f2d_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_sc6w1_okc_mrnd2_okc_det1_okc_dq71_sm90a",
+             "sgl_msfm_m0d_43628f2d_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_sc6w1_okc_wgsdai0_okc_mrnd2_okc_det1_okc_dq71_sm90a"]
+SEQ = [["small", 32]] * 32 + [["main", 384], ["main", 384], ["main", 256]]
+RESULTS = []
+
+
+def path():
+    return {"defines": copy.deepcopy(SC6_DEFINES), "names": list(SC6_NAMES), "sequence": copy.deepcopy(SEQ), "cuda_sha256": CUDA}
+
+
+def clean():
+    return {b: {"bias": [0.01 * ((-1) ** i) for i in range(32)], "excess": [1e-4] * 32} for b in ("small", "main")}
+
+
+def meter(admitted=True):
+    """item_meter (m0e_probe.py:175-177). Part A runs no admission, so it times no verify_banks call (inverse_s empty)."""
+    return {"memory": {"max_allocated": 9 << 30, "max_reserved": 11 << 30, "allocated_end": 3 << 30},
+            "phases": {"inverse_s": [0.12, 0.11] if admitted else [], "reference_s": [0.3, 0.4]}}
+
+
+ENV = {"seconds": 31.4, "utc": "2026-11-10T17:20:00Z"}   # run_items' envelope of every item (m0e_probe.py:446)
+SERVER = {"enable_two_batch_overlap": False, "enable_single_batch_overlap": False, "enable_pdmux": False,  # publish_judge()
+          "published": "explicit --quantization modelopt_fp4 --moe-runner-backend marlin", "moe_runner_backend": "MoeRunnerBackend.MARLIN"}
+
+
+def admission(outcome="fast", log=()):
+    return {"outcome": outcome, "seconds": 41.2, "log": list(log)}
+
+
+def defects(builds):
+    out = []
+    for b in builds:
+        # plant() (m0e_probe.py:252-274): both statistics, gate_lib.dose's {steps, rel, moved}, and each defect's own fields
+        out += [{"defect": "Q-expert", "build": b, "stat": "bias", "bias": 0.46, "excess": 7e-5,
+                 "dose": {"steps": 0.466, "rel": 0.004, "moved": 0.31}, "share": 0.465},
+                {"defect": "K-expert", "build": b, "stat": "bias", "bias": 0.69, "excess": 6e-5,
+                 "dose": {"steps": 0.7, "rel": 0.0045, "moved": 0.4}, "factor": 1.0 + 3.8e-3},
+                {"defect": "K-expert-neg", "build": b, "stat": "bias", "bias": -0.68, "excess": 6e-5,
+                 "dose": {"steps": 0.7, "rel": 0.0045, "moved": 0.4}, "factor": 1.0 - 3.8e-3},
+                {"defect": "K-scale16", "build": b, "stat": "excess", "bias": -0.09, "excess": 0.024,
+                 "dose": {"steps": 5.0, "rel": 0.04, "moved": 0.02}, "same_build": True,
+                 "scale_change": {"expert": 5, "channel": 401, "kblocks": 16, "doubled": 16, "halved": 0}},
+                {"defect": "O-group16", "build": b, "stat": "excess", "bias": 0.0, "excess": 0.016,
+                 "dose": {"steps": 0.5, "rel": 0.9, "moved": 0.004}, "group_start": 400, "row": 167}]
+    return out
+
+
+def hook():
+    return {"fast": True, "natives_freed": ["gate_up_proj", "gate_up_proj_weight_scale", "down_proj", "down_proj_weight_scale"],
+            "buffers": sorted(["_fast_moe_w13_bank", "_fast_moe_w2_bank", "_fast_moe_w13_global_scale", "_fast_moe_w2_global_scale",
+                               "_fast_moe_norm_weight"]),
+            "update_refusal": "Online weight updates are not supported while SGLANG_ENABLE_MUSE_SPARK_FAST_MOE is on ...",
+            "forwards": [{"T": T, "finite": True, "equal_to_runner": True} for T in (1, 8, 33, 400)]}
+
+
+def warm_record():
+    """stage_warm (m0e_probe.py:371-417) plus main()'s envelope (:527-531)."""
+    sealed = {"small": None, "main": [0.130, 2.70e-3], "mixed": 0.0625}
+    return {"stage": "warm", "started_utc": "2026-11-10T17:05:00Z", "server": dict(SERVER), "built": [84.1, 168.2],
+            "bounds_before": dict(sealed), "bounds_after": dict(sealed), "bounds_restored": True, "seconds": 260.3,
+            "verdict": "DONE", "ended_utc": "2026-11-10T17:09:20Z",
+            "throwaway": {"bounds_used": "WARMUP_ONLY (inf) for the small, main and mixed gates: synthetic weights, not a calibration",
+                          "admission": admission(), "path": path(), "clean": clean(), "hook": hook(), **meter()}}
+
+
+def part_a_items():
+    return {t: {"item": t, "part": "A", "build": "SC6", "path": path(), "clean": clean(), "defects": defects(("small",)),
+                **meter(admitted=False), **ENV} for t in A}
+
+
+def part_b_items():
+    recs = {}
+    for i, t in enumerate(B):
+        recs[t] = {"item": t, "part": "B", "admission": admission(), "build": "SC6", "path": path(), "clean": clean(),
+                   "defects": defects(("main", "small")), **meter(), **ENV,
+                   "mixed": {"clean": 0.002, "drop_second_route": 0.37, "weight_pairing": 0.75, "expert_swap": None,
+                             "expert_swap_witness": "AdmissionRejected: mixed routes: a row without a local route is not exactly zero",
+                             "bound": 0.0625}}
+        if i == 0:
+            recs[t]["hook"] = hook()
+    return recs
+
+
+def fetch_record(status):
+    """The pinned fetcher's state record (hfrange.py:425-441), shaped as its real record of 2026-11-04
+    (h200/results/gate_20261104T190317Z/raw_results/fetch/fetch_state.json), for this packet's fetch plan."""
+    plan = json.loads((HERE.parent / "manifest/fetch_plan.json").read_text())
+    groups = {}
+    for it in plan["items"]:
+        g = groups.setdefault(it["group"], {"items": 0, "done": 0, "bytes_planned": 0, "bytes_done": 0})
+        g["items"] += 1
+        g["bytes_planned"] += it["end"] - it["start"]
+    for g in groups.values():
+        g["done"], g["bytes_done"] = (g["items"], g["bytes_planned"]) if status == "complete" else (0, 0)
+    used = sum(g["bytes_done"] for g in groups.values())
+    return {"status": status, "started_utc": "2026-11-10T17:05:10Z", "updated_utc": "2026-11-10T17:07:40Z", "elapsed_s": 150.2,
+            "cap_bytes": 25000000000, "bytes_used": used, "bytes_reserved": 0, "mb_per_s": 144.74, "items_total": len(plan["items"]),
+            "items_done": len(plan["items"]) if status == "complete" else 0, "items_failed": [], "groups": groups,
+            "client": {"resolves": 141, "gets": 141, "resets": 0, "http_errors": 0},
+            "abort": None if status != "aborted" else {"kind": "budget", "error": "BudgetExceeded: injected", "utc": "2026-11-10T17:07:40Z"},
+            "mirror": plan["mirror"], "deadline_epoch": 1794336000.0}
+
+
+def cleanup_record(verified):
+    """rp_verify_cleanup's receipt (rp_lib.sh:115)."""
+    return {"verified": verified, "by": "launcher", "container": "m0e_4242_1794335000", "container_absent": verified,
+            "scratch": "/var/tmp/m0e_weights_Ab12Cd", "scratch_absent": True, "checked_utc": "2026-11-10T17:21:30Z"}
+
+
+def stage_env(stage):
+    return {"stage": stage, "started_utc": "2026-11-10T17:10:00Z", "server": dict(SERVER), "started_epoch": 1794335400.5,
+            "ended_utc": "2026-11-10T17:14:00Z"}
+
+
+def write(d: Path, w, a_items, b_items, *, fetch="complete", cleanup=True, nvml=True, patch_md5=None, cuda=CUDA,
+          w_rc="0", a_stage=None, b_stage=None, a_rc="0", b_rc="0", b=True, warm_present=True):
+    (d / "fetch").mkdir(parents=True)
+    if fetch is not None:
+        (d / "fetch/fetch_state.json").write_text(json.dumps(fetch_record(fetch)))
+    (d / "cleanup_receipt.json").write_text(json.dumps(cleanup_record(cleanup)))
+    (d / "patch_md5.txt").write_text((patch_md5 or S.EXPECTED_PATCH_MD5) + "\n")
+    (d / "cuda_sha256.txt").write_text(cuda + "\n")
+    if nvml:
+        (d / "nvml_memory.csv").write_text("2026/11/10 17:01:00.000, 1200 MiB, 143771 MiB, 0 %\n2026/11/10 17:01:00.500, 48000 MiB, 143771 MiB, 97 %\n")
+    if warm_present:
+        (d / "01_warm/run").mkdir(parents=True)
+        (d / "01_warm/exitcode").write_text(w_rc + "\n")
+        (d / "01_warm/run/stage_warm.json").write_text(json.dumps(w))
+    pa = d / "10_part_a"
+    (pa / "run/items").mkdir(parents=True)
+    (pa / "exitcode").write_text(a_rc + "\n")
+    (pa / "run/stage_part_a.json").write_text(json.dumps(a_stage or {**stage_env("part_a"), "verdict": "DONE", "items_planned": list(A),
+                                                                      "items_done": list(a_items), "items_failed": []}))
+    for t, r in a_items.items():
+        (pa / "run/items" / f"{t}.json").write_text(json.dumps(r))
+    code, art = S.part_a(d)  # as the launcher does, before Part B
+    if b and code == 0:
+        sha = (pa / "small_bounds.sha256").read_text().strip()
+        pb = d / "20_part_b"
+        (pb / "run/items").mkdir(parents=True)
+        (pb / "exitcode").write_text(b_rc + "\n")
+        st = {**stage_env("part_b"), "verdict": "DONE", "items_planned": list(B), "items_done": list(b_items), "items_failed": [],
+              "small_bounds": [art["bias"]["bound"], art["excess"]["bound"]], "bounds_sha256": sha}
+        st.update(b_stage or {})
+        st = {k: v for k, v in st.items() if v != "__DROP__"}
+        (pb / "run/stage_part_b.json").write_text(json.dumps(st))
+        for t, r in b_items.items():
+            (pb / "run/items" / f"{t}.json").write_text(json.dumps(r))
+
+
+def case(name, want, mutate=None, post=None, **kw):
+    w, a, b = warm_record(), part_a_items(), part_b_items()
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        if mutate:
+            kw.update(mutate(w, a, b) or {})
+        try:
+            write(d, w, a, b, **kw)
+            if post:
+                post(d)
+            got = S.final(d)
+            verdict = json.loads((d / "summary.json").read_text())["verdict"]
+        except Exception as exc:  # v7: a scorer crash is recorded as this case failing, never as a pass
+            got, verdict = None, f"a crash ({type(exc).__name__}: {str(exc)[:120]})"
+    ok = got == S.CODES[want] and verdict == want
+    RESULTS.append((name, ok))
+    print(f"{'OK  ' if ok else 'FAIL'} {name}: want {want}, got {verdict} ({got})", flush=True)
+
+
+def fallback(b, tag, outcome, log):
+    """A Part B item that was not admitted, as the producer writes it: part_b_item returns right after admit()
+    (m0e_probe.py:476-478), so the record has its admission, meter and envelope only (v7: producer-shaped)."""
+    r = b[tag]
+    b[tag] = {"item": r["item"], "part": "B", "admission": admission(outcome, log), "memory": r["memory"],
+              "phases": {"inverse_s": [], "reference_s": []}, **ENV}
+
+
+def defect(r, name, build):
+    return next(x for x in r["defects"] if x["defect"] == name and x["build"] == build)
+
+
+WITNESSES = ("AdmissionRejected: mixed routes: nonfinite kernel output or reference",  # patch.diff selftest.mixed_statistic,
+             "AdmissionRejected: mixed routes: a row without a local route is not exactly zero",  # its three raises;
+             "AdmissionRejected: mixed routes: nonfinite statistic")  # m0e_probe.py:308 prefixes "AdmissionRejected: "
+
+
+def v4_cases():
+    """Sol's v3 harness review (REVIEW_harness_sol.md B1 and suggestions). Sources of the expected literals:
+    - excess is a norm: selftest.block_stats (patch.diff) = L2 of (|delta| - step).clamp_min(0) over the block's
+      reference L2, so a negative excess cannot come from the gate: an impossible record, INVALID;
+    - the mixed statistic is a norm over a positive route weight x sqrt(H) (selftest.mixed_statistic): same, INVALID;
+    - v2 PREREG section 3: "A defect is detected iff its assigned statistic is at or above the bound for its build";
+    - v2 PREREG section 4: INCOMPLETE for "an unplanned item"; INVALID for "a nonfinite required statistic" and "a mutant
+      without value or witness"; the probe records both statistics of every defect (m0e_probe.py:254) and a witness only
+      with a None value (m0e_probe.py:306-308), so anything else is an impossible record, INVALID."""
+    # ---- B1: Sol's two exact mutations
+    case("V1 Sol: L17.r0 main K-scale16 excess -0.024 (the gate's excess < bound would not reject it)", "INVALID",
+         lambda w, a, b: defect(b["L17.r0"], "K-scale16", "main").update(excess=-0.024))
+
+    def negate_excess(w, a, b):
+        for r in list(a.values()) + list(b.values()):
+            for x in r["defects"]:
+                if x["stat"] == "excess":
+                    x["excess"] = -x["excess"]
+    case("V2 Sol: every excess-designated defect negated in both parts", "INVALID", negate_excess)
+    case("V2b one Part A O-group16 excess negated (Part A's D would take its absolute value)", "INVALID",
+         lambda w, a, b: defect(a[A[1]], "O-group16", "small").update(excess=-0.016))
+    # ---- B1: completed inventory must equal the planned one
+    case("V3 Sol: an unplanned tag L999.r0 in Part B items_done (no item file)", "INCOMPLETE", b_stage={"items_done": B + ["L999.r0"]})
+    case("V3b an unplanned tag in Part A items_done", "INCOMPLETE",
+         a_stage={**stage_env("part_a"), "verdict": "DONE", "items_planned": list(A), "items_done": A + ["L998.r0"], "items_failed": []})
+    # ---- B1: valid positive-excess controls (pass before and after the fix)
+    case("V4 control: main K-scale16 excess exactly at the main bound 2.70e-3 (detected iff >= bound)", "PASS",
+         lambda w, a, b: defect(b[B[1]], "K-scale16", "main").update(excess=2.70e-3))
+    case("V4b control: main O-group16 excess just below the main bound (2.69e-3): missed", "FAIL",
+         lambda w, a, b: defect(b[B[1]], "O-group16", "main").update(excess=2.69e-3))
+    # ---- B1: negative clean excess and negative mixed values are impossible records
+    case("V5a a negative warm-up clean excess", "INVALID", lambda w, a, b: w["throwaway"]["clean"]["small"]["excess"].__setitem__(3, -1e-4))
+    case("V5b a negative Part A clean excess", "INVALID", lambda w, a, b: a[A[2]]["clean"]["small"]["excess"].__setitem__(7, -1e-4))
+    case("V5c a negative Part B clean excess", "INVALID", lambda w, a, b: b[B[3]]["clean"]["main"]["excess"].__setitem__(5, -1e-4))
+    case("V6a a negative mixed clean statistic", "INVALID", lambda w, a, b: b[B[4]]["mixed"].update(clean=-0.002))
+    case("V6b a negative mixed mutant statistic", "INVALID", lambda w, a, b: b[B[4]]["mixed"].update(drop_second_route=-0.37))
+    # ---- suggestion: the unselected statistic of a defect record
+    case("V7a NaN in an unselected statistic (Q-expert's excess)", "INVALID",
+         lambda w, a, b: defect(b[B[5]], "Q-expert", "main").update(excess=float("nan")))
+    case("V7b NaN in an unselected statistic (K-scale16's bias), Part A", "INVALID",
+         lambda w, a, b: defect(a[A[0]], "K-scale16", "small").update(bias=float("nan")))
+    case("V7c a negative unselected excess (K-expert's)", "INVALID", lambda w, a, b: defect(b[B[6]], "K-expert", "small").update(excess=-6e-5))
+    case("V7d an unselected statistic missing (O-group16 without bias)", "INVALID", lambda w, a, b: defect(b[B[6]], "O-group16", "main").pop("bias") and None)
+    # ---- suggestion: the AdmissionRejected witness schema
+    case("V8a an arbitrary AdmissionRejected witness", "INVALID",
+         lambda w, a, b: b[B[7]]["mixed"].update(expert_swap_witness="AdmissionRejected: anything"))
+    case("V8b a witness beside a finite mutant value", "INVALID",
+         lambda w, a, b: b[B[7]]["mixed"].update(weight_pairing=0.75, weight_pairing_witness=WITNESSES[1]))
+    case("V8c a witness without the 'AdmissionRejected: ' prefix", "INVALID",
+         lambda w, a, b: b[B[7]]["mixed"].update(expert_swap_witness=WITNESSES[1].split(": ", 1)[1]))
+    for i, wit in enumerate(WITNESSES):
+        case(f"V8d control: the exact witness {i + 1} of 3 with a None value", "PASS",
+             lambda w, a, b, wit=wit: b[B[7]]["mixed"].update(expert_swap=None, expert_swap_witness=wit))
+    # ---- v5 (Kimi's v4 review, blocker 3, and the absent-field sweep). A rejection is a RECORDED null value with its
+    # witness (PREREG section 5; m0e_probe.py:307 writes rec[name] = None); an absent value is a malformed record, which
+    # the verdict table's "a mutant without value or witness" makes INVALID. The probe always writes items_failed
+    # (m0e_probe.py:431); a stage record without it is incomplete (v2 table: a planned item failed / a stage crash).
+    case("V9a the mutant value key absent beside its exact witness", "INVALID",
+         lambda w, a, b: b[B[8]]["mixed"].pop("expert_swap") and None)
+    case("V9b control: the same exact witness with an explicit null value", "PASS",
+         lambda w, a, b: b[B[8]]["mixed"].update(expert_swap=None))
+    case("V10a Part B stage record without its items_failed list", "INCOMPLETE", b_stage={"items_failed": "__DROP__"})
+    case("V10b Part A stage record without its items_failed list", "INCOMPLETE",
+         lambda w, a, b: {"a_stage": {**stage_env("part_a"), "verdict": "DONE", "items_planned": list(A), "items_done": list(a)}})
+    # ---- v6 truthiness sweep: a value of the wrong type must not stand in for the producer's record. m0e_probe.py:332-334
+    # writes natives_freed as a list and update_refusal as the patch's message string (_FAST_MOE_UPDATE_ERROR); :385
+    # appends each warm-up build's seconds to the list `built`. v2's verdict table: a failed hook check is FAIL; a
+    # warm-up without its two builds is not clean, INCOMPLETE.
+    case("V11a the hook's natives_freed is a dict keyed by the four tensor names (not a list)", "FAIL",
+         lambda w, a, b: b[B[0]]["hook"].update(natives_freed={n: 1 for n in b[B[0]]["hook"]["natives_freed"]}))
+    case("V11b the hook's update_refusal is a list holding the message (not a str)", "FAIL",
+         lambda w, a, b: b[B[0]]["hook"].update(update_refusal=[b[B[0]]["hook"]["update_refusal"]]))
+    case("V11c the warm-up's built is a 2-character string (not a list of two builds)", "INCOMPLETE",
+         lambda w, a, b: w.update(built="ab"))
+
+
+def dup_key(path: Path, key: str):
+    """Rewrite a record with `key` written twice (first a decoy value, then the real one): strict JSON rejects it."""
+    rec = json.loads(path.read_text())
+    path.write_text("{" + json.dumps(key) + ": " + json.dumps(rec[key]) + ", " + json.dumps(rec)[1:])
+
+
+def v7_cases():
+    """v7 (Yannic 2026-11-08, decision B): strict schemas at load. Sol's v6 review, finding 6 (exact reproductions), then the
+    strict-load rules. Expected verdicts from the rule text: v2 PREREG section 4 (INCOMPLETE: a missing memory or phase
+    record, a malformed / missing stage record or inventory, the warm-up not clean; INVALID: a failed path check, a
+    malformed defect or mutant record, Part B with other bounds; FAIL: the hook check) and PREREG section 5 (v4-v7)."""
+    case("W1 Sol v6-6 hook_T_boolean: the hook's first forward width is true (not 1)", "FAIL",
+         lambda w, a, b: b[B[0]]["hook"]["forwards"][0].update(T=True))
+    case("W2 Sol v6-6 warm_built_invalid_list: warm-up built = [null, {}]", "INCOMPLETE", lambda w, a, b: w.update(built=[None, {}]))
+    case("W3 Sol v6-6 items_done_mapping: Part B items_done = {tag: false} (a mapping, not the list)", "INCOMPLETE",
+         lambda w, a, b: {"b_stage": {"items_done": {t: False for t in b}}})
+    case("W4 Sol v6-6 memory_boolean: an item's memory counts true, true, false", "INCOMPLETE",
+         lambda w, a, b: b[B[0]].update(memory={"max_allocated": True, "max_reserved": True, "allocated_end": False}))
+    case("W5 Sol v6-6 phase_times_empty_negative: an admitted item's inverse_s [] and reference_s [-1]", "INCOMPLETE",
+         lambda w, a, b: b[B[0]].update(phases={"inverse_s": [], "reference_s": [-1]}))
+    case("W6 a duplicate JSON key in a Part B item record", "INCOMPLETE", post=lambda d: dup_key(d / f"20_part_b/run/items/{B[5]}.json", "clean"))
+    case("W7 a duplicate JSON key in the Part B stage record", "INCOMPLETE", post=lambda d: dup_key(d / "20_part_b/run/stage_part_b.json", "items_done"))
+    case("W8 a duplicate JSON key in the warm-up record", "INCOMPLETE", post=lambda d: dup_key(d / "01_warm/run/stage_warm.json", "built"))
+    case("W9 a key the producer does not write, in a Part B item", "INCOMPLETE", lambda w, a, b: b[B[3]].update(verdict="PASS"))
+    case("W10 a defect statistic written as the int 0 (the probe writes floats)", "INVALID",
+         lambda w, a, b: defect(b[B[2]], "O-group16", "small").update(bias=0))
+    case("W11 a clean bias written as a bool", "INVALID", lambda w, a, b: b[B[2]]["clean"]["small"]["bias"].__setitem__(0, False))
+    case("W12 a launch-sequence token count 32.0 (a float, not the probe's int)", "INVALID",
+         lambda w, a, b: b[B[4]]["path"]["sequence"].__setitem__(0, ["small", 32.0]))
+    case("W13 a mixed witness that is a list", "INVALID",
+         lambda w, a, b: b[B[7]]["mixed"].update(expert_swap_witness=[WITNESSES[1]]))
+    case("W14 Part B small_bounds holding a bool", "INVALID", lambda w, a, b: {"b_stage": {"small_bounds": [True, 0.001]}})
+    case("W15 the probe's items_planned differs from the sealed plan", "INCOMPLETE",
+         lambda w, a, b: {"b_stage": {"items_planned": B[:-1]}})
+    case("W16 a complete fetch state whose bytes_used is a str", "INCOMPLETE",
+         post=lambda d: (d / "fetch/fetch_state.json").write_text(json.dumps({**fetch_record("complete"), "bytes_used": "19 GB"})))
+    case("W17 a cleanup receipt verified=true beside container_absent=false (an impossible receipt)", "INCOMPLETE",
+         post=lambda d: (d / "cleanup_receipt.json").write_text(json.dumps({**cleanup_record(True), "container_absent": False})))
+    case("W18 an admitted Part B item whose phase lists are both empty (it ran verify_banks and _reference)", "INCOMPLETE",
+         lambda w, a, b: b[B[6]].update(phases={"inverse_s": [], "reference_s": []}))
+    case("W19 a not-admitted Part B item that still carries path and clean records (not the producer's shape)", "INCOMPLETE",
+         lambda w, a, b: b[B[9]].update(admission=admission("stock", ["block gate"])))
+    case("W20 the frozen small_bounds.json rewritten with a duplicate key (same values)", "INVALID",
+         post=lambda d: dup_key(d / "10_part_a/small_bounds.json", "R"))
+    case("W21 a refused fetch with a complete, producer-shaped record", "FETCH FAILED CLOSED", fetch="refused")
+    case("W22 a warm CRASH record with its error and traceback", "INCOMPLETE",
+         lambda w, a, b: w.update(verdict="CRASH", error="RuntimeError: injected", traceback="Traceback ...") or {"w_rc": "4"})
+    case("W23 a hook record with an unknown key", "FAIL", lambda w, a, b: b[B[0]]["hook"].update(extra=1))
+    case("W24 a defect dose given as {} (no steps, rel, moved)", "INVALID",
+         lambda w, a, b: defect(b[B[3]], "K-expert", "main").update(dose={}))
+    case("W25 a Part B item whose clean small build has 33 blocks", "INCOMPLETE",
+         lambda w, a, b: b[B[3]]["clean"]["small"]["bias"].append(0.01))
+    case("W26 control: a not-admitted Part B item exactly as the producer writes it: FAIL (false fallback), not INCOMPLETE",
+         "FAIL", lambda w, a, b: fallback(b, B[11], "stock", ["block gate"]))
+
+
+def main() -> int:
+    case("S0 a complete clean run", "PASS")
+    # ---- the reviewers' fabricated cases (Sol R1, Kimi B1, T3's list)
+    case("R1 warm stage exit 137 with no successful warm record", "INCOMPLETE",
+         lambda w, a, b: w.update(verdict="CRASH") or {"w_rc": "137"})
+    case("R2 warm stage CRASH record", "INCOMPLETE", lambda w, a, b: w.update(verdict="CRASH", error="RuntimeError: injected"))
+    case("R3 warm stage missing", "INCOMPLETE", warm_present=False)
+    case("R4 warm bounds not restored to None", "INVALID", lambda w, a, b: w.update(bounds_restored=False))
+    case("R4b warm-up left the small bounds open (inf) although it claims a restore", "INVALID",
+         lambda w, a, b: w["bounds_after"].update(small=[float("inf"), float("inf")]) and None)
+    case("R4c warm-up ran with calibrated small bounds already set", "INVALID",
+         lambda w, a, b: w["bounds_before"].update(small=[0.02, 5e-4]) and None)
+    case("R4d warm-up left the main gate open", "INVALID", lambda w, a, b: w["bounds_after"].update(main=[float("inf"), float("inf")]) and None)
+    case("R4e warm-up left the mixed gate open", "INVALID", lambda w, a, b: w["bounds_after"].update(mixed=float("inf")) and None)
+    case("R5 warm admission fell back", "INCOMPLETE", lambda w, a, b: w["throwaway"]["admission"].update(outcome="stock"))
+    case("R6 refused fetch", "FETCH FAILED CLOSED", fetch="refused")
+    case("R7 missing fetch state", "INCOMPLETE", fetch=None)
+    def empty_launch(w, a, b):
+        for r in list(a.values()) + list(b.values()):
+            r["path"]["sequence"] = []
+    case("R8 empty launch arrays (path ok claimed by nobody)", "INVALID", empty_launch)
+    def swapped(w, a, b):
+        for r in b.values():
+            r["path"]["sequence"] = [["main", 384], ["main", 384], ["main", 256]] + [["small", 32]] * 32
+    case("R9 swapped launch order (main before small)", "INVALID", swapped)
+    def swapped_names(w, a, b):
+        b[B[3]]["path"]["names"] = list(reversed(SC6_NAMES))
+    case("R10 swapped main / small library names", "INVALID", swapped_names)
+    def no_clean(w, a, b):
+        for r in b.values():
+            r.pop("clean")
+    case("R11 every Part B clean record removed", "INCOMPLETE", no_clean)
+    case("R12 NaN in a Part B main-build clean bias", "INVALID", lambda w, a, b: b[B[2]]["clean"]["main"]["bias"].__setitem__(4, float("nan")))
+    case("R13 a Part B clean block outside its bound on an admitted item", "FAIL",
+         lambda w, a, b: b[B[2]]["clean"]["main"]["excess"].__setitem__(9, 0.01))
+    def mixed_100(w, a, b):
+        for r in b.values():
+            r["mixed"]["clean"] = 100.0
+    case("R14 every Part B mixed clean statistic 100", "FAIL", mixed_100)
+    case("R15 no bounds_sha256 in Part B", "INVALID", b_stage={"bounds_sha256": "__DROP__"})
+    case("R16 a different consumed artifact hash", "INVALID", b_stage={"bounds_sha256": "0" * 64})
+    def fake_hook(w, a, b):
+        b[B[0]]["hook"].update(natives_freed=["a", "b", "c", "d"], buffers=["1", "2", "3", "4", "5"],
+                               forwards=[{"T": 999, "finite": True, "equal_to_runner": True}] * 4)
+    case("R17 fictitious hook native / buffer names and width 999", "FAIL", fake_hook)
+    def inf_mutants(w, a, b):
+        for m in ("drop_second_route", "weight_pairing", "expert_swap"):
+            b[B[1]]["mixed"][m] = float("inf")
+        b[B[1]]["mixed"].pop("expert_swap_witness", None)
+    case("R18 unwitnessed infinite mutant statistics", "INVALID", inf_mutants)
+    def dup_defect(w, a, b):
+        b[B[4]]["defects"].append(copy.deepcopy(b[B[4]]["defects"][0]))
+    case("R19 a duplicate defect record", "INVALID", dup_defect)
+    def unplanned_defect(w, a, b):
+        b[B[4]]["defects"].append({"defect": "Q-row", "build": "main", "stat": "bias", "bias": 1.0, "excess": 0.0, "dose": {"rel": 1}})
+    case("R20 an unplanned defect record", "INVALID", unplanned_defect)
+    case("R21 a missing memory record", "INCOMPLETE", lambda w, a, b: b[B[6]].pop("memory") and None)
+    case("R22 no NVML memory samples", "INCOMPLETE", nvml=False)
+    case("R23 a run identity that is not the sealed patch", "INVALID", patch_md5="f" * 32)
+    case("R24 a CUDA that is not M0d's", "INVALID", cuda="e" * 64)
+    case("R25 the warm-up hook missing its rank-uniform update refusal", "FAIL",
+         lambda w, a, b: w["throwaway"]["hook"].update(update_refusal=None))
+    # ---- carried from round 1
+    case("S1 a missing Part B item", "INCOMPLETE", lambda w, a, b: b.pop(B[3]) and None)
+    case("S2 a duplicate item", "INCOMPLETE", b_stage={"items_done": B + [B[0]]})
+    def no_small(w, a, b):
+        for r in b.values():
+            r["defects"] = [x for x in r["defects"] if x["build"] != "small"]
+    case("S3 an absent build (no small-build defects)", "INCOMPLETE", no_small)
+    case("S4 an invalid dose", "INVALID", lambda w, a, b: b[B[5]]["defects"][0]["dose"].update(steps=0.2))
+    case("S5 NaN in a required statistic", "INVALID", lambda w, a, b: b[B[6]]["defects"][3].update(excess=float("nan")))
+    def weak(w, a, b):
+        for r in a.values():
+            r["defects"][0]["bias"] = 0.03  # D / N = 3 < 4
+    case("S6 no small-build separation: Part B skipped", "NOT SEPARABLE", weak)
+    case("S6b Part B ran although Part A did not separate", "INVALID", weak, post=lambda d: (d / "20_part_b/run").mkdir(parents=True), b=False)
+    case("S7 an exact-check failure on a clean item (falls back)", "FAIL",
+         lambda w, a, b: fallback(b, B[2], "stock", ["stock Marlin (AdmissionRejected: repack is not lossless)"]))
+    case("S8 a clean false fallback", "FAIL", lambda w, a, b: fallback(b, B[9], "stock", ["block gate"]))
+    case("S9 a Part B crash", "INCOMPLETE", b_stage={"verdict": "CRASH", "error": "RuntimeError: injected"}, b_rc="4")
+    case("S10 a Part B timeout (killed by its cap)", "INCOMPLETE", b_rc="137")
+    case("S12 a missed required defect", "FAIL", lambda w, a, b: b[B[4]]["defects"][3].update(excess=0.001))
+    case("S13 a missed mixed-route mutant", "FAIL", lambda w, a, b: b[B[7]]["mixed"].update(drop_second_route=0.03))
+    case("S14 cleanup not verified", "INCOMPLETE", cleanup=False)
+    case("S15 the fetch failed closed (aborted)", "FETCH FAILED CLOSED", fetch="aborted")
+    case("S16 the frozen Part A artifact tampered after hashing", "INVALID",
+         post=lambda d: (d / "10_part_a/small_bounds.json").write_text((d / "10_part_a/small_bounds.json").read_text().replace('"R": 4.0', '"R": 3.0')))
+    case("S17 Part B ran with other bounds than the artifact", "INVALID", b_stage={"small_bounds": [9.0, 9.0]})
+    case("S18 an integrity failure on a clean item", "FAIL", lambda w, a, b: fallback(b, B[1], "integrity: bank bytes changed", []))
+    case("S19 the hook-path record missing", "INCOMPLETE", lambda w, a, b: b[B[0]].pop("hook") and None)
+    case("S19b the real hook forward differs from the runner", "FAIL", lambda w, a, b: b[B[0]]["hook"]["forwards"][2].update(equal_to_runner=False))
+    case("S20 a Part A path failure: Part B skipped", "INVALID", lambda w, a, b: a[A[0]]["path"].update(cuda_sha256="0" * 64))
+    case("S21 a missing Part A item: Part B skipped", "INCOMPLETE", lambda w, a, b: a.pop(A[2]) and None)
+    def unplanned(w, a, b):
+        b["L99.r0"] = copy.deepcopy(b[B[1]])
+        b["L99.r0"]["item"] = "L99.r0"
+    case("S22 an unplanned extra item", "INCOMPLETE", unplanned)
+    v4_cases()
+    v7_cases()
+    n = sum(ok for _, ok in RESULTS)
+    print(f"M0E_SCORER_FIXTURES {n}/{len(RESULTS)} OK")
+    return 0 if n == len(RESULTS) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

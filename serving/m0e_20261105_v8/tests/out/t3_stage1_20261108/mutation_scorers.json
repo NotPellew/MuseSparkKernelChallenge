@@ -1,0 +1,284 @@
+{
+ "packet": "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261105_v8",
+ "summary": {
+  "s3": {
+   "records": 37,
+   "json_records": 30,
+   "text_records": 7,
+   "mutations_run": 87298,
+   "not_pass": 86870,
+   "pass_whitelisted": 428,
+   "pass_NOT_whitelisted": 0,
+   "crashes": 0
+  },
+  "s2": {
+   "records": 30,
+   "json_records": 11,
+   "text_records": 19,
+   "mutations_run": 7112,
+   "not_pass": 6898,
+   "pass_whitelisted": 214,
+   "pass_NOT_whitelisted": 0,
+   "crashes": 0
+  }
+ },
+ "survivors_not_whitelisted": [],
+ "whitelisted": {
+  "diagnostic only: rp.publish_judge()'s copy of SGLang's overlap flags (realprobe.py:166-167); no verdict reads them, and their type comes from SGLang's runtime context, not verified on this image, so it is not constrained": {
+   "count": 90,
+   "examples": [
+    "s3 01_warm/run/stage_warm.json server.enable_two_batch_overlap minus_one",
+    "s3 01_warm/run/stage_warm.json server.enable_single_batch_overlap true",
+    "s3 01_warm/run/stage_warm.json server.enable_single_batch_overlap inf",
+    "s3 01_warm/run/stage_warm.json server.enable_pdmux empty_str",
+    "s3 10_part_a/run/stage_part_a.json server.enable_two_batch_overlap minus_one",
+    "s3 10_part_a/run/stage_part_a.json server.enable_single_batch_overlap true"
+   ]
+  },
+  "diagnostic only: one timed call more (the count depends on admission's path; PREREG section 9: phase times are diagnostics); the list keeps its minimum": {
+   "count": 46,
+   "examples": [
+    "s3 01_warm/run/stage_warm.json throwaway.phases.inverse_s extra",
+    "s3 10_part_a/run/items/L59.r2.json phases.reference_s extra",
+    "s3 20_part_b/run/items/L17.r0.json phases.inverse_s extra",
+    "s3 20_part_b/run/items/L17.r1.json phases.inverse_s extra",
+    "s3 20_part_b/run/items/L17.r2.json phases.inverse_s extra",
+    "s3 20_part_b/run/items/L17.r3.json phases.inverse_s extra"
+   ]
+  },
+  "diagnostic only: one timed call fewer, above the list's minimum (an admitted item: 1 each)": {
+   "count": 92,
+   "examples": [
+    "s3 01_warm/run/stage_warm.json throwaway.phases.inverse_s[1] delete",
+    "s3 10_part_a/run/items/L59.r2.json phases.reference_s[1] delete",
+    "s3 10_part_a/run/items/L59.r6.json phases.reference_s[0] delete",
+    "s3 20_part_b/run/items/L17.r0.json phases.inverse_s[1] delete",
+    "s3 20_part_b/run/items/L17.r1.json phases.inverse_s[1] delete",
+    "s3 20_part_b/run/items/L17.r2.json phases.inverse_s[1] delete"
+   ]
+  },
+  "diagnostic only: the warm-up's free-text note (its bounds are checked before and after, sealed values)": {
+   "count": 1,
+   "examples": [
+    "s3 01_warm/run/stage_warm.json throwaway.bounds_used wrong_str"
+   ]
+  },
+  "in-domain, diagnostic only: a torch byte count (an int >= 0); the rule requires the record, not a value": {
+   "count": 75,
+   "examples": [
+    "s3 01_warm/run/stage_warm.json throwaway.memory.max_reserved zero",
+    "s3 10_part_a/run/items/L1.r0.json memory.max_allocated zero",
+    "s3 10_part_a/run/items/L59.r2.json memory.allocated_end zero",
+    "s3 10_part_a/run/items/L59.r6.json memory.max_reserved zero",
+    "s3 20_part_b/run/items/L17.r0.json memory.max_reserved zero",
+    "s3 20_part_b/run/items/L17.r1.json memory.max_reserved zero"
+   ]
+  },
+  "in-domain, diagnostic only: the planted defect's channel (the argmax of the norm gain, data-dependent); channel 0 and k-group 0 are valid positions; the dose and the statistics are the rules": {
+   "count": 88,
+   "examples": [
+    "s3 10_part_a/run/items/L31.r3.json defects[3].scale_change.channel zero",
+    "s3 10_part_a/run/items/L59.r6.json defects[4].group_start zero",
+    "s3 20_part_b/run/items/L17.r0.json defects[3].scale_change.channel zero",
+    "s3 20_part_b/run/items/L17.r0.json defects[9].group_start zero",
+    "s3 20_part_b/run/items/L17.r1.json defects[3].scale_change.channel zero",
+    "s3 20_part_b/run/items/L17.r1.json defects[9].group_start zero"
+   ]
+  },
+  "diagnostic only: free text of the server report (no verdict reads it); a nonempty str is its domain": {
+   "count": 6,
+   "examples": [
+    "s3 20_part_b/run/stage_part_b.json server.moe_runner_backend wrong_str",
+    "s3 01_warm/run/stage_warm.json server.moe_runner_backend wrong_str",
+    "s3 10_part_a/run/stage_part_a.json server.moe_runner_backend wrong_str",
+    "s3 20_part_b/run/stage_part_b.json server.published wrong_str",
+    "s3 01_warm/run/stage_warm.json server.published wrong_str",
+    "s3 10_part_a/run/stage_part_a.json server.published wrong_str"
+   ]
+  },
+  "diagnostic only: the fetcher's byte and request counters (status and the per-item completion are the rule)": {
+   "count": 3,
+   "examples": [
+    "s3 fetch/fetch_state.json client.resolves zero",
+    "s3 fetch/fetch_state.json bytes_used zero",
+    "s3 fetch/fetch_state.json client.gets zero"
+   ]
+  },
+  "diagnostic only: admission's last <= 4 log lines, free text beside its outcome": {
+   "count": 21,
+   "examples": [
+    "s3 01_warm/run/stage_warm.json throwaway.admission.log extra",
+    "s3 20_part_b/run/items/L17.r0.json admission.log extra",
+    "s3 20_part_b/run/items/L17.r1.json admission.log extra",
+    "s3 20_part_b/run/items/L17.r2.json admission.log extra",
+    "s3 20_part_b/run/items/L17.r3.json admission.log extra",
+    "s3 20_part_b/run/items/L17.r4.json admission.log extra"
+   ]
+  },
+  "diagnostic only: a retried item id; 'complete' already requires every planned item done (hfrange.py:566)": {
+   "count": 1,
+   "examples": [
+    "s3 fetch/fetch_state.json items_failed extra"
+   ]
+  },
+  "report only: the rule needs one NVML sample row; extra, repeated or one fewer rows are report data": {
+   "count": 3,
+   "examples": [
+    "s3 nvml_memory.csv  t_garbage",
+    "s3 nvml_memory.csv  t_dup_last",
+    "s3 nvml_memory.csv  t_drop_last"
+   ]
+  },
+  "in-domain: the refusal message plus '_x' still holds the patch's refusal text, which is exactly the hook rule (v2 PREREG section 3)": {
+   "count": 2,
+   "examples": [
+    "s3 01_warm/run/stage_warm.json throwaway.hook.update_refusal wrong_str",
+    "s3 20_part_b/run/items/L17.r0.json hook.update_refusal wrong_str"
+   ]
+  },
+  "the handoff producer's own conclusions, never trusted": {
+   "count": 1,
+   "examples": [
+    "s2 02b_tiny/handoff.json problems extra"
+   ]
+  },
+  "in-domain: a mapped file outside every sglang package; rule (e) compares only the package files": {
+   "count": 64,
+   "examples": [
+    "s2 02b_tiny/patched/arm.json proof.processes[0].mapped[1] delete",
+    "s2 02b_tiny/patched/arm.json proof.processes[1].mapped[1] delete",
+    "s2 02b_tiny/patched/arm.json proof.processes[3].mapped[2] delete",
+    "s2 02b_tiny/stock_a/arm.json proof.processes[2].mapped[0] delete",
+    "s2 02b_tiny/stock_a/arm.json proof.processes[3].mapped[0] delete",
+    "s2 02b_tiny/stock_b/arm.json proof.processes[2].mapped[0] delete"
+   ]
+  },
+  "no rule fixes the session's other processes: the rules bind every RECORDED process, the session leader (the launcher, required), exactly one scheduler and the aggregate; a missing resource-tracker or detokenizer record removes no package evidence (the detokenizer maps no package file, PREREG section 2)": {
+   "count": 6,
+   "examples": [
+    "s2 02b_tiny/stock_a/arm.json proof.processes[1] delete",
+    "s2 02b_tiny/stock_b/arm.json proof.processes[1] delete",
+    "s2 02b_tiny/stock_a/arm.json proof.processes[3] delete",
+    "s2 02b_tiny/stock_b/arm.json proof.processes[3] delete",
+    "s2 02b_tiny/patched/arm.json proof.processes[1] delete",
+    "s2 02b_tiny/patched/arm.json proof.processes[3] delete"
+   ]
+  },
+  "free text: the rules read the turn lines and the one summary line; another line is not a turn": {
+   "count": 6,
+   "examples": [
+    "s2 02b_tiny/stock_a/client_c1.out  t_garbage",
+    "s2 02b_tiny/patched/client_c1.out  t_garbage",
+    "s2 02b_tiny/stock_b/client_c4.out  t_garbage",
+    "s2 02b_tiny/stock_a/client_c4.out  t_garbage",
+    "s2 02b_tiny/patched/client_c4.out  t_garbage",
+    "s2 02b_tiny/stock_b/client_c1.out  t_garbage"
+   ]
+  },
+  "a stock log's rule is the absence of [fast-moe] lines (an empty stock log satisfies it); the patched log's lines are required": {
+   "count": 2,
+   "examples": [
+    "s2 02b_tiny/stock_b/server.log  t_empty",
+    "s2 02b_tiny/stock_a/server.log  t_empty"
+   ]
+  },
+  "report only (PREREG section 3: /dev/shm entries hold host memory, which the MemAvailable condition bounds)": {
+   "count": 4,
+   "examples": [
+    "s2 02b_tiny/handoff.json dev_shm null",
+    "s2 02b_tiny/handoff.json dev_shm_new extra",
+    "s2 02b_tiny/handoff.json dev_shm extra",
+    "s2 02b_tiny/handoff.json dev_shm_new null"
+   ]
+  },
+  "in-domain: a readable command line + '_x'; its role (python process, renamed worker, scheduler) is unchanged": {
+   "count": 12,
+   "examples": [
+    "s2 02b_tiny/stock_a/arm.json proof.processes[2].cmdline wrong_str",
+    "s2 02b_tiny/stock_a/arm.json proof.processes[3].cmdline wrong_str",
+    "s2 02b_tiny/stock_b/arm.json proof.processes[2].cmdline wrong_str",
+    "s2 02b_tiny/stock_b/arm.json proof.processes[3].cmdline wrong_str",
+    "s2 02b_tiny/patched/arm.json proof.processes[0].cmdline wrong_str",
+    "s2 02b_tiny/patched/arm.json proof.processes[1].cmdline wrong_str"
+   ]
+  },
+  "in-domain: token id 0 is in [0, 8192)": {
+   "count": 90,
+   "examples": [
+    "s2 02b_tiny/stock_a/ids_c1.json 0.0[219] zero",
+    "s2 02b_tiny/stock_a/ids_c1.json 0.1[219] zero",
+    "s2 02b_tiny/stock_a/ids_c1.json 0.2[219] zero",
+    "s2 02b_tiny/stock_a/ids_c4.json 0.0[110] zero",
+    "s2 02b_tiny/stock_a/ids_c4.json 0.1[110] zero",
+    "s2 02b_tiny/stock_a/ids_c4.json 0.2[110] zero"
+   ]
+  },
+  "free text: the rules read only the [fast-moe] lines (the last line is the 'fired up' line)": {
+   "count": 9,
+   "examples": [
+    "s2 02b_tiny/stock_b/server.log  t_garbage",
+    "s2 02b_tiny/stock_a/server.log  t_garbage",
+    "s2 02b_tiny/stock_b/server.log  t_dup_last",
+    "s2 02b_tiny/patched/server.log  t_garbage",
+    "s2 02b_tiny/stock_a/server.log  t_dup_last",
+    "s2 02b_tiny/stock_b/server.log  t_drop_last"
+   ]
+  },
+  "in-domain and rule-satisfying: 0 MiB is an int >= 0 and at most 1,024 MiB (an idle GPU)": {
+   "count": 6,
+   "examples": [
+    "s2 02b_tiny/patched/arm.json before.gpu_used_mib zero",
+    "s2 02b_tiny/patched/arm.json after.gpu_used_mib zero",
+    "s2 02b_tiny/stock_a/arm.json before.gpu_used_mib zero",
+    "s2 02b_tiny/stock_a/arm.json after.gpu_used_mib zero",
+    "s2 02b_tiny/stock_b/arm.json before.gpu_used_mib zero",
+    "s2 02b_tiny/stock_b/arm.json after.gpu_used_mib zero"
+   ]
+  },
+  "the handoff producer's own conclusion, never trusted: the scorer recomputes every condition from the facts": {
+   "count": 1,
+   "examples": [
+    "s2 02b_tiny/handoff.json clean false"
+   ]
+  },
+  "free text: the rule is the 'verify_tiny: PASS' line": {
+   "count": 2,
+   "examples": [
+    "s2 02b_tiny/verify_tiny.log  t_garbage",
+    "s2 02b_tiny/verify_tiny.log  t_dup_last"
+   ]
+  },
+  "diagnostic: whether the stop needed KILL; the rule is that nothing of the session is left (stop.left == []), the port closed and the GPU free": {
+   "count": 3,
+   "examples": [
+    "s2 02b_tiny/patched/arm.json stop.killed true",
+    "s2 02b_tiny/stock_a/arm.json stop.killed true",
+    "s2 02b_tiny/stock_b/arm.json stop.killed true"
+   ]
+  },
+  "diagnostic: the server's exit status after TERM/KILL (an int, or null if it had not been reaped); the rule is the stop": {
+   "count": 6,
+   "examples": [
+    "s2 02b_tiny/patched/arm.json stop.server_rc minus_one",
+    "s2 02b_tiny/stock_a/arm.json stop.server_rc minus_one",
+    "s2 02b_tiny/stock_b/arm.json stop.server_rc minus_one",
+    "s2 02b_tiny/patched/arm.json stop.server_rc null",
+    "s2 02b_tiny/stock_a/arm.json stop.server_rc null",
+    "s2 02b_tiny/stock_b/arm.json stop.server_rc null"
+   ]
+  },
+  "in-domain and rule-satisfying: 0 MiB is at most 1,024 MiB": {
+   "count": 1,
+   "examples": [
+    "s2 02b_tiny/handoff.json gpu_used_mib zero"
+   ]
+  },
+  "diagnostic: the overlay's patch path; the patch md5 is the rule": {
+   "count": 1,
+   "examples": [
+    "s2 02b_tiny/overlay.json patch wrong_str"
+   ]
+  }
+ },
+ "crashes": []
+}

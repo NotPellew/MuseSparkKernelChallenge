@@ -1,0 +1,20 @@
+--- /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261105_v11/box/operator/session.py
++++ /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261105_v12/box/operator/session.py
+@@ -148,7 +148,7 @@
+         # S+RECOVERY_END (v4, Sol B4); none at or after it, and none without a known results dir. A flag left on the box is
+         # then covered by the stop sequence below, the independent fuse and STOP_NOT_CONFIRMED (PREREG section 1).
+         rt=SP.release_timeout(start_epoch,time.time())
+-        if rt>0 and newresult:cmd('release_idle_flag',ssh+['python3 -I '+shlex.quote(remote+'/serving/m0e_20261105_v11/box/idle_guard.py')+' release '+shlex.quote(remote+'/'+newresult)],rt)
++        if rt>0 and newresult:cmd('release_idle_flag',ssh+['python3 -I '+shlex.quote(remote+'/serving/m0e_20261105_v12/box/idle_guard.py')+' release '+shlex.quote(remote+'/'+newresult)],rt)
+         elif rt>0:event('RELEASE_SKIPPED_NO_RESULTS_DIR')
+         else:event('RELEASE_SKIPPED_AT_OR_AFTER_RECOVERY_END')
+     if hold:
+@@ -244,7 +244,7 @@
+     mark('remote_operator_path',remoteop)
+     retry('upload_host_sampler',['rsync','-az','-e',ssh_e,str(ops/'host_memory.sh'),'okc-h200p:'+remoteop+'/'],30)
+     # Exactly one launcher request. The remote cutoff check is evaluated at launch; never repeat this command.
+-    launch='cd '+shlex.quote(remote)+' || exit 90; op='+shlex.quote(remoteop)+'; if [ "$(date -u +%s)" -ge '+str(start_epoch+300)+' ]; then echo 2 > "$op/launcher.exitcode"; echo START_WINDOW_EXPIRED; exit 2; fi; setsid nohup bash "$op/host_memory.sh" '+str(start_epoch+SP.RECOVERY_END)+' >"$op/host_memory.log" 2>&1 </dev/null & hp=$!; st=$(awk \'{print $22}\' /proc/$hp/stat); printf "%s %s\\n" "$hp" "$st" >"$op/host_memory.pid"; setsid nohup flock -n /home/okc/okc_dev/run.lock bash serving/m0e_20261105_v11/box/detached.sh "$op" --fix-perms --hard-end-epoch '+str(start_epoch+SP.BOX_HARD_END)+' >"$op/detached.log" 2>&1 </dev/null &'
++    launch='cd '+shlex.quote(remote)+' || exit 90; op='+shlex.quote(remoteop)+'; if [ "$(date -u +%s)" -ge '+str(start_epoch+300)+' ]; then echo 2 > "$op/launcher.exitcode"; echo START_WINDOW_EXPIRED; exit 2; fi; setsid nohup bash "$op/host_memory.sh" '+str(start_epoch+SP.RECOVERY_END)+' >"$op/host_memory.log" 2>&1 </dev/null & hp=$!; st=$(awk \'{print $22}\' /proc/$hp/stat); printf "%s %s\\n" "$hp" "$st" >"$op/host_memory.pid"; setsid nohup flock -n /home/okc/okc_dev/run.lock bash serving/m0e_20261105_v12/box/detached.sh "$op" --fix-perms --hard-end-epoch '+str(start_epoch+SP.BOX_HARD_END)+' >"$op/detached.log" 2>&1 </dev/null &'
+     mark('launch.requested')
+     rc,_,_=cmd('launch_once',ssh+[launch],20)
+     if rc:event('LAUNCH_TRANSPORT_FAILED_NO_REINVOCATION',rc=rc)

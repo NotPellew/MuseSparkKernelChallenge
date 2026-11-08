@@ -1,0 +1,291 @@
+test_bad_statistics (__main__.Rules.test_bad_statistics) ... FAIL
+test_budget_clip (__main__.Rules.test_budget_clip) ... ok
+test_clean_failure (__main__.Rules.test_clean_failure) ... FAIL
+test_decode_wrong (__main__.Rules.test_decode_wrong) ... FAIL
+test_decode_zero (__main__.Rules.test_decode_zero) ... FAIL
+test_duplicate (__main__.Rules.test_duplicate) ... FAIL
+test_empty_is_incomplete (__main__.Rules.test_empty_is_incomplete) ... FAIL
+test_explicit_no_inverse_error (__main__.Rules.test_explicit_no_inverse_error) ... FAIL
+test_family_path (__main__.Rules.test_family_path) ... FAIL
+test_finite (__main__.Rules.test_finite) ... FAIL
+test_global_distinct (__main__.Rules.test_global_distinct) ... FAIL
+test_global_offset (__main__.Rules.test_global_offset) ... FAIL
+test_good (__main__.Rules.test_good) ... ok
+test_inventory (__main__.Rules.test_inventory) ... FAIL
+test_missing_inverse_error (__main__.Rules.test_missing_inverse_error) ... FAIL
+test_missing_mutant (__main__.Rules.test_missing_mutant) ... FAIL
+test_missing_not_null (__main__.Rules.test_missing_not_null) ... FAIL
+test_missing_result (__main__.Rules.test_missing_result) ... ERROR
+test_one_sided_excess (__main__.Rules.test_one_sided_excess) ... FAIL
+test_stop_envelope (__main__.Rules.test_stop_envelope) ... FAIL
+test_stop_never_after_cutoff (__main__.Rules.test_stop_never_after_cutoff) ... ok
+test_strict_bound (__main__.Rules.test_strict_bound) ... FAIL
+test_uncaught (__main__.Rules.test_uncaught) ... FAIL
+test_wrong_path (__main__.Rules.test_wrong_path) ... FAIL
+test_zero_rule (__main__.Rules.test_zero_rule) ... FAIL
+
+======================================================================
+ERROR: test_missing_result (__main__.Rules.test_missing_result)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 29, in test_missing_result
+    for n in R.CHECKS: self.assertEqual(S.judge(n,None),'INCOMPLETE')
+                                        ~~~~~~~^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/out/baseline_summary.py", line 3, in judge
+    return record['verdict']
+           ~~~~~~^^^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+======================================================================
+FAIL: test_bad_statistics (__main__.Rules.test_bad_statistics)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 45, in test_bad_statistics
+    d=records()['widths']; d['rows'][2]['mixed']=x; self.assertEqual(S.judge('widths',d),'INCOMPLETE')
+                                                    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_clean_failure (__main__.Rules.test_clean_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 65, in test_clean_failure
+    d=records()['mutants']; d['clean']['mixed']=2**-4; self.assertEqual(S.judge('mutants',d),'FAIL')
+                                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_decode_wrong (__main__.Rules.test_decode_wrong)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 51, in test_decode_wrong
+    d=records()['decode-ka']; d['rows'][0]['differing_elements']=1; self.assertEqual(S.judge('decode-ka',d),'FAIL')
+                                                                    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_decode_zero (__main__.Rules.test_decode_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 53, in test_decode_zero
+    d=records()['decode-ka']; d['rows'][0]['nonzero_elements']=0; self.assertEqual(S.judge('decode-ka',d),'FAIL')
+                                                                  ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_duplicate (__main__.Rules.test_duplicate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 36, in test_duplicate
+    d=records()['widths']; d['rows'].append(d['rows'][0]); self.assertEqual(S.judge('widths',d),'INCOMPLETE')
+                                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_empty_is_incomplete (__main__.Rules.test_empty_is_incomplete)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 31, in test_empty_is_incomplete
+    for n in R.CHECKS: self.assertEqual(S.judge(n,{'verdict':'PASS'}),'INCOMPLETE')
+                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_explicit_no_inverse_error (__main__.Rules.test_explicit_no_inverse_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 69, in test_explicit_no_inverse_error
+    d=records()['mutants']; d['cases']['bank_byte']['error']=None; self.assertEqual(S.judge('mutants',d),'FAIL')
+                                                                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_family_path (__main__.Rules.test_family_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 55, in test_family_path
+    d=records()['decode-ka']; d['rows'][0]['defines']=defines('prmt'); self.assertEqual(S.judge('decode-ka',d),'FAIL')
+                                                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_finite (__main__.Rules.test_finite)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 49, in test_finite
+    d=records()['widths']; d['rows'][0]['reference_finite']=False; self.assertEqual(S.judge('widths',d),'FAIL')
+                                                                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_global_distinct (__main__.Rules.test_global_distinct)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 59, in test_global_distinct
+    d=records()['global-scale']; d['rows'][0]['distinct_scale_experts']=0; self.assertEqual(S.judge('global-scale',d),'FAIL')
+                                                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_global_offset (__main__.Rules.test_global_offset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 57, in test_global_offset
+    d=records()['global-scale']; d['rows'][0]['lo']=64; self.assertEqual(S.judge('global-scale',d),'FAIL')
+                                                        ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_inventory (__main__.Rules.test_inventory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 34, in test_inventory
+    d=records()[n]; d['rows'].pop(); self.assertEqual(S.judge(n,d),'INCOMPLETE')
+                                     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_missing_inverse_error (__main__.Rules.test_missing_inverse_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 67, in test_missing_inverse_error
+    d=records()['mutants']; del d['cases']['bank_byte']['error']; self.assertEqual(S.judge('mutants',d),'INCOMPLETE')
+                                                                  ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_missing_mutant (__main__.Rules.test_missing_mutant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 61, in test_missing_mutant
+    d=records()['mutants']; del d['cases']['norm_channel']; self.assertEqual(S.judge('mutants',d),'INCOMPLETE')
+                                                            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_missing_not_null (__main__.Rules.test_missing_not_null)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 38, in test_missing_not_null
+    d=records()['widths']; del d['rows'][0]['rejected']; self.assertEqual(S.judge('widths',d),'INCOMPLETE')
+                                                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_one_sided_excess (__main__.Rules.test_one_sided_excess)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 71, in test_one_sided_excess
+    d=records()['mutants']; d['cases']['norm_channel']['bias']=[0.0]*32; d['cases']['norm_channel']['excess']=[-1.0]*32; self.assertEqual(S.judge('mutants',d),'INCOMPLETE')
+                                                                                                                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'INCOMPLETE'
+- PASS
++ INCOMPLETE
+
+
+======================================================================
+FAIL: test_stop_envelope (__main__.Rules.test_stop_envelope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 72, in test_stop_envelope
+    def test_stop_envelope(self): self.assertEqual(SP.CONFIRM_END,1800); self.assertEqual(SP.FUSE_AT+15+SP.FUSE_STOP_TIMEOUT+SP.FUSE_STATUS_TIMEOUT,1800)
+                                  ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 5080 != 1800
+
+======================================================================
+FAIL: test_strict_bound (__main__.Rules.test_strict_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 42, in test_strict_bound
+    d=records()['handoffs']; d['rows'][0]['mixed']=2**-4; self.assertEqual(S.judge('handoffs',d),'FAIL')
+                                                          ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_uncaught (__main__.Rules.test_uncaught)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 63, in test_uncaught
+    d=records()['mutants']; d['cases']['norm_channel']['bias']=[0.0]*32; self.assertEqual(S.judge('mutants',d),'FAIL')
+                                                                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_wrong_path (__main__.Rules.test_wrong_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 47, in test_wrong_path
+    d=records()['handoffs']; d['rows'][2]['launches']=[[384,'main'],[1,'small']]; self.assertEqual(S.judge('handoffs',d),'FAIL')
+                                                                                  ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_zero_rule (__main__.Rules.test_zero_rule)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108/tests/fixtures.py", line 40, in test_zero_rule
+    d=records()['widths']; d['rows'][0]['zero_nonzero']=1; self.assertEqual(S.judge('widths',d),'FAIL')
+                                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.005s
+
+FAILED (failures=21, errors=1)

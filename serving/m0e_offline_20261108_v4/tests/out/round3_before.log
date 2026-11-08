@@ -1,0 +1,85 @@
+test_every_token_required (__main__.Round3.test_every_token_required) ... FAIL
+test_exact_token_signal_accepted (__main__.Round3.test_exact_token_signal_accepted) ... ok
+test_excess_token_signal_rejected (__main__.Round3.test_excess_token_signal_rejected) ... FAIL
+test_fuse_restore_failure_still_stops (__main__.Round3.test_fuse_restore_failure_still_stops) ... ERROR
+test_incomplete_token_signal_rejected (__main__.Round3.test_incomplete_token_signal_rejected) ... FAIL
+test_session_restore_failure_still_stops (__main__.Round3.test_session_restore_failure_still_stops) ... ERROR
+
+======================================================================
+ERROR: test_fuse_restore_failure_still_stops (__main__.Round3.test_fuse_restore_failure_still_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v3/tests/round3_fixtures.py", line 30, in test_fuse_restore_failure_still_stops
+    emergency_stop.execute(root,ops,0)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v2/box/operator/emergency_stop.py", line 12, in execute
+    shutil.copy2(ops/'hold_original', root/'h200/HOLD_START')
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/unittest/mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/unittest/mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/unittest/mock.py", line 1241, in _execute_mock_call
+    raise effect
+PermissionError: injected
+
+======================================================================
+ERROR: test_session_restore_failure_still_stops (__main__.Round3.test_session_restore_failure_still_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v3/tests/round3_fixtures.py", line 43, in test_session_restore_failure_still_stops
+    exec(compile(ast.Module(body=[fn],type_ignores=[]),'cleanup','exec'),env);env['cleanup']()
+                                                                              ~~~~~~~~~~~~~~^^
+  File "cleanup", line 152, in cleanup
+  File "/usr/lib/python3.14/unittest/mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/unittest/mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/unittest/mock.py", line 1241, in _execute_mock_call
+    raise effect
+PermissionError: injected
+
+======================================================================
+FAIL: test_every_token_required (__main__.Round3.test_every_token_required)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v3/tests/round3_fixtures.py", line 12, in test_every_token_required
+    self.assertEqual(S.judge('decode-ka',d),'FAIL')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_excess_token_signal_rejected (__main__.Round3.test_excess_token_signal_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v3/tests/round3_fixtures.py", line 20, in test_excess_token_signal_rejected
+    self.assertEqual(S.judge('decode-ka',d),'FAIL')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_incomplete_token_signal_rejected (__main__.Round3.test_incomplete_token_signal_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_offline_20261108_v3/tests/round3_fixtures.py", line 16, in test_incomplete_token_signal_rejected
+    self.assertEqual(S.judge('decode-ka',d),'FAIL')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.005s
+
+FAILED (failures=3, errors=2)

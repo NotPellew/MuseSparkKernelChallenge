@@ -1,0 +1,57 @@
+# date -u: Sun Nov  8 11:15:37 AM UTC 2026
+# command: python3 -I -B serving/m0e_20261105_v6/tests/test_idle_guard.py
+# code under test: b766aea5c3e5c739cbfd3d4a48481333 box/idle_guard.sh | v5 MD5SUMS: 47370beff3ad59a11b6c04aa28c6759b
+OK   I0 both real check scripts extracted (live 20/15/90, creation 45/60)
+OK   I0b neither script reads run.lock
+OK   I0c this PC booted more than 60 min ago, so both grace periods are over (the checks reach the shutdown line)  [uptime 171557 s]
+OK   I1 live: nothing keeps the box up -> the real check powers it off
+OK   I2 live: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 live: a GPU compute process at that instant keeps it up
+OK   I4 live: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 live: a 91-min-old flag no longer keeps it up (FLAG_MAX_MIN=90)
+OK   I1 creation: nothing keeps the box up -> the real check powers it off
+OK   I2 creation: a HELD /home/okc/okc_dev/run.lock does NOT keep the box up
+OK   I3 creation: a GPU compute process at that instant keeps it up
+OK   I4 creation: a fresh NO_IDLE_SHUTDOWN keeps it up
+OK   I5 creation: a 91-min-old flag still keeps it up (no age limit)
+OK   G1 start: flag created, prior state 'created' recorded, refresher pid recorded  [IDLE_GUARD started (prior: created)
+]
+OK   G2 the refresher re-touches the flag (2-h-old mtime is fresh again within 2.5 s at a 1-s period)  [0.5]
+OK   G3 with the guard running, the live check does not power the box off even 2 h into the run
+OK   G4 stop: refresher gone, flag still there and fresh (the session's fetch stays protected)  [IDLE_GUARD refresher stopped; flag fresh
+]
+OK   G5 release: the flag this job created is removed, the state too; the real check works again  [IDLE_GUARD released (created)
+]
+OK   G6 a second release (session + delayed release) is a no-op  [IDLE_GUARD nothing to release
+]
+OK   G7 a pre-existing flag: kept, and its prior mtime restored on release  [(True, 'IDLE_GUARD started (prior: existed 1794135940)\n')]
+OK   G8 release while the refresher runs: the flag is not re-created and the refresher ends by itself
+OK   B3a early EXIT (stop only) + a failed operator release: the flag keeps both variants up through the fetch grace, then the guard's own expiry releases it and both real checks power the idle box off  [('IDLE_GUARD started (prior: created)', [True, True], [True, True], False, False)]
+OK   B3b launcher killed with its process group (no cleanup, no release): both variants stay up until the guard expires, then the expiry releaser (its own session) has removed the flag and both power the idle box off  [([True, True], [True, True], False, False)]
+OK   B3c a pre-existing 2-h-old flag, no release call: after the expiry it still exists with its prior mtime, so the live check powers off (as before the job) and the creation check stays up (as before the job)  [(True, False, 7209)]
+OK   B3d an older guard's expiry releaser leaves a newer guard's flag alone; the newer guard's release still restores the original state  [True]
+OK   B3e guest shutdown (SIGTERM) before the expiry, operator release failed: the expiry releaser hands back the flag this job created, so neither variant boots again with it  [([True, True], [True, True], False, False)]
+OK   B3f guest shutdown with a pre-existing 2-h-old flag: its prior state is restored (the live check powers off, the creation check stays up, both as before the job)  [(True, False)]
+OK   Q1 idle_guard.sh stop with no pid file (a guard that never started its refresher): nothing on stderr, exit 0
+OK   B3g Kimi: OWNER is a directory, no operator release: start fails and leaves no flag, state or releaser  [{'rc': 1, 'flag': False, 'state': False, 'owner': True, 'releasers': [], 'stderr': 's/20261108T110825-m0e-v6-fffe8875bc09/scratch/tmp/tmp5knueqsj/okc_dev/NO_IDLE_SHUTDOWN.m0e3.guard is a symlink or not a regular file: refusing (nothing written)'}]
+OK   B3h Kimi: OWNER write hits ENOSPC (/dev/full), no operator release: start fails and leaves nothing  [{'rc': 1, 'flag': False, 'state': False, 'owner': True, 'releasers': [], 'stderr': 's/20261108T110825-m0e-v6-fffe8875bc09/scratch/tmp/tmp5knueqsj/okc_dev/NO_IDLE_SHUTDOWN.m0e3.guard is a symlink or not a regular file: refusing (nothing written)'}]
+OK   B3i a failed state write, no operator release: start fails and leaves no flag or releaser  [{'rc': 1, 'flag': False, 'state': False, 'owner': False, 'releasers': [], 'stderr': 'ob/jobs/20261108T110825-m0e-v6-fffe8875bc09/scratch/tmp/tmp5knueqsj/okc_dev/NO_IDLE_SHUTDOWN.m0e3 is a symlink or not a regular file: refusing (nothing written)'}]
+OK   B3j a failed pid-file write after the flag was touched, pre-existing 2-h-old flag, no operator release: start fails, the flag keeps its prior mtime, no state or releaser  [{'rc': 1, 'flag': True, 'state': False, 'owner': False, 'releasers': [], 'stderr': 's/20261108T110825-m0e-v6-fffe8875bc09/scratch/tmp/tmp5knueqsj/res_pidfile_prior/idle_guard.pid: Is a directory\nIDLE_GUARD acquisition failed and was rolled back'}]
+OK   B3j2 a failed pid-file write after the flag was created, no operator release: start fails, no flag, state or releaser; both checks power the idle box off  [{'rc': 1, 'flag': False, 'state': False, 'owner': False, 'releasers': [], 'stderr': '20261108T110825-m0e-v6-fffe8875bc09/scratch/tmp/tmp5knueqsj/res_pidfile_created/idle_guard.pid: Is a directory\nIDLE_GUARD acquisition failed and was rolled back'}]
+OK   B3k the expiry releaser never starts (setsid fails), no operator release: start fails and leaves nothing  [{'rc': 1, 'flag': False, 'state': False, 'owner': False, 'releasers': [], 'stderr': 'IDLE_GUARD the expiry releaser of 1794136599_2815143 did not start\nIDLE_GUARD acquisition failed and was rolled back'}]
+OK   B3m Kimi: OWNER takes the write but reads back empty (/dev/null), no operator release: start fails and leaves no flag, state or releaser  [{'rc': 1, 'flag': False, 'state': False, 'releasers': [], 'stdout': ''}]
+OK   B3m2 the owner id does not read back from a regular OWNER (empty read), no operator release: start fails and leaves no flag, state or releaser  [{'rc': 1, 'flag': False, 'state': False, 'releasers': []}]
+OK   B3o FLAG is a symlink: start refuses before any write; the target keeps its mtime; no state, owner or releaser  [{'rc': 1, 'target_age_s': 7212, 'state': False, 'owner': False, 'releasers': []}]
+OK   B3p OWNER is a symlink: start refuses before any write; the target's bytes are untouched; no flag or state  [{'rc': 1, 'target': "someone else's file\n", 'flag': False, 'state': False}]
+OK   B3n control: the prior mtime is unreadable after the releaser started: start fails, the flag keeps its prior mtime, no state, owner or releaser  [{'rc': 1, 'state': False, 'owner': False, 'releasers': []}]
+OK   B3l Kimi: a rollback that cannot remove STATE or FLAG keeps a valid owner and the releaser; once the fault clears, the releaser's retry releases everything, with no operator release  [{'right_after_start': {'rc': 1, 'state': True, 'flag': True, 'owner_id': '1794136625_2816306', 'releasers': [2816316]}, 'after_fault_cleared': {'flag': False, 'state': False, 'owner': False, 'releasers': []}}]
+OK   S1 run_m0e.sh (source check): the guard starts before stage 2b, until HARD_END, and the launcher refuses without it
+OK   S2 run_m0e.sh (source check): cleanup and the early EXIT trap stop the refresher; cleanup starts the delayed release
+OK   S3 session.py (source check): one bounded release call after the final fetch and before the stop sequence
+OK   S4 run_m0e.sh (source check): the early EXIT trap (tree, base, patch failures) also starts the 900-s delayed release, as cleanup does  [trap 'rm -rf "$TREE" "$SCRATCH" 2>/dev/null; bash "$M0E/box/idle_guard.sh" stop "$RESULTS" >/dev/null 2>&1; setsid nohup bash "$REPO/$M0E/box/idle_guard.sh" release 900 >/dev/null 2>&1 </dev/null & stop_watchdog' EXIT]
+OK   S5 idle_guard.sh (source check): acquisition (start) launches the expiry releaser in its own session at UNTIL + GRACE; the default grace (900 s) covers the session's recovery after the box hard end (stop_plan: 90 s)  ["guard_id": "%s", "flag_mtime": %s, "started_utc": "%s"}\n' \
+    "$FLAG" "$prior" "$EVERY" "$until" "$(( until + GRACE ))" "$id" "$(stat -c %Y "$FLAG")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    > "$res/idle_guard.json" || { abort "$id" "$pid" 1; return 1; }
+  echo "IDLE_GUARD started (prior: $prior)"]
+M0E_IDLE_GUARD_TESTS 45/45 OK
+# exit 0

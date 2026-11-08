@@ -1,0 +1,433 @@
+#!/usr/bin/env bash
+# M0e v6 box job on ONE H200: stage 2b (tiny model, serving/tools/STAGES.md) then stage 3 (real weights, the v2 smoke test
+# unchanged), in one launcher run (PREREG_m0e.md). Normally started detached by box/detached.sh; directly:
+#   bash serving/m0e_20261105_v6/box/run_m0e.sh [--fix-perms] [--image IMAGE] [--op-dir DIR] [--hard-end-epoch E] [--mode-check]
+# No VM, price, git-repository or okc action. Derived from serving/m0e_20261105_v2/box/run_m0e.sh: the same preflight, pinned
+# rp_lib.sh (clip / bounded / cap_for, identity-bound signals, watchdog, rp_verify_cleanup) and pinned hfrange.py fetcher.
+# Order (box/flow.sh): 02b_tiny (container 2b: make_tiny + verify_tiny, the overlay = the image's package + the patch, then
+# three fresh servers stock_a, stock_b, patched, each with client.py at c=1 and c=4, each gated by the stage 2b scorer;
+# teardown and handoff checks; stage 2b scorer final) -> ONLY on STAGE 2 PASS: stage 3 exactly as v2 (its own container,
+# M0e build-cache check, fetcher, NVML, 01_warm, 10_part_a, 20_part_b; m0e_score.py keeps v2's rules and bounds, v4
+# only tightens its record validation, Sol B1).
+# HARD_END = launch + STAGE2B_CAP + 960 (lowered by --hard-end-epoch); stage 3 then gets min(its start + 960, HARD_END),
+# as v2's launch + 960. No timing claim; the numerics-only exemption (no A/A, balanced order, P4 clock gate or nsys
+# pass) was GRANTED for the v5 job (Yannic, 2026-11-08); its carry-over to v6 is pending Yannic (PREREG_m0e.md section 9).
+# Exit: stage 2b not PASS -> 20 (stage 3 not run); stage 3 refused by its handoff checks -> 21; else m0e_score.py final's code
+# (0 PASS smoke, 1 FAIL, 3 INCOMPLETE, 4 fetch failed closed, 5 NOT SEPARABLE, 7 INVALID); 2 preflight refused; 143 signal;
+# 6 cleanup NOT verified (check the VM for the containers and /var/tmp/m0e_weights_* first).
+set -euo pipefail
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+M0E="serving/m0e_20261105_v6"
+RPB="serving/m0_20261104_realprobe"
+TINYT="serving/tools/tiny_muse"
+IMAGE=lmsysorg/sglang:dev-muse-spark-open
+FIX=0
+KEEP=0
+MODE_CHECK=0
+OP=""
+HARD_END_ARG=0
+# Stage 2b step caps (s). Bases (PREREG_m0e.md section 2): make_tiny 11-31 s and verify_tiny 2 s on the H200 (MEASURED,
+# h200/results/dev_20261027/session3 jobs 0089, 0117, 0100); a cold tiny server not healthy after 361 s (0118, prefill graph
+# capture 280.41 s), warm ones healthy after 81 and 87 s (0119, 0120); client runs 1.0 s and 1.3 s (0120). Caps are CLAIMED.
+S2B_SNAP=20 S2B_RUN=120 S2B_PROBE=30 S2B_MAKE=120 S2B_VERIFY=60 S2B_MD5=60 S2B_OVERLAY=240
+S2B_HEALTH=600 S2B_CLIENT=60 S2B_PROOF=30 S2B_STOP=90 S2B_ARM_MARGIN=20 S2B_GATE=20
+S2B_TD_MD5=60 S2B_TD_RM=30 S2B_TD_DOCKER=30 S2B_TD_SCRATCH=20 S2B_TD_CHECK=60 S2B_SCORE=30
+S2B_SETUP=$(( S2B_SNAP + S2B_RUN + S2B_PROBE + S2B_MAKE + S2B_VERIFY + S2B_MD5 + S2B_OVERLAY ))   # 650
+S2B_ARM=$(( S2B_HEALTH + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP ))                                   # 840, inside the driver
+S2B_TEARDOWN=$(( S2B_TD_MD5 + S2B_TD_RM + S2B_TD_DOCKER + S2B_TD_SCRATCH + S2B_TD_CHECK ))          # 200
+STAGE2B_CAP=$(( S2B_SETUP + 3 * (S2B_ARM + S2B_ARM_MARGIN + S2B_GATE) + S2B_TEARDOWN + S2B_SCORE ))  # 3520 (stop_plan.py)
+while (($#)); do
+  case "$1" in
+    --image) IMAGE="$2"; shift 2 ;;
+    --fix-perms) FIX=1; shift ;;
+    --op-dir) OP="$2"; shift 2 ;;
+    --hard-end-epoch) HARD_END_ARG="$2"; shift 2 ;;
+    --mode-check) MODE_CHECK=1; shift ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+cd "$REPO"
+[[ "$(md5sum "$RPB/box/rp_lib.sh" | awk '{print $1}')" == 229f9acb3c148d20e43a1de9ca89ea99 ]] || { echo "[m0e] rp_lib.sh pin mismatch" >&2; exit 2; }
+# shellcheck source=../../m0_20261104_realprobe/box/rp_lib.sh
+source "$RPB/box/rp_lib.sh"
+# shellcheck source=flow.sh
+source "$M0E/box/flow.sh"
+START=$(date +%s)
+HARD_END=$(( START + STAGE2B_CAP + 960 ))
+(( HARD_END_ARG > 0 && HARD_END_ARG < HARD_END )) && HARD_END=$HARD_END_ARG
+STAGE_END=$(( HARD_END - 120 ))
+WD_STATE="$(mktemp /tmp/m0e_wd_XXXXXX)"
+watchdog $$ "$(proc_start $$)" "$WD_STATE" > /dev/null 2>&1 < /dev/null &
+WD_PID=$!
+WD_START="$(proc_start "$WD_PID")"
+disown "$WD_PID" 2>/dev/null || true
+stop_watchdog() { signal_bound TERM "$WD_PID" "$WD_START"; rm -f "$WD_STATE" "$WD_STATE.log" 2>/dev/null || true; }
+trap stop_watchdog EXIT
+date -u
+echo "[m0e] repo=$REPO image=$IMAGE stage 2b cap ${STAGE2B_CAP}s, stage end $(date -u -d "@$STAGE_END" +%H:%M:%S) hard end $(date -u -d "@$HARD_END" +%H:%M:%S) UTC"
+
+# ------------------------------------------------------------------------------------------ 0. pins, GPU
+bounded 120 md5sum -c --quiet "$M0E/PINS_m0e.md5" || { echo "[m0e] PIN MISMATCH: an input differs from $M0E/PINS_m0e.md5" >&2; exit 2; }
+echo "[m0e] pins OK ($(wc -l < "$M0E/PINS_m0e.md5") files; PREREG_m0e.md sealed)"
+bounded 180 md5sum -c --quiet "$RPB/manifest/sglang_base_tree.md5" \
+  || { echo "[m0e] serving/sglang/python differs from the pinned a55ab7d5 base" >&2; exit 2; }
+command -v nvidia-smi >/dev/null || { echo "[m0e] missing: nvidia-smi" >&2; exit 2; }
+GPU="$(bounded 30 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | head -1)"
+[[ "$GPU" == *H200* ]] || { echo "[m0e] not an H200: $GPU" >&2; exit 2; }
+echo "[m0e] gpu: $GPU"
+((MODE_CHECK)) && exit 0
+
+# ------------------------------------------------------------------------------------------ 1. host preflight
+for c in docker flock timeout mktemp md5sum sha256sum df python3 find pgrep git; do command -v "$c" >/dev/null || { echo "[m0e] missing: $c" >&2; exit 2; }; done
+DOCKER=(docker)
+bounded 30 docker info >/dev/null 2>&1 || DOCKER=(sudo -n docker)
+bounded 30 "${DOCKER[@]}" info >/dev/null || { echo "[m0e] docker not usable" >&2; exit 2; }
+echo "DOCKER=${DOCKER[*]}" >> "$WD_STATE"
+bounded 30 "${DOCKER[@]}" image inspect "$IMAGE" >/dev/null || { echo "[m0e] image $IMAGE absent (never pulled here)" >&2; exit 2; }
+FREE_GB=$(df -BG --output=avail /var/tmp | tail -1 | tr -dc 0-9)
+((FREE_GB >= 30)) || { echo "[m0e] only ${FREE_GB} GB free on /var/tmp (tiny model 3 GB + overlay, then the 25-GB weight scratch)" >&2; exit 2; }
+mkdir -p h200/results 2>/dev/null || true
+probe="$(mktemp -d "$REPO/h200/results/.m0e_probe_XXXXXX" 2>/dev/null)" || probe=""
+if [[ -z "$probe" || ( -e h200/results/.gpu.lock && ! -w h200/results/.gpu.lock ) ]]; then
+  if ((FIX)); then
+    bounded 20 sudo -n chown "$(id -u):$(id -g)" h200/results
+    [[ -e h200/results/.gpu.lock ]] && bounded 20 sudo -n chown "$(id -u):$(id -g)" h200/results/.gpu.lock
+    probe="$(mktemp -d "$REPO/h200/results/.m0e_probe_XXXXXX")"
+  else
+    echo "[m0e] h200/results or its .gpu.lock not writable by $(id -un); rerun with --fix-perms" >&2; exit 2
+  fi
+fi
+rmdir "$probe"
+
+# ------------------------------------------------------------------------------------------ 2. results, tree, scratch
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+RESULTS="$(mktemp -d "$REPO/h200/results/m0e_${STAMP}_XXXXXX")"     # a fresh directory every run, never reused
+[[ -z "$(ls -A "$RESULTS")" ]] || { echo "[m0e] results dir not empty" >&2; exit 2; }
+TREE="$(mktemp -d /tmp/m0e_tree_XXXXXX)"
+SCRATCH="$(mktemp -d /var/tmp/m0e_weights_XXXXXX)"     # real weights live ONLY here; stage 2b's tiny model and overlay too, removed before stage 3
+S2B="$SCRATCH/stage2b"
+printf 'RESULTS=%s\nSCRATCH=%s\nKEEP=%s\nTREE=%s\n' "$RESULTS" "$SCRATCH" "$KEEP" "$TREE" >> "$WD_STATE"
+[[ -n "$OP" ]] && printf '%s\n' "$RESULTS" > "$OP/results_path"
+# The box's own idle auto-shutdown ignores run.lock and would power the VM off in a GPU-free gap of this up-to-76-min job
+# (box/idle_guard.sh has the source lines); keep its documented flag fresh until HARD_END, or refuse to run. The guard's
+# own expiry releaser (started with it) hands the flag back at HARD_END + 900 s on any path; an early exit (tree, base or
+# patch failure, before cleanup() exists) also starts the 900-s delayed release, as cleanup does (v4, Sol B3).
+bash "$M0E/box/idle_guard.sh" start "$RESULTS" "$HARD_END" > "$RESULTS/idle_guard.log" 2>&1 \
+  || { echo "[m0e] the idle guard could not be set: refusing to run without it" >&2; exit 2; }
+trap 'rm -rf "$TREE" "$SCRATCH" 2>/dev/null; bash "$M0E/box/idle_guard.sh" stop "$RESULTS" >/dev/null 2>&1; setsid nohup bash "$REPO/$M0E/box/idle_guard.sh" release 900 >/dev/null 2>&1 </dev/null & stop_watchdog' EXIT
+mkdir -p "$TREE/python" "$RESULTS/fetch" "$RESULTS/02b_tiny" "$S2B"
+bounded 120 cp -r serving/sglang/python/sglang "$TREE/python/"
+# v3 fix (inherited v2 launcher bug): serving/sglang's working tree, which the session syncs, still carries the M0d overlay
+# (environ.py, muse_spark_fp4_moe.py, quantization/muse_spark_nvfp4_moe.py modified; moe/muse_spark_fast_moe.py added; git
+# status 2026-11-06) and sglang_base_tree.md5 deliberately omits those files. Restore the pinned a55ab7d5 originals, drop
+# M0d's module, and require the exact a55ab7d5 file list before the patch is applied.
+# The box's copy also keeps files of earlier syncs (rsync never deletes) and lacks a55ab7d5's one symlink (never synced):
+# remove every file a55ab7d5 does not have, recreate its symlinks, then the list must be exact.
+while read -r _ f; do cp "$M0E/manifest/base_a55ab7d5/$f" "$TREE/$f"; done < "$M0E/manifest/base_a55ab7d5.md5"
+find "$TREE/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$TREE/##" | LC_ALL=C sort > "$RESULTS/tree_files_copied.txt"
+LC_ALL=C comm -23 "$RESULTS/tree_files_copied.txt" "$M0E/manifest/a55ab7d5_files.txt" > "$RESULTS/tree_files_removed.txt"
+while read -r f; do rm -f "$TREE/$f"; done < "$RESULTS/tree_files_removed.txt"
+while IFS=$'\t' read -r f target; do [[ -L "$TREE/$f" && "$(readlink "$TREE/$f")" == "$target" ]] || { rm -rf "$TREE/$f"; ln -s "$target" "$TREE/$f"; }; done < "$M0E/manifest/a55ab7d5_symlinks.tsv"
+find "$TREE/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$TREE/##" | LC_ALL=C sort > "$RESULTS/tree_files_before_patch.txt"
+cmp -s "$RESULTS/tree_files_before_patch.txt" "$M0E/manifest/a55ab7d5_files.txt" \
+  || { echo "[m0e] the base tree's file list is not a55ab7d5's (manifest/a55ab7d5_files.txt)" >&2; exit 2; }
+( cd "$TREE" && bounded 60 md5sum -c --quiet "$REPO/$M0E/manifest/base_a55ab7d5.md5" ) || { echo "[m0e] base originals differ" >&2; exit 2; }
+( cd "$TREE" && bounded 60 git apply --whitespace=error-all "$REPO/$M0E/patch.diff" ) || { echo "[m0e] the M0e patch does not apply to the base" >&2; exit 2; }
+( cd "$TREE" && bounded 60 md5sum -c --quiet "$REPO/$M0E/manifest/tree_m0e.md5" ) || { echo "[m0e] the patched tree differs from manifest/tree_m0e.md5" >&2; exit 2; }
+cp "$M0E/manifest/tree_m0e.md5" "$RESULTS/tree_m0e.md5"
+C2B="m0e2b_$$_$(date +%s)"      # stage 2b's container; the stage 3 container gets its own name later
+CNAME="$C2B"
+echo "CNAME=$CNAME" >> "$WD_STATE"
+stop_fetcher() {
+  local pid="" st="" n
+  { read -r pid st < "$RESULTS/fetch/fetcher.pid"; } 2>/dev/null || true
+  signal_bound TERM "$pid" "$st"
+  n="$(clip 30)"
+  for _ in $(seq 1 "$n"); do same_proc "$pid" "$st" || break; sleep 1; done
+  signal_bound KILL "$pid" "$st"
+  same_proc "$pid" "$st" || rm -f "$RESULTS/fetch/fetcher.pid" 2>/dev/null || true
+}
+CLEANUP_VERIFIED=0
+cleanup() {  # idempotent, each step clipped to HARD_END: scratch first, both containers removed by name, then rp_verify_cleanup
+  trap - EXIT
+  stop_fetcher
+  [[ -n "${NVML_PID:-}" ]] && signal_bound TERM "$NVML_PID" "$NVML_START"
+  local c n
+  for n in "$C2B" "$CNAME"; do   # root-owned files under SCRATCH are removed from inside the containers first
+    c="$(clip 20)"; (( c > 0 )) && timeout --signal=KILL "$c" "${DOCKER[@]}" exec "$n" rm -rf "$S2B" >/dev/null 2>&1 || true
+  done
+  if [[ -n "${SCRATCH:-}" && -d "${SCRATCH:-}" ]]; then
+    du -sb "$SCRATCH" 2>/dev/null | awk '{print "scratch_bytes_before_delete=" $1}' > "$RESULTS/scratch_removed.txt" || true
+    c="$(clip 40)"; (( c > 0 )) && { timeout --signal=KILL "$c" rm -rf "$SCRATCH" 2>/dev/null || timeout --signal=KILL "$(clip 10)" sudo -n rm -rf "$SCRATCH" 2>/dev/null || true; }
+    [[ -e "$SCRATCH" ]] && echo "scratch_removed=NO ($SCRATCH)" >> "$RESULTS/scratch_removed.txt" || echo "scratch_removed=yes" >> "$RESULTS/scratch_removed.txt"
+  fi
+  for n in "$C2B" "$CNAME"; do
+    c="$(clip 20)"; (( c > 0 )) && timeout --signal=KILL "$c" "${DOCKER[@]}" exec "$n" chown -R "$(id -u):$(id -g)" "$RESULTS" >/dev/null 2>&1 || true
+    c="$(clip 20)"; (( c > 0 )) && timeout --signal=KILL "$c" "${DOCKER[@]}" rm -f "$n" >/dev/null 2>&1 || true
+  done
+  if [[ -n "$(find "$RESULTS" -not -user "$(id -u)" -print -quit 2>/dev/null)" ]]; then
+    c="$(clip 15)"; (( c > 0 )) && timeout --signal=KILL "$c" sudo -n chown -R "$(id -u):$(id -g)" "$RESULTS" 2>/dev/null || true
+  fi
+  [[ -n "${TREE:-}" ]] && timeout --signal=KILL "$(( $(clip 10) > 0 ? $(clip 10) : 1 ))" rm -rf "$TREE" 2>/dev/null || true
+  # rp_verify_cleanup asks the daemon about CNAME (the stage 3 container, or the stage 2b one if stage 3 never ran);
+  # the stage 2b container's absence is asked here too and recorded beside the receipt.
+  c="$(clip 10)"
+  if (( c > 0 )) && [[ -z "$(timeout --signal=KILL "$c" "${DOCKER[@]}" ps -a -q --filter "name=^${C2B}\$" 2>/dev/null)" ]]; then
+    echo "absent" > "$RESULTS/02b_tiny/container_final.txt"
+  else
+    echo "PRESENT_OR_UNKNOWN" > "$RESULTS/02b_tiny/container_final.txt"
+  fi
+  if rp_verify_cleanup launcher && [[ "$(cat "$RESULTS/02b_tiny/container_final.txt")" == absent ]]; then CLEANUP_VERIFIED=1; else CLEANUP_VERIFIED=0; fi
+  # stop refreshing the idle flag; it stays fresh for the session's fetch, which hands it back before the stop; a detached
+  # delayed release hands it back anyway if the VM is still up 15 min later
+  bash "$M0E/box/idle_guard.sh" stop "$RESULTS" > /dev/null 2>&1 || true
+  setsid nohup bash "$REPO/$M0E/box/idle_guard.sh" release 900 > /dev/null 2>&1 < /dev/null &
+  return 0
+}
+on_signal() { echo "[m0e] signal: cleaning up (bounded)" >&2; cleanup; ((CLEANUP_VERIFIED)) && { stop_watchdog; exit 143; }; exit 6; }
+on_exit() { local rc=$?; cleanup; if ((CLEANUP_VERIFIED)); then stop_watchdog; exit "$rc"; fi; exit 6; }
+trap on_signal INT TERM
+trap on_exit EXIT
+chmod 0755 "$TREE"
+{
+  echo "utc=$STAMP"; echo "host=$(hostname)"; echo "user=$(id -un)"; echo "gpu=$GPU"
+  echo "image=$(bounded 30 "${DOCKER[@]}" image inspect -f '{{.Id}}' "$IMAGE")"
+  echo "scratch=$SCRATCH"; echo "tree=$TREE"; echo "start_epoch=$START"; echo "stage_end_epoch=$STAGE_END"; echo "hard_end_epoch=$HARD_END"
+  echo "stage2b_cap_s=$STAGE2B_CAP"; echo "container_2b=$C2B"; echo "watchdog_pid=$WD_PID"; echo "watchdog_start=$WD_START"
+} > "$RESULTS/batch_env.txt"
+cp "$M0E/PINS_m0e.md5" "$RESULTS/PINS_m0e.md5"
+md5sum "$M0E/patch.diff" | awk '{print $1}' > "$RESULTS/patch_md5.txt"
+echo "[m0e] results=$RESULTS"
+exec 9>>"$REPO/h200/results/.gpu.lock"
+flock -w 60 9 || { echo "[m0e] the GPU lock is held by another job: refusing to share the GPU" >&2; exit 2; }
+
+# ------------------------------------------------------------------------------------------ 3. stage 2b steps (tiny model)
+D2B="$RESULTS/02b_tiny"
+T2B_END=$(( $(date +%s) + STAGE2B_CAP ))
+(( T2B_END > HARD_END - 960 )) && T2B_END=$(( HARD_END - 960 ))
+T2B_ARMS_END=$(( T2B_END - S2B_TEARDOWN - S2B_SCORE ))     # teardown and the final scorer keep their reserve
+echo "t2b_end_epoch=$T2B_END" >> "$RESULTS/batch_env.txt"
+X2B=("${DOCKER[@]}" exec "$C2B")
+c2b() { local s; s="$(clip "$1" "$T2B_END")"; shift; (( s > 0 )) || return 124; timeout --signal=KILL "$s" "$@"; }
+c2a() { local s; s="$(clip "$1" "$T2B_ARMS_END")"; shift; (( s > 0 )) || return 124; timeout --signal=KILL "$s" "$@"; }
+
+s2b_setup() {
+  local rc
+  echo "[m0e] stage 2b: setup $(date -u +%H:%M:%S)"
+  c2a "$S2B_SNAP" python3 -I "$M0E/box/stage2b_handoff.py" snapshot --out "$D2B/host_before.json" --docker "${DOCKER[*]}" --container "$C2B" \
+    --scratch "$S2B" > /dev/null 2>&1 || true
+  md5sum "$TINYT/make_tiny.py" "$TINYT/st_io.py" "$TINYT/verify_tiny.py" "$TINYT/launch_tiny.sh" "$TINYT/client.py" > "$D2B/tools_md5.txt"
+  set +e
+  c2a "$S2B_RUN" "${DOCKER[@]}" run -d --pull=never --name "$C2B" --gpus all --ipc=host --ulimit memlock=-1 \
+    -v "$REPO:$REPO:ro" -v "$RESULTS:$RESULTS" -v "$TREE:$TREE:ro" -v "$S2B:$S2B" -w "$REPO" \
+    "$IMAGE" sleep infinity > "$D2B/container_id.txt" 2> "$D2B/container_run.err"
+  rc=$?; echo "$rc" > "$D2B/container_run.rc"; ((rc == 0)) || { set -e; return 1; }
+  c2a "$S2B_PROBE" "${X2B[@]}" env -u PYTHONPATH python3 -c "import os, sglang; print(os.path.dirname(os.path.realpath(sglang.__file__)))" \
+    > "$D2B/image_pkg.txt" 2> "$D2B/image_pkg.err"
+  rc=$?; echo "$rc" > "$D2B/image_pkg.rc"; ((rc == 0)) || { set -e; return 1; }
+  c2a "$S2B_MAKE" "${X2B[@]}" python3 "$TINYT/make_tiny.py" --out "$S2B/tiny" > "$D2B/make_tiny.log" 2>&1
+  rc=$?; echo "$rc" > "$D2B/make_tiny.rc"; ((rc == 0)) || { set -e; return 1; }
+  c2a "$S2B_VERIFY" "${X2B[@]}" python3 "$TINYT/verify_tiny.py" "$S2B/tiny" > "$D2B/verify_tiny.log" 2>&1
+  rc=$?; echo "$rc" > "$D2B/verify_tiny.rc"; ((rc == 0)) || { set -e; return 1; }
+  c2a "$S2B_MD5" "${X2B[@]}" bash -c "cd '$S2B/tiny' && md5sum *" > "$D2B/tiny_md5_before.txt" 2>&1
+  rc=$?; ((rc == 0)) || { set -e; return 1; }
+  c2a "$S2B_OVERLAY" "${X2B[@]}" python3 -I "$M0E/box/make_overlay_m0e.py" --patch "$REPO/$M0E/patch.diff" --out "$S2B/overlay" \
+    --expect-tree "$TREE/python" --record "$D2B/overlay.json" > "$D2B/overlay.log" 2>&1
+  rc=$?; echo "$rc" > "$D2B/overlay.rc"; set -e
+  ((rc == 0))
+}
+
+s2b_arm() {  # ARM: one fresh server and its client runs, inside container 2b (the driver records; the scorer judges)
+  local arm="$1" s rc extra=()
+  s="$(clip $(( S2B_ARM + S2B_ARM_MARGIN )) $(( T2B_ARMS_END - S2B_GATE )))"
+  # the health window is what is left after the fixed client / proof / stop allowances; at least 60 s or the arm is not run
+  (( s >= S2B_ARM_MARGIN + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP + 60 )) \
+    || { mkdir -p "$D2B/$arm"; echo "not run: no time left before the stage 2b end" > "$D2B/$arm/not_run"; return 1; }
+  [[ "$arm" == patched ]] && extra=(--overlay-pkg "$S2B/overlay/python/sglang" --pythonpath "$S2B/overlay/python")
+  echo "[m0e] stage 2b: arm $arm, cap ${s}s, start $(date -u +%H:%M:%S)"
+  set +e
+  timeout --signal=KILL "$s" "${X2B[@]}" python3 -u "$M0E/box/stage2b_arm.py" --arm "$arm" --out "$D2B/$arm" --model "$S2B/tiny" \
+    --image-pkg "$(cat "$D2B/image_pkg.txt")" --health-s $(( s - S2B_ARM_MARGIN - 2 * S2B_CLIENT - S2B_PROOF - S2B_STOP )) \
+    --client-s "$S2B_CLIENT" --stop-s "$S2B_STOP" "${extra[@]}" > "$D2B/$arm.driver.log" 2>&1
+  rc=$?; set -e
+  echo "$rc" > "$D2B/$arm.driver.rc"
+  echo "[m0e] stage 2b: arm $arm exit $rc, end $(date -u +%H:%M:%S)"
+  return "$rc"
+}
+
+s2b_gate_arm() {  # ARM: the scorer's per-arm checks; a failure ends stage 2b (no later arm starts)
+  local rc
+  set +e
+  c2b "$S2B_GATE" python3 -I "$M0E/box/stage2b_score.py" arm --results "$RESULTS" --arm "$1" > "$D2B/$1.gate.log" 2>&1
+  rc=$?; set -e
+  echo "[m0e] stage 2b: arm $1 gate exit $rc: $(tail -1 "$D2B/$1.gate.log")"
+  return "$rc"
+}
+
+s2b_skip_rest() {  # ARM that failed: every later arm is recorded as not run
+  local a after=0
+  for a in $S2B_ARMS; do
+    if ((after)); then mkdir -p "$D2B/$a"; echo "not run: arm $1 failed its stage 2b checks" > "$D2B/$a/not_run"; fi
+    [[ "$a" == "$1" ]] && after=1
+  done
+  return 0
+}
+
+s2b_teardown() {  # servers, tiny model, overlay and container 2b gone; then the host-side handoff record
+  local c
+  echo "[m0e] stage 2b: teardown $(date -u +%H:%M:%S)"
+  set +e
+  c2b "$S2B_TD_MD5" "${X2B[@]}" bash -c "cd '$S2B/tiny' 2>/dev/null && md5sum *" > "$D2B/tiny_md5_after.txt" 2>&1
+  c2b "$S2B_TD_RM" "${X2B[@]}" rm -rf "$S2B/tiny" "$S2B/overlay" >/dev/null 2>&1
+  c2b "$S2B_TD_DOCKER" "${DOCKER[@]}" rm -f "$C2B" > "$D2B/container_rm.log" 2>&1
+  c2b $(( S2B_TD_SCRATCH / 2 )) rm -rf "$S2B" 2>/dev/null
+  [[ -e "$S2B" ]] && c2b $(( S2B_TD_SCRATCH / 2 )) sudo -n rm -rf "$S2B" 2>/dev/null
+  c2b "$S2B_TD_CHECK" python3 -I "$M0E/box/stage2b_handoff.py" check --out "$D2B/handoff.json" --docker "${DOCKER[*]}" --container "$C2B" \
+    --scratch "$S2B" --before "$D2B/host_before.json" > "$D2B/handoff.log" 2>&1
+  set -e
+  return 0
+}
+
+s2b_score_final() {
+  local rc
+  set +e
+  c2b "$S2B_SCORE" python3 -I "$M0E/box/stage2b_score.py" final --results "$RESULTS" > "$D2B/score.log" 2>&1
+  rc=$?; set -e
+  echo "[m0e] stage 2b scorer exit $rc: $(tail -1 "$D2B/score.log")"
+  return "$rc"
+}
+
+# ------------------------------------------------------------------------------------------ 4. stage 3 (v2, unchanged rules)
+s3_not_run() {
+  mkdir -p "$RESULTS/30_stage3"
+  if [[ "${STAGE2B:-FAIL}" != PASS ]]; then
+    echo "not run: stage 2b did not pass (02b_tiny/score.json); no weights fetched, no stage 3 container" > "$RESULTS/30_stage3/not_run"
+  else
+    echo "not run: the stage 3 handoff checks refused (30_stage3/handoff.json)" > "$RESULTS/30_stage3/not_run"
+  fi
+  echo "[m0e] stage 3: $(cat "$RESULTS/30_stage3/not_run")"
+}
+
+s3_handoff_ok() {  # right before stage 3: the stage 2b container, servers and GPU memory are gone (host view, recorded)
+  mkdir -p "$RESULTS/30_stage3"
+  bounded 60 python3 -I "$M0E/box/stage2b_handoff.py" check --out "$RESULTS/30_stage3/handoff.json" --docker "${DOCKER[*]}" \
+    --container "$C2B" --scratch "$S2B" --before "$D2B/host_before.json" --require-clean > "$RESULTS/30_stage3/handoff.log" 2>&1
+}
+
+s3_run() {
+  local T3S H3 rc
+  T3S=$(date +%s)
+  H3=$(( T3S + 960 ))
+  (( H3 < HARD_END )) && HARD_END=$H3
+  STAGE_END=$(( HARD_END - 120 ))
+  echo "stage3_start_epoch=$T3S" >> "$RESULTS/batch_env.txt"; echo "stage3_hard_end_epoch=$HARD_END" >> "$RESULTS/batch_env.txt"
+  echo "[m0e] stage 3: start $(date -u +%H:%M:%S), stage end $(date -u -d "@$STAGE_END" +%H:%M:%S), hard end $(date -u -d "@$HARD_END" +%H:%M:%S)"
+  FREE_GB=$(df -BG --output=avail /var/tmp | tail -1 | tr -dc 0-9)
+  ((FREE_GB >= 25)) || { echo "not run: only ${FREE_GB} GB free on /var/tmp after stage 2b" > "$RESULTS/30_stage3/not_run"; return 0; }
+  CNAME="m0e_$$_$(date +%s)"
+  echo "CNAME=$CNAME" >> "$WD_STATE"
+  echo "container=$CNAME" >> "$RESULTS/batch_env.txt"
+  bounded 120 "${DOCKER[@]}" run -d --pull=never --name "$CNAME" --gpus all --ipc=host \
+    -v "$REPO:$REPO:ro" -v "$RESULTS:$RESULTS" -v "$TREE:$TREE:ro" -v "$SCRATCH:$SCRATCH:ro" -w "$REPO" \
+    -e PYTHONPATH="$TREE/python" -e RP_SCRATCH="$SCRATCH" -e RP_FETCH_DIR="$RESULTS/fetch" \
+    "$IMAGE" sleep infinity > "$RESULTS/container_id.txt"
+  EXEC=("${DOCKER[@]}" exec "$CNAME")
+  bounded 30 "${EXEC[@]}" bash -c "touch '$RESULTS/.container_probe' && rm '$RESULTS/.container_probe'" \
+    || { echo "[m0e] the container cannot write the results dir" >&2; exit 2; }
+  bounded 30 "${EXEC[@]}" python3 -c "import sglang.srt.layers.moe.muse_spark_wgs.build as b, hashlib; \
+print(hashlib.sha256(b.cuda_source().encode()).hexdigest())" > "$RESULTS/cuda_sha256.txt"
+  [[ "$(cat "$RESULTS/cuda_sha256.txt")" == 2db4a3d21f1749b30023520bc98abe5d71ad13d96af195c54c8279e9a94ec527 ]] \
+    || { echo "[m0e] the container's assembled CUDA is not M0d's" >&2; exit 2; }
+  # A fresh container carries no M0e build cache: the warm-up must build both libraries itself (v2 scorer: 2 builds).
+  # (M0e's load_inline uses torch's default build root: $TORCH_EXTENSIONS_DIR or ~/.cache/torch_extensions[/<py>_<cu>].)
+  bounded 30 "${EXEC[@]}" python3 -c "import glob, os; from torch.utils.cpp_extension import get_default_build_root as r; \
+root = r(); hits = glob.glob(os.path.join(root, 'sgl_msfm_m0d_*')) + glob.glob(os.path.join(root, '*', 'sgl_msfm_m0d_*')); \
+print('ROOT', root); [print('HIT', h) for h in hits]; print('CHECKED')" > "$RESULTS/30_stage3/m0e_build_dirs_before_warm.txt" 2>&1 || true
+  if ! grep -qx CHECKED "$RESULTS/30_stage3/m0e_build_dirs_before_warm.txt" || grep -q '^HIT ' "$RESULTS/30_stage3/m0e_build_dirs_before_warm.txt"; then
+    echo "not run: the fresh stage 3 container has an M0e build directory, or the check did not complete" > "$RESULTS/30_stage3/not_run"
+    return 0
+  fi
+  # ---- from here on: v2 section 3 and 4, unchanged except their position after the container (fetch starts after the checks)
+  ( set +e; python3 -I "$RPB/box/hfrange.py" fetch --plan "$M0E/manifest/fetch_plan.json" --manifest "$RPB/manifest/PINNED_MANIFEST.json" \
+      --scratch "$SCRATCH" --state-dir "$RESULTS/fetch" --cap-bytes 25000000000 --deadline-epoch $(( STAGE_END - 300 )) --workers 8 --rps 6 \
+      > "$RESULTS/fetch/fetcher.log" 2>&1; echo $? > "$RESULTS/fetch/fetcher.exitcode" ) &
+  echo "[m0e] fetcher started"
+  # NVML memory sampler (report; the scorer requires it): 500 ms, bounded by HARD_END, identity-bound stop at cleanup.
+  timeout --signal=TERM "$(( HARD_END - $(date +%s) ))" nvidia-smi --query-gpu=timestamp,memory.used,memory.total,utilization.gpu \
+    --format=csv,noheader -lms 500 > "$RESULTS/nvml_memory.csv" 2>&1 &
+  NVML_PID=$!; NVML_START="$(proc_start "$NVML_PID")"
+  m0e_stage 01_warm 420 warm 30
+  set +e
+  bounded 30 python3 -I "$M0E/box/m0e_score.py" warm --results "$RESULTS" > "$RESULTS/01_warm/score.log" 2>&1
+  wrc=$?
+  set -e
+  arc=3
+  if (( wrc == 0 )); then
+    m0e_stage 10_part_a 240 part_a 25
+    set +e
+    bounded 60 python3 -I "$M0E/box/m0e_score.py" part-a --results "$RESULTS" > "$RESULTS/10_part_a/score.log" 2>&1
+    arc=$?
+    set -e
+  else
+    echo "[m0e] warm-up not clean (scorer exit $wrc): Part A and Part B do not run"
+    mkdir -p "$RESULTS/10_part_a"; echo "skipped: warm-up scorer exit $wrc" > "$RESULTS/10_part_a/skipped"
+  fi
+  echo "[m0e] part A scorer exit $arc: $(tail -1 "$RESULTS/10_part_a/score.log")"
+  if (( arc == 0 )); then
+    m0e_stage 20_part_b 420 part_b 25 --bounds "$RESULTS/10_part_a/small_bounds.json" --bounds-sha256 "$(cat "$RESULTS/10_part_a/small_bounds.sha256")"
+  else
+    mkdir -p "$RESULTS/20_part_b"; echo "skipped: part A scorer exit $arc (no separable, valid small-build bounds)" > "$RESULTS/20_part_b/skipped"
+  fi
+  stop_fetcher
+  echo "[m0e] fetcher: $(tail -1 "$RESULTS/fetch/fetcher.log" 2>/dev/null | cut -c1-240)"
+  S3_RAN=1
+}
+
+m0e_stage() {  # DIR NOMINAL_CAP_S STAGE MARGIN_S [ARGS...]: one probe stage in the container (TERM cap inside, KILL outside)
+  local d="$1" nominal="$2" name="$3" margin="$4" cap rc
+  shift 4
+  cap="$(cap_for "$nominal")"
+  if (( cap == 0 )); then mkdir -p "$RESULTS/$d"; echo "skipped: no time left before the stage end" > "$RESULTS/$d/skipped"; return 0; fi
+  mkdir -p "$RESULTS/$d/run"
+  echo "[m0e] stage $name: cap ${cap}s, start $(date -u +%H:%M:%S)"
+  set +e
+  timeout --signal=KILL $(( cap + 25 )) "${EXEC[@]}" timeout --signal=TERM --kill-after=15s "${cap}s" \
+    python3 -u "$M0E/box/m0e_probe.py" "$name" --out "$RESULTS/$d/run" --budget-s $(( cap - margin )) "$@" > "$RESULTS/$d/$name.log" 2>&1
+  rc=$?
+  set -e
+  echo "$rc" > "$RESULTS/$d/exitcode"
+  if (( rc == 124 || rc == 137 )); then bounded 10 "${EXEC[@]}" pkill -9 -f msfm_build_child >/dev/null 2>&1 || true; fi
+  echo "[m0e] stage $name: exit $rc, end $(date -u +%H:%M:%S)"
+  return 0
+}
+
+# ------------------------------------------------------------------------------------------ 5. cleanup, verdicts (host, stdlib)
+S3_RAN=0
+final_cleanup() {
+  cleanup
+  trap - EXIT INT TERM
+  ((CLEANUP_VERIFIED)) && stop_watchdog
+  return 0
+}
+
+final_verdicts() {
+  local src=none vrc
+  set +e
+  if ((S3_RAN)); then
+    bounded 60 python3 -I "$M0E/box/m0e_score.py" final --results "$RESULTS" 2>&1 | tee "$RESULTS/summary.log"
+    src=${PIPESTATUS[0]}
+  fi
+  bounded 30 python3 -I "$M0E/box/verdicts.py" --results "$RESULTS" --stage3-exit "$src" 2>&1 | tee "$RESULTS/verdicts.log"
+  vrc=${PIPESTATUS[0]}
+  set -e
+  date -u
+  echo "[m0e] results=$RESULTS job_exit=$vrc cleanup_verified=$CLEANUP_VERIFIED elapsed $(( $(date +%s) - START )) s"
+  if ((CLEANUP_VERIFIED == 0)); then
+    echo "[m0e] CLEANUP NOT VERIFIED: $(cat "$RESULTS/cleanup_receipt.json" 2>/dev/null): check the VM's containers and weight scratch NOW (exit 6)" >&2
+    exit 6
+  fi
+  exit "$vrc"
+}
+
+flow_main
