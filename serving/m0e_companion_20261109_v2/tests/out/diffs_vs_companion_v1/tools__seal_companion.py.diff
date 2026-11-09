@@ -1,0 +1,262 @@
+--- companion-v1/tools/seal_companion.py (path read as ours)
++++ v2/tools/seal_companion.py
+@@ -24,6 +24,13 @@
+   box/operator/SESSION_DIFF.md  v16's text with one inserted section (17);
+   tests/test_idle_guard.py  v16's text with its one stage marker string replaced;
+   tests/test_stop_plan.py, tests/dryrun_flow.py, PREREG_m0e.md: rewritten (diffs written).
++Companion v2 (Sol's re-check of companion v1): box/operator/session.py moves from V16 to CHANGED. It must be v16's text plus
++exactly the v2 hunks: every textual difference inside the two v2 regions (the command wrapper; the fuse statement), the new
++top-level functions exactly members / kill_left / end_group / run_group, cmd()'s signature unchanged and its command run
++through run_group(), and the rendered fuse script v16's prefix plus fuse_call stop 170/180 and status 55/60. Every file
++outside V2_CHANGED / V2_NEW is companion v1's bytes (its path read as ours; the real-pytest recordings byte for byte), and
++companion v1 still matches its seals. A reviewer's REVIEW_*.md is outside the seal. Diffs against v16 go to
++tests/out/diffs/, against companion v1 to tests/out/diffs_vs_companion_v1/.
+ Also: patch.diff is 8c74d628 and v16's bytes; PREREG records decision G and the GO verbatim; the v16, report-only v1-v3 and
+ companion packets still match their own seals; no __pycache__ / .pyc here. Then writes PINS_m0e.md5 (pin_list(): every input
+ the launcher reads) and MD5SUMS_m0e (every file except REPORT.md, MD5SUMS_m0e and tests/out/), verifies both, and prints the
+@@ -42,6 +49,25 @@
+ REL = PKT.relative_to(REPO).as_posix()
+ V16 = REPO / "serving/m0e_20261109_v16"
+ COMP = REPO / "serving/m0e_reshape_20261109_v4_companion"
++V1 = REPO / "serving/m0e_companion_20261109"
++V1_PATH = "m0e_companion_20261109"
++V1_SEALS = {"PREREG_m0e.md": "900fd9b4be72754a7abc366c6f8fd1a2", "PINS_m0e.md5": "80a7b3bda753d91a934d1b0818dc61be",
++            "MD5SUMS_m0e": "22baf651a376ff78ea266bbca2fdfec0"}
++# Companion v2 (Sol's re-check of companion v1): the files v2 changes or adds against companion v1. Every other file must be
++# companion v1's bytes (its packet path read as ours; the real-pytest recordings byte for byte).
++V2_CHANGED = ["box/operator/session.py", "box/operator/SESSION_DIFF.md", "tools/desk_companion.py", "tools/seal_companion.py",
++              "tests/test_desk_companion.py", "tests/test_stop_plan.py", "tests/dryrun_launcher.py", "tests/run_suites.sh",
++              "tests/test_seal_rules.py", "PREREG_m0e.md"]
++V2_NEW = ["tests/test_operator_procs.py"]
++# session.py = v16 + exactly these hunks (findings 2 and 3): the allowed v2 regions, each from an anchor line to an end anchor
++SESSION_REGIONS = [("# Companion v2 (Sol's re-check of companion v1, finding 2;", "def must(label,args,timeout=30,data=None):"),
++                   ("    # Companion v2 (Sol's finding 3; inherited from v16)", "    # This is the unchanged recovery fuse shape")]
++SESSION_V16_REGIONS = [("def cmd(label,args,timeout=30,data=None):", "def must(label,args,timeout=30,data=None):"),
++                       ("    emergency.write_text(", "    # This is the unchanged recovery fuse shape")]
++SESSION_NEW_FUNCS = ["members", "kill_left", "end_group", "run_group"]
++V2_ROUND = ("Issues 2-3 are inherited from v16. Fix them HERE only; never edit v16 (it already ran). Note in REPORT that any "
++            "future main job must take the same fix.")
++V2_GO = "The GO carries over (standing rule)."
+ NEW_PATH, V16_PATH = "m0e_companion_20261109_v2", "m0e_20261109_v16"
+ PATCH_MD5 = "8c74d628c594bf6cc44854312005b360"
+ CUDA_SHA256 = "b3a158cece92cfef99bc788c259fa288966034465a9573259c8c95c32bff1ab9"
+@@ -54,23 +80,27 @@
+                                                    "PINS.md5": "1cd071e2fa8c3c06d71dbe4702449df3",
+                                                    "MD5SUMS": "6db2223039751f75962356dc7fc803bf"},
+     COMP: {"MD5SUMS": None},
++    REPO / "serving/m0e_companion_20261109": {"PREREG_m0e.md": "900fd9b4be72754a7abc366c6f8fd1a2",
++                                              "PINS_m0e.md5": "80a7b3bda753d91a934d1b0818dc61be",
++                                              "MD5SUMS_m0e": "22baf651a376ff78ea266bbca2fdfec0"},
+ }
+ V16_FILES = [
+     "box/detached.sh", "box/idle_guard.py", "box/operator/SYNC_FILES.txt", "box/operator/check_pins.template.sh",
+     "box/operator/host_memory.sh", "box/operator/paths.template.json", "box/operator/remote_preflight.sh",
+-    "box/operator/session.py", "manifest/a55ab7d5_files.txt", "manifest/a55ab7d5_symlinks.tsv", "manifest/base_a55ab7d5.md5",
++    "manifest/a55ab7d5_files.txt", "manifest/a55ab7d5_symlinks.tsv", "manifest/base_a55ab7d5.md5",
+     "manifest/base_a55ab7d5/python/sglang/srt/environ.py", "manifest/base_a55ab7d5/python/sglang/srt/layers/muse_spark_fp4_moe.py",
+     "manifest/base_a55ab7d5/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py", "manifest/tree_m0e.md5",
+     "patch.diff", "tests/make_tree.sh", "tests/test_operator_paths.py"]
+-CHANGED = ["box/run_m0e.sh", "box/flow.sh", "box/operator/stop_plan.py", "box/operator/SESSION_DIFF.md",
++CHANGED = ["box/run_m0e.sh", "box/flow.sh", "box/operator/stop_plan.py", "box/operator/SESSION_DIFF.md", "box/operator/session.py",
+            "tests/test_idle_guard.py", "tests/test_stop_plan.py", "tests/dryrun_flow.py", "PREREG_m0e.md"]
+ NEW = ["manifest/companion_tests.md5", "manifest/companion_gpu_cases.txt", "manifest/companion_cpu_cases.txt",
+        "tools/desk_companion.py", "tools/seal_companion.py", "tests/test_desk_companion.py", "tests/dryrun_launcher.py",
+        "tests/record_real_pytest.sh", "tests/run_suites.sh", "tests/check_prep_permissions.py", "tests/test_seal_rules.py",
++       "tests/test_operator_procs.py",
+        "tests/fixtures/real_pytest/env.txt"] + [f"tests/fixtures/real_pytest/{r}/{f}" for r in ("gpu", "cpu", "probe")
+                                                  for f in ("exitcode", f"{r}.log", f"{r}.raw", f"{r}_companion.xml")]
+ GENERATED = ["PINS_m0e.md5"]   # written by this tool (in MD5SUMS_m0e)
+-UNSEALED = ["REPORT.md", "MD5SUMS_m0e"]   # and everything under tests/out/
++UNSEALED = ["REPORT.md", "MD5SUMS_m0e"]   # and everything under tests/out/, and reviewers' REVIEW_*.md (v2)
+ COMPANION_FILES = [ln.split("  ", 1)[1] for ln in (PKT / "manifest/companion_tests.md5").read_text().splitlines()]
+ DECISION_G = ("(G1) Stop fixing the report-only packet. Sol's re-check of v3 says FIX FIRST again "
+               "(serving/m0e_reportonly_20261109_v3/REVIEW_sol.md: post-sweep host children survive COMPLETE, contradictory "
+@@ -107,6 +137,98 @@
+ 
+ def v16_text(rel: str) -> str:
+     return (V16 / rel).read_text().replace(V16_PATH, NEW_PATH)
++
++
++def v1_text(rel: str) -> str:
++    return (V1 / rel).read_text().replace(V1_PATH, NEW_PATH)
++
++
++def region_lines(lines: list, a: str, b: str) -> range:
++    i = next((k for k, ln in enumerate(lines) if ln.startswith(a)), None)
++    j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith(b)), None) if i is not None else None
++    if i is None or j is None:
++        refuse(f"session.py: region anchor not found ({a[:50]!r} / {b[:40]!r})")
++    return range(i, j)
++
++
++def prove_session(diffs: dict):
++    """session.py is v16's text plus exactly the v2 hunks: every difference lies inside the two v2 regions (the command
++    wrapper, the fuse statement) and the matching v16 regions (v16's cmd(), v16's emergency.write_text line)."""
++    new, old = (PKT / "box/operator/session.py").read_text(), v16_text("box/operator/session.py")
++    nl, ol = new.splitlines(), old.splitlines()
++    nreg = [region_lines(nl, a, b) for a, b in SESSION_REGIONS]
++    oreg = [region_lines(ol, a, b) for a, b in SESSION_V16_REGIONS]
++    sm = difflib.SequenceMatcher(None, ol, nl, autojunk=False)
++    hunks = []
++    for tag, i1, i2, j1, j2 in sm.get_opcodes():
++        if tag == "equal":
++            continue
++        inside = any((i1 >= o.start and i2 <= o.stop) and (j1 >= n.start and j2 <= n.stop) for o, n in zip(oreg, nreg))
++        if not inside:
++            refuse(f"session.py differs from v16 outside the v2 hunks: v16 lines {i1 + 1}-{i2}, v2 lines {j1 + 1}-{j2} ({tag})")
++        hunks.append((tag, i1 + 1, i2, j1 + 1, j2))
++    t_new, t_old = ast.parse(new), ast.parse(old)
++    fn_new = [n.name for n in t_new.body if isinstance(n, ast.FunctionDef)]
++    fn_old = [n.name for n in t_old.body if isinstance(n, ast.FunctionDef)]
++    if [f for f in fn_new if f not in fn_old] != SESSION_NEW_FUNCS or [f for f in fn_old if f not in fn_new]:
++        refuse(f"session.py: new / removed top-level functions are not exactly {SESSION_NEW_FUNCS}")
++    cmd_new = next(n for n in t_new.body if isinstance(n, ast.FunctionDef) and n.name == "cmd")
++    cmd_old = next(n for n in t_old.body if isinstance(n, ast.FunctionDef) and n.name == "cmd")
++    if ast.dump(cmd_new.args) != ast.dump(cmd_old.args) or "run_group(args,data,timeout)" not in ast.get_source_segment(new, cmd_new):
++        refuse("session.py: cmd() changed its signature or does not run its command through run_group()")
++
++    def render(src):
++        class SP:
++            FUSE_STOP_TIMEOUT, FUSE_STATUS_TIMEOUT = 180, 60
++        node = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
++                    and isinstance(n.value.func, ast.Attribute) and n.value.func.attr == "write_text"
++                    and isinstance(n.value.func.value, ast.Name) and n.value.func.value.id == "emergency")
++        out = {}
++
++        class Em:
++            def write_text(self, t):
++                out["t"] = t
++        exec(compile(ast.Module(body=[node], type_ignores=[]), "emergency", "exec"),   # noqa: S102 - our own file
++             {"emergency": Em(), "root": Path("/R"), "ops": Path("/O"), "shlex": __import__("shlex"), "SP": SP})
++        return out["t"].splitlines()
++    rn, ro = render(new), render(old)
++    if rn[:6] != ro[:6] or ro[6:] != ["timeout 180 bash h200/vmctl.sh stop", "timeout 60 bash h200/vmctl.sh status", "date -u"] \
++            or rn[-3:] != ["fuse_call 170 180 bash h200/vmctl.sh stop", "fuse_call 55 60 bash h200/vmctl.sh status", "date -u"]:
++        refuse("session.py: the rendered fuse script is not v16's prefix + fuse_call stop 170/180, status 55/60, date")
++    ok(f"box/operator/session.py: v16's text plus exactly {len(hunks)} hunks, all inside the two v2 regions (the command "
++       f"wrapper: new {', '.join(SESSION_NEW_FUNCS)} and cmd() through run_group(); the fuse: fuse_call stop TERM 170 / KILL "
++       "180 s, status TERM 55 / KILL 60 s, v16's prefix lines kept)")
++    for h in hunks:
++        print(f"     hunk {h[0]}: v16 lines {h[1]}-{h[2]} -> v2 lines {h[3]}-{h[4]}")
++    diffs["box/operator/session.py"] = (old, new)
++    return hunks
++
++
++def prove_v1(diffs_v1: dict):
++    """Companion v2 keeps every companion-v1 file outside V2_CHANGED / V2_NEW: v1's bytes, its path read as ours."""
++    for f, want in V1_SEALS.items():
++        if md5(V1 / f) != want:
++            refuse(f"companion v1's {f} changed")
++    v1_files = sorted(p.relative_to(V1).as_posix() for p in V1.rglob("*") if p.is_file())
++    v1_files = [f for f in v1_files if not f.startswith("tests/out/") and f not in UNSEALED + GENERATED and not f.startswith("REVIEW")]
++    files = sorted(p.relative_to(PKT).as_posix() for p in PKT.rglob("*") if p.is_file())
++    files = [f for f in files if not f.startswith("tests/out/") and f not in UNSEALED + GENERATED and not f.startswith("REVIEW")]
++    if sorted(set(files) - set(V2_NEW)) != v1_files:
++        refuse(f"file set differs from companion v1's beyond {V2_NEW}: {sorted(set(files) ^ set(v1_files))[:6]}")
++    same = 0
++    for f in files:
++        if f in V2_CHANGED or f in V2_NEW:
++            continue
++        if f.startswith("tests/fixtures/"):
++            if (PKT / f).read_bytes() != (V1 / f).read_bytes():
++                refuse(f"{f} is not companion v1's recording, byte for byte")
++        elif (PKT / f).read_text() != v1_text(f):
++            refuse(f"{f} is not companion v1's bytes (path read as ours)")
++        same += 1
++    for f in V2_CHANGED:
++        diffs_v1[f] = (v1_text(f), (PKT / f).read_text())
++    ok(f"V1: {same} files are companion v1's bytes (path read as ours; the recordings byte for byte); {len(V2_CHANGED)} changed "
++       f"and {len(V2_NEW)} new in v2; companion v1's seals (900fd9b4 / 80a7b3bd / 22baf651) intact")
+ 
+ 
+ def pin_list() -> list:
+@@ -194,9 +316,9 @@
+ def prove_docs_and_tests(diffs: dict):
+     new, old = (PKT / "box/operator/SESSION_DIFF.md").read_text(), v16_text("box/operator/SESSION_DIFF.md")
+     i, j = new.find("## 17. "), new.find("## Unchanged (inherited behaviour")
+-    if not (0 < i < j) or new[:i] + new[j:] != old:
+-        refuse("SESSION_DIFF.md is not v16's text with one inserted section 17")
+-    ok("box/operator/SESSION_DIFF.md: v16's text with one inserted section 17 (the companion job)")
++    if not (0 < i < j) or new[:i] + new[j:] != old or new.find("## 18. ") < i or new.find("## 18. ") > j:
++        refuse("SESSION_DIFF.md is not v16's text with inserted sections 17 and 18")
++    ok("box/operator/SESSION_DIFF.md: v16's text with inserted sections 17 (the companion job) and 18 (companion v2)")
+     diffs["box/operator/SESSION_DIFF.md"] = (old, new)
+     new, old = (PKT / "tests/test_idle_guard.py").read_text(), v16_text("tests/test_idle_guard.py")
+     a, b = 'i_2b = sh.find("3. stage 2b steps")', 'i_2b = sh.find("4. the companion step")'
+@@ -215,17 +337,19 @@
+     pre = (PKT / "PREREG_m0e.md").read_text()
+     flat = " ".join(pre.split())
+     for t, what in ((DECISION_G, "decision G1"), (DECISION_G2, "decision G2"), (GO_TEXT, "the GO"), (PATCH_MD5, "the patch md5"),
+-                    (CUDA_SHA256, "the CUDA pin"), ("Mon Nov  9 06:41:58 PM UTC 2026", "the decision time (date -u, verbatim)")):
++                    (CUDA_SHA256, "the CUDA pin"), ("Mon Nov  9 06:41:58 PM UTC 2026", "the decision time (date -u, verbatim)"),
++                    (V2_ROUND, "the v2 round's instruction (fix 2-3 here only)"), (V2_GO, "the v2 GO carry-over")):
+         if " ".join(t.split()) not in flat and t not in pre:
+             refuse(f"PREREG_m0e.md does not record {what} verbatim")
+-    ok("PREREG_m0e.md records decisions G1, G2, the GO, the decision time verbatim, the patch md5 and the CUDA pin")
++    ok("PREREG_m0e.md records decisions G1, G2, the GO, the decision time verbatim, the v2 round and its GO, the patch md5 "
++       "and the CUDA pin")
+ 
+ 
+ def classify():
+     files = sorted(p.relative_to(PKT).as_posix() for p in PKT.rglob("*") if p.is_file())
+     if any("__pycache__" in f or f.endswith(".pyc") for f in files):
+         refuse("__pycache__ or .pyc present")
+-    files = [f for f in files if not f.startswith("tests/out/")]
++    files = [f for f in files if not f.startswith("tests/out/") and not (f.startswith("REVIEW_") and f.endswith(".md"))]
+     comp = [f"companion/{f}" for f in COMPANION_FILES]
+     want = set(V16_FILES) | set(CHANGED) | set(NEW) | set(comp) | set(GENERATED) | set(UNSEALED)
+     extra, missing = sorted(set(files) - want), sorted(want - set(files) - set(GENERATED) - set(UNSEALED))
+@@ -276,21 +400,21 @@
+             refuse(f"{pkt.relative_to(REPO)}/{mf} does not verify: {r.stdout[-200:]}")
+     if md5(PKT / "patch.diff") != PATCH_MD5 or (PKT / "patch.diff").read_bytes() != (V16 / "patch.diff").read_bytes():
+         refuse("patch.diff is not 8c74d628 / v16's bytes")
+-    ok("v16 (PREREG d7eb8e23, MD5SUMS_m0e), report-only v1, v2, v3 (its three seal md5s) and the companion packet match their seals; "
+-       "patch.diff is 8c74d628 = v16's")
+-
+-
+-def write_diffs(diffs: dict):
+-    out = PKT / "tests/out/diffs"
++    ok("v16 (PREREG d7eb8e23, MD5SUMS_m0e), report-only v1, v2, v3, the companion packet and companion v1 (their seal md5s) "
++       "match their seals; patch.diff is 8c74d628 = v16's")
++
++
++def write_diffs(diffs: dict, sub="diffs", label="v16"):
++    out = PKT / f"tests/out/{sub}"
+     out.mkdir(parents=True, exist_ok=True)
+     rows = []
+     for rel, (old, new) in sorted(diffs.items()):
+-        d = list(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"v16/{rel} (path read as ours)", f"companion/{rel}"))
++        d = list(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"{label}/{rel} (path read as ours)", f"v2/{rel}"))
+         (out / (rel.replace("/", "__") + ".diff")).write_text("".join(d))
+         rows.append((rel, sum(1 for x in d if x.startswith("-") and not x.startswith("---")),
+                      sum(1 for x in d if x.startswith("+") and not x.startswith("+++"))))
+     for rel, minus, plus in rows:
+-        print(f"diff {rel}: -{minus} +{plus} lines (tests/out/diffs/{rel.replace('/', '__')}.diff)")
++        print(f"diff vs {label} {rel}: -{minus} +{plus} lines (tests/out/{sub}/{rel.replace('/', '__')}.diff)")
+ 
+ 
+ def seal(check_only: bool):
+@@ -302,7 +426,8 @@
+     else:
+         pins.write_text("\n".join(lines) + "\n")
+     allf = sorted(p.relative_to(PKT).as_posix() for p in PKT.rglob("*") if p.is_file())
+-    sums = [f"{md5(PKT / f)}  {f}" for f in allf if f not in UNSEALED and not f.startswith("tests/out/")]
++    sums = [f"{md5(PKT / f)}  {f}" for f in allf if f not in UNSEALED and not f.startswith("tests/out/")
++            and not (f.startswith("REVIEW_") and f.endswith(".md"))]
+     mf = PKT / "MD5SUMS_m0e"
+     if check_only:
+         if mf.read_text() != "\n".join(sums) + "\n":
+@@ -326,9 +451,13 @@
+     diffs = {}
+     prove_run(diffs)
+     prove_stop_plan(diffs)
++    prove_session(diffs)
+     prove_docs_and_tests(diffs)
++    diffs_v1 = {}
++    prove_v1(diffs_v1)
+     if not check_only:
+         write_diffs(diffs)
++        write_diffs(diffs_v1, "diffs_vs_companion_v1", "companion-v1")
+         (PKT / "tests/out/removed_from_v16.txt").write_text("\n".join(removed) + "\n")
+     seal(check_only)
+     print("SEAL CHECK OK" if check_only else "SEALED")

@@ -1,0 +1,177 @@
+{
+ "scan_s": 0.0058,
+ "fuse": {
+  "F5_v1": {
+   "done": true,
+   "elapsed": 0.01,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left_in_session": [
+    897291
+   ],
+   "script": [
+    "timeout 11 bash h200/vmctl.sh stop",
+    "timeout 6 bash h200/vmctl.sh status"
+   ]
+  },
+  "F3_v2": {
+   "done": true,
+   "elapsed": 0.01,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left_in_session": [],
+   "script": [
+    "fuse_call() {  # TERM_AT KILL_AT CMD...",
+    "  local term=\"$1\" kill=\"$2\" p g rc; shift 2"
+   ]
+  },
+  "F5_v2": {
+   "done": true,
+   "elapsed": 0.01,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left_in_session": [],
+   "script": [
+    "fuse_call() {  # TERM_AT KILL_AT CMD...",
+    "  local term=\"$1\" kill=\"$2\" p g rc; shift 2"
+   ]
+  },
+  "F1_v2": {
+   "done": true,
+   "elapsed": 11.03,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left_in_session": [],
+   "script": [
+    "fuse_call() {  # TERM_AT KILL_AT CMD...",
+    "  local term=\"$1\" kill=\"$2\" p g rc; shift 2"
+   ]
+  },
+  "F2_v2": {
+   "done": true,
+   "elapsed": 17.03,
+   "status_reached": false,
+   "stop_entered": true,
+   "final_date": true,
+   "left_in_session": [],
+   "script": [
+    "fuse_call() {  # TERM_AT KILL_AT CMD...",
+    "  local term=\"$1\" kill=\"$2\" p g rc; shift 2"
+   ]
+  },
+  "F2_v1": {
+   "done": false,
+   "elapsed": 21.0,
+   "status_reached": false,
+   "stop_entered": true,
+   "final_date": false,
+   "left_in_session": [
+    897240,
+    897259,
+    897281,
+    897289,
+    898466
+   ],
+   "script": [
+    "timeout 11 bash h200/vmctl.sh stop",
+    "timeout 6 bash h200/vmctl.sh status"
+   ]
+  },
+  "F1_v1": {
+   "done": false,
+   "elapsed": 21.0,
+   "status_reached": false,
+   "stop_entered": true,
+   "final_date": false,
+   "left_in_session": [
+    897239,
+    897260,
+    897274,
+    897282,
+    898465
+   ],
+   "script": [
+    "timeout 11 bash h200/vmctl.sh stop",
+    "timeout 6 bash h200/vmctl.sh status"
+   ]
+  }
+ },
+ "rows": [
+  {
+   "id": "P1",
+   "case": "Sol's case: a shell whose python child sleeps (no TERM handler), timeout 0.3 s",
+   "v1": "BROKEN: descendant alive",
+   "v2": "rc 124, descendant gone, 0.259 s of 0.3"
+  },
+  {
+   "id": "P2",
+   "case": "a shell and a child that both ignore TERM, timeout 2 s",
+   "v1": "BROKEN: descendant alive",
+   "v2": "rc 124, descendant gone, 1.676 s of 2.0"
+  },
+  {
+   "id": "P3",
+   "case": "a grandchild that left the process group (setpgid), keeping session and environment",
+   "v1": "BROKEN: descendant alive",
+   "v2": "rc 124, descendant gone, 1.369 s of 1.5, survivor logged"
+  },
+  {
+   "id": "P4",
+   "case": "a grandchild that left the session (setsid), keeping the environment",
+   "v1": "BROKEN: descendant alive",
+   "v2": "rc 124, descendant gone, 1.371 s of 1.5, survivor logged"
+  },
+  {
+   "id": "P6",
+   "case": "a normal exit (rc 0) that leaves a background child with its descriptors closed",
+   "v1": "BROKEN: descendant alive",
+   "v2": "rc 0, descendant gone, 0.035 s of 5.0, survivor logged"
+  },
+  {
+   "id": "P5a",
+   "case": "setsid + env -i escapee (residual, stated)",
+   "v1": "n/a",
+   "v2": "rc 124, back in 1.159 s of 1.5; escapee alive=True (not detectable)"
+  },
+  {
+   "id": "P5b",
+   "case": "setsid + env -i escapee (residual, stated)",
+   "v1": "n/a",
+   "v2": "rc 124, back in 1.501 s of 1.5; escapee alive=True (not detectable)"
+  },
+  {
+   "id": "P7",
+   "case": "interruption during a command",
+   "v1": "BROKEN: grandchild alive",
+   "v2": "re-raised after 0.63 s, grandchild gone, 'interrupted' logged"
+  },
+  {
+   "id": "P10",
+   "case": "stop callback with a TERM-ignoring CLI child",
+   "v1": "BROKEN: CLI alive",
+   "v2": "rc 124, gone, 0.784 s of 1.0"
+  },
+  {
+   "id": "F5",
+   "case": "fuse stop exits, its CLI child stays",
+   "v1": "BROKEN: child left",
+   "v2": "child killed with the call's group, status reached=True, 0.01 s"
+  },
+  {
+   "id": "F1",
+   "case": "fuse stop ignores TERM",
+   "v1": "BROKEN: still running after 21 s, status never reached",
+   "v2": "done in 11.03 s (bound 11 s), status reached=True"
+  },
+  {
+   "id": "F2",
+   "case": "fuse stop ignores TERM, status too",
+   "v1": "BROKEN: still running after 21 s, status never reached",
+   "v2": "done in 17.03 s (bound 17 s), status reached=False"
+  }
+ ]
+}

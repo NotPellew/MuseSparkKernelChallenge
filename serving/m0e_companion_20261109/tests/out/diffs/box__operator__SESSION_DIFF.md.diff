@@ -1,0 +1,32 @@
+--- v16/box/operator/SESSION_DIFF.md (path read as ours)
++++ companion/box/operator/SESSION_DIFF.md
+@@ -188,6 +188,29 @@
+ - **v13's two required preparation steps** stay required (Preparation, below), now for this packet's sync list only.
+ - **The report-only work** is a separate job on its own start, with its own operator session
+   (`REPORT_ONLY_JOB_PLAN.md`). It shares no ops dir or results dir with this one.
++
++## 17. The companion job (Yannic's decision G, 2026-11-09; NOT RUN)
++
++This packet is v16 with its stage step replaced by the companion GPU test (PREREG_m0e.md section 1). On the operator side:
++- **`session.py`, `SYNC_FILES.txt`, `check_pins.template.sh`, `paths.template.json`, `remote_preflight.sh` and
++  `host_memory.sh`** are v16's bytes. The packet path `serving/m0e_20261109_v16` reads `serving/m0e_companion_20261109`;
++  `tools/seal_companion.py` refuses otherwise. So there is no new session step and no new call, and the fuse, the price
++  gate and the idle-script receipt are v16's.
++- **`stop_plan.py`** changes only its stage constant: `COMP_CAP = 1050` and `BOX_HARD_END = 90 + COMP_CAP = 1140` replace
++  `STAGE2B_CAP = 3520` and `BOX_HARD_END = 1050 + STAGE2B_CAP = 4570`. Every offset after it is v16's. The session's
++  deadlines become:
++  - poll S+1170;
++  - recovery S+1230 (retries by S+1210, the release by S+1230);
++  - stop attempt 1 by S+1231, attempt 2 by S+1360, cut at S+1405;
++  - the fuse at S+1410 (23.5 min);
++  - watching ends S+1650 (27.5 min); the last local command by S+1740 (29.0 min).
++- **The same name schemes as v16:** ops dirs `h200/results/m0e_ops_<UTC>`, results `h200/results/m0e_<UTC>_<id>`, the
++  fuse unit `m0e-stop-<utc>`. The cleanup inspection reads `container_2b` (reserved by the launcher, never started, and
++  verified absent) and `container` (the companion's container).
++- **The sync** carries this packet's directory. v16's extra lines (the realprobe box files and manifest, `gate_lib.py`,
++  the tiny-model tools) are synced unused: the launcher pins only what it reads (PREREG section 3).
++- **The preparation** (below) is v16's, with v13's two required steps, for this packet's sync list.
++- **After the final fetch**, T3 runs `tools/desk_companion.py` on the PC (PREREG section 4). It is not a session step.
+ 
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 

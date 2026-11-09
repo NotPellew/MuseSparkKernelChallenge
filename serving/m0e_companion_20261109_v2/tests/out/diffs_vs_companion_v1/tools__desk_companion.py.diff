@@ -1,0 +1,229 @@
+--- companion-v1/tools/desk_companion.py (path read as ours)
++++ v2/tools/desk_companion.py
+@@ -5,8 +5,11 @@
+ 
+ It reads the job's records read-only and writes desk_companion.json and DESK_COMPANION.md into --out (a new or empty
+ directory, never inside the results). Two runs, judged apart: "gpu" (the companion GPU file, 141 planned cases) and
+-"cpu" (GPU_RUN.md's CPU check, 72 planned cases). A run is COMPLETE only when every check below holds; anything else
+-is INCOMPLETE with its reasons. Only a COMPLETE run carries counts, so only a fully consistent record can say "N passed".
++"cpu" (GPU_RUN.md's CPU check, 72 planned cases). Each run gets one status:
++  PASS        a fully consistent record and every planned case passed: the ONLY status that says "<n> passed";
++  FAIL        a fully consistent record with at least one failure or error (counts as "failed F, errors E, passed P");
++  SKIPPED     a fully consistent record, no failure or error, at least one case skipped;
++  INCOMPLETE  anything else, with its reasons.
+ 
+ Per run (box/run_m0e.sh comp_stage writes 40_companion/<run>/{cap, exitcode, <run>.log, <run>_companion.xml, skipped}):
+   E  the step ran: no 40_companion/not_run, no <run>/skipped, and a cap file of one integer within the step's limits.
+@@ -19,14 +22,27 @@
+   D  no duplicate case (classname, name).
+   T  the declared totals (tests, failures, errors, skipped; decimal integers) equal the counted cases.
+   I  the cases are exactly the planned inventory (manifest/companion_<run>_cases.txt): none missing, none extra.
+-  L  the log: one "test session starts" header; one verbose line per planned case (pytest -v: "<nodeid> OUTCOME"), with
+-     the JUnit's outcome for that case and no other case line; one final summary line, the last non-empty line, with
+-     only the words passed / failed / skipped / error(s) / warning(s), whose counts equal the JUnit's.
++  L  the log: one "test session starts" header; one verbose line per planned case ("<nodeid> OUTCOME", any nodeid
++     form), with the JUnit's outcome for that case, and no verbose line for any other case; one final summary line, the
++     last non-empty line, with only passed / failed / skipped / error(s) / warning(s), whose counts equal the JUnit's.
++  v2 (Sol's re-check of companion v1, finding 1): every line is read in the section pytest prints it in, nothing is
++  silently dropped:
++  S  result-shaped text (an outcome word at a line's start, or a nodeid followed by an outcome word) appears only where
++     it belongs: verbose lines in the run region, "FAILED <nodeid> - ..." / "ERROR <nodeid> - ..." lines in the short
++     test summary section, anything inside the FAILURES / ERRORS diagnostic sections (tracebacks, captured output).
++     Sections are only ERRORS, FAILURES, warnings summary and short test summary info, each at most once, in that order;
++     no "Interrupted" banner.
++  F  the diagnostic and summary sections agree with the JUnit: FAILURES present iff failures, ERRORS present iff
++     errors, the short summary present iff failures or errors, its FAILED entries exactly the failed cases and its
++     ERROR entries exactly the error cases (so an entry naming a case outside the planned inventory is rejected too).
++  M  one summary: no other decorated summary line anywhere, no "<n> <outcome> ... in <t>s" fragment outside FAILURES /
++     ERRORS.
++  C  pytest's "collected N items" line appears once, N equals the planned inventory, nothing deselected.
+   R  the exit code agrees with the record: 0 iff no failure and no error; 1 iff at least one.
+-Job identity (both runs INCOMPLETE otherwise): patch_md5.txt is 8c74d628..., cuda_sha256.txt is b3a158ce..., and
++Job identity (every run INCOMPLETE otherwise): patch_md5.txt is 8c74d628..., cuda_sha256.txt is b3a158ce..., and
+ companion_tests.md5 equals this packet's manifest (the bytes that ran). The cleanup receipt is reported apart as a finding;
+ it never changes a run's status.
+-Exit: 0 both runs COMPLETE with every case passed; 1 both COMPLETE, some case not passed; 3 any run INCOMPLETE; 2 usage.
++Exit: 0 both runs PASS; 1 both runs consistent (PASS / FAIL / SKIPPED), not both PASS; 3 any run INCOMPLETE; 2 usage.
+ """
+ import argparse
+ import json
+@@ -44,7 +60,16 @@
+ MAX_BYTES = 16_000_000
+ OUTCOME_TAGS = {"failure": "failed", "error": "error", "skipped": "skipped"}
+ LOG_WORD = {"PASSED": "passed", "FAILED": "failed", "ERROR": "error", "SKIPPED": "skipped"}
+-CASE_LINE = re.compile(r"^(test/registered/\S+\.py::\S+) (PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)(?: |$)")
++OUTCOMES = "PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS"
++CASE_LINE = re.compile(r"^(\S+::\S+) (" + OUTCOMES + r")(?: |$)")   # verbose: any nodeid form (v2)
++RESULTY = re.compile(r"(::\S*\s+(" + OUTCOMES + r")\b)|(^\s*(" + OUTCOMES + r")\b)")   # result-shaped text (v2)
++SHORT_LINE = re.compile(r"^(FAILED|ERROR) (\S+::\S+)(?: - .*)?$")                   # short test summary entry (v2)
++SECTION_LINE = re.compile(r"^=+ (.+?) =+$")
++BANNER_LINE = re.compile(r"^!+ .* !+$")
++SUMMARYISH = re.compile(r"\b[0-9]+ (passed|failed|errors?|skipped|xfailed|xpassed|deselected)\b.*\bin [0-9]+(\.[0-9]+)?s\b")
++COLLECTED = re.compile(r"\bcollected ([0-9]+) items?\b")
++SECTIONS = ("ERRORS", "FAILURES", "warnings summary", "short test summary info")   # pytest's order (v2)
++DIAG = ("ERRORS", "FAILURES")
+ SUMMARY_LINE = re.compile(r"^=+ (.+) in [0-9]+(?:\.[0-9]+)?s(?: \([0-9:]+\))? =+$")
+ HEADER_LINE = re.compile(r"^=+ test session starts =+$")
+ SUMMARY_WORDS = {"passed": "passed", "failed": "failed", "skipped": "skipped", "error": "error", "errors": "error",
+@@ -140,32 +165,75 @@
+ 
+ 
+ def parse_log(p: Path, reasons: list):
++    """v2: every line is read in its section; returns (verbose per case, summary counts, short-summary entries, sections,
++    collected N) or None with the reasons appended."""
+     txt, err = read_text(p)
+     if err:
+         reasons.append(f"L: {err}")
+         return None
+     lines = txt.splitlines()
+-    if sum(1 for ln in lines if HEADER_LINE.match(ln)) != 1:
++    heads = [i for i, ln in enumerate(lines) if HEADER_LINE.match(ln)]
++    if len(heads) != 1:
+         reasons.append("L: not exactly one 'test session starts' header")
+         return None
+-    per_case, dup = {}, []
+-    for ln in lines:
+-        m = CASE_LINE.match(ln)
++    nonempty = [i for i, ln in enumerate(lines) if ln.strip()]
++    last = nonempty[-1]
++    if not SUMMARY_LINE.match(lines[last]):
++        reasons.append("L: not exactly one final summary line as the last line of the log")
++        return None
++    for ln in lines[:heads[0]]:  # anything printed before pytest's header (e.g. an interpreter warning): never results
++        if RESULTY.search(ln) or SUMMARYISH.search(ln) or SECTION_LINE.match(ln) or BANNER_LINE.match(ln):
++            reasons.append("S: a result-shaped line before the session header")
++            return None
++    per_case, dup, short, sections, collected = {}, [], [], [], []
++    region = "run"
++    for ln in lines[heads[0] + 1:last]:
++        if SUMMARY_LINE.match(ln) or (region not in DIAG and SUMMARYISH.search(ln)):
++            reasons.append("M: a second summary line in the log")
++            return None
++        if BANNER_LINE.match(ln):
++            reasons.append("S: an interrupt banner in the log")
++            return None
++        m = SECTION_LINE.match(ln)
+         if m:
+-            if m.group(1) in per_case:
+-                dup.append(m.group(1))
+-            per_case[m.group(1)] = m.group(2)
++            t = m.group(1)
++            order = [SECTIONS.index(x) for x in sections + [t] if x in SECTIONS]
++            if t not in SECTIONS or t in sections or order != sorted(order):
++                reasons.append(f"S: section {re.sub(r'[0-9]', '#', t[:40])!r} unknown, repeated or out of order")
++                return None
++            sections.append(t)
++            region = t
++            continue
++        if region in DIAG:
++            continue                         # tracebacks and captured output: diagnostic text, kept as it is
++        if region == "run":
++            v = CASE_LINE.match(ln)
++            if v:
++                if v.group(1) in per_case:
++                    dup.append(v.group(1))
++                per_case[v.group(1)] = v.group(2)
++                continue
++            c = COLLECTED.search(ln)
++            if c:
++                collected.append((int(c.group(1)), "/" in ln[c.end():] or "deselected" in ln))
++        elif region == "short test summary info":
++            if not ln.strip():
++                continue
++            e = SHORT_LINE.match(ln)
++            if not e:
++                reasons.append(f"S: a short-summary line that is not 'FAILED|ERROR <nodeid> - ...' ({re.sub(r'[0-9]', '#', ln[:60])!r})")
++                return None
++            short.append((e.group(1), e.group(2)))
++            continue
++        if RESULTY.search(ln):
++            reasons.append(f"S: a result-shaped line outside its section ({region}): {re.sub(r'[0-9]', '#', ln[:80])!r}")
++            return None
+     if dup:
+         reasons.append(f"L: case lines repeated in the log ({len(dup)}: {dup[:3]})")
+         return None
+-    nonempty = [ln for ln in lines if ln.strip()]
+-    sums = [i for i, ln in enumerate(nonempty) if SUMMARY_LINE.match(ln)]
+-    if len(sums) != 1 or sums[0] != len(nonempty) - 1:
+-        reasons.append("L: not exactly one final summary line as the last line of the log")
+-        return None
+     counts = {"passed": 0, "failed": 0, "skipped": 0, "error": 0}
+     seen = set()
+-    for item in SUMMARY_LINE.match(nonempty[sums[0]]).group(1).split(", "):
++    for item in SUMMARY_LINE.match(lines[last]).group(1).split(", "):
+         m = re.fullmatch(r"(0|[1-9][0-9]*) ([a-z]+)", item)
+         norm = (SUMMARY_WORDS[m.group(2)] or "warning") if m and m.group(2) in SUMMARY_WORDS else None
+         if norm is None or norm in seen:
+@@ -175,7 +243,7 @@
+         seen.add(norm)
+         if SUMMARY_WORDS.get(m.group(2)):
+             counts[norm] = int(m.group(1))
+-    return per_case, counts
++    return per_case, counts, short, sections, collected
+ 
+ 
+ def judge_run(results: Path, run: str, identity: list) -> dict:
+@@ -219,7 +287,7 @@
+                            f"{len(extra)} extra {extra[:3]}")
+         outcome = dict(cases)
+         if log:
+-            per_case, sums = log
++            per_case, sums, short, sections, collected = log
+             node = {ident: nid for nid, ident in plan}
+             unplanned = sorted(set(per_case) - set(node.values()))
+             if unplanned:
+@@ -232,17 +300,35 @@
+                  "failed": count["failures"], "skipped": count["skipped"], "error": count["errors"]}
+             if sums != j:
+                 reasons.append(f"L: the log's summary counts {sums} differ from the JUnit counts {j}")
++            if len(collected) != 1 or collected[0][0] != len(plan) or collected[0][1]:
++                reasons.append(f"C: pytest's collected-items line {[(n, bool(x)) for n, x in collected]} is not once, "
++                               f"{len(plan)} items, nothing deselected")
++            fails = {node[k] for k, o in cases if o == "failed" and k in node}
++            errs = {node[k] for k, o in cases if o == "error" and k in node}
++            s_f = [nid for o, nid in short if o == "FAILED"]
++            s_e = [nid for o, nid in short if o == "ERROR"]
++            if (sorted(s_f) != sorted(fails) or sorted(s_e) != sorted(errs)
++                    or ("short test summary info" in sections) != bool(fails or errs)):
++                reasons.append(f"F: the short test summary (FAILED {len(s_f)}, ERROR {len(s_e)}) is not exactly the JUnit's "
++                               f"failed {len(fails)} and error {len(errs)} cases")
++            if ("FAILURES" in sections) != (count["failures"] > 0) or ("ERRORS" in sections) != (count["errors"] > 0):
++                reasons.append(f"F: sections {sections} disagree with {count['failures']} failures and {count['errors']} errors")
+         if rc is not None and rc in (0, 1) and (rc == 1) != (count["failures"] + count["errors"] > 0):
+             reasons.append(f"R: exit {rc} contradicts {count['failures']} failures and {count['errors']} errors")
+     if reasons:
+         return {"run": run, "status": "INCOMPLETE", "reasons": reasons, "headline": f"{run}: INCOMPLETE"}
+     p = count["tests"] - count["failures"] - count["errors"] - count["skipped"]
+-    if p == count["tests"]:
+-        head = f"{run}: COMPLETE, {p} passed"
++    if count["failures"] + count["errors"]:
++        status = "FAIL"
++        head = (f"{run}: FAIL, failed {count['failures']}, errors {count['errors']}, passed {p}, skipped {count['skipped']} "
++                f"(of {count['tests']} planned)")
++    elif count["skipped"]:
++        status = "SKIPPED"
++        head = f"{run}: SKIPPED, skipped {count['skipped']}, passed {p} (of {count['tests']} planned)"
+     else:
+-        head = (f"{run}: COMPLETE, {p} passed, {count['failures']} failed, {count['errors']} errors, "
+-                f"{count['skipped']} skipped")
+-    return {"run": run, "status": "COMPLETE", "reasons": [], "headline": head, "exit": rc, "cap_s": cap,
++        status = "PASS"
++        head = f"{run}: PASS, {p} passed"   # the only headline that says "<n> passed"
++    return {"run": run, "status": status, "reasons": [], "headline": head, "exit": rc, "cap_s": cap,
+             "counts": {"passed": p, "failed": count["failures"], "errors": count["errors"], "skipped": count["skipped"]}}
+ 
+ 
+@@ -269,10 +355,10 @@
+         verified = False
+     if not verified:
+         findings.append(f"cleanup receipt not verified ({err or 'verified is not true'}): check the VM")
+-    if all(v["status"] == "COMPLETE" for v in runs.values()):
+-        code = 0 if all(v["counts"]["passed"] == sum(v["counts"].values()) for v in runs.values()) else 1
++    if any(v["status"] == "INCOMPLETE" for v in runs.values()):
++        code = 3
+     else:
+-        code = 3
++        code = 0 if all(v["status"] == "PASS" for v in runs.values()) else 1
+     return {"results": str(results), "runs": runs, "findings": findings, "exit": code}
+ 
+ 

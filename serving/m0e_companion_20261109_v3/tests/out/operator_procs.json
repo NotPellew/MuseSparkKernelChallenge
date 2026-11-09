@@ -1,0 +1,199 @@
+{
+ "deadlines": [
+  [
+   1.0,
+   0.875,
+   124,
+   true
+  ],
+  [
+   3.0,
+   2.538,
+   124,
+   true
+  ],
+  [
+   6.0,
+   5.048,
+   124,
+   true
+  ]
+ ],
+ "overhead_s": {
+  "v3": 0.0039,
+  "v1": 0.0003
+ },
+ "fuse": {
+  "F1v1": {
+   "done": false,
+   "elapsed": 22,
+   "status_reached": false,
+   "stop_entered": true,
+   "final_date": false,
+   "left": [
+    1763457,
+    1763463,
+    1763466,
+    1763477,
+    1776908
+   ]
+  },
+  "F1v3": {
+   "done": true,
+   "elapsed": 8.29,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left": []
+  },
+  "F2v3": {
+   "done": true,
+   "elapsed": 12.45,
+   "status_reached": false,
+   "stop_entered": true,
+   "final_date": true,
+   "left": []
+  },
+  "F5v3": {
+   "done": true,
+   "elapsed": 2.12,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left": []
+  },
+  "F6v2": {
+   "done": true,
+   "elapsed": 0.01,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left": [
+    1763505
+   ]
+  },
+  "F6v3": {
+   "done": true,
+   "elapsed": 1.36,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left": []
+  },
+  "F7v3": {
+   "done": true,
+   "elapsed": 9.03,
+   "status_reached": true,
+   "stop_entered": true,
+   "final_date": true,
+   "left": [
+    1763525
+   ]
+  }
+ },
+ "rows": [
+  {
+   "id": "P1",
+   "case": "Sol v1: a shell whose python child sleeps (no TERM handler), timeout 0.3 s",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "gone",
+   "v3": "rc 124, gone, 0.249 s of 0.3"
+  },
+  {
+   "id": "P2",
+   "case": "a shell and a child that both ignore TERM, timeout 2 s",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "gone",
+   "v3": "rc 124, gone, 1.706 s of 2.0"
+  },
+  {
+   "id": "P3",
+   "case": "a child that left the process group (setpgid)",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "gone",
+   "v3": "rc 124, gone, 1.13 s of 1.5"
+  },
+  {
+   "id": "P4",
+   "case": "a child that left the session (setsid), environment kept",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "gone",
+   "v3": "rc 124, gone, 1.149 s of 1.5"
+  },
+  {
+   "id": "P5",
+   "case": "a child that left the session AND emptied its environment (setsid env -i): v2's stated residual",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "BROKEN: alive, no finding",
+   "v3": "rc 124, gone, 1.13 s of 1.5"
+  },
+  {
+   "id": "D1",
+   "case": "a double-forked grandchild that writes its own pid, timeout 1.5 s",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "gone",
+   "v3": "rc 124, gone, 1.129 s of 1.5"
+  },
+  {
+   "id": "P6",
+   "case": "a normal exit (rc 0) leaving a background child, environment kept",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "gone",
+   "v3": "rc 0, gone, 0.033 s of 5.0, finding logged"
+  },
+  {
+   "id": "N1",
+   "case": "Sol v2: a normal exit leaving an environment-cleared child in the same session",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "BROKEN: alive, no finding",
+   "v3": "rc 0, gone, 0.233 s of 2.0, finding logged"
+  },
+  {
+   "id": "N2",
+   "case": "Sol v2: a normal exit leaving a setsid + env -i child (v2's P5 on the successful path)",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "BROKEN: alive, no finding",
+   "v3": "rc 0, gone, 0.238 s of 2.0, finding logged"
+  },
+  {
+   "id": "D2",
+   "case": "a normal exit leaving a double-forked setsid + env -i grandchild",
+   "v1": "BROKEN: alive, no finding",
+   "v2": "BROKEN: alive, no finding",
+   "v3": "rc 0, gone, 0.334 s of 2.0, finding logged"
+  },
+  {
+   "id": "I1",
+   "case": "Sol v2: interrupt inside the cleanup's TERM grace",
+   "v1": "n/a",
+   "v2": "BROKEN: child alive",
+   "v3": "held, child gone, re-raised at 1.755 s"
+  },
+  {
+   "id": "P10",
+   "case": "Sol v1: stop callback with a TERM-ignoring CLI child",
+   "v1": "BROKEN: CLI alive",
+   "v2": "n/a",
+   "v3": "rc 124, gone, 0.875 s of 1.0"
+  },
+  {
+   "id": "C1",
+   "case": "Sol v2: interrupt during cleanup's release",
+   "v1": "n/a",
+   "v2": "BROKEN: escaped, vmctl calls [], release child alive=False",
+   "v3": "recorded, stop sequence ran (['stop', 'status']), STOPPED, HOLD restored, release child gone"
+  },
+  {
+   "id": "F1",
+   "case": "fuse: stop ignores TERM",
+   "v1": "BROKEN: still running at 22 s, status never reached",
+   "v3": "done in 8.29 s, status reached=True, nothing left=True"
+  },
+  {
+   "id": "F6",
+   "case": "fuse: stop's child setsid + env -i, ignoring TERM",
+   "v2": "BROKEN: 1 left alive",
+   "v3": "done in 1.36 s, status reached=True, nothing left=True"
+  }
+ ]
+}

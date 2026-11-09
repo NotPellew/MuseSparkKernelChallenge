@@ -1,0 +1,88 @@
+--- v16/tests/test_stop_plan.py (path read as ours)
++++ companion/tests/test_stop_plan.py
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env python3
+ """Fake-clock fixtures for box/operator/stop_plan.py (v3 deadlines): slow, failing, raising and never-stopping fake vmctl,
+ hanging status, early and late cleanup; the retry deadline; the envelope; how session.py and run_m0e.sh are wired, including
+-the stage 2b cap sum (source checks, labelled).
++the companion window and its fit (source checks, labelled; companion job, decision G).
+ No VM, no subprocess, no network.   python3 -I -B serving/m0e_companion_20261109/tests/test_stop_plan.py"""
+ import ast
+ import importlib.util
+@@ -192,7 +192,7 @@
+     c = SP
+     check("C1 deadline order: box hard end < poll end < recovery end; attempt 1 timeout ends before attempt 2; attempt 2 ends "
+           "before the fuse", c.BOX_HARD_END < c.POLL_END < c.RECOVERY_END
+-          and c.RECOVERY_END + 1 + c.STOP1_TIMEOUT <= c.STOP2_AT < c.STOP_SESSION_END < c.FUSE_AT and c.CONFIRM_END == 5080)  # PREREG v3 s. 7 (was v2's 1560)
++          and c.RECOVERY_END + 1 + c.STOP1_TIMEOUT <= c.STOP2_AT < c.STOP_SESSION_END < c.FUSE_AT and c.CONFIRM_END == 1650)  # companion (v16: 5080)
+ 
+     R, A2, E, F, CE = c.RECOVERY_END, c.STOP2_AT, c.STOP_SESSION_END, c.FUSE_AT, c.CONFIRM_END
+     m29 = c.MEASURED_STOP_S
+@@ -306,41 +306,47 @@
+     check("R3 the release call's cap is 20 s, clipped to end by S+R; 0 (skip) at or after S+R; 20 before any start",
+           rt == [20, 5, 0, 20], rt)
+ 
+-    # v3: every deadline is v2's offset after the box hard end, which moves out by exactly the stage 2b cap
+-    check("C2 v3 deadlines are v2's offsets after BOX_HARD_END = 1050 + STAGE2B_CAP",
++    # companion (decision G): every deadline is v16's offset after the box hard end, which is launch + the one companion window
++    check("C2 companion deadlines are v16's offsets after BOX_HARD_END = 90 + COMP_CAP = 1140",
+           (c.BOX_HARD_END, c.POLL_END - c.BOX_HARD_END, R - c.BOX_HARD_END, A2 - c.BOX_HARD_END, E - c.BOX_HARD_END,
+-           F - c.BOX_HARD_END, CE - F) == (1050 + c.STAGE2B_CAP, 30, 90, 220, 265, 270, 240))
++           F - c.BOX_HARD_END, CE - F) == (90 + c.COMP_CAP, 30, 90, 220, 265, 270, 240) and c.BOX_HARD_END == 1140
++          and not hasattr(c, "STAGE2B_CAP"))
+     sh = (V2 / "box/run_m0e.sh").read_text()
+-    caps = {k: int(v) for k, v in re.findall(r"\b(S2B_[A-Z_0-9]+)=(\d+)\b", sh)}
+-    setup = sum(caps[k] for k in ("S2B_SNAP", "S2B_RUN", "S2B_PROBE", "S2B_MAKE", "S2B_VERIFY", "S2B_MD5", "S2B_OVERLAY"))
+-    arm = caps["S2B_HEALTH"] + 2 * caps["S2B_CLIENT"] + caps["S2B_PROOF"] + caps["S2B_STOP"]
+-    td = sum(caps[k] for k in ("S2B_TD_MD5", "S2B_TD_RM", "S2B_TD_DOCKER", "S2B_TD_SCRATCH", "S2B_TD_CHECK"))
+-    total = setup + 3 * (arm + caps["S2B_ARM_MARGIN"] + caps["S2B_GATE"]) + td + caps["S2B_SCORE"]
+-    check("C3 run_m0e.sh (source check): its stage 2b step caps sum to stop_plan.STAGE2B_CAP, with the same formula",
+-          total == c.STAGE2B_CAP and "STAGE2B_CAP=$(( S2B_SETUP + 3 * (S2B_ARM + S2B_ARM_MARGIN + S2B_GATE) + S2B_TEARDOWN + S2B_SCORE ))" in sh
+-          and "S2B_ARM=$(( S2B_HEALTH + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP ))" in sh, (total, c.STAGE2B_CAP, caps))
++    caps = {k: int(v) for k, v in re.findall(r"\b(COMP_[A-Z]+)=(\d+)\b", sh)}
++    check("C3 run_m0e.sh (source check): COMP_CAP equals stop_plan.COMP_CAP (1050); GPU 780 s, CPU 120 s nominal",
++          caps == {"COMP_GPU": 780, "COMP_CPU": 120, "COMP_CAP": c.COMP_CAP} and c.COMP_CAP == 1050, caps)
++    fit = {}
++    for launch in (104, 300):   # the measured launch (v16 run, S+104) and the session's launch cutoff (S+300)
++        hard = min(launch + caps["COMP_CAP"], c.BOX_HARD_END) - launch     # the launcher's window after its start
++        stage_end = hard - 120
++        gpu = min(caps["COMP_GPU"], stage_end - 12 - 30)                  # cap_for after a 12-s setup (v16: 10 s MEASURED)
++        cpu_left = stage_end - (12 + gpu + 25) - 30
++        fit[launch] = (hard, gpu, min(caps["COMP_CPU"], cpu_left) if cpu_left >= 60 else 0)
++    check("C4 the window fits (arithmetic; setup 12 s CLAIMED from v16's 10 s): at S+104 the GPU file gets its full 780 s and the "
++          "CPU check >= 60 s even after the GPU step's outer KILL bound; at the S+300 cutoff the GPU file still gets >= 600 s",
++          fit[104][1] == 780 and fit[104][2] >= 60 and fit[300][1] >= 600, fit)
+ 
+     env = c.envelope()
+     vals = [round(v, 2) for v in env.values()]
+-    check("E1 envelope rows a-e (billed minutes from S)", vals == [78.25, 80.4, 81.15, 83.67, 84.67], vals)
+-    check("E2 stated, not hidden: the bounded watching bound 84.67 is above the 33.28 GPU-min left (and 11.72 + 84.67 > 45)",
+-          max(env.values()) > 33.28 and 11.72 + max(env.values()) > 45.0, round(11.72 + max(env.values()), 2))
++    check("E1 envelope rows a-e (billed minutes from S)", vals == [21.08, 23.23, 23.98, 26.5, 27.5], vals)
++    check("E2 against the 30 GPU-min cap: the watching bound (row e) 27.5 and the arithmetic ceiling (row e + 90 s) 29.0 are "
++          "below it", max(env.values()) < 30 and (c.CONFIRM_END + 90) / 60 == 29.0, round((c.CONFIRM_END + 90) / 60, 2))
+ 
+     src = (V2 / "box/operator/session.py").read_text()
+     tree = ast.parse(src)
+-    old = (1080, 1140, 1200, 1270, 1320, 1560, 4570, 4600, 4660, 4790, 4835, 4840, 5080)
++    old = (1080, 1140, 1200, 1270, 1320, 1560, 4570, 4600, 4660, 4790, 4835, 4840, 5080, 1170, 1230, 1360, 1405, 1410, 1650)
+     nums = sorted({n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and n.value in old})
+-    check("W1 session.py (source check): no hard-coded v2 or v3 deadline number", not nums, nums)
++    check("W1 session.py (source check): no hard-coded v2, v3 or companion deadline number", not nums, nums)
+     check("W2 session.py (source check): the launch passes --hard-end-epoch S+BOX_HARD_END, retries use SP.retry_end, cleanup "
+           "uses SP.stop_sequence, the fuse uses SP.FUSE_AT and its timeouts; the launcher is v3's",
+           "--hard-end-epoch '+str(start_epoch+SP.BOX_HARD_END)" in src and "SP.retry_end(" in src and "SP.stop_sequence(" in src
+           and "start_epoch+SP.FUSE_AT" in src and "str(SP.FUSE_STOP_TIMEOUT)" in src and "str(SP.FUSE_STATUS_TIMEOUT)" in src
+           and "serving/m0e_companion_20261109/box/detached.sh" in src and "m0e_20261105_v2" not in src and "m0e_20261105_v3" not in src and "m0e_20261105_v4" not in src and "m0e_20261105_v5" not in src and "m0e_20261105_v6" not in src and "m0e_20261105_v7" not in src and "m0e_20261105_v8" not in src)
+-    check("W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + STAGE2B_CAP + 960; stages end 120 s "
+-          "before it; stage 3 gets min(its start + 960, HARD_END)",
++    check("W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + COMP_CAP; stages end 120 s before "
++          "it; the companion step gets min(its start + COMP_CAP, HARD_END), as v16's stage 3 got min(its start + 960, HARD_END)",
+           bool(re.search(r"\(\( HARD_END_ARG > 0 && HARD_END_ARG < HARD_END \)\) && HARD_END=\$HARD_END_ARG", sh))
+-          and "HARD_END=$(( START + STAGE2B_CAP + 960 ))" in sh and "STAGE_END=$(( HARD_END - 120 ))" in sh
+-          and "H3=$(( T3S + 960 ))" in sh and "(( H3 < HARD_END )) && HARD_END=$H3" in sh)
++          and "HARD_END=$(( START + COMP_CAP ))" in sh and "STAGE_END=$(( HARD_END - 120 ))" in sh
++          and "H3=$(( T3S + COMP_CAP ))" in sh and "(( H3 < HARD_END )) && HARD_END=$H3" in sh)
+     n = sum(RESULTS)
+     print(f"M0E_STOP_PLAN_TESTS {n}/{len(RESULTS)} OK")
+     return 0 if n == len(RESULTS) else 1

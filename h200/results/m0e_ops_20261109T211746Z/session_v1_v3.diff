@@ -1,0 +1,170 @@
+--- companion_v1/session.py
++++ companion_v3/session.py
+@@ -20,13 +20,85 @@
+ def mark(n,s=None): (ops/n).write_text((utc() if s is None else str(s))+'\n')
+ def event(label,**kw):
+     with (ops/'events.jsonl').open('a') as f:f.write(json.dumps({'utc':utc(),'event':label,**kw})+'\n')
++# Companion v3 (T3 decision B; Sol's re-check of companion v2, findings 2 and 3): each operator command runs in its own
++# transient systemd user scope, one cgroup with an exact unit name (m0e-op-<stamp>-<n>.scope in app.slice) and a hard
++# RuntimeMaxSec inside its deadline. Every descendant stays in that cgroup, also an environment-cleared, session-escaped or
++# double-forked one. On its deadline, or an interruption: TERM to the scope (systemd), a short grace, then cgroup.kill (the
++# kernel ends every member at once; this code signals no PID but its own unreaped child). After a normal exit, whatever is
++# left in the scope is killed the same way and logged. Then the cgroup is VERIFIED empty or gone; a populated one at the
++# deadline is a survivor finding. SIGINT / SIGTERM are held (signal mask) while a scope is cleaned, and delivered after.
++# The scope's RuntimeMaxSec ends it even if this process dies or hangs. A command whose scope was not created never runs.
++CG_ROOT=[];UNIT_N=[0]
++def cg_root():
++    if not CG_ROOT:
++        r=subprocess.run(['systemctl','--user','show','--property=ControlGroup','--value'],capture_output=True,text=True,timeout=10)
++        if r.returncode or not r.stdout.strip().startswith('/'):raise RuntimeError('USER_MANAGER_CGROUP_UNKNOWN')
++        CG_ROOT.append(Path('/sys/fs/cgroup'+r.stdout.strip())/'app.slice')
++    return CG_ROOT[0]
++def cg_state(cg):
++    try:ev=(cg/'cgroup.events').read_text().splitlines()
++    except FileNotFoundError:return 'gone'
++    return 'populated' if 'populated 1' in ev else 'empty'
++def cg_procs(cg):
++    try:return [int(x) for x in (cg/'cgroup.procs').read_text().split()]
++    except (OSError,ValueError):return []
++def end_scope(unit,cg,end,term):
++    """TERM to the scope (when `term`), a grace, then cgroup.kill until the cgroup is empty or gone; all by `end`."""
++    seen=cg_procs(cg)
++    if term and cg_state(cg)=='populated':
++        try:subprocess.run(['systemctl','--user','kill','--signal=SIGTERM',unit],capture_output=True,timeout=max(0.1,min(2.0,end-time.monotonic())))
++        except subprocess.TimeoutExpired:pass
++        g=time.monotonic()+min(1.0,max(0.0,(end-time.monotonic())/3))
++        while cg_state(cg)=='populated' and time.monotonic()<g:time.sleep(0.02)
++    while cg_state(cg)=='populated':
++        try:(cg/'cgroup.kill').write_text('1')
++        except OSError:pass
++        if time.monotonic()>=end:break
++        time.sleep(0.02)
++    return seen,cg_state(cg)
++def run_scoped(label,args,data,timeout):
++    end=time.monotonic()+timeout;UNIT_N[0]+=1;reserve=min(3.0,timeout/4)
++    name='m0e-op-%s-%d'%(re.sub('[^a-z0-9]','',stamp.lower()),UNIT_N[0]);unit=name+'.scope'
++    try:cg=cg_root()/unit
++    except (OSError,subprocess.SubprocessError,RuntimeError) as e:
++        event('OPERATOR_COMMAND_NOT_CONTAINED',command=label,error=str(e));return 125,b'',b'\nOPERATOR_COMMAND_NOT_CONTAINED\n'
++    argv=['systemd-run','--user','--scope','--collect','--slice=app.slice','--unit='+name,
++          '--property=RuntimeMaxSec=%dms'%int(max(0.2,timeout-reserve/2)*1000),'--property=TimeoutStopSec=%dms'%int(max(0.1,reserve/4)*1000),'--']+list(args)
++    p=subprocess.Popen(argv,stdin=subprocess.PIPE if data is not None else None,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
++    rc=None;raised=None;out=err=b''
++    try:
++        out,err=p.communicate(data,timeout=max(0.01,end-reserve-time.monotonic()));rc=p.returncode
++    except BaseException as e:
++        raised=e
++    old=signal.pthread_sigmask(signal.SIG_BLOCK,{signal.SIGINT,signal.SIGTERM})
++    try:
++        cut=end if raised is None or isinstance(raised,subprocess.TimeoutExpired) else min(end,time.monotonic()+5)
++        seen,st=end_scope(unit,cg,cut,rc is None)
++        if rc is None:
++            p.kill()   # our own child, not reaped yet: systemd-run before its exec, or the command itself
++            try:out,err=p.communicate(timeout=max(0.01,cut-time.monotonic()))
++            except subprocess.TimeoutExpired as e:
++                out,err=e.stdout or b'',e.stderr or b''
++                for f in (p.stdout,p.stderr):
++                    if f:f.close()
++        out,err=out or b'',err or b''
++        head=b'Running as unit: '+unit.encode()+b';'
++        contained=err.startswith(head)
++        err=err.split(b'\n',1)[1] if contained and b'\n' in err else (b'' if contained else err)
++        if not contained:event('OPERATOR_COMMAND_NOT_CONTAINED',command=label,unit=unit,rc=rc)
++        if (rc is not None and seen) or st=='populated':
++            event('OPERATOR_COMMAND_SURVIVORS',command=label,unit=unit,left_after_exit=seen if rc is not None else [],state_at_end=st)
++    finally:
++        signal.pthread_sigmask(signal.SIG_SETMASK,old)
++    if raised is not None and not isinstance(raised,subprocess.TimeoutExpired):raise raised
++    if rc is None:return 124,out,err+b'\nOPERATOR_COMMAND_TIMEOUT\n'
++    if not contained:return 125,out,err+b'\nOPERATOR_COMMAND_NOT_CONTAINED\n'
++    return rc,out,err
+ def cmd(label,args,timeout=30,data=None):
+     t=time.monotonic()
+-    try:
+-        p=subprocess.run(args,input=data,capture_output=True,timeout=timeout)
+-        rc=p.returncode;out=p.stdout;err=p.stderr
+-    except subprocess.TimeoutExpired as e:
+-        rc=124;out=e.stdout or b'';err=(e.stderr or b'')+b'\nOPERATOR_COMMAND_TIMEOUT\n'
++    try:rc,out,err=run_scoped(label,args,data,timeout)
++    except BaseException as e:
++        event(label,rc='interrupted',error=type(e).__name__,elapsed_s=round(time.monotonic()-t,3));raise
+     (ops/(label+'.stdout')).write_bytes(out);(ops/(label+'.stderr')).write_bytes(err)
+     event(label,rc=rc,elapsed_s=round(time.monotonic()-t,3))
+     return rc,out,err
+@@ -134,7 +206,7 @@
+     raw=retry('remove_remote_operator',ssh+['python3 -c '+shlex.quote(script)],20)
+     (ops/'remote_operator_cleanup.json').write_bytes(raw);remote_cleaned=True
+ 
+-def cleanup():
++def cleanup_recover():
+     global armed
+     mark('cleanup.started')
+     # Evidence recovery ALWAYS precedes the stop, including exceptional exits. retry() allows up to 3 min.
+@@ -148,13 +220,16 @@
+         # S+RECOVERY_END (v4, Sol B4); none at or after it, and none without a known results dir. A flag left on the box is
+         # then covered by the stop sequence below, the independent fuse and STOP_NOT_CONFIRMED (PREREG section 1).
+         rt=SP.release_timeout(start_epoch,time.time())
+-        if rt>0 and newresult:cmd('release_idle_flag',ssh+['python3 -I '+shlex.quote(remote+'/serving/m0e_companion_20261109/box/idle_guard.py')+' release '+shlex.quote(remote+'/'+newresult)],rt)
++        if rt>0 and newresult:cmd('release_idle_flag',ssh+['python3 -I '+shlex.quote(remote+'/serving/m0e_companion_20261109_v3/box/idle_guard.py')+' release '+shlex.quote(remote+'/'+newresult)],rt)
+         elif rt>0:event('RELEASE_SKIPPED_NO_RESULTS_DIR')
+         else:event('RELEASE_SKIPPED_AT_OR_AFTER_RECOVERY_END')
++def cleanup_hold():
+     if hold:
+         shutil.copy2(ops/'hold_original',root/'h200/HOLD_START')
+         assert (ops/'hold_original').read_bytes()==(root/'h200/HOLD_START').read_bytes()
+         mark('hold_restored.log','HOLD_START_RESTORED')
++def cleanup_stop():
++    global armed
+     if started:
+         # At most two bounded stop attempts (S+RECOVERY_END+1 at the latest, then by S+STOP2_AT), none overlapping the fuse
+         # at S+FUSE_AT; status reads until STOPPED or S+CONFIRM_END. stop_plan.py; PREREG_m0e.md section 5.
+@@ -175,6 +250,18 @@
+     cmd('final_timers',['systemctl','--user','is-active','okc-devbox-keeper.timer','okc-devbox-watchdog.timer','okc-devbox-keeper.service','okc-devbox-watchdog.service'])
+     cmd('final_timers_enabled',['systemctl','--user','is-enabled','okc-devbox-keeper.timer','okc-devbox-watchdog.timer'])
+     mark('cleanup.finished');print('SESSION_FINISHED state='+state,flush=True)
++def deferred(sig,frame):event('INTERRUPT_DEFERRED',signal=sig)
++def cleanup():
++    # Companion v3 (Sol's re-check of companion v2, finding 3): no interruption cuts the cleanup short. From here on SIGTERM /
++    # SIGINT are recorded, not raised (every step below is bounded by its own deadline), and the HOLD restore and the stop
++    # sequence run in `finally`, whatever the recovery steps raise. The three parts are v16's cleanup steps, split, unchanged.
++    signal.signal(signal.SIGTERM,deferred);signal.signal(signal.SIGINT,deferred)
++    try:cleanup_recover()
++    except BaseException as e:event('CLEANUP_RECOVERY_FAILED',error=str(e),exception=type(e).__name__)
++    finally:
++        try:cleanup_hold()
++        except BaseException as e:event('HOLD_RESTORE_FAILED',error=str(e),exception=type(e).__name__)
++        finally:cleanup_stop()
+ def interrupt(sig,frame):raise RuntimeError('OPERATOR_SIGNAL_'+str(sig))
+ 
+ try:
+@@ -218,7 +305,20 @@
+     deadline=datetime.fromtimestamp(start_epoch+SP.FUSE_AT,timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
+     mark('fuse.deadline',deadline)
+     emergency=ops/'emergency_stop.sh'
+-    emergency.write_text('#!/usr/bin/env bash\nset -uo pipefail\ncd '+shlex.quote(str(root))+'\nexec >>'+shlex.quote(str(ops/'emergency_stop.log'))+' 2>&1\ndate -u\ncp -p '+shlex.quote(str(ops/'hold_original'))+' h200/HOLD_START\ntimeout '+str(SP.FUSE_STOP_TIMEOUT)+' bash h200/vmctl.sh stop\ntimeout '+str(SP.FUSE_STATUS_TIMEOUT)+' bash h200/vmctl.sh status\ndate -u\n')
++    # Companion v3 (T3 decision B; Sol's re-check of companion v2): each fuse call runs in its own transient scope (its own
++    # cgroup, exact name m0e-fuse-<stamp>-stop / -status) with RuntimeMaxSec BOUND - 5 s and TimeoutStopSec 2 s, so systemd
++    # ends the call and every descendant by BOUND - 3 s; whatever is left after the call returns is killed through the unit
++    # and the scope checked, all within BOUND (stop 180 s, status 60 s: the stop plan's allocations). If the user manager does
++    # not answer, the call runs directly under timeout(1) instead, still within BOUND. The fuse keeps its own timer unit.
++    emergency.write_text('#!/usr/bin/env bash\nset -uo pipefail\ncd '+shlex.quote(str(root))+'\nexec >>'+shlex.quote(str(ops/'emergency_stop.log'))+' 2>&1\ndate -u\ncp -p '+shlex.quote(str(ops/'hold_original'))+' h200/HOLD_START\n'
++        'fuse_call() {  # BOUND_S NAME CMD...\n  local bound="$1" unit="m0e-fuse-'+stamp.lower()+'-$2" rc st i; shift 2\n  echo "fuse_call ${unit} bound ${bound}s: $*"\n'
++        '  if systemctl --user show --property=Version --value >/dev/null 2>&1; then\n'
++        '    systemd-run --user --scope --quiet --collect --slice=app.slice --unit="$unit" --property=RuntimeMaxSec=$((bound - 5)) --property=TimeoutStopSec=2 -- "$@"; rc=$?\n'
++        '    systemctl --user kill --signal=SIGKILL "$unit.scope" 2>/dev/null\n'
++        '    for i in 1 2 3; do st=$(systemctl --user show --property=ActiveState --value "$unit.scope" 2>/dev/null); [[ "$st" == active || "$st" == deactivating ]] || break; sleep 1; done\n'
++        '    echo "fuse_call ${unit} exit ${rc}, scope ${st:-gone}"\n  else\n'
++        '    echo "fuse_call ${unit}: the user manager does not answer: run directly under timeout"\n    timeout --kill-after=2 $((bound - 3)) "$@"; rc=$?\n  fi\n  return "$rc"\n}\n'
++        'fuse_call '+str(SP.FUSE_STOP_TIMEOUT)+' stop bash h200/vmctl.sh stop\nfuse_call '+str(SP.FUSE_STATUS_TIMEOUT)+' status bash h200/vmctl.sh status\ndate -u\n')
+     # This is the unchanged recovery fuse shape, moved to the reviewed 22-minute deadline.
+     must('fuse_syntax',['bash','-n',str(emergency)])
+     must('fuse_arm',['systemd-run','--user','--unit='+fuse,'--on-calendar='+deadline,'--timer-property=AccuracySec=1s','/usr/bin/bash',str(emergency)],30)
+@@ -244,7 +344,7 @@
+     mark('remote_operator_path',remoteop)
+     retry('upload_host_sampler',['rsync','-az','-e',ssh_e,str(ops/'host_memory.sh'),'okc-h200p:'+remoteop+'/'],30)
+     # Exactly one launcher request. The remote cutoff check is evaluated at launch; never repeat this command.
+-    launch='cd '+shlex.quote(remote)+' || exit 90; op='+shlex.quote(remoteop)+'; if [ "$(date -u +%s)" -ge '+str(start_epoch+300)+' ]; then echo 2 > "$op/launcher.exitcode"; echo START_WINDOW_EXPIRED; exit 2; fi; setsid nohup bash "$op/host_memory.sh" '+str(start_epoch+SP.RECOVERY_END)+' >"$op/host_memory.log" 2>&1 </dev/null & hp=$!; st=$(awk \'{print $22}\' /proc/$hp/stat); printf "%s %s\\n" "$hp" "$st" >"$op/host_memory.pid"; setsid nohup flock -n /home/okc/okc_dev/run.lock bash serving/m0e_companion_20261109/box/detached.sh "$op" --fix-perms --hard-end-epoch '+str(start_epoch+SP.BOX_HARD_END)+' >"$op/detached.log" 2>&1 </dev/null &'
++    launch='cd '+shlex.quote(remote)+' || exit 90; op='+shlex.quote(remoteop)+'; if [ "$(date -u +%s)" -ge '+str(start_epoch+300)+' ]; then echo 2 > "$op/launcher.exitcode"; echo START_WINDOW_EXPIRED; exit 2; fi; setsid nohup bash "$op/host_memory.sh" '+str(start_epoch+SP.RECOVERY_END)+' >"$op/host_memory.log" 2>&1 </dev/null & hp=$!; st=$(awk \'{print $22}\' /proc/$hp/stat); printf "%s %s\\n" "$hp" "$st" >"$op/host_memory.pid"; setsid nohup flock -n /home/okc/okc_dev/run.lock bash serving/m0e_companion_20261109_v3/box/detached.sh "$op" --fix-perms --hard-end-epoch '+str(start_epoch+SP.BOX_HARD_END)+' >"$op/detached.log" 2>&1 </dev/null &'
+     mark('launch.requested')
+     rc,_,_=cmd('launch_once',ssh+[launch],20)
+     if rc:event('LAUNCH_TRANSPORT_FAILED_NO_REINVOCATION',rc=rc)

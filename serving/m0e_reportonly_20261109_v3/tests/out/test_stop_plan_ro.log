@@ -1,0 +1,30 @@
+# Mon Nov  9 06:03:46 PM UTC 2026 .venv/bin/python -I -B serving/m0e_reportonly_20261109_v3/tests/test_stop_plan_ro.py
+OK   C1 deadline order: box hard end < poll end < recovery end; attempt 1 timeout ends before attempt 2; attempt 2 ends before the fuse
+OK   F1 normal: one attempt at S+1261, STOPPED observed by S+1296  [('STOPPED', 1, 1290.2, [(1261, 1290.0)])]
+OK   F2 slow vmctl: attempt 1 runs to its 120 s timeout, attempt 2 starts by S+1390 and ends by S+1435, STOPPED  [('STOPPED', [(1261, 1381), (1390.0, 1419.0)], 1419.2)]
+OK   F3 failing vmctl: two attempts, none running at or after S+1435; the fuse's stop is seen by S+1475  [('STOPPED', [(1261, 1263), (1390.0, 1392.0)], 1470.2)]
+OK   F4 cloud never stops: STOP_NOT_CONFIRMED, the session stops watching by S+1680, still exactly two attempts  [('RUNNING', 2, 1680.0)]
+OK   F5 hanging status and hanging stop: every status read <= 20 s, returns by S+1680  [(11, 1680)]
+OK   F6 early cleanup (exception at S+400, e.g. a refused launch): attempt 2 at attempt 1 + 130 s  [('STOPPED', [(400, 520), (530.0, 559.0)])]
+OK   F7 late cleanup at S+1420 (not reachable by the deadlines; defensive): attempt cut at S+1435, no second, fuse stop observed  [('STOPPED', [(1420, 1435)], 1471.6)]
+OK   F8 a raising vmctl call does not end the sequence; attempt 2 still runs  [('STOPPED', 2, [('STOP_ATTEMPT', {'n': 1, 'rel_start_s': 1261, 'timeout_s': 120, 'rc': 'exception OSError'}), ('STOP_ATTEMPT', {'n': 2, 'rel_start_s': 1390.0, 'timeout_s': 45.0, 'rc': 0})])]
+OK   F9 no session stop command overlaps the fuse window
+OK   F10 entry at S+1436, after STOP_SESSION_END: no session stop command (the fuse owns the stop); the fuse's stop is observed by S+1475  [('STOPPED', [], 1472.6)]
+OK   F11 entry at S+1690, after CONFIRM_END: no stop command and no status read at all; STOP_NOT_CONFIRMED  [('UNKNOWN', [])]
+OK   F12 entry at S+1670 with a hanging status: no stop command; every status read ends by S+1680  [([], 1680)]
+OK   C10 Sol's case: the launcher at its hard end, the box unreachable from S+POLL_END (every recovery command runs to its deadline) and the idle-flag release hanging to its cap: box commands end by S+1260, attempt 1 by S+1261, no stop at/after S+1435, no read past S+1680  [{'box': [(1200.0, 1220.0), (1225.2, 1240.0), (1240.2, 1260.0)], 'release': [(1240.2, 1260.0)], 'stops': [(1260.0, 1289.0)], 'reads': (3, [(1289.0, 1289.2)])}]
+OK   C11 entry after STOP_SESSION_END (S+E+1), box reachable: box commands end by S+1260, attempt 1 by S+1261, no stop at/after S+1435, no read past S+1680  [{'box': [], 'release': [], 'stops': [], 'reads': (8, [(1472.4, 1472.6)])}]
+OK   C12 entry after CONFIRM_END (S+CE+10), box reachable: box commands end by S+1260, attempt 1 by S+1261, no stop at/after S+1435, no read past S+1680  [{'box': [], 'release': [], 'stops': [], 'reads': (0, None)}]
+OK   C13 normal early cleanup at S+600 (regression): box commands end by S+1260, attempt 1 by S+1261, no stop at/after S+1435, no read past S+1680  [{'box': [(600.5, 601.0), (601.0, 601.5), (601.5, 602.0)], 'release': [(601.5, 602.0)], 'stops': [(602.0, 631.0)], 'reads': (1, [(631.0, 631.2)])}]
+OK   R1 retry deadline: 40 s left at S+1220, 0.5 at S+1259.5, 0 after S+1260, pre-launch steps by S+290, 180 s per step  [[40.0, 0.5, 0.0, 90.0, 180.0, 180.0]]
+OK   R2 retry deadline with the idle-release reserve (v4): retries end by S+R-20, so the release fits before S+R  [[20.0, 0.0]]
+OK   R3 the release call's cap is 20 s, clipped to end by S+R; 0 (skip) at or after S+R; 20 before any start  [[20, 5, 0, 20]]
+OK   C2 deadlines are the main job's offsets after BOX_HARD_END = 1170
+OK   E1 envelope rows a-e (billed minutes from S)  [[21.58, 23.73, 24.48, 27.0, 28.0]]
+OK   E2 the arithmetic ceiling (the session's last local command, CONFIRM_END + 90 s: fuse_disarm and two timer reads at 30 s each) is 29.5 min, under the 30-GPU-minute cap; every envelope row is under it  [29.5]
+OK   E3 session.py (source check): the three commands after the stop sequence use cmd()'s default 30-s timeout (none passes its own): LAST_LOCAL_AFTER_CONFIRM = 3 x 30  [3]
+OK   W1 session.py (source check): no hard-coded deadline number
+OK   W2 session.py (source check): the launch passes --hard-end-epoch S+BOX_HARD_END to THIS packet's detached.sh, retries use SP.retry_end, cleanup uses SP.stop_sequence, the fuse uses SP.FUSE_AT and its timeouts; no main-job packet path
+OK   W3 run_ro.sh (source check): HARD_END is the session's --hard-end-epoch (required); the cleanup and summary reserve starts at CLEAN_AT = HARD_END - RO_FINAL_RESERVE (290, v3); rp_lib's watchdog TERMs at CLEAN_AT + 5 and KILLs at HARD_END - 15
+OK   W4 detached.sh (source check): one launch per op dir; the launcher under an outer TERM at hard end + 20 s, KILL 10 s later, so it is gone by POLL_END
+RO_STOP_PLAN_TESTS 28/28 OK

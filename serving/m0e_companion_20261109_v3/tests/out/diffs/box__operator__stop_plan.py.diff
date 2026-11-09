@@ -1,0 +1,37 @@
+--- v16/box/operator/stop_plan.py (path read as ours)
++++ v2/box/operator/stop_plan.py
+@@ -16,22 +16,26 @@
+ clipped to S + RECOVERY_END), and the stop sequence keeps its absolute deadlines on entry too (no session stop command at or
+ after S + STOP_SESSION_END, no status read at or after S + CONFIRM_END), so the envelope rows below are enforced bounds.
+ v4 (Sol B3): the two known versions of the VM's idle check, which the session compares with the VM's live script.
++
++Companion job (Yannic's decision G, 2026-11-09): the launcher's stage 2b and stage 3 windows (STAGE2B_CAP + 960) are
++replaced by ONE companion window, COMP_CAP (box/run_m0e.sh; tests/test_stop_plan.py checks both), so BOX_HARD_END =
++90 + COMP_CAP (launch about S+90, as v2's 1050 = 90 + 960). Every offset after BOX_HARD_END is v16's, unchanged.
+ """
+ import hashlib
+ 
+ LAUNCH_CUTOFF = 300      # the single detached launch must start before S + 300 (unchanged)
+-STAGE2B_CAP = 3520       # stage 2b's bounded duration in the launcher (sum of its step caps)
+-BOX_HARD_END = 1050 + STAGE2B_CAP   # 4570: --hard-end-epoch for run_m0e.sh (v2's 1050 = launch about S+90, + 960)
+-POLL_END = BOX_HARD_END + 30        # 4600: the poll loop ends
+-RECOVERY_END = BOX_HARD_END + 90    # 4660: every retry / fetch / remote-cleanup command and its status read ends by then
++COMP_CAP = 1050          # the companion step's window in the launcher (box/run_m0e.sh COMP_CAP)
++BOX_HARD_END = 90 + COMP_CAP       # 1140: --hard-end-epoch for run_m0e.sh (launch about S+90, + the companion window)
++POLL_END = BOX_HARD_END + 30        # 1170: the poll loop ends
++RECOVERY_END = BOX_HARD_END + 90    # 1230: every retry / fetch / remote-cleanup command and its status read ends by then
+ STOP1_TIMEOUT = 120      # attempt 1 starts as soon as recovery ends, so no later than S + RECOVERY_END + 1
+-STOP2_AT = BOX_HARD_END + 220       # 4790: attempt 2, only if not STOPPED: STOP2_GAP after attempt 1 started, never later
++STOP2_AT = BOX_HARD_END + 220       # 1360: attempt 2, only if not STOPPED: STOP2_GAP after attempt 1 started, never later
+ STOP2_GAP = 130
+-STOP_SESSION_END = BOX_HARD_END + 265  # 4835: no session stop command runs at or after this, so none overlaps the fuse's
+-FUSE_AT = BOX_HARD_END + 270        # 4840: independent systemd-user fuse: vmctl stop, timeout 180, then status, 60
++STOP_SESSION_END = BOX_HARD_END + 265  # 1405: no session stop command runs at or after this, so none overlaps the fuse's
++FUSE_AT = BOX_HARD_END + 270        # 1410: independent systemd-user fuse: vmctl stop, timeout 180, then status, 60
+ FUSE_STOP_TIMEOUT = 180
+ FUSE_STATUS_TIMEOUT = 60
+-CONFIRM_END = FUSE_AT + FUSE_STOP_TIMEOUT + FUSE_STATUS_TIMEOUT  # 5080: the session stops watching
++CONFIRM_END = FUSE_AT + FUSE_STOP_TIMEOUT + FUSE_STATUS_TIMEOUT  # 1650: the session stops watching
+ STATUS_TIMEOUT = 20
+ STATUS_EVERY = 5
+ MEASURED_STOP_S = 29.0   # vmctl stop elapsed_s 28.809 / 28.896 / 28.978 (gate_ops_*1851, gate_ops_*1903, realprobe2_ops)

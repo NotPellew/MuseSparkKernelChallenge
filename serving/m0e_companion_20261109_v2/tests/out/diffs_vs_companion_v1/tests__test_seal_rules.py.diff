@@ -1,0 +1,50 @@
+--- companion-v1/tests/test_seal_rules.py (path read as ours)
++++ v2/tests/test_seal_rules.py
+@@ -37,7 +37,9 @@
+             d = {}
+             m.prove_run(d)
+             m.prove_stop_plan(d)
++            m.prove_session(d)
+             m.prove_docs_and_tests(d)
++            m.prove_v1({})
+         return "PASS"
+     except SystemExit:
+         return err.getvalue().strip()[:200]
+@@ -53,7 +55,7 @@
+ 
+ 
+ CASES = [
+-    ("NC1 a v16-bytes file (session.py) with one more change", edit("box/operator/session.py", "timeout=30", "timeout=31")),
++    ("NC1 a v16-bytes file (remote_preflight.sh) with one more change", edit("box/operator/remote_preflight.sh", "5368709120", "5368709121")),
+     ("NC2 run_m0e.sh: a change inside v16's cleanup", edit("box/run_m0e.sh", 'c="$(clip 40)"', 'c="$(clip 41)"')),
+     ("NC3 run_m0e.sh: a change inside v16's tree build", edit("box/run_m0e.sh", "git apply --whitespace=error-all", "git apply")),
+     ("NC4 run_m0e.sh: a change inside v16's preflight", edit("box/run_m0e.sh", "((FREE_GB >= 30))", "((FREE_GB >= 3))")),
+@@ -69,6 +71,17 @@
+     ("NC13 test_idle_guard.py: a second change beside the marker", edit("tests/test_idle_guard.py", "105", "104")),
+     ("NC14 flow.sh: a step added to flow_main", edit("box/flow.sh", "  final_cleanup\n", "  comp_run\n  final_cleanup\n")),
+     ("NC15 a v16 file missing (detached.sh)", lambda c: (c / "box/detached.sh").unlink()),
++    # companion v2
++    ("NC16 session.py changed outside the two v2 regions (retry's back-off)", edit("box/operator/session.py", "[5,10,20,30]", "[5,10,20,31]")),
++    ("NC17 session.py: the fuse's stop KILL time 200 s instead of 180 s",
++     edit("box/operator/session.py", "' '+str(SP.FUSE_STOP_TIMEOUT)+' bash h200/vmctl.sh stop", "' '+str(SP.FUSE_STOP_TIMEOUT+20)+' bash h200/vmctl.sh stop")),
++    ("NC18 session.py: a fifth new helper beside the four", edit("box/operator/session.py", "def cmd(label,args,timeout=30,data=None):",
++                                                                   "def helper5():\n    return 0\ndef cmd(label,args,timeout=30,data=None):")),
++    ("NC19 session.py: cmd() no longer through run_group()", edit("box/operator/session.py", "try:rc,out,err,found,left=run_group(args,data,timeout)",
++                                                                    "try:rc,out,err,found,left=run_group(args,data,timeout*2)")),
++    ("NC20 a companion-v1 file changed in v2 (check_prep_permissions.py)", edit("tests/check_prep_permissions.py", "o+rx", "o+x")),
++    ("NC21 a real pytest recording changed", edit("tests/fixtures/real_pytest/cpu/cpu.log", "72 passed", "71 passed")),
++    ("NC22 PREREG without the v2 round's instruction", edit("PREREG_m0e.md", "Fix them HERE only;", "Fix them here;")),
+ ]
+ 
+ 
+@@ -79,6 +92,10 @@
+         m = load(base)
+         r = proofs(m)
+         check("NC0 the unmodified copy passes every proof", r == "PASS", r)
++        (base / "REVIEW_sol.md").write_text("FIX FIRST\n")
++        r = proofs(load(base))
++        check("NC0b a reviewer's REVIEW_*.md beside the packet is outside the seal and accepted (Sol's note on v1)", r == "PASS", r)
++        (base / "REVIEW_sol.md").unlink()
+         for name, fn in CASES:
+             c = Path(td) / f"c{len(RESULTS)}"
+             shutil.copytree(base, c)

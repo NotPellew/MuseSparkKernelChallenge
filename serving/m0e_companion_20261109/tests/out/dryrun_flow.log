@@ -1,0 +1,11 @@
+# Mon Nov  9 07:23:09 PM UTC 2026 | python3 -I -B serving/m0e_companion_20261109/tests/dryrun_flow.py
+OK   F1 clean path: comp_run, final_cleanup, final_verdicts, in that order, once each  [(0, ['comp_run', 'final_cleanup', 'final_verdicts'])]
+OK   F2 comp_run fails under set -e: the flow ends there (the launcher's EXIT trap runs the cleanup; tests/dryrun_launcher.py E4 / E6 run that path for real)  [(2, ['comp_run'])]
+OK   F3 flow.sh (source check): flow_main calls exactly comp_run, final_cleanup, final_verdicts; nothing of stage 2b or 3  [['comp_run', 'final_cleanup', 'final_verdicts']]
+OK   S1 run_m0e.sh (source check): every companion command is inside comp_run / comp_stage and nowhere else
+OK   S1b run_m0e.sh (source check): no stage 2b or stage 3 step, fetcher, NVML sampler, scorer or summary is left
+OK   S2 run_m0e.sh (source check): its only top-level stage action is the last line, flow_main; flow.sh is sourced  [['flow_main']]
+OK   S3 run_m0e.sh (source check): GPU_RUN.md's two commands: CUDA_VISIBLE_DEVICES=0 / empty, pytest -v -p no:cacheprovider --junitxml, the GPU file / the two CPU paths; the GPU file runs first  [('  comp_stage gpu "$COMP_GPU" env CUDA_VISIBLE_DEVICES=0 python3 -m pytest -v -p no:cacheprovider \\    --junitxml="$RESULTS/40_companion/gpu/gpu_companion.xml" "$COMP_GPU_TEST"', '  comp_stage cpu "$COMP_CPU" env CUDA_VISIBLE_DEVICES= python3 -m pytest -v -p no:cacheprovider \\    --junitxml="$RESULTS/40_companion/cpu/cpu_companion.xml" $COMP_CPU_TESTS')]
+OK   S4 session.py (source check): any launcher exit code ends the poll ('RC <n>'), then fetch, then the stop sequence
+M0E_FLOW_DRYRUN 8/8 OK
+rc=0

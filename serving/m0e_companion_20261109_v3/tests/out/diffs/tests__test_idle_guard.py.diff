@@ -1,0 +1,22 @@
+--- v16/tests/test_idle_guard.py (path read as ours)
++++ v2/tests/test_idle_guard.py
+@@ -804,7 +804,7 @@
+     sh = (M0E / "box/run_m0e.sh").read_text()
+     ses = (M0E / "box/operator/session.py").read_text()
+     i_guard = sh.find('box/idle_guard.py" start "$RESULTS" "$HARD_END" "$$"')
+-    i_2b = sh.find("3. stage 2b steps")
++    i_2b = sh.find("4. the companion step")
+     check("S1 run_m0e.sh: the guard starts before stage 2b, until HARD_END, bound to the launcher's own pid, and the launcher "
+           "refuses (exit 2) without it", 0 < i_guard < i_2b and "refusing to run without it" in sh[i_guard:i_guard + 300])
+     early = next((ln for ln in sh.splitlines() if ln.startswith("trap ") and 'rm -rf "$TREE" "$SCRATCH"' in ln), "")
+@@ -813,8 +813,8 @@
+           sh.count('box/idle_guard.py" stop "$RESULTS"') == 2 and 'idle_guard.py" stop "$RESULTS"' in early
+           and "release 900" not in sh and "idle_guard.sh" not in sh and "expire" not in sh, early)
+     tree = ast.parse(ses)
+-    cleanup = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "cleanup")
+-    seg = ast.get_source_segment(ses, cleanup)
++    seg = "\n".join(ast.get_source_segment(ses, n) for n in tree.body if isinstance(n, ast.FunctionDef)   # companion v3: v16's
++                    and n.name in ("cleanup_recover", "cleanup_hold", "cleanup_stop"))                          # cleanup(), split
+     check("S3 session.py: one bounded release call naming the results dir, after the final fetch and before the stop sequence",
+           seg.count("box/idle_guard.py')+' release '") == 1 and "' release '+shlex.quote(remote+'/'+newresult)" in seg
+           and seg.index("fetch_all(True)") < seg.index("release_idle_flag") < seg.index("SP.stop_sequence(")

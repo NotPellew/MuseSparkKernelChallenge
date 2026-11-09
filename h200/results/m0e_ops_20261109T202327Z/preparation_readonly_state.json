@@ -1,0 +1,46 @@
+{
+  "observed_utc": "2026-11-09T20:30:24Z",
+  "checks": [
+    {
+      "label": "vm_state",
+      "command": [
+        "bash",
+        "h200/vmctl.sh",
+        "status"
+      ],
+      "rc": 0,
+      "stdout": "state STOPPED  started-today 0.25 h (cap 24 h)\n",
+      "stderr": ""
+    },
+    {
+      "label": "timers_active",
+      "command": [
+        "systemctl",
+        "--user",
+        "is-active",
+        "okc-devbox-keeper.timer",
+        "okc-devbox-watchdog.timer",
+        "okc-devbox-keeper.service",
+        "okc-devbox-watchdog.service"
+      ],
+      "rc": 3,
+      "stdout": "inactive\ninactive\ninactive\ninactive\n",
+      "stderr": ""
+    },
+    {
+      "label": "timers_enabled",
+      "command": [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "okc-devbox-keeper.timer",
+        "okc-devbox-watchdog.timer"
+      ],
+      "rc": 1,
+      "stdout": "disabled\ndisabled\n",
+      "stderr": ""
+    }
+  ],
+  "session_executed": false,
+  "vm_start_issued": false
+}

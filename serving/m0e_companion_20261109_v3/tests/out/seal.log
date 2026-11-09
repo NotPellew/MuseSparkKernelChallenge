@@ -1,0 +1,46 @@
+ok   v16 (PREREG d7eb8e23, MD5SUMS_m0e), report-only v1, v2, v3, the companion packet and companion v1 (their seal md5s) match their seals; patch.diff is 8c74d628 = v16's
+ok   V16: 17 files are v16's bytes (12 identical, 5 differing only in the packet path)
+ok   COMPANION: the companion's 8 test files (its MD5SUMS) and a55ab7d5's test/pytest.ini, byte for byte; manifest/companion_tests.md5 lists exactly these 9
+ok   REMOVED: 22 v16 code / data files not carried (stage 2b / 3 producers, scorers, probe, offline qualifier, fetch plan, items, their tests and tools) and 87 v16 records and evidence (tests/out, REPORT, reviews, logs); no kept box file names a removed box / tools / offline script
+ok   box/run_m0e.sh: 10 segments outside the stage step are v16's text (option parsing, watchdog, sections 0-2 with the tree build, container names, stop_fetcher, cleanup, traps, GPU lock, final_cleanup, exit tail)
+ok   box/run_m0e.sh: the replacement has v16's deadline structure (COMP_CAP for STAGE2B_CAP + 960 / 960), v16's per-step timeout pattern, the CUDA pin and build check; no stage 2b / 3 step, fetcher, NVML sampler or scorer
+ok   box/operator/stop_plan.py: AST-identical to v16's but COMP_CAP = 1050 (= run_m0e.sh) and BOX_HARD_END = 90 + COMP_CAP = 1140; CONFIRM_END S+1650, ceiling 29.00 GPU-min < 30
+ok   box/operator/session.py: v16's text with 7 difflib hunks, all inside the three v3 regions (the runner: new cg_root / cg_state / cg_procs / end_scope / run_scoped and cmd() through run_scoped(), no PID signalled; the cleanup: v16's steps split into cleanup_recover / _hold / _stop, AST-identical, under a deferring cleanup() with the stop in finally; the fuse: v16's prefix + the scoped fuse_call, stop 180 s, status 60 s)
+     hunk insert (runner): v16 lines 23-22 -> v3 lines 23-96
+     hunk replace (runner): v16 lines 25-29 -> v3 lines 99-101
+     hunk replace (cleanup): v16 lines 137-137 -> v3 lines 209-209
+     hunk insert (cleanup): v16 lines 154-153 -> v3 lines 226-226
+     hunk insert (cleanup): v16 lines 158-157 -> v3 lines 231-232
+     hunk insert (cleanup): v16 lines 178-177 -> v3 lines 253-264
+     hunk replace (fuse): v16 lines 221-221 -> v3 lines 308-321
+ok   box/operator/SESSION_DIFF.md: v16's text with inserted sections 17 (the companion job), 18 (companion v2), 19 (v3)
+ok   tests/test_idle_guard.py: v16's text with its stage marker string and (v3) the source S3 reads (v16's cleanup steps, now in the three split parts) replaced; S3's assertions unchanged
+ok   box/flow.sh: flow_main = comp_run; final_cleanup; final_verdicts
+ok   PREREG_m0e.md records decisions G1, G2, the GO, the decision time verbatim, the v2 round and its GO, v3 decisions A and B and the GO carry-over, the patch md5 and the CUDA pin
+ok   V2: 49 files are companion v2's bytes (path read as ours; the recordings byte for byte); 11 changed and 0 new in v3; companion v2's seals (39185c55 / 69dd6b06 / 03a978f2) intact
+diff vs v16 PREREG_m0e.md: -1144 +403 lines (tests/out/diffs/PREREG_m0e.md.diff)
+diff vs v16 box/flow.sh: -20 +6 lines (tests/out/diffs/box__flow.sh.diff)
+diff vs v16 box/operator/SESSION_DIFF.md: -0 +82 lines (tests/out/diffs/box__operator__SESSION_DIFF.md.diff)
+diff vs v16 box/operator/session.py: -7 +107 lines (tests/out/diffs/box__operator__session.py.diff)
+diff vs v16 box/operator/stop_plan.py: -8 +12 lines (tests/out/diffs/box__operator__stop_plan.py.diff)
+diff vs v16 box/run_m0e.sh: -200 +71 lines (tests/out/diffs/box__run_m0e.sh.diff)
+diff vs v16 tests/dryrun_flow.py: -170 +56 lines (tests/out/diffs/tests__dryrun_flow.py.diff)
+diff vs v16 tests/test_idle_guard.py: -3 +3 lines (tests/out/diffs/tests__test_idle_guard.py.diff)
+diff vs v16 tests/test_stop_plan.py: -23 +45 lines (tests/out/diffs/tests__test_stop_plan.py.diff)
+diff vs companion-v2 PREREG_m0e.md: -36 +75 lines (tests/out/diffs_vs_companion_v2/PREREG_m0e.md.diff)
+diff vs companion-v2 box/operator/SESSION_DIFF.md: -0 +34 lines (tests/out/diffs_vs_companion_v2/box__operator__SESSION_DIFF.md.diff)
+diff vs companion-v2 box/operator/session.py: -71 +102 lines (tests/out/diffs_vs_companion_v2/box__operator__session.py.diff)
+diff vs companion-v2 tests/run_suites.sh: -2 +2 lines (tests/out/diffs_vs_companion_v2/tests__run_suites.sh.diff)
+diff vs companion-v2 tests/test_desk_companion.py: -62 +57 lines (tests/out/diffs_vs_companion_v2/tests__test_desk_companion.py.diff)
+diff vs companion-v2 tests/test_idle_guard.py: -2 +2 lines (tests/out/diffs_vs_companion_v2/tests__test_idle_guard.py.diff)
+diff vs companion-v2 tests/test_operator_procs.py: -253 +414 lines (tests/out/diffs_vs_companion_v2/tests__test_operator_procs.py.diff)
+diff vs companion-v2 tests/test_seal_rules.py: -9 +13 lines (tests/out/diffs_vs_companion_v2/tests__test_seal_rules.py.diff)
+diff vs companion-v2 tests/test_stop_plan.py: -12 +14 lines (tests/out/diffs_vs_companion_v2/tests__test_stop_plan.py.diff)
+diff vs companion-v2 tools/desk_companion.py: -153 +38 lines (tests/out/diffs_vs_companion_v2/tools__desk_companion.py.diff)
+diff vs companion-v2 tools/seal_companion.py: -72 +110 lines (tests/out/diffs_vs_companion_v2/tools__seal_companion.py.diff)
+ok   PINS_m0e.md5 (27 files) and MD5SUMS_m0e (61 files) written and verify
+ac235dd14710844383d81838d39e90d9  serving/m0e_companion_20261109_v3/PREREG_m0e.md
+14a97e0a087949e5b36ee1d9c702bd85  serving/m0e_companion_20261109_v3/PINS_m0e.md5
+f148ca596c2869dcc064a118924c1063  serving/m0e_companion_20261109_v3/MD5SUMS_m0e
+SEALED
+seal rc=0

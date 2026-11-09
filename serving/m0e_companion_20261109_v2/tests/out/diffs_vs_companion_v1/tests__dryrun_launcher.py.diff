@@ -1,0 +1,72 @@
+--- companion-v1/tests/dryrun_launcher.py (path read as ours)
++++ v2/tests/dryrun_launcher.py
+@@ -140,12 +140,13 @@
+ print("platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3")
+ print(f"rootdir: {os.getcwd()}/test")
+ print("configfile: pytest.ini")
+-print("collecting ... collected N items", flush=True)
+ if mode == "hang_ignore_term":
+     signal.signal(signal.SIGTERM, signal.SIG_IGN)
+ if mode.startswith("hang"):
+     time.sleep(3600)
+ cases = (pkt / f"manifest/companion_{run}_cases.txt").read_text().split()
++print(f"collecting ... collected {len(cases)} items", flush=True)   # companion v2: pytest 9.2's sections, as recorded
++print("")
+ fail = set(cases[:3]) if mode == "fail3" else set()
+ if mode == "interrupted":
+     print("!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!")
+@@ -160,6 +161,20 @@
+     out.append(f'<testcase classname="{cn}" name="{name}" time="0.010">{body}</testcase>' if body else
+                f'<testcase classname="{cn}" name="{name}" time="0.010" />')
+ n, f = len(cases), len(fail)
++print("")
++if fail:
++    print("=================================== FAILURES ===================================")
++    for c in cases[:3]:
++        print(f"_________________ {c.split('::', 1)[1]} _________________")
++        print("")
++        print(">       assert False")
++        print("E       AssertionError: fake")
++        print("")
++print(f"- generated xml file: {junit} -")
++if fail:
++    print("=========================== short test summary info ============================")
++    for c in cases[:3]:
++        print(f"FAILED {c} - AssertionError: fake")
+ Path(junit).write_text('<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" '
+                        f'errors="0" failures="{f}" skipped="0" tests="{n}" time="1.0" timestamp="x" hostname="fake">'
+                        + "".join(out) + "</testsuite></testsuites>")
+@@ -378,8 +393,8 @@
+         caps = {k: (r["res"] / f"40_companion/{k}/cap").read_text().strip() for k in ("gpu", "cpu")}
+         check("E1 the caps: GPU 780 s (its nominal), CPU 120 s", caps == {"gpu": "780", "cpu": "120"}, caps)
+         dk = desk(r, td)
+-        check("E1 the desk parser on the fetched-shape records: gpu COMPLETE 141 passed, cpu COMPLETE 72 passed, exit 0",
+-              dk[0] == 0 and "gpu: COMPLETE, 141 passed" in dk[1] and "cpu: COMPLETE, 72 passed" in dk[1], dk)
++        check("E1 the desk parser on the fetched-shape records: gpu PASS 141 passed, cpu PASS 72 passed, exit 0",
++              dk[0] == 0 and "gpu: PASS, 141 passed" in dk[1] and "cpu: PASS, 72 passed" in dk[1], dk)
+         rc, so, se, ok_rel = session_inspection(r)
+         try:
+             insp = json.loads(so)
+@@ -400,9 +415,9 @@
+         # ---- E2
+         r = runs["E2"]
+         dk = desk(r, td)
+-        check("E2 GPU failures: launcher exit 0 (the test ran), cleanup verified; desk: gpu COMPLETE 138 passed, 3 failed (exit 1)",
++        check("E2 GPU failures: launcher exit 0 (the test ran), cleanup verified; desk: gpu FAIL, failed 3, passed 138 (exit 1)",
+               r["rc"] == "0" and receipt(r).get("verified") is True and no_leftovers(r) and dk[0] == 1
+-              and "gpu: COMPLETE, 138 passed, 3 failed, 0 errors, 0 skipped" in dk[1], (r["rc"], dk, r["left"]))
++              and "gpu: FAIL, failed 3, errors 0, passed 138, skipped 0 (of 141 planned)" in dk[1], (r["rc"], dk, r["left"]))
+         # ---- E3 / E3b hang
+         for sid, code, pk in (("E3", "124", False), ("E3b", "137", True)):
+             r = runs[sid]
+@@ -444,8 +459,8 @@
+         # ---- E10 CPU interrupted
+         r = runs["E10"]
+         dk = desk(r, td)
+-        check("E10 the CPU run interrupted (pytest exit 2): launcher exit 0; desk: gpu COMPLETE 141 passed, cpu INCOMPLETE (X)",
+-              r["rc"] == "0" and no_leftovers(r) and dk[0] == 3 and "gpu: COMPLETE, 141 passed" in dk[1] and "cpu: INCOMPLETE" in dk[1]
++        check("E10 the CPU run interrupted (pytest exit 2): launcher exit 0; desk: gpu PASS 141 passed, cpu INCOMPLETE (X)",
++              r["rc"] == "0" and no_leftovers(r) and dk[0] == 3 and "gpu: PASS, 141 passed" in dk[1] and "cpu: INCOMPLETE" in dk[1]
+               and "X: pytest exit 2" in dk[1], (r["rc"], dk))
+         for r in runs.values():
+             cleanup_world(r)

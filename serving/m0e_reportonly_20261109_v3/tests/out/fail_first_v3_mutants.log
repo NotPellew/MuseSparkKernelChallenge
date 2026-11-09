@@ -1,0 +1,11 @@
+# Mon Nov  9 06:13:52 PM UTC 2026 .venv/bin/python -I -B serving/m0e_reportonly_20261109_v3/tests/fail_first_v3.py --mutants
+== Part B: v3 mutants (each must be caught)
+PASS FAIL-FIRST M29 the decode log is checked against the producer's done list, not the sealed plan (issue 3): caught by ['SOL2-empty_done_and_garbage_decode_log']; the real bytes pass ['SOL2-empty_done_and_garbage_decode_log']
+PASS FAIL-FIRST M30 the host-session ledger is not required (issue 1): caught by ['SOL2-corrupt_session_list', 'SOL2-empty_session_list']; the real bytes pass ['SOL2-corrupt_session_list', 'SOL2-empty_session_list']
+PASS FAIL-FIRST M31 the sweep's totals are not reconciled with its rows and the ledger (issue 1): caught by ['SOL2-contradictory_sweep_totals', 'V4 a sweep that says ok']; the real bytes pass ['SOL2-contradictory_sweep_totals', 'V4 a sweep that says ok']
+PASS FAIL-FIRST M32 the publication record is not required (issue 1, rule P): caught by ['V5 the summary was withheld', 'V7 no publication record', 'V6 the summary container not confirmed gone']; the real bytes pass ['V5 the summary was withheld', 'V7 no publication record', 'V6 the summary container not confirmed gone']
+PASS FAIL-FIRST M25 a fresh per-call kill fallback (v2's sudo kill with its own 5-s timeout): caught by ['S1b']; the real bytes pass ['S1b']  [{'S1b': False}]
+PASS FAIL-FIRST M26 the container's gone-poll ignores its end (a fresh count of polls): caught by ['F4']; the real bytes pass ['F4']  [{'F4': False}]
+PASS FAIL-FIRST M27 the sweep's wait ignores its end (a fresh count of naps): caught by ['F7']; the real bytes pass ['F7']  [{'F7': False}]
+PASS FAIL-FIRST M28 ro_t is not clipped to its end (a per-call cap only): caught by ['F1a', 'F1b']; the real bytes pass ['F1a', 'F1b']  [{'F1a': False, 'F1b': False}]
+FAIL_FIRST_V3 8/8 PASS

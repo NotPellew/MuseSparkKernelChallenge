@@ -1,0 +1,34 @@
+--- companion-v1/box/operator/SESSION_DIFF.md (path read as ours)
++++ v2/box/operator/SESSION_DIFF.md
+@@ -212,6 +212,31 @@
+ - **The preparation** (below) is v16's, with v13's two required steps, for this packet's sync list.
+ - **After the final fetch**, T3 runs `tools/desk_companion.py` on the PC (PREREG section 4). It is not a session step.
+ 
++## 18. Companion v2: the session's process lifetimes (Sol's re-check of companion v1, findings 2 and 3; NOT RUN)
++
++Both gaps are inherited from v16 and fixed here only. v16 already ran and is not edited. Any future main job must take the
++same fix. `session.py` is v16's text plus four hunks in two regions (`tools/seal_companion.py` refuses any other difference):
++- **The command wrapper** (`cmd()`, finding 2). Every operator command runs in its own session and process group, with a
++  unique environment token, through `run_group()`.
++  - On its timeout, and on an interruption (the session's signal handler raising), the group gets TERM, then a grace of
++    min(2 s, a quarter of what is left), then KILL.
++  - Then every process still in the command's session, or still carrying its token, is killed and checked again.
++  - All of this ends inside the command's own timeout: the command itself gets at most its timeout minus
++    min(4 s, a quarter of it), and the rest is for the kill.
++  - After a normal exit, a process still carrying the token is killed the same way.
++  - A process found after its command ended is logged as a finding, `OPERATOR_COMMAND_SURVIVORS`.
++  - The callers' absolute deadlines (`stop_plan.py`) are unchanged: each still passes the time left to its deadline as the
++    command's timeout.
++  - The stated residual: a descendant that leaves the session AND empties its environment (`setsid env -i`) cannot be
++    found. The wrapper still returns by its deadline (`tests/test_operator_procs.py` P5).
++- **The fuse** (finding 3). `emergency_stop.sh` runs each call through `fuse_call TERM_AT KILL_AT`: the call in its own
++  session, TERM to its whole group at TERM_AT, KILL at KILL_AT, then whatever of the group outlives its leader.
++  - Stop: 170 / 180 s. Status: 55 / 60 s. These are the stop plan's FUSE_STOP_TIMEOUT and FUSE_STATUS_TIMEOUT, so the
++    status call always runs and CONFIRM_END = FUSE_AT + 240 still bounds the fuse.
++  - GNU timeout's group handling is not relied on: the PC's `timeout` (uutils coreutils 0.10.0, MEASURED) KILLs only its
++    direct child at `--kill-after`.
++  - The fuse is armed exactly as before: the same `systemd-run` call, before the start.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+ - Three local exclusive locks.

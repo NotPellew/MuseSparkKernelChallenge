@@ -1,0 +1,57 @@
+--- v16/box/operator/SESSION_DIFF.md (path read as ours)
++++ v2/box/operator/SESSION_DIFF.md
+@@ -188,6 +188,54 @@
+ - **v13's two required preparation steps** stay required (Preparation, below), now for this packet's sync list only.
+ - **The report-only work** is a separate job on its own start, with its own operator session
+   (`REPORT_ONLY_JOB_PLAN.md`). It shares no ops dir or results dir with this one.
++
++## 17. The companion job (Yannic's decision G, 2026-11-09; NOT RUN)
++
++This packet is v16 with its stage step replaced by the companion GPU test (PREREG_m0e.md section 1). On the operator side:
++- **`session.py`, `SYNC_FILES.txt`, `check_pins.template.sh`, `paths.template.json`, `remote_preflight.sh` and
++  `host_memory.sh`** are v16's bytes. The packet path `serving/m0e_20261109_v16` reads `serving/m0e_companion_20261109_v2`;
++  `tools/seal_companion.py` refuses otherwise. So there is no new session step and no new call, and the fuse, the price
++  gate and the idle-script receipt are v16's.
++- **`stop_plan.py`** changes only its stage constant: `COMP_CAP = 1050` and `BOX_HARD_END = 90 + COMP_CAP = 1140` replace
++  `STAGE2B_CAP = 3520` and `BOX_HARD_END = 1050 + STAGE2B_CAP = 4570`. Every offset after it is v16's. The session's
++  deadlines become:
++  - poll S+1170;
++  - recovery S+1230 (retries by S+1210, the release by S+1230);
++  - stop attempt 1 by S+1231, attempt 2 by S+1360, cut at S+1405;
++  - the fuse at S+1410 (23.5 min);
++  - watching ends S+1650 (27.5 min); the last local command by S+1740 (29.0 min).
++- **The same name schemes as v16:** ops dirs `h200/results/m0e_ops_<UTC>`, results `h200/results/m0e_<UTC>_<id>`, the
++  fuse unit `m0e-stop-<utc>`. The cleanup inspection reads `container_2b` (reserved by the launcher, never started, and
++  verified absent) and `container` (the companion's container).
++- **The sync** carries this packet's directory. v16's extra lines (the realprobe box files and manifest, `gate_lib.py`,
++  the tiny-model tools) are synced unused: the launcher pins only what it reads (PREREG section 3).
++- **The preparation** (below) is v16's, with v13's two required steps, for this packet's sync list.
++- **After the final fetch**, T3 runs `tools/desk_companion.py` on the PC (PREREG section 4). It is not a session step.
++
++## 18. Companion v2: the session's process lifetimes (Sol's re-check of companion v1, findings 2 and 3; NOT RUN)
++
++Both gaps are inherited from v16 and fixed here only. v16 already ran and is not edited. Any future main job must take the
++same fix. `session.py` is v16's text plus four hunks in two regions (`tools/seal_companion.py` refuses any other difference):
++- **The command wrapper** (`cmd()`, finding 2). Every operator command runs in its own session and process group, with a
++  unique environment token, through `run_group()`.
++  - On its timeout, and on an interruption (the session's signal handler raising), the group gets TERM, then a grace of
++    min(2 s, a quarter of what is left), then KILL.
++  - Then every process still in the command's session, or still carrying its token, is killed and checked again.
++  - All of this ends inside the command's own timeout: the command itself gets at most its timeout minus
++    min(4 s, a quarter of it), and the rest is for the kill.
++  - After a normal exit, a process still carrying the token is killed the same way.
++  - A process found after its command ended is logged as a finding, `OPERATOR_COMMAND_SURVIVORS`.
++  - The callers' absolute deadlines (`stop_plan.py`) are unchanged: each still passes the time left to its deadline as the
++    command's timeout.
++  - The stated residual: a descendant that leaves the session AND empties its environment (`setsid env -i`) cannot be
++    found. The wrapper still returns by its deadline (`tests/test_operator_procs.py` P5).
++- **The fuse** (finding 3). `emergency_stop.sh` runs each call through `fuse_call TERM_AT KILL_AT`: the call in its own
++  session, TERM to its whole group at TERM_AT, KILL at KILL_AT, then whatever of the group outlives its leader.
++  - Stop: 170 / 180 s. Status: 55 / 60 s. These are the stop plan's FUSE_STOP_TIMEOUT and FUSE_STATUS_TIMEOUT, so the
++    status call always runs and CONFIRM_END = FUSE_AT + 240 still bounds the fuse.
++  - GNU timeout's group handling is not relied on: the PC's `timeout` (uutils coreutils 0.10.0, MEASURED) KILLs only its
++    direct child at `--kill-after`.
++  - The fuse is armed exactly as before: the same `systemd-run` call, before the start.
+ 
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 

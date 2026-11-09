@@ -1,0 +1,11 @@
+--- v16/tests/test_idle_guard.py (path read as ours)
++++ companion/tests/test_idle_guard.py
+@@ -804,7 +804,7 @@
+     sh = (M0E / "box/run_m0e.sh").read_text()
+     ses = (M0E / "box/operator/session.py").read_text()
+     i_guard = sh.find('box/idle_guard.py" start "$RESULTS" "$HARD_END" "$$"')
+-    i_2b = sh.find("3. stage 2b steps")
++    i_2b = sh.find("4. the companion step")
+     check("S1 run_m0e.sh: the guard starts before stage 2b, until HARD_END, bound to the launcher's own pid, and the launcher "
+           "refuses (exit 2) without it", 0 < i_guard < i_2b and "refusing to run without it" in sh[i_guard:i_guard + 300])
+     early = next((ln for ln in sh.splitlines() if ln.startswith("trap ") and 'rm -rf "$TREE" "$SCRATCH"' in ln), "")

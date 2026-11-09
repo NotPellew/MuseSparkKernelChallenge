@@ -1,0 +1,43 @@
+--- companion-v2/box/operator/SESSION_DIFF.md (path read as ours)
++++ v2/box/operator/SESSION_DIFF.md
+@@ -237,6 +237,40 @@
+     direct child at `--kill-after`.
+   - The fuse is armed exactly as before: the same `systemd-run` call, before the start.
+ 
++## 19. Companion v3: one cgroup per command (T3 decision B, after Sol's re-check of companion v2; NOT RUN)
++
++v2's process-group helpers and environment marker (section 18) are gone, replaced by systemd's own containment.
++`session.py` is v16's text with changes only inside three regions; `tools/seal_companion.py` refuses any other difference.
++- **The command runner.** Every operator command runs as `systemd-run --user --scope --collect --slice=app.slice
++  --unit=m0e-op-<stamp>-<n>`: a transient scope with an exact name, i.e. its own cgroup.
++  - Every descendant stays in that cgroup, whatever it does with its session, its process group or its environment.
++  - The scope has `RuntimeMaxSec` = timeout minus half the kill reserve, and `TimeoutStopSec` = a quarter of the
++    reserve, so systemd ends it inside the command's own deadline even when this session dies or hangs.
++  - On the deadline, or an interruption: TERM to the scope (`systemctl --user kill`), a short grace, then `cgroup.kill`.
++    The kernel ends every member at once. The code signals no PID except its own unreaped child.
++  - After a normal exit, whatever is left in the scope is killed the same way and logged.
++  - The cgroup is then verified empty or gone (`cgroup.events`). A populated cgroup at the deadline, or anything found
++    after a command exited, is the finding `OPERATOR_COMMAND_SURVIVORS`.
++  - SIGINT / SIGTERM are held (signal mask) while a scope is cleaned, and delivered after it.
++  - A command whose scope was not created, i.e. systemd-run's "Running as unit: <name>" line is missing, never ran:
++    rc 125 and `OPERATOR_COMMAND_NOT_CONTAINED`.
++- **The cleanup.** v16's `cleanup()` steps are split, statement for statement (AST-checked), into `cleanup_recover`
++  (fetch, remote operator dir, idle-flag release), `cleanup_hold` (HOLD_START) and `cleanup_stop` (the stop sequence,
++  the final state, the fuse disarm, the timer checks).
++  - The new `cleanup()` first makes SIGTERM / SIGINT record an `INTERRUPT_DEFERRED` event instead of raising. Every step
++    is bounded by its own deadline.
++  - It then runs the recovery, and in `finally` the HOLD restore and, in an inner `finally`, the stop sequence: so an
++    interruption or a failing recovery step can no longer skip the stop.
++- **The fuse.** Its own timer unit and `systemd-run` call, armed before the start, are unchanged. Each call now runs as
++  `fuse_call BOUND NAME`, in its own scope `m0e-fuse-<stamp>-stop` / `-status`, with `RuntimeMaxSec` = BOUND - 5 s and
++  `TimeoutStopSec` = 2 s.
++  - Whatever is left after the call returns is killed through the unit, and the scope is checked.
++  - The bounds are the stop plan's: stop 180 s, status 60 s.
++  - If the user manager does not answer, the call runs under `timeout(1)` instead, still within BOUND. Stated residual of
++    that degraded path: the PC's timeout (uutils 0.10.0) KILLs only its direct child.
++- **Unchanged:** the deadlines (`stop_plan.py`) and every other session step.
++- **Any future main job** must take this runner, the cleanup split and the scoped fuse.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+ - Three local exclusive locks.

@@ -1,0 +1,217 @@
+--- companion-v2/tests/test_desk_companion.py (path read as ours)
++++ v2/tests/test_desk_companion.py
+@@ -23,6 +23,7 @@
+ import json
+ import os
+ import re
++import shutil
+ import subprocess
+ import sys
+ import tempfile
+@@ -37,6 +38,11 @@
+ FIX = HERE / "fixtures/real_pytest"
+ V15 = REPO / "serving/m0e_20261109_v15/box/companion.py"
+ V1TOOL = REPO / "serving/m0e_companion_20261109/tools/desk_companion.py"
++V2TOOL = REPO / "serving/m0e_companion_20261109_v2/tools/desk_companion.py"
++# v3 (T3 decision A): the log is not read for the verdict. These fixtures only mutate the log; they are no longer verdict
++# fixtures but the log-independence property A (plus Sol's three companion-v2 log cases, SOLV2a-c).
++LOG_IDS = {"L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "SOL1", "SOL2", "SOL3", "S4", "S5", "S6", "S7", "S8", "S9",
++           "S10", "F1", "F2", "F3", "F4", "F5", "F6", "M1", "M2", "M3", "K1", "K2", "K3"}
+ RESULTS = []
+ PASSED_RE = re.compile(r"\b[0-9]+ passed\b")
+ 
+@@ -145,7 +151,7 @@
+         d = r / "40_companion" / name
+         d.mkdir()
+         files = {"cap": rec.cap, "exitcode": rec.rc, f"{name}_companion.xml": rec.xml,
+-                 f"{name}.log": None if rec.log is None else "\n".join(rec.log) + "\n"}
++                 f"{name}.log": None if rec.log is None else ("\n".join(rec.log) + "\n" if rec.log else "")}
+         files.update(rec.extra)
+         for k, v in files.items():
+             if v is None:
+@@ -297,8 +303,8 @@
+     add("C1", "control: every GPU case passed (synthetic)", None, lambda: (gpu_pass(), C(), None), "PASS", "gpu: PASS, 141 passed")
+     add("C2", "control: 3 GPU cases failed, exit 1, with pytest's FAILURES and short summary (synthetic)", None,
+         lambda: (gpu_fail3(), C(), None), "FAIL", "gpu: FAIL, failed 3, errors 0, passed 138, skipped 0 (of 141 planned)")
+-    add("C3", "control: the REAL recording, every GPU case skipped (no CUDA)", None, lambda: (Rec("gpu"), C(), None), "SKIPPED",
+-        "gpu: SKIPPED, skipped 141, passed 0 (of 141 planned)")
++    add("C3", "the REAL recording, every GPU case skipped (no CUDA): neither a pass nor a failure", "K", lambda: (Rec("gpu"), C(), None),
++        "INCOMPLETE")
+     add("C4", "control: the REAL CPU recording, 72 passed", None, lambda: (gpu_pass(), C(), None), "PASS", "cpu: PASS, 72 passed")
+     add("C5", "control: the REAL probe recording (1 failed, 5 passed, 2 skipped, exit 1; FAILURES, warnings, short summary)", None,
+         lambda: (Rec("probe"), C(), None), "FAIL", "gpu: FAIL, failed 1, errors 0, passed 5, skipped 2 (of 8 planned)", inv="probe")
+@@ -325,9 +331,10 @@
+     add("T1", "declared failures=2 with no failure element", "T", lambda: (edit_xml(gpu_pass(), lambda r: r[0].set("failures", "2")), C(), None), "INCOMPLETE")
+     add("T2", "declared tests='141.0' (not a decimal integer)", "T", lambda: (edit_xml(gpu_pass(), lambda r: r[0].set("tests", "141.0")), C(), None), "INCOMPLETE")
+     add("I1", "one planned case replaced by an unplanned one (log line absent, totals consistent)", "I", lambda: (fx_renamed(), C(), None), "INCOMPLETE")
+-    add("I2", "the CPU record from a different case list (a GPU record in the CPU slot)", "I+L+C",
++    add("I2", "the CPU record from a different case list (a GPU record in the CPU slot)", "I",
+         lambda: (gpu_pass(), cpu_slot(gpu_pass()), None), "INCOMPLETE")
+     # L
++    add("L0", "log empty (0 bytes)", "L", lambda: (setattr_ret(gpu_pass(), "log", []), C(), None), "INCOMPLETE")
+     add("L1", "log missing", "L", lambda: (setattr_ret(gpu_pass(), "log", None), C(), None), "INCOMPLETE")
+     add("L2", "the log's summary says 140 passed, 1 failed; the JUnit all passed", "L",
+         lambda: (fx_log_line(lambda r: r.log.__setitem__(-1, summary({"passed": 140, "failed": 1}))), C(), None), "INCOMPLETE")
+@@ -405,6 +412,12 @@
+         lambda: (fx_log_line(lambda r: setattr(r, "log", [ln for ln in r.log if "collected 141 items" not in ln])), C(), None), "INCOMPLETE")
+     add("K3", "collected 141 items / 1 deselected", "C",
+         lambda: (fx_log_line(lambda r: setattr(r, "log", [ln.replace("collected 141 items", "collected 142 items / 1 deselected") for ln in r.log])), C(), None), "INCOMPLETE")
++    add("SOLV2a", "Sol v2: an off-inventory FAILED appended to a PASSED line", None,
++        lambda: (fx_log_line(lambda r: r.log.__setitem__(first_case_line(r), r.log[first_case_line(r)] + "test/other/test_off_inventory.py::test_bad FAILED [100%]")), C(), None), "LOG")
++    add("SOLV2b", "Sol v2: a plain '1 failed, 140 passed' before the final summary", None,
++        lambda: (before_summary(gpu_pass(), lambda r: "1 failed, 140 passed"), C(), None), "LOG")
++    add("SOLV2c", "Sol v2: a plain '1 failed' before the final summary", None,
++        lambda: (before_summary(gpu_pass(), lambda r: "1 failed"), C(), None), "LOG")
+     return F
+ 
+ 
+@@ -455,6 +468,8 @@
+     out_json = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
+     mod = load()
+     F = fixtures()
++    LOG = [f for f in F if f["id"] in LOG_IDS or f["status"] == "LOG"]
++    F = [f for f in F if f not in LOG]
+     rows = []
+     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tds:
+         td = Path(tds)
+@@ -471,14 +486,14 @@
+                   ok, (st, head, sorted(letters), v["reasons"][:3]))
+             rows.append({"id": f["id"], "class": f["class"], "letter": f["letter"], "desk": st, "desk_headline": head})
+         # ---- the CLI end to end on two fixtures: exit codes, outputs outside the results, refusal of a bad --out
+-        for fid, want in (("C1", 0), ("C2", 1), ("L2", 3)):
++        for fid, want in (("C1", 0), ("C2", 1), ("L1", 3)):
+             f = next(x for x in F if x["id"] == fid)
+             gpu, cpu, job = f["build"]()
+             r = write(td, gpu, cpu, job)
+             o = td / f"cli_{fid}"
+             p = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--results", str(r), "--out", str(o)], capture_output=True, text=True, timeout=60)
+             ok = p.returncode == want and (o / "desk_companion.json").is_file() and (o / "DESK_COMPANION.md").is_file()
+-            if fid == "L2":
++            if fid == "L1":
+                 txt = p.stdout + (o / "DESK_COMPANION.md").read_text() + (o / "desk_companion.json").read_text()
+                 ok = ok and "gpu: INCOMPLETE" in p.stdout and not PASSED_RE.search(txt.replace("cpu: PASS, 72 passed", ""))
+             check(f"CLI {fid}: exit {want}, both outputs written in --out", ok, (p.returncode, p.stdout[-300:], p.stderr[-300:]))
+@@ -518,24 +533,35 @@
+                     flipped.append(f"{f['id']}(crash {type(exc).__name__})")
+             check(f"M {mid} {cls}: caught by {flipped[:6]}", bool(flipped), flipped)
+             mres.append({"id": mid, "class": cls, "caught_by": flipped})
+-        # ---- V1: companion v1's parser on the same fixtures (read-only; its own packet's manifests have the same bytes)
+-        m1 = load(tool=V1TOOL)
+-        for row, f in zip(rows, F):
+-            _, rep1 = run_fixture(m1, f, td, base=V1TOOL)
+-            st1, head1, _, _ = outcome(f, rep1)
+-            only_pass = re.fullmatch(r"[a-z]+: COMPLETE, [0-9]+ passed", head1) is not None
+-            row["v1"] = "pass claim" if st1 == "COMPLETE" and only_pass else ("accepted with counts" if st1 == "COMPLETE" else st1)
+-            row["v1_headline"] = head1
+-        new = [f["id"] for f in F if f["id"].startswith(("SOL", "S", "F", "M", "K")) and f["status"] == "INCOMPLETE"]
+-        broken_v1 = [r_["id"] for r_ in rows if r_["id"] in new and r_["v1"] != "INCOMPLETE"]
+-        held_v1 = [x for x in new if x not in broken_v1]
+-        per_class = {c: [x for x in broken_v1 if next(f for f in F if f["id"] == x)["letter"] == c] for c in ("S", "F", "M", "C")}
+-        check(f"V1 fail-first: Sol's 3 reproductions get a pass claim from companion v1's parser and INCOMPLETE here; every v2 "
+-              f"class (S, F, M, C) has fixtures v1 accepts ({len(broken_v1)}/{len(new)} new fixtures; v1 already rejects {held_v1})",
+-              all(next(r_ for r_ in rows if r_["id"] == x)["v1"] == "pass claim" for x in ("SOL1", "SOL2", "SOL3"))
+-              and all(per_class.values()), per_class)
+-        print("V1 companion v1 accepts, v2 INCOMPLETE: " + ", ".join(f"{x} ({next(r_ for r_ in rows if r_['id'] == x)['v1']})" for x in broken_v1))
+-        print("V1 both reject: " + ", ".join(held_v1))
++        # ---- A (v3, T3 decision A): the log is attached, never read for the verdict. Every log-only mutation of companion v1 /
++        # v2 (their SOL / S / F / M / K / L2-L10 fixtures) and Sol's companion-v2 log cases gives exactly the verdict of the same
++        # record with its log replaced by one plain line, and the run records the log as attached, not checked. Old parsers:
++        # their verdicts on these inputs came from parsing the log (v1 and v2 loaded read-only).
++        m1, m2 = load(tool=V1TOOL), load(tool=V2TOOL)
++        lrows = []
++        for f in LOG:
++            gpu, cpu, job = f["build"]()
++            r = write(td, gpu, cpu, job)
++            rep3 = mod.judge(r)
++            v3 = rep3["runs"]["gpu"]
++            plain = Path(tempfile.mkdtemp(dir=td))
++            shutil.copytree(r, plain, dirs_exist_ok=True)
++            (plain / "40_companion/gpu/gpu.log").write_text("a log line\n")
++            base = mod.judge(plain)["runs"]["gpu"]
++            r1, r2 = m1.judge(r)["runs"]["gpu"], m2.judge(r)["runs"]["gpu"]
++            inv = (v3["status"], v3["headline"]) == (base["status"], base["headline"]) and v3.get("log", {}).get("checked") is False
++            lrows.append({"id": f["id"], "class": f["class"], "v1": r1["headline"], "v2": r2["headline"], "v3": v3["headline"],
++                          "log_independent": inv})
++        bad = [x["id"] for x in lrows if not x["log_independent"]]
++        check(f"A every one of {len(lrows)} log-only cases gets the verdict of its plain-log twin, log attached and not checked",
++              not bad, bad)
++        sol2 = [x for x in lrows if x["id"].startswith("SOLV2")]
++        check("A Sol's companion-v2 log cases (a concatenated off-inventory FAILED, '1 failed, 140 passed', '1 failed'): v2 claimed "
++              "a log-checked 'PASS, 141 passed'; v3's verdict is the JUnit's and states the log was not checked",
++              len(sol2) == 3 and all(x["v2"] == "gpu: PASS, 141 passed" and x["log_independent"] for x in sol2), sol2)
++        sol1 = [x for x in lrows if x["id"] in ("SOL1", "SOL2", "SOL3")]
++        check("A Sol's companion-v1 log cases: v1 claimed 'COMPLETE, 141 passed' from the log; v3's verdict is log-independent",
++              len(sol1) == 3 and all(x["v1"] == "gpu: COMPLETE, 141 passed" and x["log_independent"] for x in sol1), sol1)
+         # ---- V: v15's companion.py junit() + findings() on the same fixtures
+         spec = importlib.util.spec_from_file_location("v15_companion", V15)
+         v15 = importlib.util.module_from_spec(spec)
+@@ -569,7 +595,7 @@
+     n = sum(RESULTS)
+     print(f"M0E_DESK_COMPANION_TESTS {n}/{len(RESULTS)} OK ({len(F)} fixtures, {len(mres)} mutants)")
+     if out_json:
+-        Path(out_json).write_text(json.dumps({"fixtures": rows, "mutants": mres, "v15_clean_desk_incomplete": broken, "v1_pass_claim": broken_v1,
++        Path(out_json).write_text(json.dumps({"fixtures": rows, "mutants": mres, "v15_clean_desk_incomplete": broken, "log_cases": lrows,
+                                               "both_reject": caught_both, "ok": n == len(RESULTS)}, indent=1) + "\n")
+     return 0 if n == len(RESULTS) else 1
+ 
+@@ -584,54 +610,23 @@
+         ("M3", "D duplicate cases not checked", "if len(set(keys)) != len(keys):", "if False:"),
+         ("M4", "T declared totals not compared", "if declared != count:", "if False:"),
+         ("M5", "I inventory not compared", "if missing or extra:", "if False:"),
+-        ("M6", "L per-case outcomes not compared", "            if wrong:\n", "            if False:\n"),
+-        ("M7", "L summary counts not compared", "if sums != j:", "if False:"),
+-        ("M8", "L summary need not be the last line", "    last = nonempty[-1]\n",
+-         "    last = max((i for i in nonempty if SUMMARY_LINE.match(lines[i])), default=nonempty[-1])\n"),
+         ("M9", "X a missing exit code read as 0", '        reasons.append(f"X: exit code not recorded ({err})")\n', "        rc = 0\n"),
+         ("M10", "X exit codes other than 0/1 accepted", "elif rc not in (0, 1):", "elif False:"),
+-        ("M11", "R exit code vs failures not compared", "(rc == 1) != (count[\"failures\"] + count[\"errors\"] > 0)", "False"),
+         ("M12", "ID identity not checked", "    ident = identity(results)\n", "    ident = []\n"),
+         ("M13", "E not_run / skipped ignored", 'if (results / "40_companion" / "not_run").exists():', "if False:"),
+         ("M14", "E cap not range-checked", 'elif not CAP_MIN <= cap <= RUNS[run]["cap_max"]:', "elif False:"),
+         ("M15", "J more than one outcome per case accepted", "if bad or len(outs) > 1:", "if bad:"),
+-        ("M16", "INCOMPLETE headline prints counts",
+-         '"headline": f"{run}: INCOMPLETE"}', '"headline": f"{run}: INCOMPLETE, {len(junit[1]) if junit else 0} passed"}'),
+-        ("M17", "L session header not required",
+-         "    if len(heads) != 1:\n        reasons.append(\"L: not exactly one 'test session starts' header\")\n        return None\n",
+-         "    heads = heads[:1] or [0]\n"),
+-        ("M18", "L repeated case lines accepted", "    if dup:\n", "    if False:\n"),
+-        ("M19", "L unplanned case lines accepted", "            if unplanned:\n", "            if False:\n"),
+-        ("M20", "L unknown summary words read as warnings",
+-         'norm = (SUMMARY_WORDS[m.group(2)] or "warning") if m and m.group(2) in SUMMARY_WORDS else None',
+-         'norm = (SUMMARY_WORDS.get(m.group(2)) or "warning") if m else None'),
+         ("M21", "J a case's time not required", "if not cn or not nm or not ok_time:", "if not cn or not nm:"),
+         ("M22", "J unexpected case children accepted", "if bad or len(outs) > 1:", "if len(outs) > 1:"),
+         ("M23", "E skipped marker ignored", 'if (d / "skipped").exists():', "if False:"),
+-        ("M24", "S result-shaped lines outside their section accepted (Sol's class)",
+-         '            reasons.append(f"S: a result-shaped line outside its section ({region}): {re.sub(r\'[0-9]\', \'#\', ln[:80])!r}")\n            return None\n',
+-         "            pass\n"),
+-        ("M25", "F the short summary not compared with the JUnit",
+-         '            if (sorted(s_f) != sorted(fails) or sorted(s_e) != sorted(errs)\n                    or ("short test summary info" in sections) != bool(fails or errs)):\n',
+-         "            if False:\n"),
+-        ("M26", "F the FAILURES / ERRORS sections not compared with the JUnit",
+-         'if ("FAILURES" in sections) != (count["failures"] > 0) or ("ERRORS" in sections) != (count["errors"] > 0):', "if False:"),
+-        ("M27", "M second / conflicting summaries accepted",
+-         "        if SUMMARY_LINE.match(ln) or (region not in DIAG and SUMMARYISH.search(ln)):\n", "        if False:\n"),
+-        ("M28", "C the collected count not compared",
+-         "if len(collected) != 1 or collected[0][0] != len(plan) or collected[0][1]:", "if False:"),
+-        ("M29", "S unknown, repeated or out-of-order sections accepted",
+-         "            if t not in SECTIONS or t in sections or order != sorted(order):\n", "            if False:\n"),
+-        ("M30", "S interrupt banners accepted",
+-         '        if BANNER_LINE.match(ln):\n            reasons.append("S: an interrupt banner in the log")',
+-         '        if False:\n            reasons.append("S: an interrupt banner in the log")'),
+-        ("M31", "S result-shaped text before the header accepted",
+-         "        if RESULTY.search(ln) or SUMMARYISH.search(ln) or SECTION_LINE.match(ln) or BANNER_LINE.match(ln):\n", "        if False:\n"),
+         ("M32", "a FAIL headline that says '<n> passed'",
+          "errors {count['errors']}, passed {p}, skipped", "errors {count['errors']}, {p} passed, skipped"),
+-        ("M33", "SKIPPED reported as PASS", '    elif count["skipped"]:\n        status = "SKIPPED"', '    elif False:\n        status = "SKIPPED"'),
+-        ("M34", "S a short-summary line of any shape accepted (skipped as text)",
+-         '            if not e:\n                reasons.append(f"S: a short-summary line', '            if not e:\n                continue\n                reasons.append(f"S: a short-summary line'),
++        ("M11", "R exit code vs failures not compared", "(rc == 1) != (bad > 0)", "False"),
++        ("M16", "INCOMPLETE headline prints counts", '"headline": f"{run}: INCOMPLETE", "log": log}',
++         '"headline": f"{run}: INCOMPLETE, {len(junit[1]) if junit else 0} passed", "log": log}'),
++        ("M33", "K skipped cases with no failure accepted as PASS", '        if not bad and count["skipped"]:\n', '        if False:\n'),
++        ("MA1", "L the log's existence not required", '    log = attached_log(d / f"{run}.log", reasons)\n', '    log = None\n'),
++        ("MA2", "L an empty log accepted", '    if not data:\n        reasons.append(f"L: {p.name} is empty")\n        return None\n', ''),
+     ]
+ 
+ 

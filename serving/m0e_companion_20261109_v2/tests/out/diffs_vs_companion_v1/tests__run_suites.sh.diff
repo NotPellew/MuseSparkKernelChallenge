@@ -1,0 +1,29 @@
+--- companion-v1/tests/run_suites.sh (path read as ours)
++++ v2/tests/run_suites.sh
+@@ -20,7 +20,8 @@
+ integrity() {  # the packets this one must never touch, and the main job's results
+   local d f
+   for d in serving/m0e_20261109_v16:MD5SUMS_m0e serving/m0e_reportonly_20261109:MD5SUMS serving/m0e_reportonly_20261109_v2:MD5SUMS \
+-           serving/m0e_reportonly_20261109_v3:MD5SUMS serving/m0e_reshape_20261109_v4_companion:MD5SUMS; do
++           serving/m0e_reportonly_20261109_v3:MD5SUMS serving/m0e_reshape_20261109_v4_companion:MD5SUMS \
++           serving/m0e_companion_20261109:MD5SUMS_m0e; do
+     f="${d#*:}"; d="${d%%:*}"; (cd "$d" && md5sum -c --quiet "$f") && echo "ok $d/$f" || echo "FAIL $d/$f"
+   done
+   find h200/results/m0e_20261109T130658Z h200/results/m0e_ops_20261109T130658Z -type f -print0 | sort -z | xargs -0 md5sum | md5sum | sed 's/^/v16 run records: /'
+@@ -43,6 +44,7 @@
+ run test_stop_plan python3 -I -B $P/tests/test_stop_plan.py
+ run test_operator_paths python3 -I -B $P/tests/test_operator_paths.py
+ memok test_idle_guard;      run test_idle_guard python3 -I -B $P/tests/test_idle_guard.py
++memok test_operator_procs;  run test_operator_procs python3 -I -B $P/tests/test_operator_procs.py --json $O/operator_procs.json
+ memok test_desk_companion;  run test_desk_companion python3 -I -B $P/tests/test_desk_companion.py --json $O/desk_companion_tests.json
+ memok dryrun_launcher;      run dryrun_launcher python3 -I -B $P/tests/dryrun_launcher.py --json $O/dryrun_launcher.json
+ run prep1_permissions python3 -I -B $P/tests/check_prep_permissions.py --json $O/prep1_permissions.json
+@@ -51,7 +53,7 @@
+ run seal_rules python3 -I -B -c "
+ import importlib.util, sys
+ spec = importlib.util.spec_from_file_location('s', '$P/tools/seal_companion.py'); s = importlib.util.module_from_spec(spec); spec.loader.exec_module(s)
+-s.check_seals(); s.classify(); d = {}; s.prove_run(d); s.prove_stop_plan(d); s.prove_docs_and_tests(d)
++s.check_seals(); s.classify(); d = {}; s.prove_run(d); s.prove_stop_plan(d); s.prove_session(d); s.prove_docs_and_tests(d); s.prove_v1({})
+ print('SEAL RULES', len(d), 'changed files proven, 1/1 OK')"
+ integrity > "$O/integrity_after.log" 2>&1
+ if cmp -s "$O/integrity_before.log" "$O/integrity_after.log" && ! grep -q '^FAIL' "$O/integrity_after.log"; then r=0; else r=1; fi

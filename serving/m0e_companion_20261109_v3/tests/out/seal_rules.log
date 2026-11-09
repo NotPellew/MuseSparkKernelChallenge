@@ -1,0 +1,27 @@
+# Mon Nov  9 09:08:21 PM UTC 2026 | python3 -I -B -c 
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location('s', 'serving/m0e_companion_20261109_v3/tools/seal_companion.py'); s = importlib.util.module_from_spec(spec); spec.loader.exec_module(s)
+s.check_seals(); s.classify(); d = {}; s.prove_run(d); s.prove_stop_plan(d); s.prove_session(d); s.prove_docs_and_tests(d); s.prove_v2({})
+print('SEAL RULES', len(d), 'changed files proven, 1/1 OK')
+ok   v16 (PREREG d7eb8e23, MD5SUMS_m0e), report-only v1, v2, v3, the companion packet and companion v1 (their seal md5s) match their seals; patch.diff is 8c74d628 = v16's
+ok   V16: 17 files are v16's bytes (12 identical, 5 differing only in the packet path)
+ok   COMPANION: the companion's 8 test files (its MD5SUMS) and a55ab7d5's test/pytest.ini, byte for byte; manifest/companion_tests.md5 lists exactly these 9
+ok   REMOVED: 22 v16 code / data files not carried (stage 2b / 3 producers, scorers, probe, offline qualifier, fetch plan, items, their tests and tools) and 87 v16 records and evidence (tests/out, REPORT, reviews, logs); no kept box file names a removed box / tools / offline script
+ok   box/run_m0e.sh: 10 segments outside the stage step are v16's text (option parsing, watchdog, sections 0-2 with the tree build, container names, stop_fetcher, cleanup, traps, GPU lock, final_cleanup, exit tail)
+ok   box/run_m0e.sh: the replacement has v16's deadline structure (COMP_CAP for STAGE2B_CAP + 960 / 960), v16's per-step timeout pattern, the CUDA pin and build check; no stage 2b / 3 step, fetcher, NVML sampler or scorer
+ok   box/operator/stop_plan.py: AST-identical to v16's but COMP_CAP = 1050 (= run_m0e.sh) and BOX_HARD_END = 90 + COMP_CAP = 1140; CONFIRM_END S+1650, ceiling 29.00 GPU-min < 30
+ok   box/operator/session.py: v16's text with 7 difflib hunks, all inside the three v3 regions (the runner: new cg_root / cg_state / cg_procs / end_scope / run_scoped and cmd() through run_scoped(), no PID signalled; the cleanup: v16's steps split into cleanup_recover / _hold / _stop, AST-identical, under a deferring cleanup() with the stop in finally; the fuse: v16's prefix + the scoped fuse_call, stop 180 s, status 60 s)
+     hunk insert (runner): v16 lines 23-22 -> v3 lines 23-96
+     hunk replace (runner): v16 lines 25-29 -> v3 lines 99-101
+     hunk replace (cleanup): v16 lines 137-137 -> v3 lines 209-209
+     hunk insert (cleanup): v16 lines 154-153 -> v3 lines 226-226
+     hunk insert (cleanup): v16 lines 158-157 -> v3 lines 231-232
+     hunk insert (cleanup): v16 lines 178-177 -> v3 lines 253-264
+     hunk replace (fuse): v16 lines 221-221 -> v3 lines 308-321
+ok   box/operator/SESSION_DIFF.md: v16's text with inserted sections 17 (the companion job), 18 (companion v2), 19 (v3)
+ok   tests/test_idle_guard.py: v16's text with its stage marker string and (v3) the source S3 reads (v16's cleanup steps, now in the three split parts) replaced; S3's assertions unchanged
+ok   box/flow.sh: flow_main = comp_run; final_cleanup; final_verdicts
+ok   PREREG_m0e.md records decisions G1, G2, the GO, the decision time verbatim, the v2 round and its GO, v3 decisions A and B and the GO carry-over, the patch md5 and the CUDA pin
+ok   V2: 49 files are companion v2's bytes (path read as ours; the recordings byte for byte); 11 changed and 0 new in v3; companion v2's seals (39185c55 / 69dd6b06 / 03a978f2) intact
+SEAL RULES 9 changed files proven, 1/1 OK
+rc=0

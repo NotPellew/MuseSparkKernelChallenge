@@ -1,0 +1,100 @@
+--- v16/box/operator/session.py (path read as ours)
++++ v2/box/operator/session.py
+@@ -20,14 +20,75 @@
+ def mark(n,s=None): (ops/n).write_text((utc() if s is None else str(s))+'\n')
+ def event(label,**kw):
+     with (ops/'events.jsonl').open('a') as f:f.write(json.dumps({'utc':utc(),'event':label,**kw})+'\n')
++# Companion v2 (Sol's re-check of companion v1, finding 2; inherited from v16): each command runs in its own session and
++# process group, marked by a unique environment token. On its deadline, and on an interruption, the group gets TERM, a
++# short grace, then KILL; whatever is left of its session or carries its token is then killed and checked again, all
++# inside the command's own timeout. After a normal exit, a process still carrying the token is killed the same way. A
++# process found after its command ended is a logged finding (OPERATOR_COMMAND_SURVIVORS).
++def members(sid,token):
++    found=[]
++    for d in Path('/proc').iterdir():
++        if not d.name.isdigit() or int(d.name)==os.getpid():continue
++        try:
++            st=(d/'stat').read_text().rsplit(') ',1)[1].split()
++            if st[0]=='Z':continue
++            if sid and int(st[3])==sid:found.append(int(d.name));continue
++            if token in (d/'environ').read_bytes().split(b'\0'):found.append(int(d.name))
++        except (OSError,IndexError,ValueError):pass
++    return found
++def kill_left(sid,token,end):
++    found,left=[],members(sid,token)
++    while left:
++        for q in left:
++            if q not in found:found.append(q)
++            try:os.kill(q,signal.SIGKILL)
++            except (ProcessLookupError,PermissionError):pass
++        if time.monotonic()>=end:break
++        time.sleep(0.02);left=members(sid,token)
++    return found,left
++def end_group(p,token,end):
++    def gone(until):  # the leader has exited; it stays a zombie (WNOWAIT), so its pid and group id cannot be reused yet
++        while True:
++            try:
++                if os.waitid(os.P_PID,p.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT):return True
++            except ChildProcessError:return True
++            if time.monotonic()>=until:return False
++            time.sleep(0.02)
++    for sig in (signal.SIGTERM,signal.SIGKILL):
++        try:os.killpg(p.pid,sig)
++        except (ProcessLookupError,PermissionError):pass
++        gone(time.monotonic()+(min(2.0,max(0.0,(end-time.monotonic())/4)) if sig==signal.SIGTERM else max(0.0,(end-time.monotonic())/2)))
++    settle=time.monotonic()+min(1.0,max(0.0,(end-time.monotonic())/2))
++    while members(p.pid,token) and time.monotonic()<settle:time.sleep(0.02)
++    found,left=kill_left(p.pid,token,end)
++    try:out,err=p.communicate(timeout=max(0.01,end-time.monotonic()))
++    except subprocess.TimeoutExpired as e:
++        out,err=e.stdout or b'',e.stderr or b''
++        for f in (p.stdout,p.stderr):
++            if f:f.close()
++    return out or b'',err or b'',found,left
++def run_group(args,data,timeout):
++    end=time.monotonic()+timeout;token=('M0E_OPERATOR_CMD=%d.%s'%(os.getpid(),os.urandom(8).hex())).encode()
++    env=dict(os.environ,M0E_OPERATOR_CMD=token.decode().split('=',1)[1])
++    p=subprocess.Popen(args,stdin=subprocess.PIPE if data is not None else None,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
++                       env=env,start_new_session=True)
++    try:
++        out,err=p.communicate(data,timeout=max(0.01,end-min(4.0,timeout/4)-time.monotonic()))
++    except subprocess.TimeoutExpired:
++        out,err,found,left=end_group(p,token,end)
++        return 124,out,err+b'\nOPERATOR_COMMAND_TIMEOUT\n',found,left
++    except BaseException:
++        end_group(p,token,min(end,time.monotonic()+5))
++        raise
++    found,left=kill_left(0,token,end)
++    return p.returncode,out,err,found,left
+ def cmd(label,args,timeout=30,data=None):
+     t=time.monotonic()
+-    try:
+-        p=subprocess.run(args,input=data,capture_output=True,timeout=timeout)
+-        rc=p.returncode;out=p.stdout;err=p.stderr
+-    except subprocess.TimeoutExpired as e:
+-        rc=124;out=e.stdout or b'';err=(e.stderr or b'')+b'\nOPERATOR_COMMAND_TIMEOUT\n'
++    try:rc,out,err,found,left=run_group(args,data,timeout)
++    except BaseException as e:
++        event(label,rc='interrupted',error=type(e).__name__,elapsed_s=round(time.monotonic()-t,3));raise
+     (ops/(label+'.stdout')).write_bytes(out);(ops/(label+'.stderr')).write_bytes(err)
++    if found:event('OPERATOR_COMMAND_SURVIVORS',command=label,found=found,alive_at_deadline=left)
+     event(label,rc=rc,elapsed_s=round(time.monotonic()-t,3))
+     return rc,out,err
+ def must(label,args,timeout=30,data=None):
+@@ -218,7 +279,15 @@
+     deadline=datetime.fromtimestamp(start_epoch+SP.FUSE_AT,timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
+     mark('fuse.deadline',deadline)
+     emergency=ops/'emergency_stop.sh'
+-    emergency.write_text('#!/usr/bin/env bash\nset -uo pipefail\ncd '+shlex.quote(str(root))+'\nexec >>'+shlex.quote(str(ops/'emergency_stop.log'))+' 2>&1\ndate -u\ncp -p '+shlex.quote(str(ops/'hold_original'))+' h200/HOLD_START\ntimeout '+str(SP.FUSE_STOP_TIMEOUT)+' bash h200/vmctl.sh stop\ntimeout '+str(SP.FUSE_STATUS_TIMEOUT)+' bash h200/vmctl.sh status\ndate -u\n')
++    # Companion v2 (Sol's finding 3; inherited from v16): each fuse call runs in its own session. Its whole process group gets
++    # TERM at TERM_AT s and KILL at KILL_AT s (stop 170 / 180 s, status 55 / 60 s: the stop plan's 180 + 60 s), and whatever of
++    # the group outlives its leader is killed, so the status call always runs. GNU timeout is not relied on for the group: the
++    # PC's timeout (uutils coreutils 0.10.0, MEASURED) KILLs only its direct child at --kill-after.
++    emergency.write_text('#!/usr/bin/env bash\nset -uo pipefail\ncd '+shlex.quote(str(root))+'\nexec >>'+shlex.quote(str(ops/'emergency_stop.log'))+' 2>&1\ndate -u\ncp -p '+shlex.quote(str(ops/'hold_original'))+' h200/HOLD_START\n'
++        'fuse_call() {  # TERM_AT KILL_AT CMD...\n  local term="$1" kill="$2" p g rc; shift 2\n  echo "fuse_call TERM ${term}s KILL ${kill}s: $*"\n  setsid "$@" & p=$!\n'
++        '  setsid bash -c \'sleep "$1"; kill -TERM -- "-$3" 2>/dev/null; sleep "$2"; kill -KILL -- "-$3" 2>/dev/null\' fuse_guard "$term" "$((kill - term))" "$p" & g=$!\n'
++        '  wait "$p"; rc=$?\n  kill -KILL -- "-$p" 2>/dev/null; kill -KILL -- "-$g" 2>/dev/null; wait "$g" 2>/dev/null\n  echo "fuse_call exit $rc"\n  return "$rc"\n}\n'
++        'fuse_call '+str(SP.FUSE_STOP_TIMEOUT-10)+' '+str(SP.FUSE_STOP_TIMEOUT)+' bash h200/vmctl.sh stop\nfuse_call '+str(SP.FUSE_STATUS_TIMEOUT-5)+' '+str(SP.FUSE_STATUS_TIMEOUT)+' bash h200/vmctl.sh status\ndate -u\n')
+     # This is the unchanged recovery fuse shape, moved to the reviewed 22-minute deadline.
+     must('fuse_syntax',['bash','-n',str(emergency)])
+     must('fuse_arm',['systemd-run','--user','--unit='+fuse,'--on-calendar='+deadline,'--timer-property=AccuracySec=1s','/usr/bin/bash',str(emergency)],30)

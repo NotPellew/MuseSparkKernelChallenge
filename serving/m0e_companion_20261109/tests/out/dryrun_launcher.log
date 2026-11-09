@@ -1,0 +1,30 @@
+# Mon Nov  9 07:23:33 PM UTC 2026 | python3 -I -B serving/m0e_companion_20261109/tests/dryrun_launcher.py --json serving/m0e_companion_20261109/tests/out/dryrun_launcher.json
+OK   E1 clean: launcher exit 0 via detached.sh, cleanup verified (receipt, .cleanup_done), no leftover tree / scratch / container / watchdog / pytest / idle refresher
+OK   E1 the GPU file ran first, then the CPU check, each once, in the stub container, from the tree root, with PYTHONPATH=<tree>/python
+OK   E1 GPU_RUN.md's commands exactly: CUDA_VISIBLE_DEVICES 0 / empty; pytest -v -p no:cacheprovider --junitxml=<results>/40_companion/<run>/<run>_companion.xml and the GPU file / the two CPU paths
+OK   E1 the 8 companion files and test/pytest.ini were in the tree at their SGLang paths, with the pinned md5s, when pytest ran
+OK   E1 the caps: GPU 780 s (its nominal), CPU 120 s
+OK   E1 the desk parser on the fetched-shape records: gpu COMPLETE 141 passed, cpu COMPLETE 72 passed, exit 0
+OK   E1 session.py's unchanged batch_cleanup_inspection accepts these records: the results path matches its pattern, container_2b and the companion container are named by its schemes, both absent, scratch absent
+OK   E1 batch_env.txt records comp_cap_s=1050 and the companion window, and no stage 2b cap
+OK   E1 no stage 2b container was ever started (the reserved name is only verified absent): one docker run
+OK   E1 the idle-shutdown flag stays (the session deletes it after its fetch) and its refresher stopped
+OK   E2 GPU failures: launcher exit 0 (the test ran), cleanup verified; desk: gpu COMPLETE 138 passed, 3 failed (exit 1)
+OK   E3 GPU hang: the step's exit 124, cap 90 s from cap_for, the CPU check skipped for time, launcher exit 0, cleanup verified, nothing left; desk: gpu INCOMPLETE (X)
+OK   E3 the step ended within its outer KILL bound (cap + 25 s) and the job before its hard end
+OK   E3b GPU hang ignoring TERM: the step's exit 137, cap 90 s from cap_for, the CPU check skipped for time, launcher exit 0, cleanup verified, nothing left; desk: gpu INCOMPLETE (X)
+OK   E3b the step ended within its outer KILL bound (cap + 25 s) and the job before its hard end
+OK   E4 wrong CUDA sha: exit 2; no pytest ran; cleanup verified where the launcher's cleanup ran; nothing left; desk INCOMPLETE
+OK   E5 build directory present: not_run, exit 21; no pytest ran; cleanup verified where the launcher's cleanup ran; nothing left; desk INCOMPLETE
+OK   E6 docker run fails: exit 125 (set -e), the container never existed; no pytest ran; cleanup verified where the launcher's cleanup ran; nothing left; desk INCOMPLETE
+OK   E7 no time for the GPU step: gpu/skipped and cpu/skipped, exit 21; no pytest ran; cleanup verified where the launcher's cleanup ran; nothing left; desk INCOMPLETE
+OK   E9 companion file drift with PINS passing: the tree check refuses, exit 2; no pytest ran; cleanup verified where the launcher's cleanup ran; nothing left; desk INCOMPLETE
+OK   E8 TERM to the launcher while the GPU step hangs: handled when the step returns (bash defers the trap), exit 143, cleanup verified, the container and its pytest gone, nothing left; no CPU run
+OK   E10 the CPU run interrupted (pytest exit 2): launcher exit 0; desk: gpu COMPLETE 141 passed, cpu INCOMPLETE (X)
+OK   LM LM1 the companion md5 check removed: E9's outcome changes
+OK   LM LM2 the container's working directory back to v16's -w $REPO: E1's outcome changes
+OK   LM LM3 the CUDA pin not enforced: E4's outcome changes
+OK   LM LM4 the build-directory check ignored: E5's outcome changes
+OK   LM LM5 the CPU check before the GPU file: E1's outcome changes
+M0E_LAUNCHER_DRYRUN 27/27 OK
+rc=0

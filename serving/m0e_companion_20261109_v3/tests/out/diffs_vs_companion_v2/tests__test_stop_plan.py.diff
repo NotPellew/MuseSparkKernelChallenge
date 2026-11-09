@@ -1,0 +1,66 @@
+--- companion-v2/tests/test_stop_plan.py (path read as ours)
++++ v2/tests/test_stop_plan.py
+@@ -1,9 +1,10 @@
+ #!/usr/bin/env python3
+ """Fake-clock fixtures for box/operator/stop_plan.py (v3 deadlines): slow, failing, raising and never-stopping fake vmctl,
+ hanging status, early and late cleanup; the retry deadline; the envelope; how session.py and run_m0e.sh are wired, including
+-the companion window and its fit (source checks, labelled; companion job, decision G). Companion v2: the session's
+-commands go through run_group(), which the fake world replaces (tests/test_operator_procs.py runs the real one), and W2
+-also requires the fuse's fuse_call KILL times to be the stop plan's FUSE_STOP_TIMEOUT / FUSE_STATUS_TIMEOUT.
++the companion window and its fit (source checks, labelled; companion job, decision G). Companion v3: the session's
++commands go through run_scoped() (one systemd scope each), which the fake world replaces (tests/test_operator_procs.py runs
++the real one); cleanup() is v16's steps split in three (cleanup_recover / _hold / _stop) under a deferring wrapper; W2
++requires the fuse's fuse_call bounds to be the stop plan's FUSE_STOP_TIMEOUT / FUSE_STATUS_TIMEOUT.
+ No VM, no subprocess, no network.   python3 -I -B serving/m0e_companion_20261109_v3/tests/test_stop_plan.py"""
+ import ast
+ import importlib.util
+@@ -153,14 +154,14 @@
+         self.cmds.append((kind, t0, self.t, timeout))
+         return type("P", (), {"returncode": rc, "stdout": out, "stderr": b""})()
+ 
+-    def run_group(self, args, data, timeout):
+-        """Companion v2: session.py's cmd() runs commands through run_group(); here the fake clock stands in for it (the
+-        real process-group handling is tested with real processes in tests/test_operator_procs.py)."""
++    def run_scoped(self, label, args, data, timeout):
++        """Companion v3: session.py's cmd() runs each command in its own systemd scope through run_scoped(); here the fake
++        clock stands in for it (the real scope handling is tested with real processes in tests/test_operator_procs.py)."""
+         try:
+             p = self.run(args, input=data, capture_output=True, timeout=timeout)
+         except Expired:
+-            return 124, b"", b"\nOPERATOR_COMMAND_TIMEOUT\n", [], []
+-        return p.returncode, p.stdout, p.stderr, [], []
++            return 124, b"", b"\nOPERATOR_COMMAND_TIMEOUT\n"
++        return p.returncode, p.stdout, p.stderr
+ 
+     def of(self, *kinds):
+         return [(rel(a), rel(b)) for k, a, b, _ in self.cmds if k in kinds]
+@@ -177,7 +178,7 @@
+     from datetime import datetime, timezone
+     src = (V2 / "box/operator/session.py").read_text()
+     want = {"utc", "mark", "event", "cmd", "cloud", "retry", "fetch_result", "pull_operator", "fetch_all",
+-            "cleanup_remote_operator", "cleanup"}
++            "cleanup_remote_operator", "cleanup", "cleanup_recover", "cleanup_hold", "cleanup_stop", "deferred"}
+     code = "\n\n".join(ast.get_source_segment(src, n) for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name in want)
+     root, ops = td / "repo", td / "ops"
+     for p in (root / "h200", ops, td / "dest"):
+@@ -189,7 +190,8 @@
+           "ssh": ["ssh", "okc-h200p"], "ssh_e": "ssh", "started": True, "armed": True, "hold": True, "start_epoch": S,
+           "attempts": 0, "locks": [], "newresult": "h200/results/m0e_20261106T000000Z_Ab12", "recovery_failed": False,
+           "final_verified": final_verified, "remote_cleaned": False}
+-    ns["run_group"] = w.run_group   # companion v2: cmd() -> run_group(); the fake world's stand-in
++    ns["run_scoped"] = w.run_scoped   # companion v3: cmd() -> run_scoped(); the fake world's stand-in
++    ns["signal"] = type("NoSignals", (), {"SIGTERM": 15, "SIGINT": 2, "signal": staticmethod(lambda *a: None)})   # cleanup() defers
+     exec(compile(code, "session.py(extracted)", "exec"), ns)
+     with contextlib.redirect_stdout(io.StringIO()):
+         ns["cleanup"]()
+@@ -353,8 +355,8 @@
+           "uses SP.stop_sequence, the fuse uses SP.FUSE_AT and its timeouts; the launcher is v3's",
+           "--hard-end-epoch '+str(start_epoch+SP.BOX_HARD_END)" in src and "SP.retry_end(" in src and "SP.stop_sequence(" in src
+           and "start_epoch+SP.FUSE_AT" in src and "str(SP.FUSE_STOP_TIMEOUT)" in src and "str(SP.FUSE_STATUS_TIMEOUT)" in src
+-          and "fuse_call '+str(SP.FUSE_STOP_TIMEOUT-10)+' '+str(SP.FUSE_STOP_TIMEOUT)+' bash h200/vmctl.sh stop" in src
+-          and "fuse_call '+str(SP.FUSE_STATUS_TIMEOUT-5)+' '+str(SP.FUSE_STATUS_TIMEOUT)+' bash h200/vmctl.sh status" in src
++          and "fuse_call '+str(SP.FUSE_STOP_TIMEOUT)+' stop bash h200/vmctl.sh stop" in src
++          and "fuse_call '+str(SP.FUSE_STATUS_TIMEOUT)+' status bash h200/vmctl.sh status" in src
+           and "serving/m0e_companion_20261109_v3/box/detached.sh" in src and "m0e_20261105_v2" not in src and "m0e_20261105_v3" not in src and "m0e_20261105_v4" not in src and "m0e_20261105_v5" not in src and "m0e_20261105_v6" not in src and "m0e_20261105_v7" not in src and "m0e_20261105_v8" not in src)
+     check("W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + COMP_CAP; stages end 120 s before "
+           "it; the companion step gets min(its start + COMP_CAP, HARD_END), as v16's stage 3 got min(its start + 960, HARD_END)",

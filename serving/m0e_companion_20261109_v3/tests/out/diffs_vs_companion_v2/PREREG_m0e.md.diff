@@ -1,0 +1,178 @@
+--- companion-v2/PREREG_m0e.md (path read as ours)
++++ v2/PREREG_m0e.md
+@@ -1,4 +1,4 @@
+-# M0e companion job v2: the companion SM90 GPU test on ONE H200, rebuilt on the v16 harness (pre-registration; NOT RUN)
++# M0e companion job v3: the companion SM90 GPU test on ONE H200, rebuilt on the v16 harness (pre-registration; NOT RUN)
+ 
+ Patch **8c74d628c594bf6cc44854312005b360** (the one-build reshape; `patch.diff`, v16's bytes). The container's assembled CUDA
+ must be **b3a158cece92cfef99bc788c259fa288966034465a9573259c8c95c32bff1ab9** (v16's pin). Written 2026-11-09 (`date -u` at
+@@ -47,6 +47,42 @@
+ - the desk parser, its statuses and checks (section 4);
+ - the tests that cover them, and the seal tool.
+ 
++### Companion v3: Sol's re-check of companion v2 says FIX FIRST; T3 decides STRUCTURAL fixes (2026-11-09; `date -u` at the start of the round: `Mon Nov  9 08:32:32 PM UTC 2026`)
++
++Sol's review: `serving/m0e_companion_20261109_v2/REVIEW_sol.md`. The three issues, as T3 relayed them:
++1. `tools/desk_companion.py:210`: concatenated off-inventory failures and truncated contradictory summaries are accepted
++   as PASS.
++2. `session.py:83`: successful commands can leave environment-cleared children alive without logging survivors.
++3. `session.py:78`: an interruption during the timeout cleanup can leave children alive and bypass the session's stop
++   sequence.
++
++T3's decision (two rounds of edge cases in the same two places: change the design instead of patching), recorded verbatim
++as DECIDED:
++
++> **(A) Verdict from JUnit only.** The desk verdict comes ONLY from the JUnit XML, parsed strictly:
++> - well-formed XML with a pytest root envelope;
++> - exactly the planned 141-case inventory, each case once;
++> - declared totals consistent with the cases;
++> - each case's outcome element well formed.
++>
++> Combine it with the recorded exit code (exit 0 iff all passed) and the identity records. The text log must EXIST and be non-empty; it is attached as human evidence but NOT parsed into the verdict, so remove the log-consistency logic. PASS needs a consistent JUnit, exit 0 and all 141 passed. Any failed or errored case consistently recorded gives FAIL. Anything else gives INCOMPLETE. Keep the earlier JUnit fixtures and mutants; drop the log-parsing ones and say which.
++
++> **(B) cgroup containment on the PC.**
++> - Run each operator command in its own systemd transient unit or scope (`systemd-run --user --scope`, or a `--unit` per command with an exact name), so every descendant, including env-cleared or session-escaped ones, is inside that cgroup.
++> - On timeout, interruption, or normal completion: stop or kill the unit, then VERIFY its cgroup is empty, or the unit is gone. A non-empty cgroup is a survivor finding.
++> - Give the unit a hard runtime limit (RuntimeMaxSec or equivalent) inside the command's absolute deadline, so even an interrupted cleanup can't leave it running past its deadline.
++> - The session's stop sequence must run regardless: catch and record interruptions, and use try/finally with the stop sequence in the finally.
++> - Remove the environment-marker sweep and the session/pgid heuristics if the cgroup replaces them; P5 should then be closed. Check that it all works with this PC's user systemd. dev-job already uses `systemd-run --user`; see /home/yannic/.local/bin/dev-job for a pattern.
++> - The fuse keeps its own independent timer unit, and its stop and status calls use the same contained runner with fixed bounds.
++
++> The GO carries over.
++
++**What v3 changes against companion v2** (`tools/seal_companion.py` proves it; everything else is companion v2's bytes):
++- `session.py`: changes only inside three regions, the runner, the cleanup and the fuse (section 1, Kind 3;
++  `box/operator/SESSION_DIFF.md` section 19);
++- the desk parser, now JUnit-only (section 4);
++- the tests that cover them, and the seal tool.
++
+ ### Standing rules
+ 
+ - No timing claim.
+@@ -77,11 +113,11 @@
+ |---|---|
+ | `box/run_m0e.sh` | the stage step only. The header, the step caps, the HARD_END formula, one `batch_env` key, the copy of the companion files into the tree, section 4 (`comp_run`, `comp_stage` in place of v16's sections 3 and 4), the first lines of `final_verdicts`, and the unused `TINYT` line deleted. The seal tool proves everything else is v16's text: option parsing, watchdog, sections 0-2 (pins, GPU, preflight, results, the exact-a55ab7d5 tree build, `git apply`, `tree_m0e.md5`), container names, `stop_fetcher`, `cleanup`, the traps, the GPU lock, `final_cleanup`, the exit tail |
+ | `box/flow.sh` | `flow_main` = `comp_run; final_cleanup; final_verdicts` |
+-| `box/operator/session.py` (v2) | v16 plus exactly four hunks in two regions, and nothing else (the seal tool locates every difference). In the command wrapper: hunk 1 (v16 after line 22, v2 lines 23-84) inserts `members`, `kill_left`, `end_group` and `run_group` before `cmd()`; hunk 2 (v16 25-29, v2 87-89) makes `cmd()` run its command through `run_group()`, with the same signature, outputs and events, plus an `interrupted` event; hunk 3 (v2 line 91) adds the `OPERATOR_COMMAND_SURVIVORS` event. In the fuse: hunk 4 (v16 line 221, v2 lines 282-290) makes the fuse statement `fuse_call`, with TERM / KILL to each call's group (section 6) |
++| `box/operator/session.py` (v3) | v16's text with changes ONLY inside three regions, and nothing else (the seal tool locates every difference: 7 difflib hunks). **The runner:** new `cg_root`, `cg_state`, `cg_procs`, `end_scope`, `run_scoped`; `cmd()` runs every command through `run_scoped()` (one systemd scope = one cgroup each; section 5), with the same signature, outputs and events, plus `interrupted`, `OPERATOR_COMMAND_SURVIVORS` and `OPERATOR_COMMAND_NOT_CONTAINED` events. **The cleanup:** v16's `cleanup()` split, statement for statement (AST-checked), into `cleanup_recover`, `cleanup_hold` and `cleanup_stop`, under a new `cleanup()` that records interrupts (`deferred`) and runs the stop in `finally`. **The fuse:** v16's prefix lines plus `fuse_call`, each call in its own scope, stop 180 s, status 60 s |
+ | `box/operator/stop_plan.py` | AST-identical apart from two assignments: `STAGE2B_CAP = 3520` / `BOX_HARD_END = 1050 + STAGE2B_CAP` become `COMP_CAP = 1050` / `BOX_HARD_END = 90 + COMP_CAP`. Its docstring and the numeric comments also changed |
+ | `box/operator/SESSION_DIFF.md` | inserted sections 17 (the companion job) and 18 (v2: the process lifetimes) |
+ | `tests/test_stop_plan.py` | its stage 2b checks (C2, C3, E1, E2, W3) replaced by the companion's (C2, C3, C4, E1, E2, W3); C1's and W1's numbers |
+-| `tests/test_idle_guard.py` | its one stage marker string |
++| `tests/test_idle_guard.py` | its one stage marker string; v3: the source its S3 check reads (v16's cleanup steps, now in `cleanup_recover` / `_hold` / `_stop`), with S3's assertions unchanged |
+ | `tests/dryrun_flow.py` | rewritten for the one-step flow |
+ | `PREREG_m0e.md` | this file |
+ 
+@@ -196,14 +232,21 @@
+ 
+ It writes `desk_companion.json` and `DESK_COMPANION.md` in `--out`, never in the results. Each run is judged apart.
+ 
+-**Each run gets one status** (v2; the vocabulary changed from v1's COMPLETE):
+-- **PASS:** a fully consistent record, and every planned case passed. It is the ONLY status whose output says
+-  "<n> passed".
+-- **FAIL:** a fully consistent record with at least one failure or error: "failed F, errors E, passed P, skipped S (of N
+-  planned)".
+-- **SKIPPED:** a fully consistent record with no failure or error and at least one skip. On an H200 a skip means the
+-  kernel did not run.
+-- **INCOMPLETE:** anything else, with its reasons.
++**Each run gets one status** (v3, decision A):
++- **PASS:** a consistent JUnit, exit 0, and every planned case passed. It is the ONLY status whose output says "<n> passed".
++- **FAIL:** a consistent JUnit with at least one failed or errored case, and exit 1.
++- **INCOMPLETE:** anything else, with its reasons. This includes skips with no failure (on an H200 a skip means the
++  kernel did not run).
++
++**The verdict uses only the JUnit XML, the exit code and the identity records.** The log must exist and be non-empty; it
++is attached for a human (its bytes and md5 are recorded, `checked: false`) and is NOT parsed. So no log line can make or
++block a verdict.
++- The consequence, stated: a log that contradicts a consistent JUnit is not detected. Sol's companion-v1 / v2 log cases
++  now get the JUnit's verdict (`tests/test_desk_companion.py` property A).
++- Dropped as verdict fixtures, because they only mutate the log (decision A): L2-L10, SOL1-SOL3, S4-S10, F1-F6, M1-M3,
++  K1-K3, with their mutants M6-M8, M17-M20, M24-M31 and M34.
++- They and Sol's three companion-v2 log cases (SOLV2a-c) remain as property A: each gives exactly the verdict of the same
++  record with a plain one-line log.
+ 
+ **The checks:**
+ 
+@@ -212,15 +255,12 @@
+ | E | the step ran: no `not_run`, no `skipped`, and a `cap` of one integer in [60, the run's nominal] |
+ | X | the exit code is recorded as one decimal line, and it is 0 or 1 |
+ | J | well-formed XML: no DTD or entity, at most 16 MB. pytest's envelope: `<testsuites>` holding exactly one `<testsuite name="pytest">`, whose children are `<testcase>` elements only, each with a classname, a name, a numeric time and at most one outcome element |
+-| D | no duplicate (classname, name) |
++| D | each case once: no duplicate (classname, name) |
+ | T | the declared tests, failures, errors and skipped are decimal integers equal to the counted cases |
+ | I | exactly the planned inventory: none missing, none extra |
+-| L | the log: one session header; one `pytest -v` line per planned case (any nodeid form) with its JUnit outcome, and no verbose line for any other case; one final summary line, the last line, with only passed / failed / skipped / error(s) / warning(s), and counts equal to the JUnit's |
+-| S (v2) | result-shaped text appears only where it belongs. Verbose lines go in the run region; `FAILED <nodeid> - ...` / `ERROR <nodeid> - ...` in the short test summary section; anything at all inside FAILURES / ERRORS (tracebacks and captured output are kept as diagnostic text). The only sections are ERRORS, FAILURES, warnings summary and short test summary info, each once, in that order. No interrupt banner, and nothing result-shaped before the header |
+-| F (v2) | FAILURES is present iff there are failures, and ERRORS iff there are errors. The short summary is present iff either is, and its FAILED and ERROR entries are exactly the JUnit's failed and error cases. So an entry for an off-inventory case is rejected too |
+-| M (v2) | no second decorated summary line anywhere, and no "<n> <outcome> ... in <t>s" fragment outside FAILURES / ERRORS |
+-| C (v2) | pytest's "collected N items" appears once, N is the planned inventory, nothing deselected |
+-| R | exit 0 iff no failure and no error |
++| R | exit 0 iff no failure and no error; exit 1 iff at least one |
++| K | skipped cases with no failure: INCOMPLETE |
++| L | the log exists and is non-empty (attached, not checked) |
+ 
+ **Identity.** `patch_md5.txt` must be 8c74d628, `cuda_sha256.txt` b3a158ce, and `companion_tests.md5` the manifest's.
+ Otherwise both runs are INCOMPLETE.
+@@ -228,11 +268,8 @@
+ **The cleanup receipt** is reported apart, as a finding.
+ 
+ **Output.**
+-- No FAIL, SKIPPED or INCOMPLETE output contains "<n> passed" (MEASURED property P).
+-- Exit: 0 when both runs PASS; 1 when both are consistent (PASS, FAIL or SKIPPED) and not both PASS; 3 when either is
+-  INCOMPLETE.
+-- Companion v1 called Sol's three cases (a short-summary FAILED / ERROR line and an off-inventory FAILED line beside an
+-  all-pass record) "COMPLETE, 141 passed". v2 calls them INCOMPLETE (`tests/test_desk_companion.py` SOL1-SOL3).
++- No FAIL or INCOMPLETE output contains "<n> passed" (MEASURED property P).
++- Exit: 0 when both runs PASS; 1 when both are PASS or FAIL and not both PASS; 3 when either is INCOMPLETE.
+ 
+ **The formats it pins** were MEASURED with real pytest 9.2.0 (`tests/fixtures/real_pytest/`):
+ - the log's case ids are relative to the tree root (`test/registered/...::case`);
+@@ -283,16 +320,18 @@
+ 
+ Every row is below 30. No optional step was shrunk to fit.
+ 
+-**v2: the rows are now enforced for every process the session starts** (MEASURED, `tests/test_operator_procs.py`).
+-- The command wrapper returns by its timeout, with nothing of the command left in its session or carrying its token. Measured:
+-  0.86 / 2.49 / 4.92 s for 1 / 3 / 6-s timeouts, with TERM ignored by the whole tree.
+-- The fuse's two calls end by their fixed times: stop 180 s, status 60 s, with KILL to each call's group (shown with
+-  scaled constants, 11 / 6 s).
+-- So the deadlines and every row above are unchanged: CONFIRM_END is FUSE_AT + 240, and the ceiling is S+1740 =
+-  29.00 GPU-min.
+-
+-**Not bounded from our side:** a cloud that never honours a stop. Then `STOP_NOT_CONFIRMED`, and Yannic stops the VM
+-from the console (v16's contingency).
++**v3: the rows are enforced by systemd for every process the session starts** (MEASURED, `tests/test_operator_procs.py`, real
++user systemd 259 on this PC).
++- **Each command is its own scope**, whose `RuntimeMaxSec` (timeout minus half the kill reserve) and `TimeoutStopSec` end
++  it inside its timeout, even if the session dies.
++  - With TERM ignored by the whole tree, the session returns by its timeout: 0.875 / 2.536 / 5.031 s for 1 / 3 / 6-s
++    timeouts.
++  - With the session KILLed 1 s into a 3-s command, systemd ended the scope at 3.01 s.
++  - Nothing is left in any scope.
++- **The fuse's two calls** are scopes bounded at 180 s and 60 s. With scaled bounds (10 / 8 s): 8.48 s with a
++  TERM-ignoring stop, 12.93 s with both TERM-ignoring.
++- **So** CONFIRM_END = FUSE_AT + 240 and the ceiling S+1740 = 29.00 GPU-min hold.
++- **Cost:** 2.5 ms per command for the scope (MEASURED).
+ 
+ ## 6. Unchanged from v16 (the reason it is reused)
+ 
+@@ -339,8 +378,8 @@
+ - the suites (`tests/out/RUN_STATUS.md`);
+ - the end-to-end dry run of the real launcher with stub docker, nvidia-smi and sudo (`tests/dryrun_launcher.py`);
+ - the desk parser on real pytest recordings and their derived fixtures (`tests/test_desk_companion.py`);
+-- v2: the command wrapper and the fuse with real processes, including Sol's reproductions on companion v1's code
+-  (`tests/test_operator_procs.py`).
++- v3: the scoped command runner, the cleanup and the fuse with real processes and this PC's user systemd, including
++  every reproduction of Sol's re-checks of companion v1 and v2 on their code (`tests/test_operator_procs.py`).
+ 
+ **NOT verified, and not verifiable here:**
+ - the real docker, the image's pytest and its output formats, nvcc and the cold builds;
+@@ -359,7 +398,7 @@
+ ## 10. Report rule
+ 
+ The job reports; it decides nothing.
+-- **A FAIL or SKIPPED run:** its counts and the failing or skipped cases go to Yannic as written.
++- **A FAIL run:** its counts and the failing cases go to Yannic as written, with the attached log.
+ - **An INCOMPLETE run:** its reasons, and the raw files, go to Yannic.
+ 
+ Neither changes v16's verdicts. Neither leads to a re-run without Yannic's decision.

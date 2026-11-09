@@ -1,0 +1,40 @@
+--- companion-v2/tests/test_seal_rules.py (path read as ours)
++++ v2/tests/test_seal_rules.py
+@@ -39,7 +39,7 @@
+             m.prove_stop_plan(d)
+             m.prove_session(d)
+             m.prove_docs_and_tests(d)
+-            m.prove_v1({})
++            m.prove_v2({})
+         return "PASS"
+     except SystemExit:
+         return err.getvalue().strip()[:200]
+@@ -72,16 +72,20 @@
+     ("NC14 flow.sh: a step added to flow_main", edit("box/flow.sh", "  final_cleanup\n", "  comp_run\n  final_cleanup\n")),
+     ("NC15 a v16 file missing (detached.sh)", lambda c: (c / "box/detached.sh").unlink()),
+     # companion v2
+-    ("NC16 session.py changed outside the two v2 regions (retry's back-off)", edit("box/operator/session.py", "[5,10,20,30]", "[5,10,20,31]")),
+-    ("NC17 session.py: the fuse's stop KILL time 200 s instead of 180 s",
+-     edit("box/operator/session.py", "' '+str(SP.FUSE_STOP_TIMEOUT)+' bash h200/vmctl.sh stop", "' '+str(SP.FUSE_STOP_TIMEOUT+20)+' bash h200/vmctl.sh stop")),
+-    ("NC18 session.py: a fifth new helper beside the four", edit("box/operator/session.py", "def cmd(label,args,timeout=30,data=None):",
++    ("NC16 session.py changed outside the three v3 regions (retry's back-off)", edit("box/operator/session.py", "[5,10,20,30]", "[5,10,20,31]")),
++    ("NC17 session.py: the fuse's stop bound 200 s instead of 180 s",
++     edit("box/operator/session.py", "'fuse_call '+str(SP.FUSE_STOP_TIMEOUT)+' stop", "'fuse_call '+str(SP.FUSE_STOP_TIMEOUT+20)+' stop")),
++    ("NC18 session.py: a new helper beyond the listed ones", edit("box/operator/session.py", "def cmd(label,args,timeout=30,data=None):",
+                                                                    "def helper5():\n    return 0\ndef cmd(label,args,timeout=30,data=None):")),
+-    ("NC19 session.py: cmd() no longer through run_group()", edit("box/operator/session.py", "try:rc,out,err,found,left=run_group(args,data,timeout)",
+-                                                                    "try:rc,out,err,found,left=run_group(args,data,timeout*2)")),
+-    ("NC20 a companion-v1 file changed in v2 (check_prep_permissions.py)", edit("tests/check_prep_permissions.py", "o+rx", "o+x")),
++    ("NC19 session.py: cmd() no longer through run_scoped()", edit("box/operator/session.py", "try:rc,out,err=run_scoped(label,args,data,timeout)",
++                                                                     "try:rc,out,err=run_scoped(label,args,data,timeout*2)")),
++    ("NC20 a companion-v2 file changed in v3 (check_prep_permissions.py)", edit("tests/check_prep_permissions.py", "o+rx", "o+x")),
+     ("NC21 a real pytest recording changed", edit("tests/fixtures/real_pytest/cpu/cpu.log", "72 passed", "71 passed")),
+-    ("NC22 PREREG without the v2 round's instruction", edit("PREREG_m0e.md", "Fix them HERE only;", "Fix them here;")),
++    ("NC22 PREREG without v3's decision A", edit("PREREG_m0e.md", "The desk verdict comes ONLY from the JUnit XML", "The desk verdict comes from the JUnit XML")),
++    ("NC23 the cleanup split changes a step (inside the cleanup region)", edit("box/operator/session.py", "mark('stop.requested')", "mark('stop.asked')")),
++    ("NC24 the runner signals a PID (os.kill inside end_scope)", edit("box/operator/session.py", "    seen=cg_procs(cg)\n", "    seen=cg_procs(cg)\n    [os.kill(q,9) for q in seen]\n")),
++    ("NC25 cleanup() without the stop in finally", edit("box/operator/session.py", "        finally:cleanup_stop()\n", "        cleanup_stop()\n")),
++    ("NC26 the fuse's scope loses its RuntimeMaxSec", edit("box/operator/session.py", "--property=RuntimeMaxSec=$((bound - 5)) ", "")),
+ ]
+ 
+ 

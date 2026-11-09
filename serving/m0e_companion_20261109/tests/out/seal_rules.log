@@ -1,0 +1,18 @@
+# Mon Nov  9 07:25:29 PM UTC 2026 | python3 -I -B -c 
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location('s', 'serving/m0e_companion_20261109/tools/seal_companion.py'); s = importlib.util.module_from_spec(spec); spec.loader.exec_module(s)
+s.check_seals(); s.classify(); d = {}; s.prove_run(d); s.prove_stop_plan(d); s.prove_docs_and_tests(d)
+print('SEAL RULES', len(d), 'changed files proven, 1/1 OK')
+ok   v16 (PREREG d7eb8e23, MD5SUMS_m0e), report-only v1, v2, v3 (its three seal md5s) and the companion packet match their seals; patch.diff is 8c74d628 = v16's
+ok   V16: 18 files are v16's bytes (12 identical, 6 differing only in the packet path)
+ok   COMPANION: the companion's 8 test files (its MD5SUMS) and a55ab7d5's test/pytest.ini, byte for byte; manifest/companion_tests.md5 lists exactly these 9
+ok   REMOVED: 22 v16 code / data files not carried (stage 2b / 3 producers, scorers, probe, offline qualifier, fetch plan, items, their tests and tools) and 87 v16 records and evidence (tests/out, REPORT, reviews, logs); no kept box file names a removed box / tools / offline script
+ok   box/run_m0e.sh: 10 segments outside the stage step are v16's text (option parsing, watchdog, sections 0-2 with the tree build, container names, stop_fetcher, cleanup, traps, GPU lock, final_cleanup, exit tail)
+ok   box/run_m0e.sh: the replacement has v16's deadline structure (COMP_CAP for STAGE2B_CAP + 960 / 960), v16's per-step timeout pattern, the CUDA pin and build check; no stage 2b / 3 step, fetcher, NVML sampler or scorer
+ok   box/operator/stop_plan.py: AST-identical to v16's but COMP_CAP = 1050 (= run_m0e.sh) and BOX_HARD_END = 90 + COMP_CAP = 1140; CONFIRM_END S+1650, ceiling 29.00 GPU-min < 30
+ok   box/operator/SESSION_DIFF.md: v16's text with one inserted section 17 (the companion job)
+ok   tests/test_idle_guard.py: v16's text with its one stage marker string replaced
+ok   box/flow.sh: flow_main = comp_run; final_cleanup; final_verdicts
+ok   PREREG_m0e.md records decisions G1, G2, the GO, the decision time verbatim, the patch md5 and the CUDA pin
+SEAL RULES 8 changed files proven, 1/1 OK
+rc=0

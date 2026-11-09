@@ -1,0 +1,49 @@
+{
+  "observed_utc": "2026-11-09T21:17:46Z",
+  "checks": [
+    {
+      "label": "state",
+      "command": [
+        "systemctl",
+        "--user",
+        "is-system-running"
+      ],
+      "rc": 1,
+      "stdout": "degraded\n",
+      "stderr": ""
+    },
+    {
+      "label": "version",
+      "command": [
+        "systemctl",
+        "--user",
+        "show",
+        "--property=Version",
+        "--value"
+      ],
+      "rc": 0,
+      "stdout": "259.9-0ubuntu0.1\n",
+      "stderr": ""
+    },
+    {
+      "label": "control_group",
+      "command": [
+        "systemctl",
+        "--user",
+        "show",
+        "--property=ControlGroup",
+        "--value"
+      ],
+      "rc": 0,
+      "stdout": "/user.slice/user-1000.slice/user@1000.service\n",
+      "stderr": ""
+    }
+  ],
+  "answers": true,
+  "state": "degraded",
+  "control_group": "/user.slice/user-1000.slice/user@1000.service",
+  "app_slice": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice",
+  "app_slice_writable_searchable": true,
+  "read_only": true,
+  "scope_created": false
+}

@@ -1,0 +1,49 @@
+# Mon Nov  9 08:15:12 PM UTC 2026 | python3 -I -B serving/m0e_companion_20261109_v2/tests/test_seal_rules.py
+OK   NC0 the unmodified copy passes every proof
+OK   NC0b a reviewer's REVIEW_*.md beside the packet is outside the seal and accepted (Sol's note on v1)
+OK   NC1 a v16-bytes file (remote_preflight.sh) with one more change: REFUSED
+     -> SEAL REFUSED: box/operator/remote_preflight.sh is not v16's bytes (path read as ours)
+OK   NC2 run_m0e.sh: a change inside v16's cleanup: REFUSED
+     -> SEAL REFUSED: run_m0e.sh: the segment starting 'C2B="m0e2b_$$_$(date +%s)"' is not v16's text
+OK   NC3 run_m0e.sh: a change inside v16's tree build: REFUSED
+     -> SEAL REFUSED: run_m0e.sh: the segment starting '# ------------------------------------------------' is not v16's text
+OK   NC4 run_m0e.sh: a change inside v16's preflight: REFUSED
+     -> SEAL REFUSED: run_m0e.sh: the segment starting '# ------------------------------------------------' is not v16's text
+OK   NC5 run_m0e.sh: the CUDA pin dropped from the step: REFUSED
+     -> SEAL REFUSED: run_m0e.sh lacks 'b3a158cece92cfef99bc788c259fa288966034465a9573259c8c95c32bff'
+OK   NC6 stop_plan.py: an offset after the box hard end changed: REFUSED
+     -> SEAL REFUSED: stop_plan.py: code other than the two stage assignments differs from v16's
+OK   NC7 run_m0e.sh's COMP_CAP changed without stop_plan.py: REFUSED
+     -> SEAL REFUSED: stop_plan.py: COMP_CAP 1050 / run_m0e.sh 1100 / BOX_HARD_END 1140
+OK   NC8 stop_plan.py: COMP_CAP raised past the 30 GPU-min ceiling (with run_m0e.sh): REFUSED
+     -> SEAL REFUSED: stop_plan.py: COMP_CAP 1200 / run_m0e.sh 1200 / BOX_HARD_END 1290
+OK   NC9 an unlisted extra file: REFUSED
+     -> SEAL REFUSED: file set: extra ['box/extra.sh'], missing []
+OK   NC10 a companion test file changed: REFUSED
+     -> SEAL REFUSED: companion/test/registered/unit/layers/moe/muse_spark_wgs/test_packing.py is not the companion packet's (sealed) bytes
+OK   NC11 SESSION_DIFF.md changed outside section 17: REFUSED
+     -> SEAL REFUSED: SESSION_DIFF.md is not v16's text with inserted sections 17 and 18
+OK   NC12 PREREG without decision G2's text: REFUSED
+     -> SEAL REFUSED: PREREG_m0e.md does not record decision G2 verbatim
+OK   NC13 test_idle_guard.py: a second change beside the marker: REFUSED
+     -> SEAL REFUSED: tests/test_idle_guard.py is not v16's with its one stage marker replaced
+OK   NC14 flow.sh: a step added to flow_main: REFUSED
+     -> SEAL REFUSED: box/flow.sh: flow_main is not comp_run, final_cleanup, final_verdicts
+OK   NC15 a v16 file missing (detached.sh): REFUSED
+     -> SEAL REFUSED: file set: extra [], missing ['box/detached.sh']
+OK   NC16 session.py changed outside the two v2 regions (retry's back-off): REFUSED
+     -> SEAL REFUSED: session.py differs from v16 outside the v2 hunks: v16 lines 62-62, v2 lines 123-123 (replace)
+OK   NC17 session.py: the fuse's stop KILL time 200 s instead of 180 s: REFUSED
+     -> SEAL REFUSED: session.py: the rendered fuse script is not v16's prefix + fuse_call stop 170/180, status 55/60, date
+OK   NC18 session.py: a fifth new helper beside the four: REFUSED
+     -> SEAL REFUSED: session.py: new / removed top-level functions are not exactly ['members', 'kill_left', 'end_group', 'run_group']
+OK   NC19 session.py: cmd() no longer through run_group(): REFUSED
+     -> SEAL REFUSED: session.py: cmd() changed its signature or does not run its command through run_group()
+OK   NC20 a companion-v1 file changed in v2 (check_prep_permissions.py): REFUSED
+     -> SEAL REFUSED: tests/check_prep_permissions.py is not companion v1's bytes (path read as ours)
+OK   NC21 a real pytest recording changed: REFUSED
+     -> SEAL REFUSED: tests/fixtures/real_pytest/cpu/cpu.log is not companion v1's recording, byte for byte
+OK   NC22 PREREG without the v2 round's instruction: REFUSED
+     -> SEAL REFUSED: PREREG_m0e.md does not record the v2 round's instruction (fix 2-3 here only) verbatim
+M0E_SEAL_RULES_TESTS 24/24 OK
+rc=0

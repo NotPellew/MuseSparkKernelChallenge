@@ -1,0 +1,31 @@
+# Mon Nov  9 09:04:32 PM UTC 2026 | python3 -I -B serving/m0e_companion_20261109_v3/tests/test_stop_plan.py
+OK   C1 deadline order: box hard end < poll end < recovery end; attempt 1 timeout ends before attempt 2; attempt 2 ends before the fuse
+OK   F1 normal: one attempt at S+1231, STOPPED observed by S+1266  [('STOPPED', 1, 1260.2, [(1231, 1260.0)])]
+OK   F2 slow vmctl: attempt 1 runs to its 120 s timeout, attempt 2 starts by S+1360 and ends by S+1405, STOPPED  [('STOPPED', [(1231, 1351), (1360.0, 1389.0)], 1389.2)]
+OK   F3 failing vmctl: two attempts, none running at or after S+1405; the fuse's stop is seen by S+1445  [('STOPPED', [(1231, 1233), (1360.0, 1362.0)], 1440.2)]
+OK   F4 cloud never stops: STOP_NOT_CONFIRMED, the session stops watching by S+1650, still exactly two attempts  [('RUNNING', 2, 1650.0)]
+OK   F5 hanging status and hanging stop: every status read <= 20 s, returns by S+1650  [(11, 1650)]
+OK   F6 early cleanup (exception at S+400, e.g. a stage 2b failure path): attempt 2 at attempt 1 + 130 s  [('STOPPED', [(400, 520), (530.0, 559.0)])]
+OK   F7 late cleanup at S+1390 (not reachable by the deadlines; defensive): attempt cut at S+1405, no second, fuse stop observed  [('STOPPED', [(1390, 1405)], 1441.6)]
+OK   F8 a raising vmctl call does not end the sequence; attempt 2 still runs  [('STOPPED', 2, [('STOP_ATTEMPT', {'n': 1, 'rel_start_s': 1231, 'timeout_s': 120, 'rc': 'exception OSError'}), ('STOP_ATTEMPT', {'n': 2, 'rel_start_s': 1360.0, 'timeout_s': 45.0, 'rc': 0})])]
+OK   F9 no session stop command overlaps the fuse window
+OK   F10 entry at S+1406, after STOP_SESSION_END: no session stop command (the fuse owns the stop); the fuse's stop is observed by S+1445  [('STOPPED', [], 1442.6)]
+OK   F11 entry at S+1660, after CONFIRM_END: no stop command and no status read at all; STOP_NOT_CONFIRMED  [('UNKNOWN', [])]
+OK   F12 entry at S+1640 with a hanging status: no stop command; every status read ends by S+1650  [([], 1650)]
+OK   C10 Sol's case: the launcher at its hard end, the box unreachable from S+4600 (every recovery command runs to its deadline) and the idle-flag release hanging to its cap: box commands end by S+1230, attempt 1 by S+1231, no stop at/after S+1405, no read past S+1650  [{'box': [(1170.0, 1190.0), (1195.2, 1210.0), (1210.2, 1230.0)], 'release': [(1210.2, 1230.0)], 'stops': [(1230.0, 1259.0)], 'reads': (3, [(1259.0, 1259.2)])}]
+OK   C11 entry after STOP_SESSION_END (S+E+1), box reachable: box commands end by S+1230, attempt 1 by S+1231, no stop at/after S+1405, no read past S+1650  [{'box': [], 'release': [], 'stops': [], 'reads': (8, [(1442.4, 1442.6)])}]
+OK   C12 entry after CONFIRM_END (S+CE+10), box reachable: box commands end by S+1230, attempt 1 by S+1231, no stop at/after S+1405, no read past S+1650  [{'box': [], 'release': [], 'stops': [], 'reads': (0, None)}]
+OK   C13 normal early cleanup at S+600 (regression): box commands end by S+1230, attempt 1 by S+1231, no stop at/after S+1405, no read past S+1650  [{'box': [(600.5, 601.0), (601.0, 601.5), (601.5, 602.0)], 'release': [(601.5, 602.0)], 'stops': [(602.0, 631.0)], 'reads': (1, [(631.0, 631.2)])}]
+OK   R1 retry deadline: 40 s left at S+1190, 0.5 at S+1229.5, 0 after S+1230, pre-launch steps by S+290, 180 s per step  [[40.0, 0.5, 0.0, 90.0, 180.0, 180.0]]
+OK   R2 retry deadline with the idle-release reserve (v4): retries end by S+R-20, so the release fits before S+R  [[20.0, 0.0]]
+OK   R3 the release call's cap is 20 s, clipped to end by S+R; 0 (skip) at or after S+R; 20 before any start  [[20, 5, 0, 20]]
+OK   C2 companion deadlines are v16's offsets after BOX_HARD_END = 90 + COMP_CAP = 1140
+OK   C3 run_m0e.sh (source check): COMP_CAP equals stop_plan.COMP_CAP (1050); GPU 780 s, CPU 120 s nominal  [{'COMP_GPU': 780, 'COMP_CPU': 120, 'COMP_CAP': 1050}]
+OK   C4 the window fits (arithmetic; setup 12 s CLAIMED from v16's 10 s): at S+104 the GPU file gets its full 780 s and the CPU check >= 60 s even after the GPU step's outer KILL bound; at the S+300 cutoff the GPU file still gets >= 600 s  [{104: (1036, 780, 69), 300: (840, 678, 0)}]
+OK   E1 envelope rows a-e (billed minutes from S)  [[21.08, 23.23, 23.98, 26.5, 27.5]]
+OK   E2 against the 30 GPU-min cap: the watching bound (row e) 27.5 and the arithmetic ceiling (row e + 90 s) 29.0 are below it  [29.0]
+OK   W1 session.py (source check): no hard-coded v2, v3 or companion deadline number
+OK   W2 session.py (source check): the launch passes --hard-end-epoch S+BOX_HARD_END, retries use SP.retry_end, cleanup uses SP.stop_sequence, the fuse uses SP.FUSE_AT and its timeouts; the launcher is v3's
+OK   W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + COMP_CAP; stages end 120 s before it; the companion step gets min(its start + COMP_CAP, HARD_END), as v16's stage 3 got min(its start + 960, HARD_END)
+M0E_STOP_PLAN_TESTS 28/28 OK
+rc=0

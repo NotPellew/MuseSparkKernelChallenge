@@ -1,0 +1,35 @@
+--- v16/box/flow.sh (path read as ours)
++++ v2/box/flow.sh
+@@ -1,26 +1,12 @@
+ # shellcheck shell=bash
+-# M0e job order (sourced by run_m0e.sh; tests/dryrun_flow.py drives it with stub steps, no VM, no GPU).
+-# Stage 2b (tiny model, STAGES.md) runs first. Stage 3 (real weights) starts ONLY if the stage 2b scorer
+-# says PASS. On any stage 2b failure: no weights are fetched, no stage 3 container, no warm-up or Part B; the
+-# launcher cleans up and exits 20, and the operator session then fetches the results and stops the VM.
+-# Every step below is a function defined by run_m0e.sh; nothing of stage 3 is reachable except through s3_run.
+-S2B_ARMS="stock_a stock_b patched"   # STAGES.md: stock, stock again, patched; each a fresh server
++# M0e companion job order (sourced by run_m0e.sh; tests/dryrun_flow.py drives it with stub steps, no VM, no GPU).
++# Yannic's decision G (2026-11-09): v16's stages 2b and 3 are replaced by ONE step, comp_run: the companion GPU test file
++# and the CPU check in one container on the patched tree. Then v16's cleanup, and an exit code that only says whether the
++# GPU test ran (no on-box scorer: the PC's tools/desk_companion.py parses the fetched records).
++# Every step below is a function defined by run_m0e.sh; nothing of the companion is reachable except through comp_run.
+ 
+ flow_main() {
+-  local arm ran=0
+-  STAGE2B=FAIL
+-  if s2b_setup; then
+-    for arm in $S2B_ARMS; do
+-      if s2b_arm "$arm" && s2b_gate_arm "$arm"; then ran=$((ran + 1)); else s2b_skip_rest "$arm"; break; fi
+-    done
+-  fi
+-  s2b_teardown                                   # always: servers, container, tiny model, overlay; handoff recorded
+-  if s2b_score_final && ((ran == 3)); then STAGE2B=PASS; fi
+-  if [[ "$STAGE2B" == PASS ]] && s3_handoff_ok; then
+-    s3_run                                       # stage 3: fetcher, NVML, container, warm-up, Part B
+-  else
+-    s3_not_run                                   # writes 30_stage3/not_run with the reason; starts nothing
+-  fi
++  comp_run                                       # the container, the CUDA pin, the build check, the GPU file, the CPU check
+   final_cleanup
+   final_verdicts
+ }

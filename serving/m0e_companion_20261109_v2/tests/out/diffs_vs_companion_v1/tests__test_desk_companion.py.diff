@@ -1,0 +1,377 @@
+--- companion-v1/tests/test_desk_companion.py (path read as ours)
++++ v2/tests/test_desk_companion.py
+@@ -7,13 +7,16 @@
+ box/run_m0e.sh comp_stage's layout by tests/record_real_pytest.sh): the GPU file (141 cases, all skipped without CUDA),
+ GPU_RUN.md's CPU check (72 passed) and a probe file (1 failed, 5 passed, 2 skipped). Derived records are SYNTHETIC:
+ "gpu_pass" (every GPU case passed: the record a passing H200 run would write, CLAIMED shape) and "gpu_fail3".
+-  F  fixtures: every defect class of the brief (envelope, duplicates, totals vs cases vs log, inventory, exit code) and
+-     the parser's other checks, each built so that ONE check is its sole reason; the controls are COMPLETE.
+-  P  property: no INCOMPLETE run's output (json, md, stdout) says "<n> passed".
+-  M  mutants: each of 22 source edits removes one check; each must flip at least one fixture's status or headline.
+-  V  fail-first against REAL earlier code: serving/m0e_20261109_v15/box/companion.py's junit() + findings() (the v15
+-     report-only JUnit reader, imported read-only) on the same fixtures: every fixture it calls clean while the desk
+-     parser says INCOMPLETE is a defect the old code let through.
++  F  fixtures: every defect class of the brief (envelope, duplicates, totals vs cases vs log, inventory, exit code), Sol's
++     companion-v1 reproductions (a short-summary FAILED / ERROR line and an off-inventory FAILED line beside an all-pass
++     record) and v2's classes (result-shaped lines outside their section, the short summary and the FAILURES / ERRORS
++     sections against the JUnit, second or conflicting summaries, the collected count, the section grammar), each built
++     so that ONE check is its sole reason; the controls are PASS / FAIL / SKIPPED.
++  P  property: only a PASS run's output (json, md, stdout) says "<n> passed"; no FAIL, SKIPPED or INCOMPLETE run does.
++  M  mutants: each source edit removes one check; each must flip at least one fixture's status or headline.
++  V1 fail-first against companion v1's parser (serving/m0e_companion_20261109/tools/desk_companion.py, loaded read-only):
++     Sol's reproductions and every v2 class must get a pass claim ("COMPLETE, <n> passed") there and INCOMPLETE here.
++  V  the v15 report-only JUnit reader (serving/m0e_20261109_v15/box/companion.py junit() + findings()), kept from v1.
+ """
+ import copy
+ import importlib.util
+@@ -33,6 +36,7 @@
+ TOOL = PKT / "tools/desk_companion.py"
+ FIX = HERE / "fixtures/real_pytest"
+ V15 = REPO / "serving/m0e_20261109_v15/box/companion.py"
++V1TOOL = REPO / "serving/m0e_companion_20261109/tools/desk_companion.py"
+ RESULTS = []
+ PASSED_RE = re.compile(r"\b[0-9]+ passed\b")
+ 
+@@ -42,10 +46,10 @@
+     print(f"{'OK  ' if cond else 'FAIL'} {name}" + (f"  [{str(detail)[:300]}]" if detail and not cond else ""), flush=True)
+ 
+ 
+-def load(src=None):
++def load(src=None, tool=TOOL):
+     mod = types.ModuleType("desk_companion")
+-    mod.__file__ = str(TOOL)
+-    exec(compile(src if src is not None else TOOL.read_text(), str(TOOL), "exec"), mod.__dict__)
++    mod.__file__ = str(tool)
++    exec(compile(src if src is not None else tool.read_text(), str(tool), "exec"), mod.__dict__)
+     return mod
+ 
+ 
+@@ -100,6 +104,24 @@
+             ln = f"{m.group(1)} {word[outcomes.get(m.group(2), 'passed')]} {m.group(4)}"
+         out.append(ln)
+     out[-1] = summary(n)
++    node = {m.group(2): m.group(1) for m in (re.match(r"^(test/registered/\S+\.py::(\S+)) ", ln) for ln in out) if m}
++    failed = [k for k, o in outcomes.items() if o == "failed"]
++    errored = [k for k, o in outcomes.items() if o == "error"]
++    diag = []
++    if errored:
++        diag += ["==================================== ERRORS ===================================="]
++        for k in errored:
++            diag += [f"______________ ERROR at setup of {k} ______________", "", "E   RuntimeError: synthetic", ""]
++    if failed:
++        diag += ["=================================== FAILURES ==================================="]
++        for k in failed:
++            diag += [f"______________ {k} ______________", "", ">       assert False", "E       AssertionError: synthetic", ""]
++    if diag:
++        w = next(i for i, ln in enumerate(out) if ln.startswith("=") and "warnings summary" in ln)
++        out[w:w] = diag
++        out[-1:-1] = (["=========================== short test summary info ============================"]
++                      + [f"FAILED {node[k]} - AssertionError: synthetic" for k in failed]
++                      + [f"ERROR {node[k]} - RuntimeError: synthetic" for k in errored])
+     rec.log = out
+     rec.rc = "1\n" if n["failed"] + n["error"] else "0\n"
+     return rec
+@@ -198,6 +220,71 @@
+     return r
+ 
+ 
++def nid(rec, i):
++    return [ln.split(" ", 1)[0] for ln in rec.log if ln.startswith("test/registered/")][i]
++
++
++def before_summary(rec, fn):
++    x = fn(rec)
++    rec.log[-1:-1] = x if isinstance(x, list) else [x]
++    return rec
++
++
++def fx_insert_before_warnings(rec, lines):
++    w = next(i for i, ln in enumerate(rec.log) if ln.startswith("=") and "warnings summary" in ln)
++    rec.log[w:w] = lines
++    return rec
++
++
++def section_bounds(rec, title):
++    i = next(k for k, ln in enumerate(rec.log) if ln.startswith("=") and f" {title} " in ln)
++    j = next((k for k in range(i + 1, len(rec.log)) if rec.log[k].startswith("=")), len(rec.log) - 1)
++    return i, j
++
++
++def fx_drop_section(rec, title):
++    i, j = section_bounds(rec, title)
++    del rec.log[i:j]
++    return rec
++
++
++def fx_short_swap(other=None):
++    r = gpu_fail3()
++    i, j = section_bounds(r, "short test summary info")
++    k = i + 1
++    who = other or nid(r, 1)
++    r.log[k] = f"FAILED {who} - AssertionError: synthetic"
++    return r
++
++
++def fx_short_extra(line):
++    r = gpu_fail3()
++    i, j = section_bounds(r, "short test summary info")
++    r.log.insert(j, line)
++    return r
++
++
++def fx_short_first():
++    r = gpu_fail3()
++    i, j = section_bounds(r, "short test summary info")
++    block = r.log[i:j]
++    del r.log[i:j]
++    return fx_insert_before_warnings(r, block)
++
++
++def fx_diag_text():
++    r = gpu_fail3()
++    i, j = section_bounds(r, "FAILURES")
++    r.log[i + 1:i + 1] = ["----------------------------- Captured log call ------------------------------",
++                          "ERROR    root:test_muse_spark_wgs.py:120 bank mismatch", f"{nid(r, 5)} FAILED (as printed by the test)",
++                          "FAILED something the test printed", "3 failed, 1 passed in 0.10s (an inner run's line)"]
++    return r
++
++
++def fx_one_error():
++    return to_outcomes(Rec("gpu"), {"test_kernel_matches_the_reference[lut-3]": "error"})
++
++
+ def fixtures():
+     """(id, class, sole check letter or None for a control, builder -> (gpu, cpu, job), expected status, expected headline)"""
+     C = lambda: Rec("cpu")  # noqa: E731
+@@ -207,16 +294,21 @@
+         F.append({"id": fid, "class": cls, "letter": letter, "build": build, "status": status, "head": head, "inv": inv})
+ 
+     # controls
+-    add("C1", "control: every GPU case passed (synthetic)", None, lambda: (gpu_pass(), C(), None), "COMPLETE", "gpu: COMPLETE, 141 passed")
+-    add("C2", "control: 3 GPU cases failed, exit 1 (synthetic)", None, lambda: (gpu_fail3(), C(), None), "COMPLETE",
+-        "gpu: COMPLETE, 138 passed, 3 failed, 0 errors, 0 skipped")
+-    add("C3", "control: the REAL recording, every GPU case skipped (no CUDA)", None, lambda: (Rec("gpu"), C(), None), "COMPLETE",
+-        "gpu: COMPLETE, 0 passed, 0 failed, 0 errors, 141 skipped")
+-    add("C4", "control: the REAL CPU recording, 72 passed", None, lambda: (gpu_pass(), C(), None), "COMPLETE", "cpu: COMPLETE, 72 passed")
+-    add("C5", "control: the REAL probe recording (1 failed, 5 passed, 2 skipped, exit 1)", None,
+-        lambda: (Rec("probe"), C(), None), "COMPLETE", "gpu: COMPLETE, 5 passed, 1 failed, 0 errors, 2 skipped", inv="probe")
+-    add("C6", "control: cleanup receipt not verified -> a finding, the runs stay COMPLETE", None,
+-        lambda: (gpu_pass(), C(), {"cleanup_receipt.json": '{"verified": false}\n'}), "COMPLETE", "gpu: COMPLETE, 141 passed")
++    add("C1", "control: every GPU case passed (synthetic)", None, lambda: (gpu_pass(), C(), None), "PASS", "gpu: PASS, 141 passed")
++    add("C2", "control: 3 GPU cases failed, exit 1, with pytest's FAILURES and short summary (synthetic)", None,
++        lambda: (gpu_fail3(), C(), None), "FAIL", "gpu: FAIL, failed 3, errors 0, passed 138, skipped 0 (of 141 planned)")
++    add("C3", "control: the REAL recording, every GPU case skipped (no CUDA)", None, lambda: (Rec("gpu"), C(), None), "SKIPPED",
++        "gpu: SKIPPED, skipped 141, passed 0 (of 141 planned)")
++    add("C4", "control: the REAL CPU recording, 72 passed", None, lambda: (gpu_pass(), C(), None), "PASS", "cpu: PASS, 72 passed")
++    add("C5", "control: the REAL probe recording (1 failed, 5 passed, 2 skipped, exit 1; FAILURES, warnings, short summary)", None,
++        lambda: (Rec("probe"), C(), None), "FAIL", "gpu: FAIL, failed 1, errors 0, passed 5, skipped 2 (of 8 planned)", inv="probe")
++    add("C6", "control: cleanup receipt not verified -> a finding, the runs stay PASS", None,
++        lambda: (gpu_pass(), C(), {"cleanup_receipt.json": '{"verified": false}\n'}), "PASS", "gpu: PASS, 141 passed")
++    add("C7", "control: a FAIL record whose FAILURES section holds result-shaped diagnostic text (captured log, a nodeid FAILED "
++        "line): kept as diagnostic text", None, lambda: (fx_diag_text(), C(), None), "FAIL",
++        "gpu: FAIL, failed 3, errors 0, passed 138, skipped 0 (of 141 planned)")
++    add("C8", "control: one setup error (ERRORS section, short summary ERROR entry), exit 1", None, lambda: (fx_one_error(), C(), None),
++        "FAIL", "gpu: FAIL, failed 0, errors 1, passed 140, skipped 0 (of 141 planned)")
+     # J: envelope / well-formed
+     add("J1", "XML truncated (not well-formed)", "J", lambda: (setattr_ret(gpu_pass(), "xml", gpu_pass().xml[:-200]), C(), None), "INCOMPLETE")
+     add("J2", "a DTD with an internal entity (otherwise valid)", "J", lambda: (fx_dtd(), C(), None), "INCOMPLETE")
+@@ -233,7 +325,7 @@
+     add("T1", "declared failures=2 with no failure element", "T", lambda: (edit_xml(gpu_pass(), lambda r: r[0].set("failures", "2")), C(), None), "INCOMPLETE")
+     add("T2", "declared tests='141.0' (not a decimal integer)", "T", lambda: (edit_xml(gpu_pass(), lambda r: r[0].set("tests", "141.0")), C(), None), "INCOMPLETE")
+     add("I1", "one planned case replaced by an unplanned one (log line absent, totals consistent)", "I", lambda: (fx_renamed(), C(), None), "INCOMPLETE")
+-    add("I2", "the CPU record from a different case list (a GPU record in the CPU slot)", "I+L",
++    add("I2", "the CPU record from a different case list (a GPU record in the CPU slot)", "I+L+C",
+         lambda: (gpu_pass(), cpu_slot(gpu_pass()), None), "INCOMPLETE")
+     # L
+     add("L1", "log missing", "L", lambda: (setattr_ret(gpu_pass(), "log", None), C(), None), "INCOMPLETE")
+@@ -267,6 +359,52 @@
+     add("ID1", "patch_md5.txt is another patch", "ID", lambda: (gpu_pass(), C(), {"patch_md5.txt": "0" * 32 + "\n"}), "INCOMPLETE")
+     add("ID2", "cuda_sha256.txt is another CUDA source", "ID", lambda: (gpu_pass(), C(), {"cuda_sha256.txt": "0" * 64 + "\n"}), "INCOMPLETE")
+     add("ID3", "companion_tests.md5 missing", "ID", lambda: (gpu_pass(), C(), {"companion_tests.md5": None}), "INCOMPLETE")
++    # v2: Sol's companion-v1 reproductions (an all-pass record otherwise unchanged)
++    add("SOL1", "Sol: a short-summary FAILED line for a planned case before the final summary", "S",
++        lambda: (before_summary(gpu_pass(), lambda r: f"FAILED {nid(r, 0)} - AssertionError: regression"), C(), None), "INCOMPLETE")
++    add("SOL2", "Sol: the same as an ERROR line", "S",
++        lambda: (before_summary(gpu_pass(), lambda r: f"ERROR {nid(r, 0)} - AssertionError: regression"), C(), None), "INCOMPLETE")
++    add("SOL3", "Sol: an off-inventory verbose FAILED line before the final summary", "S",
++        lambda: (before_summary(gpu_pass(), lambda r: "test/other/test_off_inventory.py::test_bad FAILED [100%]"), C(), None), "INCOMPLETE")
++    add("S4", "an off-inventory verbose FAILED line among the case lines (outside test/registered/)", "L",
++        lambda: (fx_log_line(lambda r: r.log.insert(first_case_line(r), "test/other/test_off_inventory.py::test_bad FAILED [  0%]")), C(), None), "INCOMPLETE")
++    add("S5", "an indented verbose FAILED line among the case lines", "S",
++        lambda: (fx_log_line(lambda r: r.log.insert(first_case_line(r), "  " + nid(r, 0) + " FAILED [  0%]")), C(), None), "INCOMPLETE")
++    add("S6", "an unknown section (=== PASSES ===)", "S",
++        lambda: (before_summary(gpu_pass(), lambda r: "==================================== PASSES ===================================="), C(), None), "INCOMPLETE")
++    add("S7", "the short summary before the warnings summary (out of order) in a FAIL record", "S", lambda: (fx_short_first(), C(), None), "INCOMPLETE")
++    add("S8", "an interrupt banner", "S",
++        lambda: (before_summary(gpu_pass(), lambda r: "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!"), C(), None), "INCOMPLETE")
++    add("S10", "a short-summary line that is not 'FAILED|ERROR <nodeid> - ...' (pytest -rs form) in a FAIL record", "S",
++        lambda: (fx_short_extra("SKIPPED [1] test/registered/kernels/ops/moe/test_muse_spark_wgs.py:40: the WGS kernel is sm_90a only"), C(), None), "INCOMPLETE")
++    add("S9", "result-shaped text before the session header", "S",
++        lambda: (fx_log_line(lambda r: r.log.insert(0, "FAILED " + nid(r, 0))), C(), None), "INCOMPLETE")
++    # v2: the short summary and the diagnostic sections against the JUnit
++    add("F1", "a short summary section listing a planned FAILED case while the JUnit passed every case", "F",
++        lambda: (before_summary(gpu_pass(), lambda r: ["=========================== short test summary info ============================",
++                                                         f"FAILED {nid(r, 0)} - AssertionError: regression"]), C(), None), "INCOMPLETE")
++    add("F2", "a FAIL record without its short summary section", "F", lambda: (fx_drop_section(gpu_fail3(), "short test summary info"), C(), None), "INCOMPLETE")
++    add("F3", "a FAIL record whose short summary names another planned case for one failure", "F", lambda: (fx_short_swap(), C(), None), "INCOMPLETE")
++    add("F4", "a FAIL record whose short summary names an off-inventory case for one failure", "F",
++        lambda: (fx_short_swap("test/other/test_off_inventory.py::test_bad"), C(), None), "INCOMPLETE")
++    add("F5", "a FAILURES section in an all-pass record", "F",
++        lambda: (fx_insert_before_warnings(gpu_pass(), ["=================================== FAILURES ===================================",
++                                                        "E       AssertionError: regression"]), C(), None), "INCOMPLETE")
++    add("F6", "a FAIL record without its FAILURES section", "F", lambda: (fx_drop_section(gpu_fail3(), "FAILURES"), C(), None), "INCOMPLETE")
++    # v2: second or conflicting summaries
++    add("M1", "a second decorated summary line (141 passed) before the warnings", "M",
++        lambda: (fx_insert_before_warnings(gpu_pass(), ["============================= 141 passed in 1.00s ============================="]), C(), None), "INCOMPLETE")
++    add("M2", "a conflicting decorated summary (1 failed, 140 passed) mid-log", "M",
++        lambda: (fx_insert_before_warnings(gpu_pass(), ["======================= 1 failed, 140 passed in 1.00s ======================="]), C(), None), "INCOMPLETE")
++    add("M3", "a plain summary fragment (1 failed, 140 passed in 2.00s) in the warnings section", "M",
++        lambda: (before_summary(gpu_pass(), lambda r: "1 failed, 140 passed in 2.00s"), C(), None), "INCOMPLETE")
++    # v2: pytest's collected count
++    add("K1", "pytest collected 142 items (the record has 141)", "C",
++        lambda: (fx_log_line(lambda r: setattr(r, "log", [ln.replace("collected 141 items", "collected 142 items") for ln in r.log])), C(), None), "INCOMPLETE")
++    add("K2", "no collected-items line", "C",
++        lambda: (fx_log_line(lambda r: setattr(r, "log", [ln for ln in r.log if "collected 141 items" not in ln])), C(), None), "INCOMPLETE")
++    add("K3", "collected 141 items / 1 deselected", "C",
++        lambda: (fx_log_line(lambda r: setattr(r, "log", [ln.replace("collected 141 items", "collected 142 items / 1 deselected") for ln in r.log])), C(), None), "INCOMPLETE")
+     return F
+ 
+ 
+@@ -292,7 +430,7 @@
+ 
+ 
+ # ------------------------------------------------------------------------------------------ running
+-def run_fixture(mod, f, td):
++def run_fixture(mod, f, td, base=TOOL):
+     gpu, cpu, job = f["build"]()
+     r = write(td, gpu, cpu, job)
+     if f["inv"] == "probe":  # the probe record is judged against its own inventory (the test_probe.py cases)
+@@ -302,7 +440,7 @@
+         mod.RUNS = {"gpu": {"cap_max": 780, "cases": str(inv)}, "cpu": dict(mod.RUNS["cpu"])}
+     rep = mod.judge(r)
+     if f["inv"] == "probe":
+-        mod.RUNS = load().RUNS
++        mod.RUNS = load(tool=base).RUNS
+     return r, rep
+ 
+ 
+@@ -342,11 +480,11 @@
+             ok = p.returncode == want and (o / "desk_companion.json").is_file() and (o / "DESK_COMPANION.md").is_file()
+             if fid == "L2":
+                 txt = p.stdout + (o / "DESK_COMPANION.md").read_text() + (o / "desk_companion.json").read_text()
+-                ok = ok and "gpu: INCOMPLETE" in p.stdout and not PASSED_RE.search(txt.replace("cpu: COMPLETE, 72 passed", ""))
++                ok = ok and "gpu: INCOMPLETE" in p.stdout and not PASSED_RE.search(txt.replace("cpu: PASS, 72 passed", ""))
+             check(f"CLI {fid}: exit {want}, both outputs written in --out", ok, (p.returncode, p.stdout[-300:], p.stderr[-300:]))
+         p = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--results", str(r), "--out", str(r / "inside")], capture_output=True, text=True, timeout=60)
+         check("CLI an --out inside the results dir is refused (exit 2), nothing written", p.returncode == 2 and not (r / "inside").exists(), p.returncode)
+-        # ---- P: no INCOMPLETE run says "<n> passed", anywhere in its output
++        # ---- P: only a PASS run says "<n> passed", anywhere in its output
+         bad = []
+         for f in F:
+             gpu, cpu, job = f["build"]()
+@@ -355,9 +493,9 @@
+                 continue
+             rep = mod.judge(r)
+             for v in rep["runs"].values():
+-                if v["status"] == "INCOMPLETE" and PASSED_RE.search(json.dumps(v) + mod.report_md({"results": "", "runs": {"x": v}, "findings": []})):
++                if v["status"] != "PASS" and PASSED_RE.search(json.dumps(v) + mod.report_md({"results": "", "runs": {"x": v}, "findings": []})):
+                     bad.append(f["id"])
+-        check("P no INCOMPLETE run's record or report says '<n> passed' (every fixture)", not bad, bad)
++        check("P no FAIL, SKIPPED or INCOMPLETE run's record or report says '<n> passed' (every fixture)", not bad, bad)
+         # ---- M: mutants
+         src = TOOL.read_text()
+         mutants = mutant_edits()
+@@ -373,13 +511,31 @@
+                 try:
+                     _, rep = run_fixture(mm, f, td)
+                     st, head, letters, v = outcome(f, rep)
+-                    prop = v["status"] == "INCOMPLETE" and PASSED_RE.search(json.dumps(v))
++                    prop = v["status"] != "PASS" and PASSED_RE.search(json.dumps(v))
+                     if st != f["status"] or (f["head"] and head != f["head"]) or prop:
+                         flipped.append(f["id"])
+                 except Exception as exc:  # noqa: BLE001 - a crashing mutant counts as caught, recorded as such
+                     flipped.append(f"{f['id']}(crash {type(exc).__name__})")
+             check(f"M {mid} {cls}: caught by {flipped[:6]}", bool(flipped), flipped)
+             mres.append({"id": mid, "class": cls, "caught_by": flipped})
++        # ---- V1: companion v1's parser on the same fixtures (read-only; its own packet's manifests have the same bytes)
++        m1 = load(tool=V1TOOL)
++        for row, f in zip(rows, F):
++            _, rep1 = run_fixture(m1, f, td, base=V1TOOL)
++            st1, head1, _, _ = outcome(f, rep1)
++            only_pass = re.fullmatch(r"[a-z]+: COMPLETE, [0-9]+ passed", head1) is not None
++            row["v1"] = "pass claim" if st1 == "COMPLETE" and only_pass else ("accepted with counts" if st1 == "COMPLETE" else st1)
++            row["v1_headline"] = head1
++        new = [f["id"] for f in F if f["id"].startswith(("SOL", "S", "F", "M", "K")) and f["status"] == "INCOMPLETE"]
++        broken_v1 = [r_["id"] for r_ in rows if r_["id"] in new and r_["v1"] != "INCOMPLETE"]
++        held_v1 = [x for x in new if x not in broken_v1]
++        per_class = {c: [x for x in broken_v1 if next(f for f in F if f["id"] == x)["letter"] == c] for c in ("S", "F", "M", "C")}
++        check(f"V1 fail-first: Sol's 3 reproductions get a pass claim from companion v1's parser and INCOMPLETE here; every v2 "
++              f"class (S, F, M, C) has fixtures v1 accepts ({len(broken_v1)}/{len(new)} new fixtures; v1 already rejects {held_v1})",
++              all(next(r_ for r_ in rows if r_["id"] == x)["v1"] == "pass claim" for x in ("SOL1", "SOL2", "SOL3"))
++              and all(per_class.values()), per_class)
++        print("V1 companion v1 accepts, v2 INCOMPLETE: " + ", ".join(f"{x} ({next(r_ for r_ in rows if r_['id'] == x)['v1']})" for x in broken_v1))
++        print("V1 both reject: " + ", ".join(held_v1))
+         # ---- V: v15's companion.py junit() + findings() on the same fixtures
+         spec = importlib.util.spec_from_file_location("v15_companion", V15)
+         v15 = importlib.util.module_from_spec(spec)
+@@ -413,7 +569,7 @@
+     n = sum(RESULTS)
+     print(f"M0E_DESK_COMPANION_TESTS {n}/{len(RESULTS)} OK ({len(F)} fixtures, {len(mres)} mutants)")
+     if out_json:
+-        Path(out_json).write_text(json.dumps({"fixtures": rows, "mutants": mres, "v15_clean_desk_incomplete": broken,
++        Path(out_json).write_text(json.dumps({"fixtures": rows, "mutants": mres, "v15_clean_desk_incomplete": broken, "v1_pass_claim": broken_v1,
+                                               "both_reject": caught_both, "ok": n == len(RESULTS)}, indent=1) + "\n")
+     return 0 if n == len(RESULTS) else 1
+ 
+@@ -430,7 +586,8 @@
+         ("M5", "I inventory not compared", "if missing or extra:", "if False:"),
+         ("M6", "L per-case outcomes not compared", "            if wrong:\n", "            if False:\n"),
+         ("M7", "L summary counts not compared", "if sums != j:", "if False:"),
+-        ("M8", "L summary need not be the last line", "if len(sums) != 1 or sums[0] != len(nonempty) - 1:", "if not sums:"),
++        ("M8", "L summary need not be the last line", "    last = nonempty[-1]\n",
++         "    last = max((i for i in nonempty if SUMMARY_LINE.match(lines[i])), default=nonempty[-1])\n"),
+         ("M9", "X a missing exit code read as 0", '        reasons.append(f"X: exit code not recorded ({err})")\n', "        rc = 0\n"),
+         ("M10", "X exit codes other than 0/1 accepted", "elif rc not in (0, 1):", "elif False:"),
+         ("M11", "R exit code vs failures not compared", "(rc == 1) != (count[\"failures\"] + count[\"errors\"] > 0)", "False"),
+@@ -440,7 +597,9 @@
+         ("M15", "J more than one outcome per case accepted", "if bad or len(outs) > 1:", "if bad:"),
+         ("M16", "INCOMPLETE headline prints counts",
+          '"headline": f"{run}: INCOMPLETE"}', '"headline": f"{run}: INCOMPLETE, {len(junit[1]) if junit else 0} passed"}'),
+-        ("M17", "L session header not required", "if sum(1 for ln in lines if HEADER_LINE.match(ln)) != 1:", "if False:"),
++        ("M17", "L session header not required",
++         "    if len(heads) != 1:\n        reasons.append(\"L: not exactly one 'test session starts' header\")\n        return None\n",
++         "    heads = heads[:1] or [0]\n"),
+         ("M18", "L repeated case lines accepted", "    if dup:\n", "    if False:\n"),
+         ("M19", "L unplanned case lines accepted", "            if unplanned:\n", "            if False:\n"),
+         ("M20", "L unknown summary words read as warnings",
+@@ -449,6 +608,30 @@
+         ("M21", "J a case's time not required", "if not cn or not nm or not ok_time:", "if not cn or not nm:"),
+         ("M22", "J unexpected case children accepted", "if bad or len(outs) > 1:", "if len(outs) > 1:"),
+         ("M23", "E skipped marker ignored", 'if (d / "skipped").exists():', "if False:"),
++        ("M24", "S result-shaped lines outside their section accepted (Sol's class)",
++         '            reasons.append(f"S: a result-shaped line outside its section ({region}): {re.sub(r\'[0-9]\', \'#\', ln[:80])!r}")\n            return None\n',
++         "            pass\n"),
++        ("M25", "F the short summary not compared with the JUnit",
++         '            if (sorted(s_f) != sorted(fails) or sorted(s_e) != sorted(errs)\n                    or ("short test summary info" in sections) != bool(fails or errs)):\n',
++         "            if False:\n"),
++        ("M26", "F the FAILURES / ERRORS sections not compared with the JUnit",
++         'if ("FAILURES" in sections) != (count["failures"] > 0) or ("ERRORS" in sections) != (count["errors"] > 0):', "if False:"),
++        ("M27", "M second / conflicting summaries accepted",
++         "        if SUMMARY_LINE.match(ln) or (region not in DIAG and SUMMARYISH.search(ln)):\n", "        if False:\n"),
++        ("M28", "C the collected count not compared",
++         "if len(collected) != 1 or collected[0][0] != len(plan) or collected[0][1]:", "if False:"),
++        ("M29", "S unknown, repeated or out-of-order sections accepted",
++         "            if t not in SECTIONS or t in sections or order != sorted(order):\n", "            if False:\n"),
++        ("M30", "S interrupt banners accepted",
++         '        if BANNER_LINE.match(ln):\n            reasons.append("S: an interrupt banner in the log")',
++         '        if False:\n            reasons.append("S: an interrupt banner in the log")'),
++        ("M31", "S result-shaped text before the header accepted",
++         "        if RESULTY.search(ln) or SUMMARYISH.search(ln) or SECTION_LINE.match(ln) or BANNER_LINE.match(ln):\n", "        if False:\n"),
++        ("M32", "a FAIL headline that says '<n> passed'",
++         "errors {count['errors']}, passed {p}, skipped", "errors {count['errors']}, {p} passed, skipped"),
++        ("M33", "SKIPPED reported as PASS", '    elif count["skipped"]:\n        status = "SKIPPED"', '    elif False:\n        status = "SKIPPED"'),
++        ("M34", "S a short-summary line of any shape accepted (skipped as text)",
++         '            if not e:\n                reasons.append(f"S: a short-summary line', '            if not e:\n                continue\n                reasons.append(f"S: a short-summary line'),
+     ]
+ 
+ 

@@ -1,0 +1,17 @@
+# Mon Nov  9 06:09:56 PM UTC 2026 .venv/bin/python -I -B serving/m0e_reportonly_20261109_v3/tests/test_deadlines.py
+OK   F1a ro_t with END reached: rc 124, the command never starts
+OK   F1b ro_t, END 4 s away, a command that never ends: cut by END
+OK   F2 ro_docker plain, END 4 s away, a daemon that never answers: back by END
+OK   F2b ro_docker plain with END reached: rc 124, no client started
+OK   F2 ro_docker through sudo, END 4 s away, a daemon that never answers: back by END
+OK   F2b ro_docker through sudo with END reached: rc 124, no client started
+OK   F3 ro_nap 10 s with END 3 s away: back by END
+OK   F4 ro_ctr_end: a container that never goes and whose kill does nothing: back by END, state present
+OK   F5 ro_fetch_stop: a fetcher that ignores TERM: back by END, its whole session KILLed
+OK   F6 ro_sweep with END reached at entry: the session not_swept, ok=0, nothing waited for
+OK   F7 ro_sweep, END 4 s away, a survivor the kill cannot end: the wait ends by END, still_running, ok=0
+OK   F8 ro_cleanup with no time left (HARD_END - 20 = now): back by CL_JOB_END, the summary withheld, the watchdog NOT stopped
+OK   S1 Sol's sweep_deadline (END reached, the kill failing, a slow sudo): back in 0.01 s (v2: 15.14 s; contract <= 1.5 s), ok=0
+OK   S1b the same with END 2 s away (every kill path reached): back in 1.17 s (contract <= 3.5 s), still_running, ok=0
+OK   S2 Sol's late survivor on v3's cleanup: report INCOMPLETE (the launcher's), no .cleanup_done, the watchdog NOT stopped, cleanup_verified 0
+RO_DEADLINE_TESTS 15/15 OK (ro_lib.sh)
