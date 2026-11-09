@@ -1,0 +1,129 @@
+{
+ "fixtures": {
+  "count_v1": 89,
+  "count_v2": 89,
+  "same_names_same_order_except_J7": true,
+  "all_ok_v1": true,
+  "all_ok_v2": true,
+  "margins_equal": true,
+  "detail_differences": [
+   [
+    "J1 no file in the package above 2,000 lines",
+    "{'__init__.py': 82, 'admission.py': 398, 'build.py': 204, 'wgs_api.h': 6, 'wgs_common.cuh': 257, 'wgs_kernel.cuh': 168, 'wgs_launch.cu': 73, 'wgs_pipeline.cuh': 703, 'packing.py': 357, 'runner.py': 165, 'selftest.py': 403}",
+    "{'__init__.py': 84, 'admission.py': 398, 'build.py': 194, 'wgs_api.h': 6, 'wgs_common.cuh': 269, 'wgs_kernel.cuh': 169, 'wgs_launch.cu': 75, 'wgs_pipeline.cuh': 703, 'packing.py': 357, 'runner.py': 159, 'selftest.py': 383}"
+   ],
+   [
+    "J7 SMALL_T keeps (4, 32) with a comment that names no causal basis",
+    "",
+    "[]"
+   ],
+   [
+    "J9 serving/tools/check_patch.py (409,600-byte limit) passes the patch",
+    "{'bytes': 155117, 'violations': []}",
+    "{'bytes': 155107, 'violations': []}"
+   ],
+   [
+    "B5 full 32-expert layer: verify_banks clean (sc6=True)",
+    "repack+verify 34s CPU",
+    "repack+verify 23s CPU"
+   ],
+   [
+    "B5 full 32-expert layer: verify_banks clean (sc6=False)",
+    "repack+verify 73s CPU",
+    "repack+verify 54s CPU"
+   ],
+   [
+    "M1 a failed mixed check is not repeated: the next layer of the build pair keeps stock with its reason",
+    "(['load', 'load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], [], {(None, ('-DWGS_PRMT_SCALES=1',), ('-DWGS_PRMT_SCALES=1', '-DWGS_EAGER_RELEASE=0')): 'failed'})",
+    "(['load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], [], {(None, ('-DWGS_PRMT_SCALES=1',)): 'failed'})"
+   ],
+   [
+    "M2 a per-layer failure before the mixed check is no attempt: the next passing layer runs it once",
+    "(['load', 'load', 'banks', 'verify', 'selftest', 'sync', 'verify'], ['load', 'load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], ['load', 'load', 'banks', 'verify', 'selftest', 'sync', 'verify'])",
+    "(['load', 'banks', 'verify', 'selftest', 'sync', 'verify'], ['load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], ['load', 'banks', 'verify', 'selftest', 'sync', 'verify'])"
+   ],
+   [
+    "M3 any exit from an attempted mixed check other than a pass records it as failed",
+    "{(None, ('-DWGS_PRMT_SCALES=1',), ('-DWGS_PRMT_SCALES=1', '-DWGS_EAGER_RELEASE=0')): 'failed'}",
+    "{(None, ('-DWGS_PRMT_SCALES=1',)): 'failed'}"
+   ]
+  ]
+ },
+ "dryrun": {
+  "clean_main_equal": true,
+  "clean_builds_v1": [
+   "main",
+   "small"
+  ],
+  "clean_builds_v2": [
+   "main"
+  ],
+  "main_defects_equal": true,
+  "defects_v1": 10,
+  "defects_v2": 5,
+  "mixed_equal": true,
+  "caught_v2": {
+   "Q-expert/main": true,
+   "K-expert/main": true,
+   "K-expert-neg/main": true,
+   "K-scale16/main": true,
+   "O-group16/main": true
+  },
+  "sequence_v1": [
+   [
+    "small",
+    32
+   ],
+   [
+    "small",
+    32
+   ],
+   "...",
+   [
+    "main",
+    384
+   ],
+   [
+    "main",
+    384
+   ],
+   [
+    "main",
+    256
+   ]
+  ],
+  "sequence_v2": [
+   [
+    "main",
+    384
+   ],
+   [
+    "main",
+    384
+   ],
+   [
+    "main",
+    256
+   ]
+  ],
+  "defines_v1": [
+   [
+    "-DWGS_PRMT_SCALES=1"
+   ],
+   [
+    "-DWGS_PRMT_SCALES=1",
+    "-DWGS_EAGER_RELEASE=0"
+   ]
+  ],
+  "defines_v2": [
+   [
+    "-DWGS_PRMT_SCALES=1"
+   ]
+  ],
+  "names_v2": [
+   "sgl_muse_wgs_moe_2f21aa7a_wgs_prmt_scales1_sm90a"
+  ],
+  "path_problems_v2": []
+ },
+ "verdict": "MAIN-BUILD HOST BEHAVIOUR UNCHANGED"
+}
