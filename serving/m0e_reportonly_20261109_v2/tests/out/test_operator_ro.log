@@ -1,0 +1,47 @@
+# Mon Nov  9 04:08:58 PM UTC 2026 .venv/bin/python -I -B serving/m0e_reportonly_20261109_v2/tests/test_operator_ro.py
+OK   B5a both steps ran, the daemon says both containers are gone -> the launcher's exit code stays the session's (3)  [('3', '')]
+OK   B5b the companion never started (receipt: the decode container), gone -> exit code kept (0)  [('0', '')]
+OK   B5c refused after its results dir, no container ever made (receipt: empty name) -> exit code kept (2)  [('2', '')]
+OK   B5d the decode container still there (daemon) -> CLEANUP_NOT_VERIFIED, operator exit 90  [('90', 'CLEANUP_NOT_VERIFIED')]
+OK   B5e a main-job container name in the receipt (m0e_<pid>_<epoch>) -> refused, 90 (boundary not widened)  [('90', 'batch_cleanup_inspection rc=1')]
+OK   B5f the main job's scratch in the receipt (/var/tmp/m0e_weights_*) -> refused, 90  [('90', 'batch_cleanup_inspection rc=1')]
+OK   B5g batch_env names a stage 2b container of the main job -> refused, 90  [('90', 'batch_cleanup_inspection rc=1')]
+OK   B3r0 session.py defines idle_check_receipt()
+OK   B3r1 stop_plan.IDLE_CHECKS pins exactly the two reviewed versions (normalized md5 of the yaml and of the VM's creation-time user data, recomputed here from those sources)  [['creation-time 45/60, flag without age limit (VM API record)', 'yaml 20/15/90 (h200/h100_cloud_init.yaml)']]
+OK   B3r2 session.py (source check): the receipt runs after ssh_ready and before the sync and the one launch  [[54, 57, 59, 72]]
+OK   B3r3 stub ssh returns the live yaml 20/15/90: receipt saved with its variant, the session goes on  [('', 'yaml 20/15/90 (h200/h100_cloud_init.yaml)', [('idle_check_script', 'sudo -n cat /usr/local/sbin/okc-idle-check')])]
+OK   B3r3 stub ssh returns the creation-time 45/60: receipt saved with its variant, the session goes on  [('', 'creation-time 45/60, flag without age limit (VM API record)', [('idle_check_script', 'sudo -n cat /usr/local/sbin/okc-idle-check')])]
+OK   B3r3 stub ssh returns the live yaml with one value changed: STOP before the launch, receipt kept  [('IDLE_CHECK_SCRIPT_IS_NEITHER_KNOWN_VERSION_STOP', None, [('idle_check_script', 'sudo -n cat /usr/local/sbin/okc-idle-check')])]
+OK   B3r3 stub ssh returns the an empty answer: STOP before the launch, receipt kept  [('IDLE_CHECK_SCRIPT_IS_NEITHER_KNOWN_VERSION_STOP', None, [('idle_check_script', 'sudo -n cat /usr/local/sbin/okc-idle-check')])]
+OK   P1a remote_preflight.sh has a Docker data-root check
+OK   P1b Docker data root on a separate filesystem, 1 GiB free -> refused  [(1, 'docker_data_root /var/lib/docker-alt: separate filesystem, 1073741824 bytes free')]
+OK   P1b Docker data root on a separate filesystem, 9 GiB free -> passes  [(0, 'docker_data_root /var/lib/docker-alt: separate filesystem, 9663676416 bytes free\nBLOCK_PASSED')]
+OK   P1b Docker data root on a same filesystem as a checked path -> passes (already checked)  [(0, 'docker_data_root /var/lib/docker-alt: on a filesystem checked above\nBLOCK_PASSED')]
+OK   L1 ro_lib.sh ro_fetch_stop when no fetcher ever started: exit 0, nothing on stderr, recorded stopped  [('', 'stopped')]
+OK   L2 ro_tree.sh symlinks: a wrong pre-existing symlink is corrected (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   L2 ro_tree.sh symlinks: a regular file in its place is replaced (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   L2 ro_tree.sh symlinks: a missing symlink is created (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   L2 ro_tree.sh symlinks: a correct symlink is kept (-> ../.agents/skills)  [(0, '../.agents/skills', '')]
+OK   O1 session.py = v16's session.py with ONLY the 10 listed substitutions (11 places) and the cleanup-inspection block (its two comment lines and its one `inspect=` line) replaced  [(True, True)]
+OK   O1b the diff against v16 is 14 changed lines (14 removed, 14 added)  [28]
+OK   O2a stop_plan.py: every function of v16's (retry_end, release_timeout, the idle-check helpers, stop_sequence, envelope) is AST-identical; the one new function is ceiling()  [['ceiling']]
+OK   O2b stop_plan.py: the constants differ from v16's only in BOX_HARD_END (1170, was 1050 + STAGE2B_CAP), STAGE2B_CAP gone, and the two new ones CAP_S and LAST_LOCAL_AFTER_CONFIRM  [['BOX_HARD_END', 'CAP_S', 'LAST_LOCAL_AFTER_CONFIRM', 'STAGE2B_CAP']]
+OK   O3a remote_preflight.sh and host_memory.sh are byte-identical to the main job's (run on the H200 twice)  [{'remote_preflight.sh': True, 'host_memory.sh': True}]
+OK   O3b box/idle_guard.py is v12's bytes (md5 456a9e61..., decision E's minimal guard), = the main job's copy
+OK   O3c check_pins.template.sh = v16's with only this packet's path and seal file names (code lines; comments rewritten)
+OK   O4a fetch_result and the poll accept this job's results dir and refuse the main job's  [('h200/results/m0e_ro_[0-9TZ]+_[A-Za-z0-9]+', 'h200/results/m0e_ro_[0-9TZ]+_[A-Za-z0-9]+')]
+OK   O4b the remote ops dir: m0e_ro_ops_* accepted, the main job's m0e_ops_* refused; the fuse unit is m0e-ro-stop-<stamp>  [/home/okc/m0e_ro_ops_[A-Za-z0-9]+]
+OK   O5a the packet entry expands to its MD5SUMS files + PINS.md5 + MD5SUMS only: DECISIONS.log and REPORT.md never sync  [(['serving/m0e_reportonly_20261109_v2/MD5SUMS', 'serving/m0e_reportonly_20261109_v2/PINS.md5', 'serving/m0e_reportonly_20261109_v2/PREREG.md', 'serving/m0e_reportonly_20261109_v2/box/a.sh', 'serving/other/f.py'], [])]
+OK   O5b an h200/results entry and a main-job packet in the sync list are refused  [['sync entry h200/results/m0e_20261109T130658Z/: an h200/results path', 'serving/m0e_20261109_v16/run_m0e.sh: a main-job packet or results file in the sync list']]
+OK   O5c a sealed DECISIONS.log is refused (the offline add-on's refused start)  [['serving/m0e_reportonly_20261109_v2/DECISIONS.log: a decisions log in the sync list']]
+OK   O5d permissions: a file without o+r and a parent directory without o+rx are listed (never chmodded)  [(['serving/m0e_reportonly_20261109_v2/box/a.sh'], ['serving/other'], 4)]
+OK   O5e local paths: a repo without HOLD_START, .last_start_attempt and vmctl.sh is refused, each named  [['h200/HOLD_START is not a regular file', 'h200/results/.last_start_attempt missing', 'h200/vmctl.sh missing', 'lock h200/results/.testfirst_window.lock: parent /home/yannic/.local/state/dev-job/jobs/20261109T155616-m0e-reportonly-v2-build-e0f9f47cdc57/scratch/tmp/tmp1towmmr3/repo/h200/results not a writable directory', 'lock h200/results/.h200_exclusive_operations.lock: parent /home/yannic/.local/state/dev-job/jobs/20261109T155616-m0e-reportonly-v2-build-e0f9f47cdc57/scratch/tmp/tmp1towmmr3/repo/h200/results not a writable directory']]
+OK   O5f local paths: with them present, only the machine's own items can remain (the nebius CLI, the /tmp lock parent)
+OK   O5g a HOLD_START symlink is refused (a regular file is required)  [['h200/HOLD_START is not a regular file']]
+OK   O5h check_pins.sh = the template with exactly its three placeholders replaced
+OK   O5i every local path session.py names is in the audit list with its line  [[{'path': 'h200/vmctl.sh', 'line': 38}, {'path': 'h200/HOLD_START', 'line': 155}, {'path': 'h200/HOLD_START', 'line': 156}, {'path': 'h200/vmctl.sh', 'line': 163}, {'path': 'h200/HOLD_START', 'line': 168}, {'path': '/tmp/okc_devbox_ensure.lock', 'line': 182}, {'path': 'h200/results/.testfirst_window.lock', 'line': 182}, {'path': 'h200/results/.h200_exclusive_operations.lock', 'line': 182}, {'path': 'h200/HOLD_START', 'line': 184}, {'path': 'h200/HOLD_START', 'line': 185}, {'path': 'h200/results/.last_start_attempt', 'line': 201}, {'path': '/home/yannic/.nebius/bin/nebius', 'line': 210}, {'path': 'h200/HOLD_START', 'line': 221}, {'path': 'h200/vmctl.sh', 'line': 221}, {'path': 'h200/HOLD_START', 'line': 229}, {'path': 'h200/vmctl.sh', 'line': 231}]]
+OK   O5j prepare_ops refuses an existing ops dir and a malformed stamp, and creates nothing then  [('REFUSED: /home/yannic/.local/state/dev-job/jobs/20261109T155616-m0e-reportonly-v2-build-e0f9f47cdc57/scratch/tmp/tmpc93xcrfg/m0e_ro_ops_20261109T150000Z exists\n', '--stamp must be YYYYmmddTHHMMSSZ\n', ['m0e_ro_ops_20261109T150000Z'])]
+OK   O5k the main job's name scheme is refused for a prepared dir
+OK   O6 detached.sh (executed): a hard end in the past never starts the launcher (exit 124, launcher.exitcode 124); a second launch in the same op dir is refused (exit 91)  [(124, '124', 91)]
+OK   O7 SYNC_FILES.txt: this packet, the pinned realprobe helpers and manifest, the sglang tree; no h200/results path, no main-job packet, every entry present  [['serving/m0e_reportonly_20261109_v2/', 'serving/m0_20261104_realprobe/box/realprobe.py', 'serving/m0_20261104_realprobe/box/rp_lib.sh', 'serving/m0_20261104_realprobe/box/hfrange.py', 'serving/m0_20261104_realprobe/manifest/', 'serving/sglang/python/sglang/']]
+RO_OPERATOR_TESTS 45/45 OK
