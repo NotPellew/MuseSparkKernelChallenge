@@ -381,3 +381,9 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
   - 0 nonfinite.
 - **Not covered yet:** 8-GPU serving, agreement (largest risk at c=1/4), TTFT and speed. Stage 4 is the first evidence (c=16 only).
 - **Lesson:** mixing report-only steps into a gating job cost two review rounds (v14, v15) and four findings. Keep them in separate jobs.
+- **2026-11-09, companion GPU-test job (Sol's last blocker before a scored run): PAUSED until after stage 4.**
+  - The report-only packets v1-v3 got FIX FIRST three times (4/3/3 findings), all in their own process supervision. They were replaced by companion jobs built on v16 (decision G).
+  - The companion jobs v1-v3 got FIX FIRST three times too (3/3/4): desk-parser strictness, PC-side descendants, fuse hard-kill, then cgroup scope edge cases.
+  - The PC's `timeout` is uutils 0.10.0, and its --kill-after kills only the direct child.
+  - Opus's review of 8c74d628 is SUBMIT-READY; Sol's only remaining objection is that the companion GPU test is unrun.
+- **Lesson:** process supervision written for one job draws review findings without end. Reuse a reviewed harness unchanged, and keep job-specific code to one command plus a PC-side parser.
