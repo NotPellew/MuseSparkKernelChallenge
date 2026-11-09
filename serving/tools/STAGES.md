@@ -186,7 +186,7 @@ vendors and Yannic's separate OK. Quota: 3 checks and 1 scored run a day, reset 
 
 | md5 | what | Yannic | status |
 |---|---|---|---|
-| `d3dc7926` (frozen M0d) | one `okc serve check` at 2026-11-10T17:02Z as an agreement probe, despite failing stage 3; no retry | YES 2026-11-05T19:52Z, given before this rule | confirmed under this rule by Yannic, 2026-11-05 about 23:50 UTC |
+| `d3dc7926` (frozen M0d) | one `okc serve check` at 2026-11-10T17:02Z as an agreement probe, despite failing stage 3; no retry | YES 2026-11-05T19:52Z, given before this rule | confirmed under this rule by Yannic, 2026-11-05 about 23:50 UTC; **CANCELLED unused 2026-11-09** (Yannic): replaced by stage 4 of the final patch 8c74d628 |
 
 ## What already covers each stage
 
