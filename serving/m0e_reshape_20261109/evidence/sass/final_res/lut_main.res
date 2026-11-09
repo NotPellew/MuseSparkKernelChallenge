@@ -1,0 +1,6 @@
+
+Resource usage:
+ Common:
+  GLOBAL:28 CONSTANT[4]:224
+ Function _ZN8muse_wgs16fused_moe_kernelENS_6ParamsE:
+  REG:96 STACK:8 SHARED:1024 LOCAL:0 CONSTANT[2]:56 CONSTANT[0]:808 TEXTURE:0 SURFACE:0 SAMPLER:0

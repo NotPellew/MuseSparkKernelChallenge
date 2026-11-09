@@ -1,0 +1,107 @@
+{
+ "fixtures": {
+  "count_baseline": 89,
+  "count_adapted": 89,
+  "same_names_same_order": true,
+  "all_ok_baseline": true,
+  "all_ok_adapted": true,
+  "detail_differences": [
+   [
+    "J1 no file in the package above 2,000 lines",
+    "{'__init__.py': 80, 'admission.py': 399, 'build.py': 222, 'wgs_api.h': 9, 'wgs_kernel.cuh': 438, 'wgs_launch.cu': 126, 'wgs_pipelines.cuh': 1534, 'wgs_prologue.cuh': 982, 'packing.py': 357, 'runner.py': 152, 'selftest.py': 401}",
+    "{'__init__.py': 82, 'admission.py': 398, 'build.py': 204, 'wgs_api.h': 6, 'wgs_common.cuh': 257, 'wgs_kernel.cuh': 168, 'wgs_launch.cu': 73, 'wgs_pipeline.cuh': 703, 'packing.py': 357, 'runner.py': 165, 'selftest.py': 403}"
+   ],
+   [
+    "J5 every csrc file has exactly one header end line",
+    "{'wgs_api.h': 1, 'wgs_kernel.cuh': 1, 'wgs_launch.cu': 1, 'wgs_pipelines.cuh': 1, 'wgs_prologue.cuh': 1}",
+    "{'wgs_api.h': 1, 'wgs_common.cuh': 1, 'wgs_kernel.cuh': 1, 'wgs_launch.cu': 1, 'wgs_pipeline.cuh': 1}"
+   ],
+   [
+    "J9 serving/tools/check_patch.py (409,600-byte limit) passes the patch",
+    "{'bytes': 245128, 'violations': []}",
+    "{'bytes': 155117, 'violations': []}"
+   ],
+   [
+    "B5 full 32-expert layer: verify_banks clean (sc6=True)",
+    "repack+verify 51s CPU",
+    "repack+verify 34s CPU"
+   ],
+   [
+    "B5 full 32-expert layer: verify_banks clean (sc6=False)",
+    "repack+verify 119s CPU",
+    "repack+verify 73s CPU"
+   ],
+   [
+    "M1 a failed mixed check is not repeated: the next layer of the build pair keeps stock with its reason",
+    "(['load', 'load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], [], {(None, ('-DOKC_NW=16', '-DOKC_FAST1=0', '-DOKC_EPI4=0', '-DOKC_WGS=1', '-DOKC_PRMTSC=1', '-DOKC_MRND=2', '-DOKC_DET=1'), ('-DOKC_NW=16', '-DOKC_FAST1=0', '-DOKC_EPI4=0', '-DOKC_WGS=1', '-DOKC_PRMTSC=1', '-DOKC_WGSDAI=0', '-DOKC_MRND=2', '-DOKC_DET=1')): 'failed'})",
+    "(['load', 'load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], [], {(None, ('-DWGS_PRMT_SCALES=1',), ('-DWGS_PRMT_SCALES=1', '-DWGS_EAGER_RELEASE=0')): 'failed'})"
+   ],
+   [
+    "M3 any exit from an attempted mixed check other than a pass records it as failed",
+    "{(None, ('-DOKC_NW=16', '-DOKC_FAST1=0', '-DOKC_EPI4=0', '-DOKC_WGS=1', '-DOKC_PRMTSC=1', '-DOKC_MRND=2', '-DOKC_DET=1'), ('-DOKC_NW=16', '-DOKC_FAST1=0', '-DOKC_EPI4=0', '-DOKC_WGS=1', '-DOKC_PRMTSC=1', '-DOKC_WGSDAI=0', '-DOKC_MRND=2', '-DOKC_DET=1')): 'failed'}",
+    "{(None, ('-DWGS_PRMT_SCALES=1',), ('-DWGS_PRMT_SCALES=1', '-DWGS_EAGER_RELEASE=0')): 'failed'}"
+   ]
+  ],
+  "margins_equal": true
+ },
+ "dryrun": {
+  "differences": 6,
+  "expected_rename_or_time": [
+   [
+    "path.cuda_sha256",
+    "2db4a3d21f1749b30023520bc98abe5d71ad13d96af195c54c8279e9a94ec527",
+    "9956de6d50baabfbbaefac63b691b631536db891434db4ba2d5603db57dd1526"
+   ],
+   [
+    "path.defines.0",
+    [
+     "-DOKC_NW=16",
+     "-DOKC_FAST1=0",
+     "-DOKC_EPI4=0",
+     "-DOKC_WGS=1",
+     "-DOKC_PRMTSC=1",
+     "-DOKC_MRND=2",
+     "-DOKC_DET=1"
+    ],
+    [
+     "-DWGS_PRMT_SCALES=1"
+    ]
+   ],
+   [
+    "path.defines.1",
+    [
+     "-DOKC_NW=16",
+     "-DOKC_FAST1=0",
+     "-DOKC_EPI4=0",
+     "-DOKC_WGS=1",
+     "-DOKC_PRMTSC=1",
+     "-DOKC_WGSDAI=0",
+     "-DOKC_MRND=2",
+     "-DOKC_DET=1"
+    ],
+    [
+     "-DWGS_PRMT_SCALES=1",
+     "-DWGS_EAGER_RELEASE=0"
+    ]
+   ],
+   [
+    "path.names.0",
+    "sgl_msfm_m0d_43628f2d_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_mrnd2_okc_det1_okc_dq71_sm90a",
+    "sgl_muse_wgs_moe_13d0a84a_wgs_prmt_scales1_sm90a"
+   ],
+   [
+    "path.names.1",
+    "sgl_msfm_m0d_43628f2d_okc_nw16_okc_fast10_okc_epi40_okc_wgs1_okc_prmtsc1_okc_wgsdai0_okc_mrnd2_okc_det1_okc_dq71_sm90a",
+    "sgl_muse_wgs_moe_13d0a84a_wgs_prmt_scales1_wgs_eager_release0_sm90a"
+   ],
+   [
+    "seconds",
+    268.1,
+    284.2
+   ]
+  ],
+  "unexpected": [],
+  "sequence_equal": true
+ },
+ "verdict": "SAME HOST BEHAVIOUR"
+}
