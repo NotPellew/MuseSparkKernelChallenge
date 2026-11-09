@@ -1,0 +1,56 @@
+dev-job: managed scratch uses 85.1 GiB (warning threshold: 60 GiB, measured 1 min ago)
+dev-job: 20261109T085636-m0e-v3-companion-32b74a865e31
+artifacts: /home/yannic/.local/state/dev-job/jobs/20261109T085636-m0e-v3-companion-32b74a865e31/artifacts
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/yannic/Documents/Repos/LLM-Test/.venv/bin/python3
+rootdir: /home/yannic/.local/state/dev-job/jobs/20261109T085636-m0e-v3-companion-32b74a865e31/scratch/ci_tree
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+test/registered/unit/layers/moe/muse_spark_wgs/test_selftest_launches.py::test_the_self_test_keeps_its_decode_width_launches FAILED [ 25%]
+test/registered/unit/layers/moe/muse_spark_wgs/test_selftest_launches.py::test_a_defect_only_the_32_row_calls_see_is_rejected PASSED [ 50%]
+test/registered/unit/layers/moe/muse_spark_wgs/test_selftest_launches.py::test_a_defect_only_the_one_call_sees_is_rejected PASSED [ 75%]
+test/registered/unit/layers/moe/muse_spark_wgs/test_selftest_launches.py::test_a_nonzero_t8_empty_route_output_is_rejected FAILED [100%]
+
+=================================== FAILURES ===================================
+______________ test_the_self_test_keeps_its_decode_width_launches ______________
+
+selftest = <function selftest.<locals>.run at 0x79b6bf062090>
+
+    def test_the_self_test_keeps_its_decode_width_launches(selftest):
+        summary, launches = selftest()
+        # empty routes at T8 and T40; iso1024 as 32 calls of 32 rows, then as one call (chunks of 384)
+>       assert launches == [8, 40] + [32] * 32 + [384, 384, 256]
+E       AssertionError: assert [40, 32, 32, 32, 32, 32, ...] == [8, 40, 32, 32, 32, 32, ...]
+E         
+E         At index 0 diff: 40 != 8
+E         Right contains one more item: 256
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         -     8,...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+test/registered/unit/layers/moe/muse_spark_wgs/test_selftest_launches.py:81: AssertionError
+_______________ test_a_nonzero_t8_empty_route_output_is_rejected _______________
+
+selftest = <function selftest.<locals>.run at 0x79b6bf062610>
+
+    def test_a_nonzero_t8_empty_route_output_is_rejected(selftest):
+        def defect(x, ids, out, lo):
+            if x.shape[0] == 8:
+                out[0, 0] = 1.0
+    
+>       with pytest.raises(st.AdmissionRejected, match="T8 without local routes"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE AdmissionRejected
+
+test/registered/unit/layers/moe/muse_spark_wgs/test_selftest_launches.py:110: Failed
+=========================== short test summary info ============================
+FAILED test/registered/unit/layers/moe/muse_spark_wgs/test_selftest_launches.py::test_the_self_test_keeps_its_decode_width_launches
+FAILED test/registered/unit/layers/moe/muse_spark_wgs/test_selftest_launches.py::test_a_nonzero_t8_empty_route_output_is_rejected
+========================= 2 failed, 2 passed in 1.79s ==========================
+
+[local] 0 sglang modules outside the tree were stubbed:
+dev-job: within-48-hour-retention

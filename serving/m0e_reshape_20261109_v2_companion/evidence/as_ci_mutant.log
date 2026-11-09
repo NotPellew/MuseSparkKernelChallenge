@@ -1,0 +1,146 @@
+dev-job: managed scratch uses 84.2 GiB (warning threshold: 60 GiB, measured 1 min ago)
+dev-job: 20261109T010205-m0e-companion-fix-0a31dc6b903f
+artifacts: /home/yannic/.local/state/dev-job/jobs/20261109T010205-m0e-companion-fix-0a31dc6b903f/artifacts
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/yannic/Documents/Repos/LLM-Test/.venv/bin/python3
+rootdir: /home/yannic/.local/state/dev-job/jobs/20261109T010205-m0e-companion-fix-0a31dc6b903f/scratch/ci_tree
+plugins: anyio-4.16.0
+collecting ... collected 14 items
+
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_fast_path_may_run_only_with_the_switch_on_an_sm90_device[on] PASSED [  7%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_fast_path_may_run_only_with_the_switch_on_an_sm90_device[default-on] PASSED [ 14%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_fast_path_may_run_only_with_the_switch_on_an_sm90_device[off] FAILED [ 21%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_fast_path_may_run_only_with_the_switch_on_an_sm90_device[no-cuda] PASSED [ 28%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_fast_path_may_run_only_with_the_switch_on_an_sm90_device[sm80] PASSED [ 35%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_fast_path_may_run_only_with_the_switch_on_an_sm90_device[sm100] PASSED [ 42%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_switch_off_keeps_stock_marlin_and_allows_online_updates FAILED [ 50%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_admitted_layer_takes_the_fast_path_and_frees_the_checkpoint_layout PASSED [ 57%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_rejected_layer_keeps_stock_marlin_and_still_refuses_updates PASSED [ 64%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_ranks_with_mixed_admissions_refuse_online_updates_alike PASSED [ 71%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_preparation_errors[unexpected] PASSED [ 78%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_preparation_errors[integrity] PASSED [ 85%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_forward_takes_the_fast_path_only_for_an_admitted_layer[True] PASSED [ 92%]
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_forward_takes_the_fast_path_only_for_an_admitted_layer[False] PASSED [100%]
+
+=================================== FAILURES ===================================
+______ test_fast_path_may_run_only_with_the_switch_on_an_sm90_device[off] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x770410a984d0>
+switch = '0', cuda = True, capability = (9, 0), want = False
+
+    @pytest.mark.parametrize(
+        "switch, cuda, capability, want",
+        [
+            ("1", True, (9, 0), True),
+            (None, True, (9, 0), True),  # on by default
+            ("0", True, (9, 0), False),
+            ("1", False, None, False),
+            ("1", True, (8, 0), False),
+            ("1", True, (10, 0), False),
+        ],
+        ids=["on", "default-on", "off", "no-cuda", "sm80", "sm100"],
+    )
+    def test_fast_path_may_run_only_with_the_switch_on_an_sm90_device(
+        monkeypatch, switch, cuda, capability, want
+    ):
+        if switch is None:
+            monkeypatch.delenv(_SWITCH, raising=False)
+        else:
+            monkeypatch.setenv(_SWITCH, switch)
+    
+        def capability_query(*a):
+            assert cuda, "the device is queried only when CUDA is available"
+            return capability
+    
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda)
+        monkeypatch.setattr(torch.cuda, "get_device_capability", capability_query)
+>       assert hook._fast_moe_may_run() is want
+E       assert True is False
+E        +  where True = <function _fast_moe_may_run at 0x7704111ee6c0>()
+E        +    where <function _fast_moe_may_run at 0x7704111ee6c0> = hook._fast_moe_may_run
+
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py:233: AssertionError
+_________ test_switch_off_keeps_stock_marlin_and_allows_online_updates _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x770410b50b50>
+sm90 = None
+
+    def test_switch_off_keeps_stock_marlin_and_allows_online_updates(monkeypatch, sm90):
+        monkeypatch.setenv(_SWITCH, "0")
+        method = _method()
+        layer = _Experts(method)
+        model = torch.nn.Sequential(layer)
+        with (
+            _device_work() as record,
+            patch.object(adm, "prepare_layer", side_effect=AssertionError("admission ran")),
+            patch(
+                "sglang.kernels.ops.gemm.bf16_fp32.hpc_bf16xfp32_gemm_enabled",
+                return_value=False,
+            ),
+        ):
+            assert method.process_weights_after_loading(layer) == "marlin"
+>           method.restore_weights_before_loading(layer)
+
+test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py:250: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <sglang.srt.layers.quantization.muse_spark_nvfp4_moe.MuseSparkNvFp4FusedMoEMethod object at 0x770410a782f0>
+layer = _Experts(
+  (post_expert_norm): _Norm()
+)
+
+    def restore_weights_before_loading(self, layer):
+        if _fast_moe_may_run():
+>           raise RuntimeError(_FAST_MOE_UPDATE_ERROR)
+E           RuntimeError: Online weight updates are not supported while SGLANG_ENABLE_MUSE_SPARK_FAST_MOE is on for Marlin experts on SM90: fast-MoE banks are derived at load and not refreshed. Restart with SGLANG_ENABLE_MUSE_SPARK_FAST_MOE=0 to allow online updates.
+
+../mutant_ascii/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py:159: RuntimeError
+------------------------------ Captured log call -------------------------------
+WARNING  sglang.srt.layers.quantization.muse_spark_nvfp4_moe:muse_spark_nvfp4_moe.py:249 [fast-moe] preparation failed; stock Marlin
+Traceback (most recent call last):
+  File "/home/yannic/.local/state/dev-job/jobs/20261109T010205-m0e-companion-fix-0a31dc6b903f/scratch/mutant_ascii/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py", line 245, in _prepare_fast_moe
+    return admission.prepare_layer(layer, group_size=group_size)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/unittest/mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/unittest/mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/unittest/mock.py", line 1241, in _execute_mock_call
+    raise effect
+AssertionError: admission ran
+=========================== short test summary info ============================
+FAILED test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_fast_path_may_run_only_with_the_switch_on_an_sm90_device[off]
+FAILED test/registered/unit/layers/quantization/test_muse_spark_nvfp4_moe_fast_moe.py::test_switch_off_keeps_stock_marlin_and_allows_online_updates
+========================= 2 failed, 12 passed in 0.08s =========================
+
+[local] 27 sglang modules outside the tree were stubbed:
+[local]   sglang.kernels.ops.gemm
+[local]   sglang.kernels.ops.gemm.bf16_fp32
+[local]   sglang.kernels.ops.muse_spark_v12.fused_post_expert_norm_weighted_sum_trtllm
+[local]   sglang.kernels.ops.muse_spark_v12.norm_fp4_quant
+[local]   sglang.srt.configs
+[local]   sglang.srt.configs.load_config
+[local]   sglang.srt.distributed
+[local]   sglang.srt.layers.moe.MoeRunnerBackend
+[local]   sglang.srt.layers.moe.get_moe_runner_backend
+[local]   sglang.srt.layers.moe.moe_runner
+[local]   sglang.srt.layers.moe.moe_runner.base
+[local]   sglang.srt.layers.muse_spark_expert_tp
+[local]   sglang.srt.layers.quantization.base_config
+[local]   sglang.srt.layers.quantization.modelopt_quant
+[local]   sglang.srt.layers.utils
+[local]   sglang.srt.model_loader
+[local]   sglang.srt.model_loader.loader
+[local]   sglang.srt.model_loader.utils
+[local]   sglang.srt.model_loader.weight_utils
+[local]   sglang.srt.platforms
+[local]   sglang.srt.runtime_context
+[local]   sglang.srt.utils
+[local]   sglang.srt.utils.common
+[local]   sglang.srt.utils.network
+[local]   sglang.srt.utils.patch_torch
+[local]   sglang.srt.weight_sync
+[local]   sglang.srt.weight_sync.tensor_bucket
+dev-job: within-48-hour-retention
