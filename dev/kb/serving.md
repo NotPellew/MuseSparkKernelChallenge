@@ -365,3 +365,19 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
   - 92 token widths (1-1024) and 11 chunk handoffs: mixed-route statistic at most 0.0038, against a bound of 0.0625;
   - 7 mutants caught.
   - This covers the self-test's known blind spots for widths and decode. It does not cover 8-GPU serving or agreement.
+
+## 2026-11-09: final patch 8c74d628 passes stages 1-3 on one H200
+- **Patch:** the reshaped one-build patch, serving/m0e_reshape_20261109_v4/patch.diff, md5 8c74d628, 156,623 B.
+  - dead code and challenge names removed, SMALL_T dropped;
+  - self-test 32-row calls and T8 empty launch restored;
+  - license notices complete;
+  - main-build SASS identical to the kernels tested on 2026-11-08.
+- **Box job:** serving/m0e_20261109_v16/, with stages 2b + 3 only (decision F: report-only work moved to a separate job). Results: h200/results/m0e_20261109T130658Z/. 15.88 GPU-min (MEASURED).
+- **Stage 2b PASS:** output match NOT INFORMATIVE; the tiny model runs all-stock.
+- **Stage 3 PASS:**
+  - all 20 held-out items admitted fast;
+  - 200/200 planted defects caught, at least 3.38x their bound;
+  - clean values at most 0.61 of the bound (t1024 bias) and 0.27 (t32 bias);
+  - 0 nonfinite.
+- **Not covered yet:** 8-GPU serving, agreement (largest risk at c=1/4), TTFT and speed. Stage 4 is the first evidence (c=16 only).
+- **Lesson:** mixing report-only steps into a gating job cost two review rounds (v14, v15) and four findings. Keep them in separate jobs.

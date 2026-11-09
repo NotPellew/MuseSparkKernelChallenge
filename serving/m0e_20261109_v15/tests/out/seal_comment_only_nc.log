@@ -1,0 +1,19 @@
+# Mon Nov  9 12:02:04 PM UTC 2026 | python3 -I -B serving/m0e_20261109_v15/tests/out/seal_negative_control/seal_comment_only_nc.py
+OK   box/flow.sh real file passes []
+OK   box/flow.sh mutant 'code token outside the blocks' caught ['line 7']
+OK   box/flow.sh mutant '' # ' inside quotes' caught ['line 7']
+OK   box/flow.sh mutant 'added line outside the blocks' caught ["line count 27 != v13's 26"]
+OK   box/flow.sh mutant 'comment -> code' caught ['line 4']
+OK   box/flow.sh mutant 'a new marked block with code (v14's snapshot back)' caught ["marked code ['    companion_snapshot']"]
+OK   box/flow.sh mutant 'an unpaired begin marker' caught ['markers do not pair up']
+OK   box/run_m0e.sh real file passes []
+OK   box/run_m0e.sh mutant 'code token outside the blocks' caught ['line 18']
+OK   box/run_m0e.sh mutant '' # ' inside quotes' caught ['line 19']
+OK   box/run_m0e.sh mutant 'added line outside the blocks' caught ["line count 427 != v13's 426"]
+OK   box/run_m0e.sh mutant 'comment -> code' caught ['line 4']
+OK   box/run_m0e.sh mutant 'an extra code line inside a block' caught ['marked code [\'rm -rf "$RESULTS"\', \'source "$M0E/box/report_only.sh"\', \'  decode_report_only\', \'  companion_report_only "$vrc"\']']
+OK   box/run_m0e.sh mutant 'a changed code line inside a block' caught ['marked code [\'source "$M0E/box/report_only.sh"X\', \'  decode_report_only\', \'  companion_report_only "$vrc"\']']
+OK   box/run_m0e.sh mutant 'an end marker removed' caught ['markers do not pair up']
+OK   tests/test_idle_guard.py real file: v13's AST
+OK   tests/test_idle_guard.py mutant 'label value' caught
+SEAL_COMMENT_ONLY_NC 17/17 OK

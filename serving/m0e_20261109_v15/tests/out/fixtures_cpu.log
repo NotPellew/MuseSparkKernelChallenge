@@ -1,0 +1,123 @@
+# Mon Nov  9 11:47:51 AM UTC 2026 | env OKC_NOLOCK=1 OKC_MEM=10G dev/gpurun .venv/bin/python -I -B serving/m0e_20261109_v15/tests/fixtures_cpu.py --tree /home/yannic/.local/state/dev-job/jobs/20261109T113751-m0e-v15-build-de192630f220/scratch/tree.76cSMk
+W1109 12:47:52.583000 2864860 torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda-13.4'
+OK   J1 no file in the package above 2,000 lines  [{'__init__.py': 83, 'admission.py': 398, 'build.py': 194, 'wgs_api.h': 9, 'wgs_common.cuh': 269, 'wgs_kernel.cuh': 169, 'wgs_launch.cu': 75, 'wgs_pipeline.cuh': 705, 'packing.py': 357, 'runner.py': 161, 'selftest.py': 400}]
+OK   J2 no added line with trailing whitespace; none over 400 characters  [longest 367]
+OK   J3 dead helpers, overwritten variants, unused knobs and board history are gone
+OK   J3 _ext is kept (the build child calls it by name)
+OK   J4 every M0d license, NOTICE and attribution line is retained verbatim (trailing spaces trimmed; 4 reworded notice lines in their new form)
+OK   J4b the upstream NOTICE block is contiguous (no sentence split by inserted lines)
+OK   J4c no stale 'no synthetic tests' claim
+OK   J5 every csrc file has exactly one header end line  [{'wgs_api.h': 1, 'wgs_common.cuh': 1, 'wgs_kernel.cuh': 1, 'wgs_launch.cu': 1, 'wgs_pipeline.cuh': 1}]
+OK   J6 the master kill switch is kept with its default
+OK   J7 one build: no SMALL_T, no SMALL_BLOCK_BOUNDS, no second define tuple, no deferred-release switch
+OK   J10 every upstream-derived file carries the derivation notice (runner.py included)
+OK   J11 the self-test keeps its decode-width launches: _EMPTY_TOKENS = (8, 40) and the 32-row iso1024 calls
+OK   J8 nothing under model_loader/, no rename or mode change, no binary hunk
+OK   J9 serving/tools/check_patch.py (409,600-byte limit) passes the patch  [{'bytes': 156623, 'violations': []}]
+OK   B1 inverse bit table equals the packer's (32 positions)
+OK   B1 inverse K permutation equals KPERM3
+OK   B1 inverse gate/up row order equals the packer's
+OK   B1 packer bit table equals M0d's _stored_pos
+OK   B2 bank bytes equal M0d's packer (sc6=False, gate/up and down)
+OK   B3 inverse(repack(x)) == x (sc6=False)
+OK   B2 bank bytes equal M0d's packer (sc6=True, gate/up and down)
+OK   B3 inverse(repack(x)) == x (sc6=True)
+OK   B4 mutant: one code nibble flipped
+OK   B4 mutant: one scale bit flipped (SC6 plane)
+OK   B4 mutant: two warpgroup units swapped
+OK   B4 mutant: two code words swapped inside a stage
+OK   B4 mutant: SC6 bank read as 1-KB scales
+OK   B5 full 32-expert layer: verify_banks clean (sc6=True)  [repack+verify 20s CPU]
+OK   B6 full-layer mutant detected: one bit in expert 5's gate/up codes  [gate_up bank, local expert 5: codes differ from the checkpoint]
+OK   B6 full-layer mutant detected: one bit in expert 30's last down scale  [down bank, local expert 30: block scales differ from the checkpoint]
+OK   B6 full-layer mutant detected: experts 0 and 1 swapped  [gate_up bank, local expert 0: codes differ from the checkpoint]
+OK   B6 full-layer mutant detected: bank one byte short  [gate_up bank: 587202559 bytes, want 587202560]
+OK   B6 full-layer mutant detected: checkpoint byte changed after packing  [down bank, local expert 3: codes differ from the checkpoint]
+OK   B5 full 32-expert layer: verify_banks clean (sc6=False)  [repack+verify 46s CPU]
+OK   C1 block_stats equals the sealed gate_lib definitions (bias, excess)  [[-0.000758, 0.000511] ['8.58e-06', '0.000355']]
+OK   C2 replay: retained L59.r2 iso32 row 17 (M0d) gives the batch's own row excess / bias  [excess 0.001783795 bias 0.165707]
+OK   C3 KNOWN PASS (blind spot, Sol): balanced one-step errors on every significant element pass the block gate  [|bias| 0 excess 0]
+OK   C3 KNOWN PASS (blind spot, Sol): four steps on one row's largest channel pass the block gate  [|bias| 3.27e-05 excess 0.000937]
+OK   C4 nonfinite kernel output rejects
+OK   C4 nonfinite reference rejects
+OK   C4 a block without reference energy rejects
+OK   C5 a dense half-step shift away from zero exceeds the bias bound  [[0.498, 0.499]]
+OK   C5 one row's 16-wide group x2 in a block of equal-norm rows exceeds the excess bound (dilution sqrt(32))  [excess 0.0106]
+OK   C5 the group x2 on every row of the block (a wrong block scale) exceeds the excess bound  [excess 0.061]
+OK   E1 norm known answer passes for the stock finalize (FP32 torch path) vs the FP64 reference
+OK   E2 an eps mismatch between reference and stock rejects
+OK   E3 a gain-centre mismatch (reference uses eff + 1) rejects
+OK   H1 EP rank 2 of 8 owning experts 64..95 of 256 passes
+OK   H2 offset not equal to rank x local experts is refused
+OK   H3 an EP rank outside the group is refused
+OK   H4 local experts x EP size != global experts is refused
+OK   H5 a non-contiguous expert map is refused
+OK   H6 an unreadable EP group is refused, not raised  [EP group unreadable (AssertionError: injected: no EP group)]
+OK   H7 EP1 (all 32 experts local of 32) is refused: no experts outside the rank
+OK   F1 timer construction failure keeps stock and starts no device work
+OK   F2 timer start failure keeps stock and starts no device work
+OK   F3 build failure keeps stock and latches: the next layer keeps stock without a build
+OK   F4 a numeric rejection keeps stock for that layer only, after the damage check ran
+OK   F5 damage after the kernel ran fails loudly (FastMoeIntegrityError)  [[fast-moe] experts@64: bank or checkpoint bytes changed while the kernel ran: injected: bank byte changed]
+OK   F6 damage wins over a rejection: still fails loudly
+OK   F7 a CUDA error (AcceleratorError) fails loudly  [[fast-moe] experts@64: CUDA error during preparation: injected: an illegal memory access was encountered]
+OK   F8 CUDA out of memory while packing keeps stock (not damage)
+OK   F9 a lossy repack keeps stock before any kernel call
+OK   F10 the startup deadline keeps stock and latches
+OK   F11 success returns the fast state; the watchdog was cancelled
+OK   G1 the layer owns its banks as non-persistent buffers (in named_buffers, not in state_dict, no copy)
+OK   G1b admission no longer sets the update marker (the hook sets it rank-uniformly)
+OK   G4 a device move after admission (layer.to) is refused at forward, not served stale  [fast MoE: banks replaced after admission (device move or offload)]
+OK   M1 a failed mixed check is not repeated: the next layer of the build pair keeps stock with its reason  [(['load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], [], {(None, ('-DWGS_PRMT_SCALES=1',)): 'failed'})]
+OK   M2 a per-layer failure before the mixed check is no attempt: the next passing layer runs it once  [(['load', 'banks', 'verify', 'selftest', 'sync', 'verify'], ['load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], ['load', 'banks', 'verify', 'selftest', 'sync', 'verify'])]
+OK   M3 any exit from an attempted mixed check other than a pass records it as failed  [{(None, ('-DWGS_PRMT_SCALES=1',)): 'failed'}]
+OK   F15 one per-rank summary line after the last layer, with counts and reasons  [['[fast-moe] EP rank 2 of 8: 3 experts layers prepared: 1 fast, 2 stock Marlin (reasons: check: 1, precondition: 1)']]
+OK   F16 a missing csrc file raises OSError at source assembly (inside the protected prepare)  [FileNotFoundError]
+OK   F17 a csrc file without its header line is refused
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 19, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 19, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 19, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 19, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+OK   K1 SGLang's real update guard refuses identically on fast, partial-stock, all-stock and import-failure ranks  [{'all fast': 'Online weight updates are not supported ', 'partial stock': 'Online weight updates are not supported ', 'all stock (build failure)': 'Online weight updates are not supported ', 'fast-module import failure': 'Online weight updates are not supported '}]
+OK   K1 fast layers freed their checkpoint layout, stock layers took the stock repack
+OK   K2 with the master switch off updates and restore stay allowed (no fast path is possible)
+OK   K2 with a non-SM90 GPU updates and restore stay allowed (no fast path is possible)
+OK   K2 with no CUDA updates and restore stay allowed (no fast path is possible)
+OK   K3 restore_weights_before_loading refuses whenever the fast path may run (fast or stock layer)
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 19, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+OK   F12 caller: a failing fast-module import keeps stock
+[fast-moe] preparation failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 24, in _prepare_fast_moe
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261109_v15/tests/fixtures_cpu.py", line 636, in <lambda>
+    fake.prepare_layer = lambda layer, group_size: (_ for _ in ()).throw(ValueError("injected escape"))
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_20261109_v15/tests/fixtures_cpu.py", line 636, in <genexpr>
+    fake.prepare_layer = lambda layer, group_size: (_ for _ in ()).throw(ValueError("injected escape"))
+ValueError: injected escape
+OK   F13 caller: an exception escaping prepare_layer keeps stock
+OK   F14 caller: FastMoeIntegrityError propagates (fails loudly)
+OK   D0 the mixed batch carries local routes in every slot and 0-3 local routes per token
+OK   D1 clean FP32-accumulation model passes the mixed bound  [0.00123 vs 0.0625]
+OK   D2 REQUIRED negative control: missing second local route is caught  [0.375]
+OK   D3 negative control: wrong slot/weight pairing is caught  [0.753]
+OK   D4 negative control: non-neighbor expert swap (e -> e + 16) is caught  [1.46]
+OK   D5 a row without a local route that is not exactly zero rejects
+OK   D7 an all-empty mixed batch returns 0 instead of failing a reduction
+OK   D6 nonfinite mixed output rejects
+M0E_FIXTURES 91/91 OK in 77s  margins {"mixed": {"clean": 0.001230375509466384, "drop_second_route": 0.37531630103725633, "weight_pairing": 0.7528437031322202, "expert_swap": 1.4593757612479075, "bound": 0.0625}}

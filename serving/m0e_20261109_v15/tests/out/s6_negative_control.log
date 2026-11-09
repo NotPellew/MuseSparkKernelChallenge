@@ -1,0 +1,20 @@
+# Mon Nov  9 12:02:04 PM UTC 2026 | python3 -I -B -c 
+import importlib.util, io, os, contextlib
+out = {}
+for impl in ('v9', 'v8'):
+    os.environ['M0E_GUARD_IMPL'] = impl
+    spec = importlib.util.spec_from_file_location('t_' + impl, 'serving/m0e_20261109_v15/tests/test_idle_guard.py'); t = importlib.util.module_from_spec(spec); spec.loader.exec_module(t)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        try:
+            t.c11_sources(); out[impl] = [ln[:7] for ln in buf.getvalue().splitlines() if ln[5:7] in ('S5', 'S6')]
+        except Exception as e:
+            out[impl] = ['raised ' + type(e).__name__]
+    print(impl, out[impl])
+ok = all(r != ['OK   S5', 'OK   S6'] for r in out.values())
+print(f'S6_NEGATIVE_CONTROL {2 if ok else 0}/2 OK (S5/S6 do not pass on v9 or v8)')
+raise SystemExit(0 if ok else 1)
+
+v9 ['raised ValueError']
+v8 ['FAIL S5', 'FAIL S6']
+S6_NEGATIVE_CONTROL 2/2 OK (S5/S6 do not pass on v9 or v8)

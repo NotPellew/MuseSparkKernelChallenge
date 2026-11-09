@@ -1,0 +1,590 @@
+=== box/flow.sh  [DELETED_ONLY]
+  - v14:21:     # >>> v14 report-only addition (Yannic, 2026-11-09): a verified copy of the patched tree for the companion GPU test
+  - v14:22:     companion_snapshot
+  - v14:23:     # <<< v14 report-only addition
+  - v14:28:   final_verdicts                                 # v14: runs the report-only companion step after verdicts.py, then exits
+  + v16:25:   final_verdicts   (a v14 line with characters deleted, or v13's text)
+=== box/m0e_probe.py  [DELETED_ONLY]
+  - v14:12:           and forward; last, REPORT ONLY (v14, Yannic 2026-11-09): the decode-width rows (decode_rows below)
+  + v16:12:           and forward   (a v14 line with characters deleted, or v13's text)
+  - v14:47: # v14 REPORT ONLY (Yannic, 2026-11-09; Opus's re-check of 8c74d628, note N2): decode-width rows, never a verdict input
+  - v14:48: DECODE_WIDTHS = (1, 8)       # tokens per launch: one n-tile (wgs_seg<PB, 1>), the instance decode uses at 1-8 tokens
+  - v14:49: DECODE_RESERVE_S = 120.0     # not started when less than this is left of Part B's budget (the held-out items come first)
+  - v14:50: PART_B_END: list = []        # stage_part_b: the epoch by which Part B's budget ends
+  - v14:257: 
+  - v14:258: 
+  - v14:259: def decode_rows(adm, fast, x, ids, tw, ref) -> dict:
+  - v14:260:     """REPORT ONLY (v14; Yannic, 2026-11-09; Opus's re-check of 8c74d628, note N2). The load-time self-test runs the
+  - v14:261:     per-segment code at 4 n-tiles (the 32-row calls) and wider; decode at 1-8 tokens runs its 1-n-tile instance,
+  - v14:262:     wgs_seg<PB, 1>, which no load-time launch reaches. Here, per width T in DECODE_WIDTHS, 32 runner calls, one per local
+  - v14:263:     expert e, each of iso1024 block e's first T rows (one local route per row, so T tokens of one expert: one n-tile),
+  - v14:264:     compared with the item's own FP64 reference rows by selftest.block_stats, the block check's statistics: per expert
+  - v14:265:     (blocks = 32: one row per block at T = 1, eight at T = 8) and pooled over all experts (blocks = 1). Recorded: finiteness,
+  - v14:266:     the statistics, or the error text. Runs after every record a verdict reads; m0e_score.py strips `decode_rows` from the
+  - v14:267:     item record before any check (its report section reads it). Not started when less than DECODE_RESERVE_S of Part B's
+  - v14:268:     budget is left; any exception is recorded here and never propagates."""
+  - v14:269:     import torch
+  - v14:270: 
+  - v14:271:     out = {}
+  - v14:272:     for t in DECODE_WIDTHS:
+  - v14:273:         rec = {"T": t, "calls": 32, "finite": None, "per_expert": None, "pooled": None, "error": None}
+  - v14:274:         out[f"t{t}"] = rec
+  - v14:275:         if PART_B_END and time.time() > PART_B_END[0] - DECODE_RESERVE_S:
+  - v14:276:             rec["error"] = f"skipped: less than {DECODE_RESERVE_S:.0f} s of Part B's budget left"
+  - v14:277:             continue
+  - v14:278:         try:
+  - v14:279:             per = x.shape[0] // 32
+  - v14:280:             idx = torch.cat([torch.arange(e * per, e * per + t, device=ref.device) for e in range(32)])
+  - v14:281:             got = torch.cat([adm.runner.run(fast, x=x[e * per:e * per + t], ids=ids[e * per:e * per + t], tw=tw[e * per:e * per + t])
+  - v14:282:                              for e in range(32)])
+  - v14:283:             rec["finite"] = bool(torch.isfinite(got.float()).all())
+  - v14:284:             r = ref[idx]
+  - v14:285:             bias, excess = adm.selftest.block_stats(got, r, blocks=32)
+  - v14:286:             rec["per_expert"] = {"bias": [float(v) for v in bias], "excess": [float(v) for v in excess]}
+  - v14:287:             pb, pe = adm.selftest.block_stats(got, r, blocks=1)
+  - v14:288:             rec["pooled"] = {"bias": float(pb[0]), "excess": float(pe[0])}
+  - v14:289:         except Exception as exc:  # noqa: BLE001  (report only: recorded, never raised)
+  - v14:290:             rec["error"] = f"{type(exc).__name__}: {exc}"[:400]
+  - v14:291:     return out
+  - v14:533:     rec["decode_rows"] = decode_rows(adm, fast, x, ids, tw, ref)   # v14 REPORT ONLY, after everything a verdict reads
+  - v14:541:     PART_B_END[:] = [time.time() + a.budget_s]   # v14: the report-only rows yield to the held-out items (decode_rows)
+=== box/m0e_score.py  [DELETED_ONLY]
+  - v14:5:   python3 -I m0e_score.py final  --results DIR   the verdict -> SUMMARY.md, summary.json; then, apart from it, the
+  - v14:6:                                                  report-only section (SUMMARY.md's last section, report_only.json)
+  + v16:5:   python3 -I m0e_score.py final  --results DIR   the verdict -> SUMMARY.md, summary.json   (a v14 line with characters deleted, or v13's text)
+  - v14:18: 
+  - v14:19: v14 REPORT ONLY (Yannic, 2026-11-09 ~09:45 and ~09:55 UTC): nothing below the verdict reads a report-only record.
+  - v14:20: - Each item's `decode_rows` (m0e_probe.py decode_rows: T = 1 and T = 8 against the item's FP64 reference) is removed from
+  - v14:21:   the item record right after it parses and before its schema check (load_items, REPORT_ONLY_ITEM_KEYS), so no decision,
+  - v14:22:   schema category or unit sees it. Only the strict JSON parse covers it, as every byte of the file (a duplicate key or a
+  - v14:23:   byte that is not UTF-8 JSON rejects the whole record, decision B).
+  - v14:24: - report_only() runs after the verdict and summary.json are written, under try/except, and writes report_only.json and
+  - v14:25:   SUMMARY.md's last section: the decode rows (values and fractions of MAIN_BOUNDS, finiteness) and the t32 / t1024 margins
+  - v14:26:   (Opus's notes N2 and N3). Its findings are for Yannic and the reviewers, never a verdict.
+  - v14:27: - The companion GPU test (40_companion/, box/companion.sh) runs after both verdicts exist; this scorer, stage2b_score.py
+  - v14:28:   and verdicts.py never read that directory.
+  - v14:179:     iso1024 runs (`main`, `t32`). v14: an admitted item's `decode_rows` is report only; load_items removes it before this
+  - v14:180:     schema runs (decode_rows_schema() is its schema, used by report_only() alone)."""
+  + v16:167:     iso1024 runs (`main`, `t32`)."""   (a v14 line with characters deleted, or v13's text)
+  - v14:265: def load(p: Path, schema, label: str, sink, strip=()):
+  + v16:252: def load(p: Path, schema, label: str, sink):   (a v14 line with characters deleted, or v13's text)
+  - v14:267:     every rejected unit replaced by REJ. sink(category, message) receives every violation. v14: the top-level keys in
+  - v14:268:     `strip` (report-only fields) are removed before the schema check, so nothing below sees them."""
+  + v16:254:     every rejected unit replaced by REJ. sink(category, message) receives every violation."""   (a v14 line with characters deleted, or v13's text)
+  - v14:275:     if type(v) is dict:
+  - v14:276:         for k in strip:
+  - v14:277:             v.pop(k, None)
+  - v14:484:         rec = load(results / d / "run" / "items" / f"{tag}.json", item_schema(part), f"part {part} {tag}", sink,
+  - v14:485:                    strip=REPORT_ONLY_ITEM_KEYS)   # v14: the decode rows are report only
+  + v16:467:         rec = load(results / d / "run" / "items" / f"{tag}.json", item_schema(part), f"part {part} {tag}", sink)   (a v14 line with characters deleted, or v13's text)
+  - v14:609:     write_report_only(results)   # v14: after the verdict is written; it cannot change or stop it
+  - v14:611: 
+  - v14:612: 
+  - v14:613: # ------------------------------------------------------------------------------------- report only (v14)
+  - v14:614: REPORT_ONLY_ITEM_KEYS = ("decode_rows",)   # removed from every item record before its schema check (load_items)
+  - v14:615: DECODE_WIDTHS = (1, 8)
+  - v14:616: REPORT_NOTE = ("REPORT ONLY (Yannic, 2026-11-09): no verdict input. The main bounds were set for 32-row expert blocks; a "
+  - v14:617:                "block of 1 row (T = 1, per expert) or 8 rows (T = 8) has a wider legitimate bias range (single-row common-mode "
+  - v14:618:                "shifts up to 1.35 grid steps were measured earlier, DESIGN_m0e_selftest.md section 5), so a per-expert "
+  - v14:619:                "fraction above 1 is not by itself a defect. The pooled rows (all 32 experts' rows in one block) and the "
+  - v14:620:                "excess are the comparable figures.")
+  - v14:621: 
+  - v14:622: 
+  - v14:623: def decode_rows_schema():
+  - v14:624:     """m0e_probe.py decode_rows (REPORT ONLY): {t1, t8}, each {T, calls, finite, per_expert {bias[32], excess[32]} | null,
+  - v14:625:     pooled {bias, excess} | null, error | null}. Statistics may be nonfinite (reported, not rejected). Used by report_only()
+  - v14:626:     alone: its violations are report findings."""
+  - v14:627:     stats = SC.Obj(req={"bias": SC.List(SC.Float(finite=False), n=32), "excess": SC.List(SC.Float(finite=False), n=32)})
+  - v14:628:     pooled = SC.Obj(req={"bias": SC.Float(finite=False), "excess": SC.Float(finite=False)})
+  - v14:629:     return SC.Obj(req={f"t{t}": SC.Obj(req={"T": SC.Const(t), "calls": SC.Const(32), "finite": SC.OneOf(SC.Bool(), SC.Null()),
+  - v14:630:                                            "per_expert": SC.OneOf(stats, SC.Null()), "pooled": SC.OneOf(pooled, SC.Null()),
+  - v14:631:                                            "error": SC.OneOf(SC.Str(), SC.Null())})
+  - v14:632:                        for t in DECODE_WIDTHS})
+  - v14:633: 
+  - v14:634: 
+  - v14:635: def _frac(v, bound):
+  - v14:636:     return abs(v) / bound if finite(v) else float("nan")
+  - v14:637: 
+  - v14:638: 
+  - v14:639: def _decode_item(tag: str, dr: dict, findings: list) -> list:
+  - v14:640:     rows = []
+  - v14:641:     for t in DECODE_WIDTHS:
+  - v14:642:         r = dr[f"t{t}"]
+  - v14:643:         row = {"T": t, "finite": r["finite"], "error": r["error"]}
+  - v14:644:         if r["error"] is not None:
+  - v14:645:             findings.append(f"decode rows {tag} T={t}: {r['error']}")
+  - v14:646:         if r["finite"] is False:
+  - v14:647:             findings.append(f"decode rows {tag} T={t}: NONFINITE kernel output")
+  - v14:648:         pe, po = r["per_expert"], r["pooled"]
+  - v14:649:         if pe is not None:
+  - v14:650:             fb = [_frac(b, MAIN_BOUNDS[0]) for b in pe["bias"]]
+  - v14:651:             fe = [_frac(e, MAIN_BOUNDS[1]) for e in pe["excess"]]
+  - v14:652:             eb = max(range(32), key=lambda i: fb[i] if fb[i] == fb[i] else float("inf"))
+  - v14:653:             ee = max(range(32), key=lambda i: fe[i] if fe[i] == fe[i] else float("inf"))
+  - v14:654:             row.update(per_expert_max_abs_bias=abs(pe["bias"][eb]), per_expert_bias_x_bound=fb[eb], worst_bias_expert=eb,
+  - v14:655:                        per_expert_max_excess=pe["excess"][ee], per_expert_excess_x_bound=fe[ee], worst_excess_expert=ee)
+  - v14:656:             if not all(finite(v) for v in pe["bias"] + pe["excess"]):
+  - v14:657:                 findings.append(f"decode rows {tag} T={t}: NONFINITE per-expert statistic")
+  - v14:658:             elif fb[eb] >= 1 or fe[ee] >= 1:
+  - v14:659:                 findings.append(f"decode rows {tag} T={t}: per-expert OUT OF THE MAIN BOUNDS: max |bias| {abs(pe['bias'][eb]):.3g} "
+  - v14:660:                                 f"({fb[eb]:.2f} x {MAIN_BOUNDS[0]}, expert {eb}), max excess {pe['excess'][ee]:.3g} "
+  - v14:661:                                 f"({fe[ee]:.2f} x {MAIN_BOUNDS[1]}, expert {ee}); see the note on 1- and 8-row blocks")
+  - v14:662:         if po is not None:
+  - v14:663:             row.update(pooled_bias=po["bias"], pooled_bias_x_bound=_frac(po["bias"], MAIN_BOUNDS[0]),
+  - v14:664:                        pooled_excess=po["excess"], pooled_excess_x_bound=_frac(po["excess"], MAIN_BOUNDS[1]))
+  - v14:665:             if not finite(po["bias"], po["excess"]):
+  - v14:666:                 findings.append(f"decode rows {tag} T={t}: NONFINITE pooled statistic")
+  - v14:667:             elif row["pooled_bias_x_bound"] >= 1 or row["pooled_excess_x_bound"] >= 1:
+  - v14:668:                 findings.append(f"decode rows {tag} T={t}: pooled OUT OF THE MAIN BOUNDS: |bias| {abs(po['bias']):.3g} "
+  - v14:669:                                 f"({row['pooled_bias_x_bound']:.2f} x), excess {po['excess']:.3g} ({row['pooled_excess_x_bound']:.2f} x)")
+  - v14:670:         if r["error"] is None and (pe is None or po is None):
+  - v14:671:             findings.append(f"decode rows {tag} T={t}: no statistics and no error recorded")
+  - v14:672:         rows.append(row)
+  - v14:673:     return rows
+  - v14:674: 
+  - v14:675: 
+  - v14:676: def _margins_item(tag: str, rec: dict, notes: list) -> dict:
+  - v14:677:     """Opus's note N3: the clean margins of the two iso1024 runs apart (t32 = record key t32; t1024 = record key main),
+  - v14:678:     and the weakest planted defect of each run as a multiple of its bound. Read only from records that pass their schema."""
+  - v14:679:     out = {}
+  - v14:680:     clean, defects = rec.get("clean"), rec.get("defects")
+  - v14:681:     if clean_schema().validate(clean):
+  - v14:682:         notes.append(f"margins {tag}: the clean record does not pass its schema (the verdict reports it)")
+  - v14:683:         clean = None
+  - v14:684:     if defects_schema(("main", "t32")).validate(defects):
+  - v14:685:         notes.append(f"margins {tag}: the defect records do not pass their schema (the verdict reports them)")
+  - v14:686:         defects = None
+  - v14:687:     for run, key in (("t32", "t32"), ("t1024", "main")):
+  - v14:688:         m = {}
+  - v14:689:         if clean is not None:
+  - v14:690:             b, e = clean[key]["bias"], clean[key]["excess"]
+  - v14:691:             m.update(clean_max_abs_bias=max(abs(x) for x in b), clean_bias_x_bound=_frac(max(b, key=abs), MAIN_BOUNDS[0]),
+  - v14:692:                      clean_max_excess=max(e), clean_excess_x_bound=_frac(max(e), MAIN_BOUNDS[1]))
+  - v14:693:         if defects is not None:
+  - v14:694:             mult = [(_frac(d[d["stat"]], MAIN_BOUNDS[0 if d["stat"] == "bias" else 1]), d["defect"]) for d in defects if d["build"] == key]
+  - v14:695:             if mult:
+  - v14:696:                 w = min(mult, key=lambda z: z[0] if z[0] == z[0] else float("-inf"))
+  - v14:697:                 m.update(weakest_defect_x_bound=w[0], weakest_defect=w[1])
+  - v14:698:         out[run] = m
+  - v14:699:     return out
+  - v14:700: 
+  - v14:701: 
+  - v14:702: def _minmax(vals):
+  - v14:703:     v = [x for x in vals if isinstance(x, float) and x == x]
+  - v14:704:     return [min(v), max(v)] if v else None
+  - v14:705: 
+  - v14:706: 
+  - v14:707: def report_only(results: Path) -> dict:
+  - v14:708:     """REPORT ONLY: the decode rows and the t32 / t1024 margins of every admitted Part B item; never a verdict input."""
+  - v14:709:     findings, notes, dec, mar = [], [], {}, {}
+  - v14:710:     planned = [it["tag"] for it in json.loads((MAN / "items.json").read_text())["items"] if it["part"] == "B"]
+  - v14:711:     for tag in planned:
+  - v14:712:         status, v, _ = SC.load_json(results / "20_part_b" / "run" / "items" / f"{tag}.json")
+  - v14:713:         if status != "ok" or type(v) is not dict:
+  - v14:714:             continue   # a missing or unreadable item is the verdict's finding
+  - v14:715:         adm = v.get("admission")
+  - v14:716:         if not (type(adm) is dict and adm.get("outcome") == "fast"):
+  - v14:717:             continue
+  - v14:718:         dr = v.get("decode_rows")
+  - v14:719:         if dr is None:
+  - v14:720:             findings.append(f"decode rows {tag}: no record on an admitted item")
+  - v14:721:         else:
+  - v14:722:             bad = decode_rows_schema().validate(dr)
+  - v14:723:             if bad:
+  - v14:724:                 findings.append(f"decode rows {tag}: malformed record ({len(bad)} violations; first: {bad[0][1]}: {bad[0][2]})")
+  - v14:725:             else:
+  - v14:726:                 dec[tag] = _decode_item(tag, dr, findings)
+  - v14:727:         mar[tag] = _margins_item(tag, v, notes)
+  - v14:728:     dsum = {}
+  - v14:729:     for t in DECODE_WIDTHS:
+  - v14:730:         rows = [r for rs in dec.values() for r in rs if r["T"] == t]
+  - v14:731:         dsum[f"T{t}"] = {k: _minmax([r.get(k) for r in rows]) for k in ("per_expert_bias_x_bound", "per_expert_excess_x_bound",
+  - v14:732:                                                                         "pooled_bias_x_bound", "pooled_excess_x_bound")}
+  - v14:733:         dsum[f"T{t}"]["items"] = len(rows)
+  - v14:734:     msum = {run: {k: _minmax([m[run].get(k) for m in mar.values()]) for k in ("clean_bias_x_bound", "clean_excess_x_bound",
+  - v14:735:                                                                                "weakest_defect_x_bound")} for run in ("t32", "t1024")}
+  - v14:736:     return {"note": REPORT_NOTE, "findings": findings, "notes": notes, "main_bounds": list(MAIN_BOUNDS),
+  - v14:737:             "decode_rows": {"items": dec, "summary": dsum}, "margins": {"items": mar, "summary": msum}}
+  - v14:738: 
+  - v14:739: 
+  - v14:740: def _fmt(x, fmt=".3g"):
+  - v14:741:     return format(x, fmt) if isinstance(x, float) else "-"
+  - v14:742: 
+  - v14:743: 
+  - v14:744: def report_md(rep: dict) -> list:
+  - v14:745:     lines = ["", "## Report only: no verdict input (Yannic, 2026-11-09)", "",
+  - v14:746:              f"**Report-only findings for Yannic and both reviewers: {len(rep['findings'])}** (REPORT_ONLY.md adds the companion "
+  - v14:747:              "GPU test, which runs after the verdicts).", ""]
+  - v14:748:     lines += [f"- {f}" for f in rep["findings"]] or ["- none"]
+  - v14:749:     lines += [f"- note: {n}" for n in rep["notes"]]
+  - v14:750:     lines += ["", "### Decode-width rows (T = 1 and T = 8, one local expert per launch: the 1-n-tile instance)", "", rep["note"], "",
+  - v14:751:               "| item | T | finite | per-expert max abs bias (x bound) | per-expert max excess (x bound) | pooled abs bias (x bound) | pooled excess (x bound) | error |",
+  - v14:752:               "|---|---|---|---|---|---|---|---|"]
+  - v14:753:     for tag, rows in rep["decode_rows"]["items"].items():
+  - v14:754:         for r in rows:
+  - v14:755:             lines.append(f"| {tag} | {r['T']} | {r['finite']} | {_fmt(r.get('per_expert_max_abs_bias'))} ({_fmt(r.get('per_expert_bias_x_bound'), '.2f')}) | "
+  - v14:756:                          f"{_fmt(r.get('per_expert_max_excess'))} ({_fmt(r.get('per_expert_excess_x_bound'), '.2f')}) | "
+  - v14:757:                          f"{_fmt(abs(r['pooled_bias']) if isinstance(r.get('pooled_bias'), float) else None)} ({_fmt(r.get('pooled_bias_x_bound'), '.2f')}) | "
+  - v14:758:                          f"{_fmt(r.get('pooled_excess'))} ({_fmt(r.get('pooled_excess_x_bound'), '.2f')}) | {r['error'] or ''} |")
+  - v14:759:     for t, s in rep["decode_rows"]["summary"].items():
+  - v14:760:         lines.append(f"- {t} over {s['items']} items, [min, max] as multiples of the bound: " + ", ".join(
+  - v14:761:             f"{k} {s[k]}" for k in ("per_expert_bias_x_bound", "per_expert_excess_x_bound", "pooled_bias_x_bound", "pooled_excess_x_bound")))
+  - v14:762:     lines += ["", "### Margins of the two iso1024 runs (t32: 32 calls of 32 rows; t1024: one call), as multiples of the main bounds", "",
+  - v14:763:               "| item | t32 clean abs bias | t32 clean excess | t32 weakest defect | t1024 clean abs bias | t1024 clean excess | t1024 weakest defect |",
+  - v14:764:               "|---|---|---|---|---|---|---|"]
+  - v14:765:     for tag, m in rep["margins"]["items"].items():
+  - v14:766:         cells = []
+  - v14:767:         for run in ("t32", "t1024"):
+  - v14:768:             x = m[run]
+  - v14:769:             cells += [_fmt(x.get("clean_bias_x_bound"), ".3f"), _fmt(x.get("clean_excess_x_bound"), ".3f"),
+  - v14:770:                       f"{_fmt(x.get('weakest_defect_x_bound'), '.2f')} ({x.get('weakest_defect', '-')})"]
+  - v14:771:         lines.append(f"| {tag} | " + " | ".join(cells) + " |")
+  - v14:772:     for run, s in rep["margins"]["summary"].items():
+  - v14:773:         lines.append(f"- {run} over {len(rep['margins']['items'])} items, [min, max]: clean abs bias {s['clean_bias_x_bound']}, "
+  - v14:774:                      f"clean excess {s['clean_excess_x_bound']}, weakest defect {s['weakest_defect_x_bound']} (x bound)")
+  - v14:775:     return lines
+  - v14:776: 
+  - v14:777: 
+  - v14:778: def write_report_only(results: Path) -> None:
+  - v14:779:     """After the verdict: report_only.json and SUMMARY.md's last section. Never raises (a failure is itself reported)."""
+  - v14:780:     try:
+  - v14:781:         rep = report_only(results)
+  - v14:782:         md = report_md(rep)
+  - v14:783:     except Exception as exc:  # noqa: BLE001  (report only)
+  - v14:784:         rep = {"error": f"{type(exc).__name__}: {exc}"[:400], "findings": [f"the report-only section failed: {type(exc).__name__}: {exc}"[:400]]}
+  - v14:785:         md = ["", "## Report only: no verdict input (Yannic, 2026-11-09)", "", f"**The report-only section failed:** {rep['error']}"]
+  - v14:786:     try:
+  - v14:787:         (results / "report_only.json").write_text(json.dumps(rep, indent=1, default=str) + "\n")
+  - v14:788:         with open(results / "SUMMARY.md", "a") as fh:
+  - v14:789:             fh.write("\n".join(md) + "\n")
+  - v14:790:         print(f"REPORT-ONLY FINDINGS {len(rep.get('findings', []))} (no verdict input; SUMMARY.md, report_only.json)")
+  - v14:791:     except Exception as exc:  # noqa: BLE001
+  - v14:792:         print(f"REPORT-ONLY section not written: {type(exc).__name__}: {exc}")
+=== box/operator/SYNC_FILES.txt  [EQUAL_V13 (v13's bytes; v14's change was report only)]
+  - v14:16: # v14 REPORT ONLY (Yannic, 2026-11-09): the companion GPU test's 8 files (pinned in PINS_m0e.md5; box/companion.sh copies
+  - v14:17: # them into a copy of the patched tree only after both verdicts are written, never into the tree stages 2b and 3 use)
+  - v14:18: serving/m0e_reshape_20261109_v4_companion/test/
+=== box/run_m0e.sh  [DELETED_ONLY]
+  - v14:56: # >>> v14 report-only addition (Yannic, 2026-11-09): the companion GPU test after both verdicts (box/companion.sh)
+  - v14:57: # Order: ... -> cleanup -> both verdicts -> REPORT ONLY, only after STAGE 2 PASS and PASS: the companion GPU test in its
+  - v14:58: # own container, inside the stage 3 window; it never changes a verdict or the exit code (PREREG_m0e.md section 10).
+  - v14:59: # shellcheck source=companion.sh
+  - v14:60: source "$M0E/box/companion.sh"
+  - v14:61: # <<< v14 report-only addition
+  - v14:423:   # >>> v14 report-only addition (Yannic, 2026-11-09): after verdicts.json exists; returns 0 on every path, vrc unchanged
+  - v14:424:   companion_report_only "$vrc"
+  - v14:425:   # <<< v14 report-only addition
+=== tests/dryrun_flow.py  [DELETED_ONLY]
+  - v14:10:   v14 REPORT ONLY (Yannic, 2026-11-09): companion_snapshot runs only on the stage 3 path, right after s3_run (F1-F6);
+  - v14:11:   companion_report_only runs after verdicts.py and before the exit, and cannot change the exit code (S5); no scorer reads
+  - v14:12:   40_companion/ (S7); box/companion.sh has no exit and its container mounts only the tree copy (read-only) and
+  - v14:13:   40_companion/ (S8). tests/test_companion.py drives companion.sh itself with a stub docker.
+  - v14:38: companion_snapshot() { log companion_snapshot; }
+  - v14:69:             "s2b_teardown", "s2b_score_final", "s3_handoff_ok", "s3_run", "companion_snapshot", "final_cleanup",
+  - v14:70:             "final_verdicts STAGE2B=PASS"]
+  - v14:71:         check("F1 clean path: setup, three arms each gated, teardown, 2b scorer, handoff, stage 3, the tree copy for the "
+  - v14:72:               "report-only companion (v14), cleanup, verdicts", calls == want, calls)
+  + v16:64:             "s2b_teardown", "s2b_score_final", "s3_handoff_ok", "s3_run", "final_cleanup", "final_verdicts STAGE2B=PASS"]   (a v14 line with characters deleted, or v13's text)
+  + v16:65:         check("F1 clean path: setup, three arms each gated, teardown, 2b scorer, handoff, stage 3, cleanup, verdicts", calls == want, calls)   (a v14 line with characters deleted, or v13's text)
+  - v14:218:     # ---- v14 REPORT ONLY: where the companion runs, and that nothing of it can reach a verdict or the exit code
+  - v14:219:     import ast
+  - v14:220:     fv0 = sh.index("final_verdicts() {")
+  - v14:221:     fv1 = next(i for i in range(fv0 + 1, len(sh)) if sh[i] == "}")
+  - v14:222:     fv = sh[fv0:fv1 + 1]
+  - v14:223:     code = [ln.strip() for ln in fv if ln.strip() and not ln.strip().startswith("#")]
+  - v14:224:     ic = code.index('companion_report_only "$vrc"') if 'companion_report_only "$vrc"' in code else -1
+  - v14:225:     check("S5 run_m0e.sh final_verdicts (source check): companion_report_only runs once, after verdicts.py and vrc are set, "
+  - v14:226:           "before the exit; nothing assigns vrc after it, and the exit is still `exit \"$vrc\"` (or 6 if cleanup failed)",
+  - v14:227:           ic > code.index("vrc=${PIPESTATUS[0]}") and "\n".join(sh).count("companion_report_only") == 1
+  - v14:228:           and not [c for c in code[ic + 1:] if c.startswith("vrc=") or "vrc=" in c.split("#")[0]]
+  - v14:229:           and code[-2] == 'exit "$vrc"' and "exit 6" in code[ic:], code[ic - 2:] if ic > 0 else code)
+  - v14:230:     check("S6 flow.sh (source check): companion_snapshot once, right after s3_run inside the STAGE 2 PASS branch",
+  - v14:231:           fl.count("companion_snapshot") == 1 and [ln.strip() for ln in fl.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+  - v14:232:           .index("companion_snapshot") == [ln.strip() for ln in fl.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+  - v14:233:           .index(next(ln.strip() for ln in fl.splitlines() if ln.strip().startswith("s3_run "))) + 1)
+  - v14:234: 
+  - v14:235:     def code_strings(path):
+  - v14:236:         t = ast.parse(path.read_text())
+  - v14:237:         doc = {id(n.body[0].value) for n in ast.walk(t) if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef)) and n.body
+  - v14:238:                and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+  - v14:239:         return [n.value for n in ast.walk(t) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc]
+  - v14:240:     readers = {f: [x for x in code_strings(M0E / "box" / f) if "40_companion" in x or re.search(r"companion\.(json|xml|rc|log)", x)]
+  - v14:241:                for f in ("m0e_score.py", "stage2b_score.py", "verdicts.py")}
+  - v14:242:     check("S7 no scorer reads the companion's output (source check: no string naming 40_companion/ or a companion record "
+  - v14:243:           "file outside docstrings in m0e_score.py, stage2b_score.py, verdicts.py)", not any(readers.values()), readers)
+  - v14:244:     cs = (M0E / "box/companion.sh").read_text()
+  - v14:245:     cs_code = [ln.split(" #")[0] for ln in cs.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+  - v14:246:     run = " ".join(ln.strip() for ln in cs.splitlines() if "-v " in ln or '"${DOCKER[@]}" run' in ln)
+  - v14:247:     check("S8 box/companion.sh (source check): no exit; its container mounts only the tree copy read-only and 40_companion/ "
+  - v14:248:           "(not the results dir, not the repo)", not [c for c in cs_code if re.search(r"(^|[;&|{ ])exit\b", c)]
+  - v14:249:           and '-v "$CTREE:$CTREE:ro" -v "$d:$d"' in run and "$RESULTS:" not in run and "$REPO:" not in run, run[:300])
+=== tests/dryrun_probe_cpu.py  [DELETED_ONLY]
+  - v14:6: stage need CUDA and are not exercised here. v14 REPORT ONLY: decode_rows (T = 1 and T = 8) on the stand-in kernel: its
+  - v14:7: launch sequence (32 x 1 token, then 32 x 8 tokens), a record that passes m0e_score.decode_rows_schema(), and a defect on
+  - v14:8: 1-token launches only that the T = 1 rows report and the other launches do not see.   CUDA_VISIBLE_DEVICES= OKC_NOLOCK=1 OKC_MEM=12G dev/gpurun .venv/bin/python -I -B \
+  + v16:6: stage need CUDA and are not exercised here.   CUDA_VISIBLE_DEVICES= OKC_NOLOCK=1 OKC_MEM=12G dev/gpurun .venv/bin/python -I -B \   (a v14 line with characters deleted, or v13's text)
+  - v14:107:     # v14 REPORT ONLY: the decode-width rows on the stand-in kernel, clean, then with a defect on 1-token launches only
+  - v14:108:     def decode(ext):
+  - v14:109:         dseq = []
+  - v14:110:         fast.ext = P.CountingExt(ext, "main", dseq)
+  - v14:111:         try:
+  - v14:112:             return P.decode_rows(adm, fast, x, ids, tw, ref), dseq
+  - v14:113:         finally:
+  - v14:114:             fast.ext = inner
+  - v14:115:     rec["decode_rows"], dseq = decode(inner)
+  - v14:116:     bad_rows, _ = decode(Defect(1, lambda o, i, lo: o.mul_(1.0 + 2.0**-5) if int(i[0, 0]) == lo + P.EXPERT_P else None))
+  - v14:117:     xb = bad_rows["t1"]["per_expert"]["excess"] if bad_rows["t1"]["per_expert"] else []
+  - v14:118:     rec["decode_defect"] = {"t1_expert_p_excess": xb[P.EXPERT_P] if xb else None,
+  - v14:119:                             "t1_other_max_excess": max(v for i, v in enumerate(xb) if i != P.EXPERT_P) if xb else None,
+  - v14:120:                             "t8_max_excess": max(bad_rows["t8"]["per_expert"]["excess"]) if bad_rows["t8"]["per_expert"] else None}
+  - v14:121:     decode_ok = (dseq == [["main", 1]] * 32 + [["main", 8]] * 32 and not SC.decode_rows_schema().validate(rec["decode_rows"])
+  - v14:122:                  and all(rec["decode_rows"][k]["error"] is None and rec["decode_rows"][k]["finite"] is True for k in ("t1", "t8"))
+  - v14:123:                  and bool(xb) and xb[P.EXPERT_P] >= st.MAIN_BLOCK_BOUNDS[1] > rec["decode_defect"]["t1_other_max_excess"]
+  - v14:124:                  and rec["decode_defect"]["t8_max_excess"] < st.MAIN_BLOCK_BOUNDS[1])
+  - v14:125:     rec["decode_ok"] = decode_ok
+  - v14:149:     verdict = ok and mixed_ok and all(caught.values()) and selftest_ok and decode_ok  # RESHAPE-V3; v14: decode rows
+  - v14:150:     print(f"DRYRUN {'OK' if verdict else 'FAIL'}: path problems {path_problems}, defects {sum(caught.values())}/{len(caught)} caught, mixed {mixed_ok}, selftest {selftest_ok}, decode rows {decode_ok}")
+  + v16:128:     verdict = ok and mixed_ok and all(caught.values()) and selftest_ok  # RESHAPE-V3   (a v14 line with characters deleted, or v13's text)
+  + v16:129:     print(f"DRYRUN {'OK' if verdict else 'FAIL'}: path problems {path_problems}, defects {sum(caught.values())}/{len(caught)} caught, mixed {mixed_ok}, selftest {selftest_ok}")   (a v14 line with characters deleted, or v13's text)
+=== tests/fixtures_scorer.py  [DELETED_ONLY]
+  - v14:15: main bounds (Yannic, 2026-11-09); the launch sequence is 32 x ["main", 32] then main 384/384/256. Y1-Y10 test that.
+  - v14:16: v14 REPORT ONLY (Yannic, 2026-11-09): every admitted item also carries `decode_rows` (T = 1 and T = 8), and a passing run
+  - v14:17: leaves 40_companion/ (the companion GPU test) behind; neither may move a verdict. Z1-Z14 test that: each case scores the
+  - v14:18: same records with and without the report-only change and requires the same exit code and byte-identical summary.json,
+  - v14:19: and the report-only finding where one is due (report_only.json)."""
+  + v16:15: main bounds (Yannic, 2026-11-09); the launch sequence is 32 x ["main", 32] then main 384/384/256. Y1-Y10 test that."""   (a v14 line with characters deleted, or v13's text)
+  - v14:118: def decode_rows():
+  - v14:119:     """m0e_probe.py decode_rows (v14 REPORT ONLY), clean-looking values."""
+  - v14:120:     def row(t, b, pb):
+  - v14:121:         return {"T": t, "calls": 32, "finite": True, "per_expert": {"bias": [b * ((-1) ** i) for i in range(32)], "excess": [2e-4] * 32},
+  - v14:122:                 "pooled": {"bias": pb, "excess": 1.5e-4}, "error": None}
+  - v14:123:     return {"t1": row(1, 0.05, 0.004), "t8": row(8, 0.03, 0.003)}
+  - v14:124: 
+  - v14:125: 
+  - v14:130:                    "decode_rows": decode_rows(),   # v14 REPORT ONLY
+  - v14:429: def junit_xml(n, failed=(), skipped=(), suite="test_muse_spark_wgs"):
+  - v14:430:     """A pytest JUnit file of n cases (the shape pytest 7-9 writes)."""
+  - v14:431:     cases = []
+  - v14:432:     for i in range(n):
+  - v14:433:         inner = '<failure message="assert">AssertionError</failure>' if i in failed else (
+  - v14:434:             '<skipped type="pytest.skip" message="the WGS kernel is sm_90a only" />' if i in skipped else "")
+  - v14:435:         cases.append(f'<testcase classname="test.registered.{suite}" name="test_case[{i}]" time="0.5">{inner}</testcase>')
+  - v14:436:     return ('<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" '
+  - v14:437:             f'failures="{len(failed)}" skipped="{len(skipped)}" tests="{n}" time="300.0">' + "".join(cases) + "</testsuite></testsuites>")
+  - v14:438: 
+  - v14:439: 
+  - v14:440: def companion_dir(d: Path, kind="pass"):
+  - v14:441:     """40_companion/ as box/companion.sh leaves it (v14 REPORT ONLY). kind: pass | gpu_fail | timeout | no_junit | not_run."""
+  - v14:442:     c = d / "40_companion"
+  - v14:443:     c.mkdir(parents=True, exist_ok=True)
+  - v14:444:     (c / "started_utc.txt").write_text("2026-11-10T17:22:00Z\n")
+  - v14:445:     (c / "snapshot.txt").write_text("ok /tmp/m0e_ctree_Ab12Cd\n")
+  - v14:446:     (c / "snapshot_removed.txt").write_text("removed\n")
+  - v14:447:     if kind == "not_run":
+  - v14:448:         (c / "not_run").write_text("not run: the companion container did not start (container_run.err)\n")
+  - v14:449:         return c
+  - v14:450:     (c / "container_name.txt").write_text("m0e_comp_4242_1794336000\n")
+  - v14:451:     (c / "container_final.txt").write_text("absent\n")
+  - v14:452:     (c / "pytest_version.log").write_text("8.3.4\n")
+  - v14:453:     (c / "pytest_version.rc").write_text("0\n")
+  - v14:454:     for run, n, sec in (("cpu_companion", 72, 9), ("gpu_companion", 141, 351)):
+  - v14:455:         (c / f"{run}.cap").write_text(("120" if run.startswith("cpu") else "600") + "\n")
+  - v14:456:         (c / f"{run}.seconds").write_text(f"{sec}\n")
+  - v14:457:         (c / f"{run}.log").write_text(f"{n} passed in {sec}.00s\n")
+  - v14:458:         (c / f"{run}.rc").write_text("0\n")
+  - v14:459:         (c / f"{run}.xml").write_text(junit_xml(n))
+  - v14:460:     if kind == "gpu_fail":
+  - v14:461:         (c / "gpu_companion.rc").write_text("1\n")
+  - v14:462:         (c / "gpu_companion.xml").write_text(junit_xml(141, failed=(5, 90)))
+  - v14:463:         (c / "gpu_companion.log").write_text("2 failed, 139 passed\n")
+  - v14:464:     elif kind == "timeout":
+  - v14:465:         (c / "gpu_companion.rc").write_text("124\n")
+  - v14:466:         (c / "gpu_companion.seconds").write_text("600\n")
+  - v14:467:         (c / "gpu_companion.xml").unlink()
+  - v14:468:     elif kind == "no_junit":
+  - v14:469:         (c / "gpu_companion.xml").unlink()
+  - v14:470:     (c / "companion.json").write_text(json.dumps({"report_only": True, "fixture": kind}))
+  - v14:471:     return c
+  - v14:472: 
+  - v14:473: 
+  - v14:474: def ro_case(name, want, ro_mutate=None, base_mutate=None, finding=None, post=None, **kw):
+  - v14:475:     """v14 REPORT ONLY: the same records scored twice, without and with the report-only change (ro_mutate on the item
+  - v14:476:     records, post on the directory). Same exit code, byte-identical summary.json, the expected verdict, and (if given) a
+  - v14:477:     report_only.json finding containing `finding`."""
+  - v14:478:     out = []
+  - v14:479:     for with_ro in (False, True):
+  - v14:480:         w, a, b = warm_record(), part_a_items(), part_b_items()
+  - v14:481:         with tempfile.TemporaryDirectory() as td:
+  - v14:482:             d = Path(td)
+  - v14:483:             k = dict(kw)
+  - v14:484:             if base_mutate:
+  - v14:485:                 k.update(base_mutate(w, a, b) or {})
+  - v14:486:             if with_ro and ro_mutate:
+  - v14:487:                 ro_mutate(w, a, b)
+  - v14:488:             try:
+  - v14:489:                 write(d, w, a, b, **k)
+  - v14:490:                 if with_ro and post:
+  - v14:491:                     post(d)
+  - v14:492:                 got = S.final(d)
+  - v14:493:                 summ = (d / "summary.json").read_text()
+  - v14:494:                 rep = json.loads((d / "report_only.json").read_text()) if (d / "report_only.json").exists() else {}
+  - v14:495:                 md = (d / "SUMMARY.md").read_text()
+  - v14:496:             except Exception as exc:  # a crash fails the case
+  - v14:497:                 got, summ, rep, md = None, f"crash {type(exc).__name__}: {exc}", {}, ""
+  - v14:498:         out.append((got, summ, rep, md))
+  - v14:499:     (g0, s0, _, _), (g1, s1, rep, md) = out
+  - v14:500:     verdict = json.loads(s1)["verdict"] if s1.startswith("{") else s1
+  - v14:501:     found = finding is None or any(finding in f for f in rep.get("findings", []))
+  - v14:502:     ok = g0 == g1 == S.CODES[want] and s0 == s1 and verdict == want and found and "Report only: no verdict input" in md
+  - v14:503:     RESULTS.append((name, ok))
+  - v14:504:     print(f"{'OK  ' if ok else 'FAIL'} {name}: want {want}, got {verdict} ({g1}); exit and summary.json unchanged "
+  - v14:505:           f"{g0 == g1 and s0 == s1}; finding {finding!r} {'present' if found else 'MISSING'}", flush=True)
+  - v14:506: 
+  - v14:507: 
+  - v14:508: def v14_report_only_cases():
+  - v14:509:     """v14 REPORT ONLY (Yannic, 2026-11-09): the decode rows and the companion GPU test never move a verdict."""
+  - v14:510:     def pe(tag, t, key, i, v):
+  - v14:511:         def f(w, a, b):
+  - v14:512:             b[tag]["decode_rows"][t]["per_expert"][key][i] = v
+  - v14:513:         return f
+  - v14:514:     ro_case("Z1 a T=1 per-expert excess 0.01 (3.7x the main bound) is a report-only finding; the verdict stays PASS", "PASS",
+  - v14:515:             pe(B[2], "t1", "excess", 7, 0.01), finding="T=1: per-expert OUT OF THE MAIN BOUNDS")
+  - v14:516:     def nonfinite(w, a, b):
+  - v14:517:         r = b[B[3]]["decode_rows"]["t8"]
+  - v14:518:         r.update(finite=False)
+  - v14:519:         r["pooled"]["excess"] = float("nan")
+  - v14:520:         r["per_expert"]["bias"][0] = float("inf")
+  - v14:521:     ro_case("Z2 a nonfinite T=8 output and statistics: report-only findings; the verdict stays PASS", "PASS", nonfinite,
+  - v14:522:             finding="T=8: NONFINITE kernel output")
+  - v14:523:     def errored(w, a, b):
+  - v14:524:         b[B[4]]["decode_rows"]["t1"].update(per_expert=None, pooled=None, finite=None, error="RuntimeError: CUDA error: injected")
+  - v14:525:     ro_case("Z3 a T=1 row that raised: its error is a report-only finding; PASS", "PASS", errored, finding="RuntimeError: CUDA error")
+  - v14:526:     ro_case("Z4 decode rows missing on an admitted item: a report-only finding; PASS", "PASS",
+  - v14:527:             lambda w, a, b: b[B[5]].pop("decode_rows") and None, finding="no record on an admitted item")
+  - v14:528:     ro_case("Z5 decode rows malformed (a string): a report-only finding; PASS", "PASS",
+  - v14:529:             lambda w, a, b: b[B[6]].update(decode_rows="garbage"), finding="malformed record")
+  - v14:530:     def extra(w, a, b):
+  - v14:531:         b[B[7]]["decode_rows"]["t1"].update(T=2, surplus=1)
+  - v14:532:     ro_case("Z6 decode rows with a wrong width and an extra field: report-only finding; PASS", "PASS", extra, finding="malformed record")
+  - v14:533:     ro_case("Z7 pooled T=1 |bias| 0.2 (1.5x): a report-only finding; PASS", "PASS",
+  - v14:534:             lambda w, a, b: b[B[8]]["decode_rows"]["t1"]["pooled"].update(bias=-0.2), finding="T=1: pooled OUT OF THE MAIN BOUNDS")
+  - v14:535:     ro_case("Z8 skipped for time: the skip is a report-only finding; PASS", "PASS",
+  - v14:536:             lambda w, a, b: b[B[9]]["decode_rows"]["t8"].update(per_expert=None, pooled=None,
+  - v14:537:                                                                  error="skipped: less than 120 s of Part B's budget left"),
+  - v14:538:             finding="skipped: less than 120 s")
+  - v14:539:     def fail_base(w, a, b):
+  - v14:540:         b[B[2]]["clean"]["t32"]["excess"][9] = 0.01
+  - v14:541:     def bad_rows(w, a, b):
+  - v14:542:         for t in B[:5]:
+  - v14:543:             b[t]["decode_rows"]["t1"]["per_expert"]["excess"] = [float("nan")] * 32
+  - v14:544:     ro_case("Z9 a FAIL run (Y1's t32 clean block) stays FAIL with the same findings whatever its decode rows say", "FAIL",
+  - v14:545:             bad_rows, base_mutate=fail_base, finding="NONFINITE per-expert statistic")
+  - v14:546:     ro_case("Z10 an INCOMPLETE run (fetch state missing) stays INCOMPLETE with the same findings", "INCOMPLETE", bad_rows,
+  - v14:547:             finding="NONFINITE per-expert statistic", fetch=None)
+  - v14:548:     for kind in ("pass", "gpu_fail", "timeout", "no_junit", "not_run"):
+  - v14:549:         ro_case(f"Z11 {kind}: a 40_companion directory ({kind}) next to the records changes nothing the scorer writes", "PASS",
+  - v14:550:                 post=lambda d, kind=kind: companion_dir(d, kind))
+  - v14:551:     def failing_report(d):
+  - v14:552:         (d / "20_part_b/run/items" / f"{B[0]}.json").write_text((d / "20_part_b/run/items" / f"{B[0]}.json").read_text())
+  - v14:553:     real = getattr(S, "report_only", None)   # absent on an older scorer (the fail-first runs): the case then fails, not crashes
+  - v14:554:     S.report_only = lambda results: (_ for _ in ()).throw(RuntimeError("injected report failure"))
+  - v14:555:     try:
+  - v14:556:         ro_case("Z12 the report-only section raising inside final(): the verdict and summary.json are unaffected", "PASS",
+  - v14:557:                 post=failing_report)
+  - v14:558:     finally:
+  - v14:559:         if real is None:
+  - v14:560:             del S.report_only
+  - v14:561:         else:
+  - v14:562:             S.report_only = real
+  - v14:563:     # Z13: the margins section reads the two iso1024 runs apart, from the records' literal values
+  - v14:564:     with tempfile.TemporaryDirectory() as td:
+  - v14:565:         d = Path(td)
+  - v14:566:         w, a, b = warm_record(), part_a_items(), part_b_items()
+  - v14:567:         b[B[1]]["clean"]["t32"]["excess"][3] = 1.35e-3            # 0.5 x 2.70e-3, t32 only
+  - v14:568:         write(d, w, a, b)
+  - v14:569:         S.final(d)
+  - v14:570:         ok = (d / "report_only.json").exists()   # absent on an older scorer: the case fails, it does not crash
+  - v14:571:         if ok:
+  - v14:572:             rep = json.loads((d / "report_only.json").read_text())
+  - v14:573:             m = rep["margins"]["items"][B[1]]
+  - v14:574:             ms = rep["margins"]["summary"]
+  - v14:575:             ok = (abs(m["t32"]["clean_excess_x_bound"] - 0.5) < 1e-9 and abs(m["t1024"]["clean_excess_x_bound"] - 1e-4 / 2.70e-3) < 1e-9
+  - v14:576:                   and abs(m["t32"]["clean_bias_x_bound"] - 0.01 / 0.130) < 1e-9 and len(rep["margins"]["items"]) == len(B)
+  - v14:577:                   and abs(ms["t32"]["clean_excess_x_bound"][1] - 0.5) < 1e-9 and abs(ms["t1024"]["clean_excess_x_bound"][1] - 1e-4 / 2.70e-3) < 1e-9
+  - v14:578:                   and m["t32"]["weakest_defect_x_bound"] > 1 and m["t1024"]["weakest_defect_x_bound"] > 1
+  - v14:579:                   and len(rep["decode_rows"]["items"]) == len(B) and rep["decode_rows"]["summary"]["T1"]["items"] == len(B))
+  - v14:580:         RESULTS.append(("Z13", ok))
+  - v14:581:         print(f"{'OK  ' if ok else 'FAIL'} Z13 margins: t32 and t1024 apart per item and as [min, max] (t32 excess 0.5 x on "
+  - v14:582:               f"{B[1]}, t1024 {1e-4 / 2.70e-3:.4f} x), weakest defects above 1 x, decode rows for all {len(B)} items", flush=True)
+  - v14:583:     # Z14: a duplicate key inside decode_rows breaks the item FILE's strict JSON (decision B), as any duplicate key does:
+  - v14:584:     # the documented parse-layer exception, INCOMPLETE ("unreadable or not strict JSON"), never a PASS
+  - v14:585:     def dup(d):
+  - v14:586:         p = d / "20_part_b/run/items" / f"{B[11]}.json"
+  - v14:587:         p.write_text(p.read_text().replace('"t1": {"T": 1,', '"t1": {"T": 1, "T": 1,', 1))
+  - v14:588:     case("Z14 a duplicate key inside decode_rows: the item file is not strict JSON (decision B), INCOMPLETE as for any "
+  - v14:589:          "duplicate key (the one parse-layer exception, PREREG section 10)", "INCOMPLETE", post=dup)
+  - v14:590: 
+  - v14:591: 
+  - v14:694:     v14_report_only_cases()
+=== tests/mutation_scorers.py  [EQUAL_V13 (v13's bytes; v14's change was report only)]
+  - v14:19: v14 REPORT ONLY (Yannic, 2026-11-09): the passing stage 3 fixture also carries every item's `decode_rows` and a passing
+  - v14:20: 40_companion/ directory. Their mutations survive as PASS by design (one whitelist rule each, below), and a stronger check
+  - v14:21: shows they are verdict-free: every such mutation must leave the verdict PASS and summary.json byte-identical to the
+  - v14:22: unmutated run's. The one exception is the raw duplicate key inside decode_rows, which breaks the item FILE's strict JSON
+  - v14:23: (decision B) and must score INCOMPLETE, as any duplicate key does.
+  - v14:128:     # v14 REPORT ONLY (Yannic, 2026-11-09): never a verdict input; main() also requires an unchanged summary.json for these
+  - v14:129:     ("s3", "*/items/TAG.json", "decode_rows*", "delete|" + VALUE_MUTS,
+  - v14:130:      "report only (v14, Yannic 2026-11-09): m0e_score.py removes `decode_rows` from the item record before any check; "
+  - v14:131:      "verdict-free is checked separately (verdict PASS and summary.json unchanged)"),
+  - v14:132:     ("s3", "40_companion/*", "*", "delete|" + VALUE_MUTS + "|" + "|".join(TEXT_MUTS),
+  - v14:133:      "report only (v14, Yannic 2026-11-09): the companion GPU test runs after both verdicts; no scorer reads 40_companion/; "
+  - v14:134:      "verdict-free is checked separately (verdict PASS and summary.json unchanged)"),
+  - v14:136: 
+  - v14:137: 
+  - v14:138: def report_only(rec: str, field: str) -> bool:
+  - v14:139:     """v14: a report-only record or field (the decode rows of an item record, anything in 40_companion/)."""
+  - v14:140:     return rec.startswith("40_companion/") or (rec.startswith("20_part_b/run/items/") and field.startswith("decode_rows"))
+  - v14:174:     if hasattr(F3, "companion_dir"):   # v14 REPORT ONLY: a passing companion run's directory
+  - v14:175:         F3.companion_dir(d, "pass")
+  - v14:207:                 "20_part_b/run/items/*.json", "40_companion/*.json"]   # v13: no 10_part_a records; v14: the companion's record
+  + v16:188:                 "20_part_b/run/items/*.json"]   # v13: no 10_part_a records   (a v14 line with characters deleted, or v13's text)
+  - v14:216:         pats = ["01_warm/exitcode", "20_part_b/exitcode", "patch_md5.txt", "cuda_sha256.txt", "nvml_memory.csv",   # v13
+  - v14:217:                 "40_companion/*.rc", "40_companion/*.xml", "40_companion/*.log", "40_companion/*.txt", "40_companion/*.seconds",
+  - v14:218:                 "40_companion/*.cap"]   # v14: the companion's receipts (report only)
+  + v16:197:         pats = ["01_warm/exitcode", "20_part_b/exitcode", "patch_md5.txt", "cuda_sha256.txt", "nvml_memory.csv"]   # v13   (a v14 line with characters deleted, or v13's text)
+  - v14:336:         score(scorer, d)
+  - v14:337:         base_summary = (d / "summary.json").read_text() if (d / "summary.json").exists() else None
+  - v14:360:             v = score(scorer, d)
+  - v14:361:             same = scorer == "s3" and (d / "summary.json").exists() and (d / "summary.json").read_text() == base_summary
+  - v14:362:             rows.append((scorer, rec_rel, show(field), mut, v, repr(orig)[:200], same))
+  + v16:337:             rows.append((scorer, rec_rel, show(field), mut, score(scorer, d), repr(orig)[:200]))   (a v14 line with characters deleted, or v13's text)
+  - v14:373:     summary, survivors, allowed_rows, crashes, ro_changed = {}, [], [], [], []
+  + v16:348:     summary, survivors, allowed_rows, crashes = {}, [], [], []   (a v14 line with characters deleted, or v13's text)
+  - v14:401:             ro = [r for r in rows if report_only(r[1], r[2])]
+  - v14:402:             parse = [r for r in ro if r[3] == "dup_key" and r[1].startswith("20_part_b/run/items/")]
+  - v14:403:             ro_bad = [r for r in ro if not ((r[4] == "PASS" and r[6]) or (r in parse and r[4] == "INCOMPLETE"))]
+  - v14:404:             ro_changed += ro_bad
+  - v14:405:             summary_ro = {"mutations": len(ro), "verdict_PASS_and_summary_unchanged": len(ro) - len(parse) - len(ro_bad),
+  - v14:406:                           "duplicate_key_in_decode_rows_INCOMPLETE": len(parse) - len([r for r in ro_bad if r in parse]),
+  - v14:407:                           "changed_NOT_ALLOWED": len(ro_bad)}
+  - v14:412:                                "crashes": len([r for r in rows if r[4].startswith("CRASH")]), "report_only": summary_ro}
+  + v16:380:                                "crashes": len([r for r in rows if r[4].startswith("CRASH")])}   (a v14 line with characters deleted, or v13's text)
+  - v14:419:     for r in ro_changed[:200]:
+  - v14:420:         print(f"REPORT_ONLY_CHANGED {r[0]} {r[1]} {r[2] or '<root>'} {r[3]} -> {r[4]} (summary unchanged {r[6]})", flush=True)
+  - v14:422:            "report_only_changed": [list(r) for r in ro_changed],
+  - v14:427:     total_bad = sum(s["pass_NOT_whitelisted"] for s in summary.values()) + len(ro_changed)
+  + v16:392:     total_bad = sum(s["pass_NOT_whitelisted"] for s in summary.values())   (a v14 line with characters deleted, or v13's text)
+  - v14:430:         f"{s['pass_NOT_whitelisted']} PASS not whitelisted, {s['crashes']} crashes; report-only {s['report_only']['mutations']} "
+  - v14:431:         f"mutations, {s['report_only']['changed_NOT_ALLOWED']} changed a verdict or summary.json" for k, s in summary.items()))
+  + v16:395:         f"{s['pass_NOT_whitelisted']} PASS not whitelisted, {s['crashes']} crashes" for k, s in summary.items()))   (a v14 line with characters deleted, or v13's text)
+=== tests/schema_vs_dryrun.py  [DELETED_ONLY]
+  - v14:7: v14 REPORT ONLY: the dry run's decode_rows record passes decode_rows_schema() (the report's own schema), which rejects mutated copies.
+  - v14:34:              ("mixed", S.mixed_schema(), rec.get("mixed")), ("decode_rows", S.decode_rows_schema(), rec.get("decode_rows")))  # v14
+  + v16:33:              ("mixed", S.mixed_schema(), rec.get("mixed")))   (a v14 line with characters deleted, or v13's text)
+  - v14:51:     m = copy.deepcopy(rec["decode_rows"])   # v14 REPORT ONLY: its own schema (report findings, never a verdict)
+  - v14:52:     m["t1"]["per_expert"]["excess"].pop()
+  - v14:53:     bad["31 instead of 32 per-expert T=1 excess values"] = S.decode_rows_schema().validate(m)
+  - v14:54:     m = copy.deepcopy(rec["decode_rows"])
+  - v14:55:     m["t8"]["T"] = 1
+  - v14:56:     bad["the T=8 row labelled T=1"] = S.decode_rows_schema().validate(m)
+=== removed files (report only): box/companion.py, box/companion.sh, manifest/a55ab7d5_test_pytest.ini, tests/test_companion.py
