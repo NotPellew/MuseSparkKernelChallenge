@@ -1,0 +1,466 @@
+# v17 (m0e_20261110_v17) -> v18 (m0e_20261110_v18): every CHANGED file's unified diff, v17's packet path read as v18's.
+# REMOVED tools/run_tests_v17.sh
+# REMOVED tools/seal_v17.py
+# ADDED tests/test_helper_cleanup.py md5 2725024de959d81f739cf978d175a3b9
+# ADDED tools/run_tests_v18.sh md5 0b9f9572fef459961976af9d4bb4bc66
+# ADDED tools/seal_v18.py
+# CHANGED PREREG_m0e.md: doc: section 0 (v18) ahead of v17's text kept as written
+# CHANGED box/operator/SESSION_DIFF.md: doc: title and section 18
+# CHANGED box/operator/remote_preflight.sh: B2: the disk floors summed per filesystem
+# CHANGED box/operator/session.py: B1: the post-run inspection also requires both helper names absent
+# CHANGED box/run_m0e.sh: B1: named helpers (C2AW, C2AT), run_helper / helper_gone, cleanup and batch_env cover them
+# CHANGED tests/image_dryrun.py: the helper definitions; df stubbed (this PC's disk)
+# CHANGED tests/test_image_section.py: the stub daemon takes --name / the inner timeout / rm / ps; I14
+# CHANGED tests/test_operator_paths.py: B5g-B5j (helpers in the inspection); P1 per-filesystem sums incl. Sol's case; packet overrides
+# CHANGED tests/test_stop_plan.py: C3b counts the helper checks
+--- v17/PREREG_m0e.md
++++ v18/PREREG_m0e.md
+@@ -1,3 +1,61 @@
+-# PRE-REGISTRATION: M0e v17 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 19:59 UTC: v16's job with only what the new base, image and patch force; NOT RUN)
++# PRE-REGISTRATION: M0e v18 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 21:00 UTC: v17 plus Sol's two v17 QA fixes only; NOT RUN)
++
++## 0. v18: what changes against v17 (this section governs; v17's section 0 below governs everything else)
++
++**Why v18.** Sol's QA of the sealed v17 packet (`serving/m0e_20261110_v17/REVIEW_v17_sol.md`, 2026-11-10 20:36 UTC) was
++FIX FIRST with two blocking items; everything else reproduced (28/28 suites, 0 unwhitelisted mutant passes or crashes,
++the seals, the base and pins, the log contract on CPU, the deadlines). v18 = v17 + those two fixes only. v17's sealed
++files are unchanged (PREREG b1ee1dcd, PINS 11df2856, MD5SUMS e40a8eb3); v17 must not be started.
++
++**The GO carries over (standing rule: a FIX FIRST-fixed version keeps the GO when the patch md5 and the conditions are
++the same; recorded in `DECISIONS.log.t3`).** Yannic's decisions of 2026-11-10T20:22:59Z for v17 (AskUserQuestion, yes x3,
++as recorded by T3): (1) GO for ONE H200 start of the sealed job, started only after Sol's QA of the sealed packet finds
++nothing to fix and the operator prep passes, only while eu-north1 spot < $3/GPU-h, cap 90 GPU-min, any failed condition
++back to Yannic; (2) the numerics-only exemption (section 9) GRANTED, exactly the four rules as for v16; (3) keep v16's 20
++stage 3 items. v18 has the same patch md5 **79ee7d9d931d8658f699fa49fed5a5e9** and the same conditions: one start, spot
++strictly under $3/GPU-h, cap 90 GPU-min, the numerics-only exemption, v16's 20 stage 3 items, and the stage 2b health cap
++of 900 s (Yannic, 2026-11-10 19:14 UTC). **Carried over to v18, decided; the start still waits for Sol's QA of the sealed
++v18 packet and the operator prep.**
++
++**B1 (Sol, MEASURED): section 2a's helper containers could outlive their timeout and a "verified" cleanup.** v17 ran
++the container write test and the base-tree copy as unnamed `docker run --rm` containers under a client timeout; a killed
++client leaves the container running, and `cleanup()` checked only C2B / CNAME. **Fix (`box/run_m0e.sh`):**
++- both helpers get tracked, unique names in the launcher's scheme, `m0e2aw_<launcher pid>_<epoch>` (write test) and
++  `m0e2at_<launcher pid>_<epoch>` (tree copy), written to `00_image/helper_containers.txt` before either starts and to
++  `batch_env.txt` (`container_2a_write`, `container_2a_tree`);
++- `run_helper` runs each with the client's KILL timeout (`IMG_WRITE` 60 s / `IMG_TREE` 180 s, clipped to the hard end)
++  AND a KILL timeout inside the container (the cap minus 5 s), then `helper_gone` removes it by name (`docker rm -f`) and
++  requires the daemon to list it no more (`docker ps -a`, gone, not just stopped; up to 5 reads 1 s apart); a helper not
++  verified gone fails section 2a (exit 2);
++- `cleanup()` runs `helper_gone` for both names on every exit and signal path, records `00_image/helpers_final.txt`, and
++  reports cleanup verified only when both are gone; otherwise exit 6 (CLEANUP NOT VERIFIED);
++- **`box/operator/session.py`:** its own post-run inspection also requires both helper names (same launcher pid, exact
++  scheme) to be absent from the daemon; one still listed, or a record without them, is `CLEANUP_NOT_VERIFIED`: the
++  session's exception path (operator_error, exit 90), then HOLD_START restored and the VM stopped, as for any exception.
++**B2 (Sol, MEASURED): the Docker-root 45-GiB floor could be skipped** when Docker's filesystem held /var/tmp, the repo or
++/tmp. **Fix (`box/operator/remote_preflight.sh`):** one block checks every filesystem against the SUM of the floors of the
++paths on it (/var/tmp 100 GiB, repo 5, /tmp 5, Docker's data root 45), so no floor is skipped or counted twice. One
++filesystem holding all four, the VM's layout (v16's preflight, 2026-11-09: 285 GB free of 484 GB), needs 155 GiB.
++
++**Time and budget: unchanged.** No deadline moves (`stop_plan.py` is v17's bytes). The helper checks take their time
++from the existing slack: section 2a's worst case grows from 1,470 s to 1,780 s (2 x `helper_gone`, at most 5 x (20 + 10
+++ 1) s each, inside `LAUNCH_WINDOW`, out of stage 2b's part; a launch at S+300 still ends section 2a by S+2,080, before
++S+3,610, so stage 3's 960 s are untouched; `tests/test_stop_plan.py` C3b); `cleanup()`'s two `helper_gone` calls lie inside
++the existing 120-s reserve before the hard end, clipped like every cleanup step (a step left without time fails closed:
++exit 6). In the normal case each check is one `rm -f` and one `ps` of an absent name (about a second). Rows a-e 78.25 to
++84.67 GPU-min and the session's last local command by S+5,170 = **86.17 GPU-min** are v17's (v16's); expected 21.4 to 32.4
++GPU-min (CLAIMED, v17's estimate). Cheaper failure path added by B2: the VM with less than 155 GiB free on its one
++filesystem is refused by the preflight, before the launch (about 2 to 3 GPU-min).
++
++**Offline proof (`tools/run_tests_v18.sh`, 32 suites):** v17's 28 (the operator-path suite now 34 cases, the image-section
++suite 17) plus `tests/test_helper_cleanup.py` (real docker and the pinned image, no GPU: slow helpers past their timeout,
++an unremovable helper, a control) and three fail-first controls that reproduce Sol's cases on v17 (B1 helpers, B1 session
++inspection, B2 disk floors): each fails on v17 and passes on v18.
++
++---
++
++## v17's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
++**v17 title:** M0e v17 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 19:59 UTC: v16's job with only what the new base, image and patch force; NOT RUN)
+ 
+ ## 0. v17: what changes against v16 (this section governs; it supersedes every older statement below)
+--- v17/box/operator/SESSION_DIFF.md
++++ v18/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v17 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v18 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17 B1 / B2 fixed): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -212,4 +212,15 @@
+ - **Preparation:** v13's two required steps stay required, now for v17's sync list.
+ 
++## 18. v18 (Sol's v17 QA, B1 and B2, 2026-11-10; NOT RUN)
++
++- **`session.py`:** its post-run cleanup inspection (`batch_cleanup_inspection`) also reads `batch_env.txt`'s
++  `container_2a_write` / `container_2a_tree` (the launcher's section 2a helpers), requires their exact scheme
++  (`m0e2aw_` / `m0e2at_<launcher pid>_<epoch>`, the stage 2b container's pid) and their absence from the daemon. One still
++  listed, or a record without them, is `CLEANUP_NOT_VERIFIED`: the exception path (operator_error, exit 90), then HOLD_START
++  restored and the VM stopped. Otherwise v17's code (and the packet path).
++- **`remote_preflight.sh`:** the disk floors are one block (`# >>> disk floors`): every filesystem must hold the sum of the
++  floors of the paths on it (/var/tmp 100 GiB, repo 5, /tmp 5, Docker's data root 45). The VM's one filesystem needs 155 GiB.
++- **No session deadline, step or call changes** (`stop_plan.py` is v17's bytes).
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -243,5 +254,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14, v16 and v17 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14, v16, v17 and v18 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v17/box/operator/remote_preflight.sh
++++ v18/box/operator/remote_preflight.sh
+@@ -65,22 +65,27 @@
+ touch "$probe/write_test"; rm "$probe/write_test"; echo HOST_RESULTS_WRITABLE
+ rmdir "$probe"
+-# v17: 100 GiB on /var/tmp (v16 50 GB; the pull adds about 32.4 GB of new layers and up to 11.8 GB of downloads)
+-[[ $(df -PB1 /var/tmp | awk 'NR==2{print $4}') -ge 107374182400 ]]
+-for p in "$PWD" /tmp; do [[ $(df -PB1 "$p" | awk 'NR==2{print $4}') -ge 5368709120 ]]; done
+-# >>> docker data root (v4, Sol suggestion): the containers' writable layers and logs live there. If it is a filesystem
+-# none of the checks above covers, it needs at least 5 GiB free too (a chosen floor, the same as the repo and /tmp; not a
+-# measured need of this job). v17: 45 GiB, because the image pull lands there (about 32.4 GB new layers + 11.8 GB downloads).
++# >>> disk floors (v18, Sol's v17 QA B2): every path's floor, summed over the paths that share one filesystem, so no floor
++# is skipped or counted twice (v17 skipped Docker's whenever its filesystem held /var/tmp, the repo or /tmp). Floors:
++# /var/tmp 100 GiB (v17: v16's 50 GB + the pull's about 32.4 GB new layers and up to 11.8 GB downloads), the repo 5 GiB,
++# /tmp 5 GiB, Docker's data root 45 GiB (the pull lands there; v4's container floor, raised in v17). One filesystem holding
++# all four, the VM's layout (v16's preflight, 2026-11-09), needs 155 GiB.
+ droot=$("${DOCKER[@]}" info --format '{{.DockerRootDir}}')
+ [[ -n "$droot" ]]
+-ddev=$(stat -c %d "$droot" 2>/dev/null || sudo -n stat -c %d "$droot")
+-sep=1; for p in /var/tmp "$PWD" /tmp; do [[ "$(stat -c %d "$p")" == "$ddev" ]] && sep=0; done
+-if ((sep)); then
+- dfree=$( (df -PB1 "$droot" 2>/dev/null || sudo -n df -PB1 "$droot") | awk 'NR==2{print $4}')
+- echo "docker_data_root $droot: separate filesystem, $dfree bytes free"
+- [[ $dfree -ge 48318382080 ]]
+-else
+- echo "docker_data_root $droot: on a filesystem checked above"
+-fi
+-# <<< docker data root
++fpath=(/var/tmp "$PWD" /tmp "$droot")
++ffloor=(107374182400 5368709120 5368709120 48318382080)
++declare -A fneed=() ffree=() fwho=()
++for i in 0 1 2 3; do
++ p="${fpath[$i]}"
++ d=$(stat -c %d "$p" 2>/dev/null || sudo -n stat -c %d "$p")
++ [[ "$d" =~ ^[0-9]+$ ]]
++ b=$( (df -PB1 "$p" 2>/dev/null || sudo -n df -PB1 "$p") | awk 'NR==2{print $4}')
++ [[ "$b" =~ ^[0-9]+$ ]]
++ fneed[$d]=$(( ${fneed[$d]:-0} + ffloor[i] )); ffree[$d]=$b; fwho[$d]="${fwho[$d]:-}${fwho[$d]:+ + }$p"
++done
++for d in "${!fneed[@]}"; do
++ echo "filesystem $d (${fwho[$d]}): ${ffree[$d]} bytes free, floors sum ${fneed[$d]}"
++ [[ ${ffree[$d]} -ge ${fneed[$d]} ]]
++done
++# <<< disk floors
+ df -h h200/results /tmp
+ echo HOST_PREFLIGHT_PASS
+--- v17/box/operator/session.py
++++ v18/box/operator/session.py
+@@ -267,5 +267,7 @@
+         # v4 (Sol B5): the launcher's recorded containers: the receipt's (stage 3's, or stage 2b's when stage 3 never ran) and
+         # batch_env.txt's stage 2b one, each with the launcher's exact name scheme, each gone now (no wider pattern).
+-        inspect="import pathlib,json,subprocess,re; d=pathlib.Path("+repr(remote+'/'+newresult)+"); c=json.loads((d/'cleanup_receipt.json').read_text()); e=dict(x.split('=',1) for x in (d/'batch_env.txt').read_text().splitlines() if '=' in x); n2=e['container_2b']; n=c['container']; s=c['scratch']; assert re.fullmatch(r'm0e2b_[0-9]+_[0-9]+',n2) and n in (n2,e.get('container')) and re.fullmatch(r'm0e(2b)?_[0-9]+_[0-9]+',n) and s.startswith('/var/tmp/m0e_weights_'); q={k:not subprocess.run(['docker','ps','-a','-q','--filter','name=^'+k+'$'],capture_output=True,text=True,timeout=10,check=True).stdout.strip() for k in sorted({n,n2})}; print(json.dumps({'receipt':c,'containers_absent_now':q,'container_absent_now':all(q.values()),'scratch_absent_now':not pathlib.Path(s).exists()}))"
++        # v18 (Sol's v17 B1): and batch_env.txt's two section 2a helpers (container_2a_write / container_2a_tree), of the same
++        # launcher pid; any of them still listed by the daemon is CLEANUP_NOT_VERIFIED (the exception path, then the stop).
++        inspect="import pathlib,json,subprocess,re; d=pathlib.Path("+repr(remote+'/'+newresult)+"); c=json.loads((d/'cleanup_receipt.json').read_text()); e=dict(x.split('=',1) for x in (d/'batch_env.txt').read_text().splitlines() if '=' in x); n2=e['container_2b']; n=c['container']; s=c['scratch']; h=[e['container_2a_write'],e['container_2a_tree']]; assert re.fullmatch(r'm0e2b_[0-9]+_[0-9]+',n2) and n in (n2,e.get('container')) and re.fullmatch(r'm0e(2b)?_[0-9]+_[0-9]+',n) and s.startswith('/var/tmp/m0e_weights_') and re.fullmatch(r'm0e2aw_[0-9]+_[0-9]+',h[0]) and re.fullmatch(r'm0e2at_[0-9]+_[0-9]+',h[1]) and h[0].split('_')[1]==h[1].split('_')[1]==n2.split('_')[1]; q={k:not subprocess.run(['docker','ps','-a','-q','--filter','name=^'+k+'$'],capture_output=True,text=True,timeout=10,check=True).stdout.strip() for k in sorted({n,n2,*h})}; print(json.dumps({'receipt':c,'containers_absent_now':q,'container_absent_now':all(q.values()),'scratch_absent_now':not pathlib.Path(s).exists()}))"
+         out=retry('batch_cleanup_inspection',ssh+['sudo -n python3 -c '+shlex.quote(inspect)],20)
+         (ops/'batch_cleanup_inspection.json').write_bytes(out)
+--- v17/box/run_m0e.sh
++++ v18/box/run_m0e.sh
+@@ -9,4 +9,8 @@
+ # one window, LAUNCH_WINDOW = 3520 s (= stop_plan.py's, so every session deadline is v16's); a step that would run past it
+ # is clipped and fails closed (the stage 2b steps' caps now sum to 4420 s).
++# v18 (Sol's v17 QA, B1): section 2a's two helper containers have tracked names (C2AW, C2AT, the C2B scheme), a KILL
++# timeout inside the container as well as the client's, and each is removed by name and verified gone (docker ps -a)
++# right after it ends and again in cleanup(); cleanup is verified only when both are gone (else exit 6), and the operator
++# session's own inspection checks both names (batch_env.txt container_2a_write / container_2a_tree).
+ # No VM, price, git-repository or okc action. Derived from serving/m0e_20261105_v2/box/run_m0e.sh: the same preflight, pinned
+ # rp_lib.sh (clip / bounded / cap_for, identity-bound signals, watchdog, rp_verify_cleanup) and pinned hfrange.py fetcher.
+@@ -141,4 +145,36 @@
+ CNAME="$C2B"
+ echo "CNAME=$CNAME" >> "$WD_STATE"
++# v18 (Sol B1): section 2a's helper containers, named in the same scheme (m0e<tag>_<launcher pid>_<epoch>), recorded
++# before either starts; helper_gone removes one by name and requires the daemon to list it no more (gone, not stopped).
++C2AW="m0e2aw_$$_$(date +%s)"    # the container write test
++C2AT="m0e2at_$$_$(date +%s)"    # the base-tree copy
++printf '%s\n' "$C2AW" "$C2AT" > "$RESULTS/00_image/helper_containers.txt"
++helper_gone() {  # NAME: rm -f by name, then the daemon must list no container of that exact name (up to 5 reads, 1 s apart)
++  local c out i
++  for i in 1 2 3 4 5; do
++    c="$(clip 20)"; (( c > 0 )) || return 1
++    timeout --signal=KILL "$c" "${DOCKER[@]}" rm -f "$1" >/dev/null 2>&1 || true
++    c="$(clip 10)"; (( c > 0 )) || return 1
++    out="$(timeout --signal=KILL "$c" "${DOCKER[@]}" ps -a -q --filter "name=^$1\$" 2>/dev/null)" && [[ -z "$out" ]] && return 0
++    sleep 1
++  done
++  return 1
++}
++run_helper() {  # NAME CAP LOG DOCKER-RUN-ARGS... -- CMD...: one named --rm helper, KILL-bounded by the client and inside
++  # the container (CAP - 5 s), then removed and verified gone whatever its exit; 97 = could not be verified gone
++  local name="$1" cap="$2" log="$3" s rc a=()
++  shift 3
++  while (($#)) && [[ "$1" != -- ]]; do a+=("$1"); shift; done
++  shift
++  s="$(clip "$cap")"; (( s > 6 )) || return 124
++  set +e
++  timeout --signal=KILL "$s" "${DOCKER[@]}" run --rm --pull=never --network none --name "$name" --user "$(id -u):$(id -g)" \
++    "${a[@]}" "$IMAGE" timeout --signal=KILL $(( s - 5 )) "$@" > "$log" 2>&1
++  rc=$?
++  set -e
++  helper_gone "$name" || rc=97
++  echo "$name rc=$rc" >> "$RESULTS/00_image/helpers.txt"
++  return "$rc"
++}
+ stop_fetcher() {
+   local pid="" st="" n
+@@ -180,5 +216,11 @@
+     echo "PRESENT_OR_UNKNOWN" > "$RESULTS/02b_tiny/container_final.txt"
+   fi
+-  if rp_verify_cleanup launcher && [[ "$(cat "$RESULTS/02b_tiny/container_final.txt")" == absent ]]; then CLEANUP_VERIFIED=1; else CLEANUP_VERIFIED=0; fi
++  # v18 (Sol B1): section 2a's helpers, by name, gone (not just stopped); recorded beside the receipt
++  : > "$RESULTS/00_image/helpers_final.txt"
++  for n in "$C2AW" "$C2AT"; do
++    if helper_gone "$n"; then echo "$n absent" >> "$RESULTS/00_image/helpers_final.txt"; else echo "$n PRESENT_OR_UNKNOWN" >> "$RESULTS/00_image/helpers_final.txt"; fi
++  done
++  if rp_verify_cleanup launcher && [[ "$(cat "$RESULTS/02b_tiny/container_final.txt")" == absent ]] \
++      && [[ "$(grep -c ' absent$' "$RESULTS/00_image/helpers_final.txt")" == 2 ]]; then CLEANUP_VERIFIED=1; else CLEANUP_VERIFIED=0; fi
+   # stop refreshing the idle flag; it stays fresh for the session's fetch, which deletes it before the stop (v7: no delayed
+   # release on the box; a leftover flag is covered by the PC-side stop plan and fuse)
+@@ -227,12 +269,12 @@
+ sys.exit(1 if bad else 0)' "$D0/env.json" > "$D0/token_audit.json" || { echo "[m0e] TOKEN_PRESENCE_REFUSED: the image sets a token variable" >&2; exit 2; }
+ rm -f "$D0/env.json"
+-bounded "$IMG_WRITE" "${DOCKER[@]}" run --rm --pull=never --network none --user "$(id -u):$(id -g)" -v "$D0:$D0" "$IMAGE" \
+-  bash -c 'set -eu; touch "$1/write_test"; rm "$1/write_test"; echo CONTAINER_RESULTS_WRITABLE' bash "$D0" > "$D0/write_test.log" 2>&1 \
++run_helper "$C2AW" "$IMG_WRITE" "$D0/write_test.log" -v "$D0:$D0" -- \
++  bash -c 'set -eu; touch "$1/write_test"; rm "$1/write_test"; echo CONTAINER_RESULTS_WRITABLE' bash "$D0" \
+   && grep -qx CONTAINER_RESULTS_WRITABLE "$D0/write_test.log" || { echo "[m0e] a container cannot write the results dir" >&2; exit 2; }
+ # The base tree: the image's own package (base.source, the tree the judge applies the patch to), copied out by a container
+ # running as this user, then exactly 297e54fd's git file list (its 6 extras, _version.py and the bundled .so files, removed;
+ # its 6 symlinks recreated) and every file's md5 (manifest/base_297e54fd.md5), then the patch and the 14 patched files' md5s.
+-bounded "$IMG_TREE" "${DOCKER[@]}" run --rm --pull=never --network none --user "$(id -u):$(id -g)" -v "$TREE:$TREE" "$IMAGE" \
+-  cp -r "$IMAGE_SRC" "$TREE/python/" > "$D0/tree_copy.log" 2>&1 || { echo "[m0e] cannot copy the image's package" >&2; exit 2; }
++run_helper "$C2AT" "$IMG_TREE" "$D0/tree_copy.log" -v "$TREE:$TREE" -- \
++  cp -r "$IMAGE_SRC" "$TREE/python/" || { echo "[m0e] cannot copy the image's package" >&2; exit 2; }
+ find "$TREE/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$TREE/##" | LC_ALL=C sort > "$RESULTS/tree_files_copied.txt"
+ LC_ALL=C comm -23 "$RESULTS/tree_files_copied.txt" "$M0E/manifest/297e54fd_files.txt" > "$RESULTS/tree_files_removed.txt"
+@@ -251,5 +293,6 @@
+   echo "image=$(bounded 30 "${DOCKER[@]}" image inspect -f '{{.Id}}' "$IMAGE")"
+   echo "scratch=$SCRATCH"; echo "tree=$TREE"; echo "start_epoch=$START"; echo "stage_end_epoch=$STAGE_END"; echo "hard_end_epoch=$HARD_END"
+-  echo "stage2b_cap_s=$STAGE2B_CAP"; echo "launch_window_s=$LAUNCH_WINDOW"; echo "container_2b=$C2B"; echo "watchdog_pid=$WD_PID"; echo "watchdog_start=$WD_START"
++  echo "stage2b_cap_s=$STAGE2B_CAP"; echo "launch_window_s=$LAUNCH_WINDOW"; echo "container_2b=$C2B"
++  echo "container_2a_write=$C2AW"; echo "container_2a_tree=$C2AT"; echo "watchdog_pid=$WD_PID"; echo "watchdog_start=$WD_START"
+ } > "$RESULTS/batch_env.txt"
+ cp "$M0E/PINS_m0e.md5" "$RESULTS/PINS_m0e.md5"
+--- v17/tests/image_dryrun.py
++++ v18/tests/image_dryrun.py
+@@ -2,4 +2,6 @@
+ """v17 dry run against the REAL judge image f832b5c3 on this PC (CPU only: no --gpus, --network none, as this user).
+ Needs the image present locally (docker image inspect lmsysorg/sglang@sha256:f832b5c3...). No VM, no GPU, no compiler.
++  (v18: D1's `df -BG --output=avail` is stubbed to 250 GiB and the real value recorded: this PC's free space is not the
++  VM's, and section 2a's floors are tested by test_image_section I4 / I9.)
+   D1  box/run_m0e.sh section 2a, its own text, with the real docker: the image is present (no pull); its identity, the token
+       audit of its real environment, the container write test, the base tree copied out of /sgl-workspace/sglang by a
+@@ -117,10 +119,18 @@
+     head = [ln for ln in sh.splitlines() if ln.startswith(("IMAGE=", "IMAGE_INDEX=", "IMAGE_CONFIG=", "IMAGE_SRC=", "IMG_PULL=",
+                                                            "IMG_FREE_GB="))]
++    helpers = sh[sh.index('C2AW="m0e2aw_'):sh.index("stop_fetcher() {")]   # v18: the helper names and functions
+     res, tree = out / "res", out / "tree"
+     script = ("set -euo pipefail\n" f'cd "{REPO}"\nM0E="{REL}"\nREPO="{REPO}"\nRESULTS="{res}"\nTREE="{tree}"\n'
+               'source serving/m0_20261104_realprobe/box/rp_lib.sh\nHARD_END=$(( $(date +%s) + 3600 ))\n' + "\n".join(head)
+-              + '\nDOCKER=(docker)\nmkdir -p "$TREE/python" "$RESULTS/00_image"\nchmod 0755 "$TREE"\n' + sh[start:end] + "echo BLOCK_PASSED\n")
+-    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=1800, env={**os.environ, "LC_ALL": "C"})
+-    (out / "d1.log").write_text(r.stdout + r.stderr)
++              + '\nDOCKER=(docker)\nmkdir -p "$TREE/python" "$RESULTS/00_image"\nchmod 0755 "$TREE"\n' + helpers + sh[start:end]
++              + "echo BLOCK_PASSED\n")
++    dfb = out / "dfbin"
++    dfb.mkdir()
++    (dfb / "df").write_text('#!/bin/bash\n[[ " $* " == *" --output=avail "* ]] && { printf " Avail\\n 250G\\n"; exit 0; }\nexec /usr/bin/df "$@"\n')
++    (dfb / "df").chmod(0o755)
++    real_free = subprocess.run(["df", "-BG", "--output=avail", "/var/tmp"], capture_output=True, text=True).stdout.split()[-1:]
++    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=1800,
++                       env={**os.environ, "LC_ALL": "C", "PATH": f"{dfb}:{os.environ['PATH']}"})
++    (out / "d1.log").write_text(f"real /var/tmp free: {real_free}\n" + r.stdout + r.stderr)
+     removed = (res / "tree_files_removed.txt").read_text().splitlines() if (res / "tree_files_removed.txt").exists() else []
+     tree_ok = r.returncode == 0 and subprocess.run(["md5sum", "-c", "--quiet", str(M0E / "manifest/tree_m0e.md5")], cwd=tree,
+--- v17/tests/test_image_section.py
++++ v18/tests/test_image_section.py
+@@ -5,4 +5,6 @@
+ image's six extras added (_version.py and five bundled .so files, as MEASURED in f832b5c3). No VM, no GPU, no network.
+ Every refusal must exit 2 before the block ends; every pass must leave the exact patched 297e54fd tree (tree_m0e.md5).
++v18 (Sol's v17 B1): the helpers are named and run by run_helper (a KILL timeout inside the container too), then removed by
++name and verified gone; the stub daemon takes --name, the inner `timeout`, `rm` and `ps` (I14: a helper still listed).
+ 
+   python3 -I -B serving/m0e_20261110_v18/tests/test_image_section.py --base-pkg <dir>/python/sglang
+@@ -45,10 +47,13 @@
+     shift
+     while [[ $# -gt 0 ]]; do
+-      case "$1" in --rm|--pull=never) shift ;; --network|--user|-v) shift 2 ;; *) break ;; esac
++      case "$1" in --rm|--pull=never) shift ;; --network|--user|-v|--name) shift 2 ;; *) break ;; esac
+     done
+     shift   # the image
++    [[ "$1" == timeout ]] && shift 3   # v18: the helper's KILL timeout inside the container
+     if [[ "$1" == bash ]]; then [[ -e "$STATE/write_fail" ]] && exit 1; exec "$@"; fi
+     if [[ "$1" == cp ]]; then exec cp -r "$FAKE_ROOT$3" "$4"; fi
+     exit 4 ;;
++  rm) exit 0 ;;
++  ps) [[ -e "$STATE/helper_stays" ]] && echo 7c1d2e; exit 0 ;;
+ esac
+ exit 5
+@@ -72,13 +77,14 @@
+                                                            "IMG_FREE_GB="))]
+     assert len(head) == 6, head
++    helpers = sh[sh.index('C2AW="m0e2aw_'):sh.index("stop_fetcher() {")]   # v18: the helper names and functions
+     return ("set -euo pipefail\n" f'cd "{REPO}"\nM0E="{REL}"\nREPO="{REPO}"\n'
+             'source serving/m0_20261104_realprobe/box/rp_lib.sh\nHARD_END=$(( $(date +%s) + 3600 ))\n'
+             + "\n".join(head) + '\nDOCKER=(docker)\nmkdir -p "$TREE/python" "$RESULTS/00_image"\n'
+-            + sh[start:end] + "echo BLOCK_PASSED\n")
++            + helpers + sh[start:end] + "echo BLOCK_PASSED\n")
+ 
+ 
+ def run_case(base_pkg: Path, name: str, want_pass: bool, *, present=True, id_=CONFIG, digests=None, id_after=CONFIG,
+              pull_rc="0", env=None, write_fail=False, free_before="285", free_after="250", pkg_edit=None, need="",
+-             extra_removed=()):
++             extra_removed=(), helper_stays=False):
+     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
+         td = Path(td)
+@@ -105,4 +111,6 @@
+         if write_fail:
+             (st / "write_fail").touch()
++        if helper_stays:
++            (st / "helper_stays").touch()
+         res, tree = td / "res", td / "tree"
+         envv = {"PATH": f"{bin_}:/usr/bin:/bin", "STATE": str(st), "FAKE_ROOT": str(fake), "RESULTS": str(res), "TREE": str(tree),
+@@ -179,4 +187,6 @@
+         q.symlink_to("../wrong")
+     run_case(base, "I13 a wrong symlink in the image package is recreated; the tree is exact", True, pkg_edit=wrong_link)
++    run_case(base, "I14 v18: the daemon still lists the write-test helper after its removal: refused", False, helper_stays=True,
++             need="cannot write the results dir")
+     n = sum(RESULTS)
+     print(f"M0E_IMAGE_SECTION_TESTS {n}/{len(RESULTS)} OK")
+--- v17/tests/test_operator_paths.py
++++ v18/tests/test_operator_paths.py
+@@ -10,4 +10,8 @@
+   v17: P1's floor is 45 GiB on a separate Docker data root (the image pull lands there; v16: 5 GiB), so v16's "9 GiB passes"
+   case is now a refusal and 44 / 46 GiB bracket the floor; L2 covers 297e54fd's six symlinks.
++  v18 (Sol's v17 QA): P1 runs the preflight's disk-floor block, which sums the floors of every path on one filesystem (B2,
++  incl. Sol's mixed-device case); B5 adds the two section 2a helper containers to the session's inspection (B1).
++  M0E_SESSION_PACKET / M0E_PREFLIGHT_PACKET=<packet dir> run B5 / P1 against another packet's session.py /
++  remote_preflight.sh (the fail-first on v17: its B5g-B5j and P1 cases must fail).
+   python3 -I -B serving/m0e_20261110_v18/tests/test_operator_paths.py"""
+ import ast
+@@ -26,5 +30,6 @@
+ REPO = M0E.parents[1]
+ REL = str(M0E.relative_to(REPO))
+-SESSION = M0E / "box/operator/session.py"
++SESSION = Path(os.environ.get("M0E_SESSION_PACKET") or M0E).resolve() / "box/operator/session.py"
++PREFLIGHT = Path(os.environ.get("M0E_PREFLIGHT_PACKET") or M0E).resolve() / "box/operator/remote_preflight.sh"
+ RESULTS = []
+ spec = importlib.util.spec_from_file_location("stop_plan", M0E / "box/operator/stop_plan.py")
+@@ -95,5 +100,7 @@
+     shaped = {"verified": True, "by": "launcher", "container": c2b, "container_absent": True,
+               "scratch": "/var/tmp/m0e_weights_Kq7Zp2_absent", "scratch_absent": True, "checked_utc": "2026-11-06T08:11:40Z"}
+-    env2b = ["utc=20261106T080721Z", "start_epoch=1793952441", f"container_2b={c2b}"]
++    w2a, t2a = "m0e2aw_1601499_1793952441", "m0e2at_1601499_1793952441"   # v18: the section 2a helpers, same launcher pid
++    env2b = ["utc=20261106T080721Z", "start_epoch=1793952441", f"container_2b={c2b}", f"container_2a_write={w2a}",
++             f"container_2a_tree={t2a}"]
+     cases = [
+         ("B5a a stage 2b negative (real-shaped receipt: the stage 2b container, stage 3 never ran), daemon: absent -> the "
+@@ -110,4 +117,13 @@
+         ("B5f a receipt container the launcher never recorded (batch_env names another) -> refused, 90",
+          {**shaped, "container": "m0e_999_1793953300"}, env2b + [f"container={c3}"], [], "0", ("90", "")),
++        # v18 (Sol's v17 B1): the section 2a helpers are part of the inspection
++        ("B5g v18: a stage 2b negative whose write-test helper is still listed by the daemon -> CLEANUP_NOT_VERIFIED, 90",
++         shaped, env2b, [w2a], "20", ("90", "CLEANUP_NOT_VERIFIED")),
++        ("B5h v18: stage 3 ran but the tree-copy helper is still listed -> CLEANUP_NOT_VERIFIED, 90",
++         {**shaped, "container": c3}, env2b + [f"container={c3}"], [t2a], "0", ("90", "CLEANUP_NOT_VERIFIED")),
++        ("B5i v18: batch_env without the helper names (a v17 launcher's record) -> refused, 90",
++         shaped, env2b[:3], [], "20", ("90", "")),
++        ("B5j v18: a helper name of another launcher pid -> refused, 90",
++         shaped, env2b[:3] + ["container_2a_write=m0e2aw_999_1793952441", f"container_2a_tree={t2a}"], [], "20", ("90", "")),
+     ]
+     for name, rec, envl, present, lrc, (want_rc, want_err) in cases:
+@@ -180,25 +196,48 @@
+ # ------------------------------------------------------------------------------------------------- P1, L1, L2
+ def p1_docker_root():
+-    src = (M0E / "box/operator/remote_preflight.sh").read_text()
+-    a, b = "# >>> docker data root", "# <<< docker data root"
++    """v18 (Sol's v17 B2): the preflight's disk-floor block, executed under stubs (stat: a device per path; df: the free bytes
++    of that device). Every filesystem must hold the sum of the floors of the paths on it: /var/tmp 100 GiB, repo 5, /tmp 5,
++    Docker's root 45. Also runs against v17's block (its 'v17: 100 GiB' ... 'docker data root' section) for the fail-first."""
++    src = PREFLIGHT.read_text()
++    if "# >>> disk floors" in src:
++        a, b = "# >>> disk floors", "# <<< disk floors"
++    else:   # v17's layout (for M0E_PREFLIGHT_PACKET=v17)
++        a, b = "# v17: 100 GiB on /var/tmp", "# <<< docker data root"
+     has = a in src and b in src
+-    check("P1a remote_preflight.sh has a Docker data-root check", has)
++    check("P1a remote_preflight.sh has its disk-floor block", has)
+     if not has:
+         return
+     block = src[src.index(a):src.index(b)]
+-    for name, droot_dev, free, want in (("separate filesystem, 1 GiB free -> refused", "99", 1 << 30, False),
+-                                        ("separate filesystem, 9 GiB free -> refused (v17: the pull needs 45 GiB)", "99", 9 << 30, False),
+-                                        ("separate filesystem, 44 GiB free -> refused", "99", 44 << 30, False),
+-                                        ("separate filesystem, 46 GiB free -> passes", "99", 46 << 30, True),
+-                                        ("same filesystem as a checked path -> passes (already checked)", "1", 1 << 30, True)):
+-        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
+-            bin_ = Path(td)
++    G = 1 << 30
++    for name, devs, free, want in (
++            ("all four on one filesystem (the VM's layout), 285 GB free -> passes", "AAAA", {"A": 285_000_000_000}, True),
++            ("all four on one filesystem, 154 GiB free -> refused (the floors sum to 155)", "AAAA", {"A": 154 * G}, False),
++            ("all four on one filesystem, 156 GiB free -> passes", "AAAA", {"A": 156 * G}, True),
++            ("Sol's v17 B2 case: /var/tmp alone with 200 GiB, Docker + repo + /tmp on another with 6 GiB -> refused",
++             "ABBB", {"A": 200 * G, "B": 6 * G}, False),
++            ("the same with 56 GiB on the shared one (needs 55) -> passes", "ABBB", {"A": 200 * G, "B": 56 * G}, True),
++            ("Docker alone with 44 GiB -> refused", "ABBC", {"A": 200 * G, "B": 20 * G, "C": 44 * G}, False),
++            ("Docker alone with 46 GiB -> passes", "ABBC", {"A": 200 * G, "B": 20 * G, "C": 46 * G}, True),
++            ("Docker on /var/tmp's filesystem with 144 GiB (needs 145) -> refused", "ABBA", {"A": 144 * G, "B": 20 * G}, False),
++            ("Docker on /var/tmp's filesystem with 146 GiB -> passes", "ABBA", {"A": 146 * G, "B": 20 * G}, True),
++            ("v17's separate Docker root with 9 GiB -> refused", "ABBC", {"A": 200 * G, "B": 20 * G, "C": 9 * G}, False),
++            ("Docker's root unreadable (stat fails) -> refused", "ABBX", {"A": 200 * G, "B": 20 * G}, False)):
++        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
++            bin_, cwd = Path(td) / "bin", Path(td) / "repo"
++            bin_.mkdir(); cwd.mkdir()
++            paths = ["/var/tmp", str(cwd.resolve()), "/tmp", "/var/lib/docker-alt"]
++            devmap = "\n".join(f"{q} {ord(d)}" for q, d in zip(paths, devs) if d != "X")
++            freemap = "\n".join(f"{ord(d)} {v}" for d, v in free.items())
++            (Path(td) / "dev").write_text(devmap + "\n")
++            (Path(td) / "free").write_text(freemap + "\n")
+             stub(bin_, "docker", '[[ "$1 $2" == "info --format" ]] && echo /var/lib/docker-alt; exit 0\n')
+             stub(bin_, "sudo", '[[ "$1" == -n ]] && shift; exec "$@"\n')
+-            stub(bin_, "stat", f'[[ "${{@: -1}}" == /var/lib/docker-alt ]] && echo {droot_dev} || echo 1\n')
+-            stub(bin_, "df", f'echo "Filesystem 1-blocks Used Available Capacity Mounted"; echo "/dev/x 1 1 {free} 1% /x"\n')
+-            r = subprocess.run(["bash", "-c", "set -euo pipefail\nDOCKER=(docker)\n" + block + "\necho BLOCK_PASSED"],
++            stub(bin_, "stat", f'p="${{@: -1}}"; d=$(awk -v p="$p" \'$1==p{{print $2}}\' {td}/dev); [[ -n "$d" ]] || exit 1; echo "$d"\n')
++            stub(bin_, "df", f'p="${{@: -1}}"; d=$(awk -v p="$p" \'$1==p{{print $2}}\' {td}/dev); [[ -n "$d" ]] || exit 1; '
++                             f'f=$(awk -v d="$d" \'$1==d{{print $2}}\' {td}/free); echo "Filesystem 1-blocks Used Available Capacity Mounted"; '
++                             f'echo "/dev/x 1 1 $f 1% /x"\n')
++            r = subprocess.run(["bash", "-c", "set -euo pipefail\nDOCKER=(docker)\n" + block + "\necho BLOCK_PASSED"], cwd=cwd,
+                                env={"PATH": f"{bin_}:/usr/bin:/bin"}, capture_output=True, text=True, timeout=30)
+-        check(f"P1b Docker data root on a {name}", ("BLOCK_PASSED" in r.stdout) == want, (r.returncode, r.stdout.strip()[-120:]))
++        check(f"P1b disk floors: {name}", ("BLOCK_PASSED" in r.stdout) == want, (r.returncode, r.stdout.strip()[-160:]))
+ 
+ 
+--- v17/tests/test_stop_plan.py
++++ v18/tests/test_stop_plan.py
+@@ -341,10 +341,17 @@
+     # inspect calls at run time: img_ok (its one bounded inspect) before and after the pull, plus the environment read
+     n_insp = sec.count('bounded "$IMG_INSPECT"') - 1 + sec.count("img_ok before") + sec.count("img_ok after")
+-    worst = n_insp * img["IMG_INSPECT"] + img["IMG_PULL"] + img["IMG_WRITE"] + img["IMG_TREE"] + img["IMG_TREE_MD5"] + 60 + 60
++    # v18 (Sol's v17 B1): each of the two helpers is followed by helper_gone, at most 5 x (rm 20 + ps 10 + 1 s)
++    gone = sh[sh.index("helper_gone() {"):sh.index("run_helper() {")]
++    n_help = sec.count('run_helper "$C2AW"') + sec.count('run_helper "$C2AT"')
++    per_gone = 5 * (20 + 10 + 1) if ("for i in 1 2 3 4 5; do" in gone and 'clip 20' in gone and 'clip 10' in gone) else 10**6
++    worst = n_insp * img["IMG_INSPECT"] + img["IMG_PULL"] + img["IMG_WRITE"] + img["IMG_TREE"] + img["IMG_TREE_MD5"] + 60 + 60 \
++        + n_help * per_gone
+     unbounded = [ln.strip() for ln in sec.splitlines() if re.search(r'"\$\{DOCKER\[@\]\}" (pull|run|image)', ln)
+                  and "bounded " not in ln]
+     check("C3b v17 section 2a: every docker call bounded; its caps sum (worst case, every step at its cap) leaves stage 3's 960 s "
+           "untouched even for a launch at S+300",
+-          not unbounded and n_insp == 3 and 300 + worst + 120 < 1050 + c.LAUNCH_WINDOW - 960, (worst, n_insp, unbounded[:3], img))
++          not unbounded and n_insp == 3 and n_help == 2 and 300 + worst + 120 < 1050 + c.LAUNCH_WINDOW - 960
++          and 'timeout --signal=KILL "$s" "${DOCKER[@]}" run --rm --pull=never --network none --name "$name"' in sh
++          and 'timeout --signal=KILL $(( s - 5 )) "$@"' in sh, (worst, n_insp, n_help, unbounded[:3], img))
+ 
+     env = c.envelope()

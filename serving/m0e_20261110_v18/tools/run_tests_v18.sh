@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Every offline proof of the v18 box job (v17 + Sol's B1 / B2 fixes) in one command, in order (CPU only; no VM, no GPU, no network:
+# SGL_REPO must already hold commit 297e54fd; the judge image f832b5c3 must already be pulled locally for image_dryrun).
+#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261110_v18/tools/run_tests_v18.sh <empty work dir> <empty log dir>
+# A suite passes only if its command exits 0 AND its log has its pass line. A fail-first control (ff_*) passes only if its
+# command exits NONZERO AND its log has the refusal it must show. A suite that did not run, or stopped early, fails. Exit 0
+# only if every suite and control passed; SUMMARY.txt in <log dir> has one line per suite, and the count must be complete.
+# Python: .venv-judge (torch 2.14.1+cu130 git 5c488690, triton 3.8.0, the judge image's versions) for the torch suites,
+# the system python3 for the stdlib ones (as v16). dev/gpurun memory caps without the GPU lock; CUDA hidden.
+set -uo pipefail
+WORK="$1"; LOG="$2"
+REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261110_v18"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"
+PY="${PY:-$REPO/.venv-judge/bin/python}"
+RUFF="${RUFF:-/home/yannic/Documents/Repos/EmailMan/.venv/bin/ruff}"
+PATCH_MD5=79ee7d9d931d8658f699fa49fed5a5e9
+BASE=297e54fd105e974cdf401e5b4d20253a22c16f90
+cd "$REPO"
+export CUDA_VISIBLE_DEVICES= OKC_SKIP_STALE_LOCK_CLEANUP=1
+mkdir -p "$WORK" "$LOG"
+[[ -z "$(ls -A "$WORK")" && -z "$(ls -A "$LOG")" ]] || { echo "want an empty work dir and an empty log dir" >&2; exit 2; }
+: "${SGL_REPO:?set SGL_REPO to a git repo that has commit $BASE}"
+date -u > "$LOG/started_utc.txt"
+{ "$PY" -c 'import sys, torch, triton; print("venv-judge", sys.version.split()[0], torch.__version__, torch.version.git_version, triton.__version__)'
+  python3 -c 'import sys; print("python3", sys.version.split()[0])'; "$RUFF" --version; docker --version; } > "$LOG/env.txt" 2>&1
+md5sum "$P/patch.diff" > "$LOG/patch_md5_before.txt"
+FAILED=0
+N=0
+memok() { local m; m=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo); echo "MemAvailable ${m} GiB before $1" >> "$LOG/memory.txt"
+          (( m >= 10 )) || { echo "STOPPED: MemAvailable ${m} GiB < 10 before $1" | tee -a "$LOG/SUMMARY.txt"; exit 9; }; }
+record() { N=$((N + 1)); echo "$1" | tee -a "$LOG/SUMMARY.txt"; }
+marker() { python3 -I -c 'import re, sys; sys.exit(0 if re.search(sys.argv[1], open(sys.argv[2], errors="replace").read(), re.M) else 1)' "$1" "$2"; }
+suite() {  # NAME PASS_REGEX CMD...: rc 0 and a line matching PASS_REGEX
+  local name="$1" pass="$2" rc m
+  shift 2
+  "$@" > "$LOG/$name.log" 2>&1
+  rc=$?
+  if marker "$pass" "$LOG/$name.log"; then m=yes; else m=no; fi
+  if [[ $rc == 0 && $m == yes ]]; then record "$name rc=$rc pass_line=$m PASS"; else record "$name rc=$rc pass_line=$m FAIL"; FAILED=1; fi
+}
+control() {  # NAME REFUSAL_REGEX CMD...: a fail-first control: rc nonzero and a line matching REFUSAL_REGEX
+  local name="$1" pass="$2" rc m
+  shift 2
+  "$@" > "$LOG/$name.log" 2>&1
+  rc=$?
+  if marker "$pass" "$LOG/$name.log"; then m=yes; else m=no; fi
+  if [[ $rc != 0 && $m == yes ]]; then record "$name rc=$rc refusal_line=$m PASS (refused, as required)"
+  else record "$name rc=$rc refusal_line=$m FAIL (not refused as required)"; FAILED=1; fi
+}
+TREE="$WORK/tree"; mkdir "$TREE"
+BASEPKG="$WORK/base297"; mkdir "$BASEPKG"
+git -C "$SGL_REPO" archive "$BASE" python/sglang | tar -x -C "$BASEPKG" || { echo "cannot archive $BASE from $SGL_REPO" >&2; exit 2; }
+
+# ---- stage 1 of the patch, as the rebase packet ran it (its pins), plus the tree md5s
+suite patch_md5 "^$PATCH_MD5\$" bash -c "md5sum < '$P/patch.diff' | cut -c1-32"
+suite check_patch_selftest '^selftest: PASS$' python3 -I serving/tools/check_patch.py --selftest
+suite check_patch '^result +CLEAN$' python3 -I serving/tools/check_patch.py "$P/patch.diff"
+suite make_tree '^TREE_MD5_OK 14$' bash -c "bash '$P/tests/make_tree.sh' '$TREE' '$P/patch.diff' && cd '$TREE' && md5sum -c --quiet '$REPO/$P/manifest/tree_m0e.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$P/manifest/tree_m0e.md5')"
+suite base_manifests '^BASE_MANIFESTS_OK 6062 6 6056$' bash -c "cd '$BASEPKG' && find python/sglang \\( -type f -o -type l \\) -print | LC_ALL=C sort | cmp - '$REPO/$P/manifest/297e54fd_files.txt' && find python/sglang -type l -printf '%p\t%l\n' | LC_ALL=C sort | cmp - '$REPO/$P/manifest/297e54fd_symlinks.tsv' && md5sum -c --quiet '$REPO/$P/manifest/base_297e54fd.md5' && echo BASE_MANIFESTS_OK \$(wc -l < '$REPO/$P/manifest/297e54fd_files.txt') \$(wc -l < '$REPO/$P/manifest/297e54fd_symlinks.tsv') \$(wc -l < '$REPO/$P/manifest/base_297e54fd.md5')"
+memok fixtures_cpu
+suite fixtures_cpu '^M0E_FIXTURES 93/93 OK' env OKC_NOLOCK=1 OKC_MEM=10G dev/gpurun "$PY" -I -B "$P/tests/fixtures_cpu.py" --tree "$TREE"
+memok dryrun_probe_cpu
+suite dryrun_probe_cpu '^DRYRUN OK: path problems \[\], defects 10/10 caught, mixed True, selftest True$' env OKC_NOLOCK=1 OKC_MEM=12G dev/gpurun "$PY" -I -B "$P/tests/dryrun_probe_cpu.py" --tree "$TREE"
+suite schema_vs_dryrun '^M0E_SCHEMA_VS_DRYRUN 8/8 OK$' python3 -I -B "$P/tests/schema_vs_dryrun.py"
+suite prove_device_code '^ "verdict": "IDENTICAL",$' env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun "$PY" -I -B "$P/tests/prove_device_code.py" --tree "$TREE" --out "$LOG/device_code_proof.json"
+# ---- v16's scorer, flow, operator and guard suites on v17's bytes
+suite fixtures_scorer '^M0E_SCORER_FIXTURES 126/126 OK$' python3 -I -B "$P/tests/fixtures_scorer.py"
+suite fixtures_stage2b '^M0E_STAGE2B_FIXTURES 115/115 OK$' python3 -I -B "$P/tests/fixtures_stage2b.py"
+memok mutation_scorers
+suite mutation_scorers '^MUTATION_TEST OK: s3: [0-9]+ mutations, [0-9]+ not PASS, [0-9]+ PASS whitelisted, 0 PASS not whitelisted, 0 crashes; s2: [0-9]+ mutations, [0-9]+ not PASS, [0-9]+ PASS whitelisted, 0 PASS not whitelisted, 0 crashes$' python3 -I -B "$P/tests/mutation_scorers.py" --jobs 6 --out "$LOG/mutation_scorers.json"
+suite test_stage2b_arm '^M0E_STAGE2B_ARM_TESTS 14/14 OK$' python3 -I -B "$P/tests/test_stage2b_arm.py"
+suite dryrun_flow '^M0E_FLOW_DRYRUN 29/29 OK$' python3 -I -B "$P/tests/dryrun_flow.py"
+suite test_stop_plan '^M0E_STOP_PLAN_TESTS 29/29 OK$' python3 -I -B "$P/tests/test_stop_plan.py"
+memok test_idle_guard
+suite test_idle_guard '^M0E_IDLE_GUARD_TESTS 105/105 OK' python3 -I -B "$P/tests/test_idle_guard.py"
+suite test_operator_paths '^M0E_OPERATOR_PATHS_TESTS 34/34 OK$' python3 -I -B "$P/tests/test_operator_paths.py"
+# ---- v17's new section 2a and the real image
+suite test_image_section '^M0E_IMAGE_SECTION_TESTS 17/17 OK$' python3 -I -B "$P/tests/test_image_section.py" --base-pkg "$BASEPKG/python/sglang"
+suite test_helper_cleanup '^M0E_HELPER_CLEANUP_TESTS 4/4 OK$' python3 -I -B "$P/tests/test_helper_cleanup.py"
+memok image_dryrun
+mkdir "$WORK/imgdry"
+suite image_dryrun '^M0E_IMAGE_DRYRUN 6/6 OK$' python3 -I -B "$P/tests/image_dryrun.py" --out "$WORK/imgdry"
+suite qualify_offline_cli '^usage: qualify_offline.py ' python3 -I -B "$P/offline/qualify_offline.py" --help
+# ---- fail-first: the v16 pins are refused against the new patch, base and tools
+control ff_stage2b_fixtures_on_v16_scorer '^FAIL P0 a complete clean run' env M0E_SCORER_PACKET="$V16" python3 -I -B "$P/tests/fixtures_stage2b.py"
+control ff_scorer_fixtures_on_v16_scorer '^FAIL X17a v17: the rebased patch 79ee7d9d' env M0E_SCORER_PACKET="$V16" python3 -I -B "$P/tests/fixtures_scorer.py"
+mkdir "$WORK/ff_tree16"
+control ff_v16_patch_on_297e54fd '^patch touches other files than expected:$' bash "$P/tests/make_tree.sh" "$WORK/ff_tree16" "$REPO/$V16/patch.diff"
+control ff_v16_tree_md5_on_v17_tree 'FAILED' bash -c "cd '$TREE' && md5sum -c --quiet '$REPO/$V16/manifest/tree_m0e.md5'"
+control ff_v16_base_list_on_297e54fd '^BASE_LIST_DIFFERS$' bash -c "cd '$BASEPKG' && { find python/sglang \\( -type f -o -type l \\) -print | LC_ALL=C sort | cmp -s - '$REPO/$V16/manifest/a55ab7d5_files.txt' && echo BASE_LIST_SAME && exit 0; echo BASE_LIST_DIFFERS; exit 1; }"
+# v18: Sol's v17 B1 / B2 cases reproduced; each must fail on v17 (and pass on v18, the suites above)
+control ff_b1_helpers_on_v17 '^FAIL H1 the write-test helper outlives' python3 -I -B "$P/tests/test_helper_cleanup.py" --packet "$REPO/$V17"
+control ff_b1_session_on_v17 '^FAIL B5g v18: ' env M0E_SESSION_PACKET="$V17" python3 -I -B "$P/tests/test_operator_paths.py"
+control ff_b2_disk_on_v17 "^FAIL P1b disk floors: Sol's v17 B2 case" env M0E_PREFLIGHT_PACKET="$V17" python3 -I -B "$P/tests/test_operator_paths.py"
+control ff_proof_one_cuda_byte '^ "verdict": "DIFFERENT",$' bash -c "cp -a '$TREE' '$WORK/tree_cuda1' && printf ' ' >> '$WORK/tree_cuda1/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_kernel.cuh' && env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun '$PY' -I -B '$P/tests/prove_device_code.py' --tree '$WORK/tree_cuda1' --out '$WORK/ff_proof.json'"
+# ---- syntax and lint (as v16)
+suite syntax '^SYNTAX_OK [0-9]+ sh [0-9]+ py$' bash -c "n=0; for f in \$(find '$P' -name '*.sh' ! -path '*/tests/out/*' | sort); do bash -n \"\$f\" || exit 1; n=\$((n+1)); done; m=\$(python3 -I -B -c 'import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]; print(len(sys.argv) - 1)' \$(find '$P' -name '*.py' ! -path '*/tests/out/*' | sort)) || exit 1; echo SYNTAX_OK \$n sh \$m py"
+suite ruff '^All checks passed!$' bash -c "cd '$P' && '$RUFF' check --isolated --no-cache --select=F401,F821,F823,UP037 --exclude tests/out ."
+md5sum "$P/patch.diff" > "$LOG/patch_md5_after.txt"
+cmp -s "$LOG/patch_md5_before.txt" "$LOG/patch_md5_after.txt" || { record "patch_unchanged FAIL"; FAILED=1; }
+want=32
+(( N == want )) || { echo "only $N of $want suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
+echo "pycache in the packet after the run: $(find "$P" -name __pycache__ -o -name '*.pyc' | wc -l)" >> "$LOG/SUMMARY.txt"
+date -u > "$LOG/finished_utc.txt"
+if ((FAILED)); then echo "V18_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
+echo "V18_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
+exit 0
