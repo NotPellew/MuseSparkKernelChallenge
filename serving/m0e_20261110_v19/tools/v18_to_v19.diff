@@ -1,0 +1,583 @@
+# v18 (m0e_20261110_v18) -> v19 (m0e_20261110_v19): every CHANGED file's unified diff, v18's packet path read as v19's.
+# REMOVED tools/run_tests_v18.sh
+# REMOVED tools/seal_v18.py
+# ADDED tools/run_tests_v19.sh md5 5f8c1544ab463f693b6270983abcf575
+# ADDED tools/seal_v19.py
+# CHANGED PREREG_m0e.md: doc: section 0 (v19) ahead of v18's text kept as written
+# CHANGED box/operator/SESSION_DIFF.md: doc: title and section 19
+# CHANGED box/operator/remote_preflight.sh: B2: every path canonicalized once (readlink -e) for stat and df
+# CHANGED box/operator/session.py: B1: v17's inspection again (the helpers carry container_2b's name)
+# CHANGED box/run_m0e.sh: B1: both helpers under C2B; v18's helper names, helpers_final and cleanup checks removed (cleanup, batch_env = v17's)
+# CHANGED tests/image_dryrun.py: the helpers extract: the C2B line + helper_gone / run_helper
+# CHANGED tests/test_helper_cleanup.py: H3 asserts receipt false + no marker; H5 TERM-ignoring helper + failing rm + watchdog; H6 / H7 gone launcher
+# CHANGED tests/test_image_section.py: the helpers extract: the C2B line + helper_gone / run_helper
+# CHANGED tests/test_operator_paths.py: B5g-B5j (separate names) -> B5g (no container_2b record); P1b real Docker-root dir; P1c real devices + symlink
+# CHANGED tests/test_stop_plan.py: C3b counts run_helper "$C2B"; cleanup() has no helper_gone
+--- v18/PREREG_m0e.md
++++ v19/PREREG_m0e.md
+@@ -1,3 +1,70 @@
+-# PRE-REGISTRATION: M0e v18 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 21:00 UTC: v17 plus Sol's two v17 QA fixes only; NOT RUN)
++# PRE-REGISTRATION: M0e v19 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 22:26 UTC: v18 plus Sol's two v18 re-check fixes only; NOT RUN)
++
++## 0. v19: what changes against v18 (this section governs; v18's section 0 and v17's text below govern everything else)
++
++**Why v19.** Sol's re-check of the sealed v18 packet (`serving/m0e_20261110_v18/REVIEW_v18_sol.md`, 2026-11-10 22:08 UTC)
++was FIX FIRST with two blocking items; everything else held (the unmodified runner 32/32, the seals and the recorded diff,
++the budget controls). v19 = v18 + those two fixes only. v18's sealed files are unchanged (PREREG c39d2b4a, PINS 90f7158a,
++MD5SUMS 022a6325); neither v17 nor v18 may be started.
++
++**The GO carries over (standing rule: a FIX FIRST-fixed version keeps the GO when the patch md5 and the conditions are
++the same; recorded in `DECISIONS.log.t3`).** Yannic's decisions of 2026-11-10T20:22:59Z (AskUserQuestion, yes x3, as
++recorded by T3; carried to v18 at 21:00 UTC): (1) GO for ONE H200 start of the sealed job, started only after Sol's QA of
++the sealed packet finds nothing to fix and the operator prep passes, only while eu-north1 spot < $3/GPU-h, cap 90 GPU-min,
++any failed condition back to Yannic; (2) the numerics-only exemption (section 9) GRANTED, exactly the four rules as for v16;
++(3) keep v16's 20 stage 3 items. v19 has the same patch md5 **79ee7d9d931d8658f699fa49fed5a5e9** and the same conditions:
++one start, spot strictly under $3/GPU-h, cap 90 GPU-min, the numerics-only exemption, v16's 20 stage 3 items, and the
++stage 2b health cap of 900 s (Yannic, 2026-11-10 19:14 UTC). **Carried over to v19, decided; the start still waits for
++Sol's QA of the sealed v19 packet and the operator prep.**
++
++**B1 (Sol, MEASURED): the receipt, the marker and the watchdog ignored v18's separately named helpers.** The receipt and
++`.cleanup_done` come from the shared `rp_verify_cleanup` (`serving/m0_20261104_realprobe/box/rp_lib.sh:114-117`, sealed
++realprobe v3), which asks the daemon about CNAME only; the watchdog removes and verifies CNAME only. So a surviving v18
++helper left a verified receipt and the marker (the launcher still exited 6), the watchdog then skipped its cleanup, and
++on the gone-launcher path the watchdog's own cleanup wrote a verified receipt while a helper ran.
++**Fix (structural, `box/run_m0e.sh`): no separate helper name.** Both helpers (the container write test, then the base-tree
++copy) run under **C2B**, the stage 2b container's own tracked name, which is CNAME from before section 2a until stage 3.
++Each is KILL-bounded by the client and inside the container and is removed by name and verified gone with the daemon
++(`helper_gone`, v18's code) before the next step may use the name. Every container the job may start is then C2B or the
++stage 3 container, and the stage 3 container is named only after `s3_handoff_ok` has verified C2B absent with the daemon
++(`stage2b_handoff.py check --require-clean`; nothing creates C2B again). So the receipt and the marker (CNAME), the
++watchdog's final removal and verification (CNAME, by name) and the session's inspection (the receipt container and
++`container_2b`) cover every container on every path, with no change to `rp_lib.sh` or the watchdog. A helper that
++cannot be removed leaves C2B listed: the receipt is false, no marker, exit 6, and the watchdog acts at its stage end. A
++late helper the daemon creates after its client died also carries C2B (the stage 2b `docker run --name` then fails, so
++stage 3 never runs and CNAME stays C2B). v18's helper names (C2AW / C2AT), its `helpers_final.txt` and its extra cleanup
++checks are removed: `cleanup()` and `batch_env.txt` are v17's bytes again; `box/operator/session.py` is v17's (packet path
++aside).
++*Why not `docker create` + `docker cp` + `docker rm`:* the write test needs a running process (it proves that a process in
++a container running as this user can write the results dir); `docker cp` sets the copied files' owner to the CLI's user
++(root under the launcher's `sudo -n docker` fallback) instead of `--user`, which changes the tree's ownership (CLAIMED from
++Docker's `docker cp` documentation); and a created container must still be removed and verified like any other. *Why not
++helper identities in the watchdog:* `rp_lib.sh` must not be edited, and gating it from v19's own code would add a second
++removal and verification path to prove; reusing the tracked name needs neither.
++**B2 (Sol, MEASURED): v18's disk block gave `stat` the path itself (no -L) while `df` followed symlinks**, so a symlinked
++Docker root lent its target's free bytes to the link's own filesystem (v18 accepted a 6-GiB filesystem; v17 refused).
++**Fix (`box/operator/remote_preflight.sh`):** each path is canonicalized once (`readlink -e`, every symlink resolved; `sudo
++-n readlink -e` as the fallback; the result must be absolute, so a missing path is refused) and that one path goes to both
++`stat` and `df`, including their sudo fallbacks. The floors and their per-filesystem sums are v18's.
++
++**Time and budget: unchanged.** No deadline moves (`stop_plan.py` is v17's bytes). Section 2a's worst case stays v18's
++1,780 s (two `helper_gone` calls, inside `LAUNCH_WINDOW`; `tests/test_stop_plan.py` C3b); `cleanup()` is v17's again, so
++v18's two cleanup-time helper checks are gone from the 120-s reserve. The preflight adds one `readlink` per path. Rows a-e
++78.25 to 84.67 GPU-min and the session's last local command by S+5,170 = **86.17 GPU-min** are v17's (v16's); expected 21.4
++to 32.4 GPU-min (CLAIMED, v17's estimate).
++
++**Offline proof (`tools/run_tests_v19.sh`, 33 suites):** v18's 32 with `tests/test_helper_cleanup.py` at 7 cases (H3 now
++requires receipt false and no marker; H5 a TERM-ignoring helper with a failing `docker rm`, then the real watchdog; H6 / H7
++the launcher KILLed while a helper runs, the real watchdog alone, without and with a failing `docker rm`) and
++`tests/test_operator_paths.py` at 35 (v18's B5g-B5j, which tested the separate names, replaced by one B5g; P1b on a real
++Docker-root directory; P1c four cases on real devices with a real symlinked Docker root); v18's session control on v17
++dropped; two fail-first controls added on v18 (`ff_b1_on_v18`: exactly H3, H5, H6, H7 fail; `ff_b2_symlink_on_v18`: P1c's
++Sol case fails).
++
++---
++
++## v18's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
++**v18 title:** M0e v18 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 21:00 UTC: v17 plus Sol's two v17 QA fixes only; NOT RUN)
+ 
+ ## 0. v18: what changes against v17 (this section governs; v17's section 0 below governs everything else)
+--- v18/box/operator/SESSION_DIFF.md
++++ v19/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v18 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17 B1 / B2 fixed): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v19 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17 and v18 B1 / B2 fixed): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -223,4 +223,13 @@
+ - **No session deadline, step or call changes** (`stop_plan.py` is v17's bytes).
+ 
++## 19. v19 (Sol's v18 re-check, B1 and B2, 2026-11-10; NOT RUN)
++
++- **`session.py`:** v18's helper-name inspection (section 18, first item) is removed again. The launcher's section 2a
++  helpers now run under the stage 2b container's own name (`container_2b`), which v17's inspection, kept, already asks the
++  daemon about; `session.py` is v17's bytes apart from the packet path.
++- **`remote_preflight.sh`:** the disk-floor block canonicalizes each path once (`readlink -e`, with `sudo -n readlink -e`
++  as the fallback; a missing path is refused) and gives that one path to both `stat` and `df`. Floors and sums are v18's.
++- **No session deadline, step or call changes** (`stop_plan.py` is v17's bytes).
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -254,5 +263,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14, v16, v17 and v18 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14, v16, v17, v18 and v19 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v18/box/operator/remote_preflight.sh
++++ v19/box/operator/remote_preflight.sh
+@@ -70,4 +70,7 @@
+ # /tmp 5 GiB, Docker's data root 45 GiB (the pull lands there; v4's container floor, raised in v17). One filesystem holding
+ # all four, the VM's layout (v16's preflight, 2026-11-09), needs 155 GiB.
++# v19 (Sol's v18 QA, B2): each path is canonicalized once (readlink -e, every symlink resolved; the sudo fallback too) and
++# that one path is given to both stat (the filesystem) and df (its free bytes): v18 gave stat the link itself (no -L)
++# while df followed it, so a symlinked Docker root could lend its target's free bytes to the link's filesystem.
+ droot=$("${DOCKER[@]}" info --format '{{.DockerRootDir}}')
+ [[ -n "$droot" ]]
+@@ -76,5 +79,6 @@
+ declare -A fneed=() ffree=() fwho=()
+ for i in 0 1 2 3; do
+- p="${fpath[$i]}"
++ p=$(readlink -e "${fpath[$i]}" 2>/dev/null) || p=$(sudo -n readlink -e "${fpath[$i]}")
++ [[ "$p" == /* ]]
+  d=$(stat -c %d "$p" 2>/dev/null || sudo -n stat -c %d "$p")
+  [[ "$d" =~ ^[0-9]+$ ]]
+--- v18/box/operator/session.py
++++ v19/box/operator/session.py
+@@ -267,7 +267,5 @@
+         # v4 (Sol B5): the launcher's recorded containers: the receipt's (stage 3's, or stage 2b's when stage 3 never ran) and
+         # batch_env.txt's stage 2b one, each with the launcher's exact name scheme, each gone now (no wider pattern).
+-        # v18 (Sol's v17 B1): and batch_env.txt's two section 2a helpers (container_2a_write / container_2a_tree), of the same
+-        # launcher pid; any of them still listed by the daemon is CLEANUP_NOT_VERIFIED (the exception path, then the stop).
+-        inspect="import pathlib,json,subprocess,re; d=pathlib.Path("+repr(remote+'/'+newresult)+"); c=json.loads((d/'cleanup_receipt.json').read_text()); e=dict(x.split('=',1) for x in (d/'batch_env.txt').read_text().splitlines() if '=' in x); n2=e['container_2b']; n=c['container']; s=c['scratch']; h=[e['container_2a_write'],e['container_2a_tree']]; assert re.fullmatch(r'm0e2b_[0-9]+_[0-9]+',n2) and n in (n2,e.get('container')) and re.fullmatch(r'm0e(2b)?_[0-9]+_[0-9]+',n) and s.startswith('/var/tmp/m0e_weights_') and re.fullmatch(r'm0e2aw_[0-9]+_[0-9]+',h[0]) and re.fullmatch(r'm0e2at_[0-9]+_[0-9]+',h[1]) and h[0].split('_')[1]==h[1].split('_')[1]==n2.split('_')[1]; q={k:not subprocess.run(['docker','ps','-a','-q','--filter','name=^'+k+'$'],capture_output=True,text=True,timeout=10,check=True).stdout.strip() for k in sorted({n,n2,*h})}; print(json.dumps({'receipt':c,'containers_absent_now':q,'container_absent_now':all(q.values()),'scratch_absent_now':not pathlib.Path(s).exists()}))"
++        inspect="import pathlib,json,subprocess,re; d=pathlib.Path("+repr(remote+'/'+newresult)+"); c=json.loads((d/'cleanup_receipt.json').read_text()); e=dict(x.split('=',1) for x in (d/'batch_env.txt').read_text().splitlines() if '=' in x); n2=e['container_2b']; n=c['container']; s=c['scratch']; assert re.fullmatch(r'm0e2b_[0-9]+_[0-9]+',n2) and n in (n2,e.get('container')) and re.fullmatch(r'm0e(2b)?_[0-9]+_[0-9]+',n) and s.startswith('/var/tmp/m0e_weights_'); q={k:not subprocess.run(['docker','ps','-a','-q','--filter','name=^'+k+'$'],capture_output=True,text=True,timeout=10,check=True).stdout.strip() for k in sorted({n,n2})}; print(json.dumps({'receipt':c,'containers_absent_now':q,'container_absent_now':all(q.values()),'scratch_absent_now':not pathlib.Path(s).exists()}))"
+         out=retry('batch_cleanup_inspection',ssh+['sudo -n python3 -c '+shlex.quote(inspect)],20)
+         (ops/'batch_cleanup_inspection.json').write_bytes(out)
+--- v18/box/run_m0e.sh
++++ v19/box/run_m0e.sh
+@@ -9,8 +9,10 @@
+ # one window, LAUNCH_WINDOW = 3520 s (= stop_plan.py's, so every session deadline is v16's); a step that would run past it
+ # is clipped and fails closed (the stage 2b steps' caps now sum to 4420 s).
+-# v18 (Sol's v17 QA, B1): section 2a's two helper containers have tracked names (C2AW, C2AT, the C2B scheme), a KILL
+-# timeout inside the container as well as the client's, and each is removed by name and verified gone (docker ps -a)
+-# right after it ends and again in cleanup(); cleanup is verified only when both are gone (else exit 6), and the operator
+-# session's own inspection checks both names (batch_env.txt container_2a_write / container_2a_tree).
++# v18 / v19 (Sol's v17 and v18 QA, B1): section 2a's two helper containers (the write test, the base-tree copy) run one
++# after the other under the stage 2b container's own tracked name C2B (= CNAME until stage 3), each with a KILL timeout
++# inside the container as well as the client's, and each is removed by name and verified gone (docker ps -a) before the
++# next step. So before stage 3 no container name exists but C2B, which the receipt (rp_verify_cleanup), the watchdog and
++# the operator session already verify on every path; stage 3's container is named only after its handoff check has
++# verified C2B gone. cleanup() and batch_env.txt are v17's again (v18's separate helper names are gone).
+ # No VM, price, git-repository or okc action. Derived from serving/m0e_20261105_v2/box/run_m0e.sh: the same preflight, pinned
+ # rp_lib.sh (clip / bounded / cap_for, identity-bound signals, watchdog, rp_verify_cleanup) and pinned hfrange.py fetcher.
+@@ -145,9 +147,7 @@
+ CNAME="$C2B"
+ echo "CNAME=$CNAME" >> "$WD_STATE"
+-# v18 (Sol B1): section 2a's helper containers, named in the same scheme (m0e<tag>_<launcher pid>_<epoch>), recorded
+-# before either starts; helper_gone removes one by name and requires the daemon to list it no more (gone, not stopped).
+-C2AW="m0e2aw_$$_$(date +%s)"    # the container write test
+-C2AT="m0e2at_$$_$(date +%s)"    # the base-tree copy
+-printf '%s\n' "$C2AW" "$C2AT" > "$RESULTS/00_image/helper_containers.txt"
++# v19 (Sol's v18 QA, B1): section 2a's helpers run under C2B itself, so the receipt's, the watchdog's and the session's
++# checks of C2B cover them; helper_gone removes one by name and requires the daemon to list it no more (gone, not
++# stopped) before the next container may take the name.
+ helper_gone() {  # NAME: rm -f by name, then the daemon must list no container of that exact name (up to 5 reads, 1 s apart)
+   local c out i
+@@ -216,11 +216,5 @@
+     echo "PRESENT_OR_UNKNOWN" > "$RESULTS/02b_tiny/container_final.txt"
+   fi
+-  # v18 (Sol B1): section 2a's helpers, by name, gone (not just stopped); recorded beside the receipt
+-  : > "$RESULTS/00_image/helpers_final.txt"
+-  for n in "$C2AW" "$C2AT"; do
+-    if helper_gone "$n"; then echo "$n absent" >> "$RESULTS/00_image/helpers_final.txt"; else echo "$n PRESENT_OR_UNKNOWN" >> "$RESULTS/00_image/helpers_final.txt"; fi
+-  done
+-  if rp_verify_cleanup launcher && [[ "$(cat "$RESULTS/02b_tiny/container_final.txt")" == absent ]] \
+-      && [[ "$(grep -c ' absent$' "$RESULTS/00_image/helpers_final.txt")" == 2 ]]; then CLEANUP_VERIFIED=1; else CLEANUP_VERIFIED=0; fi
++  if rp_verify_cleanup launcher && [[ "$(cat "$RESULTS/02b_tiny/container_final.txt")" == absent ]]; then CLEANUP_VERIFIED=1; else CLEANUP_VERIFIED=0; fi
+   # stop refreshing the idle flag; it stays fresh for the session's fetch, which deletes it before the stop (v7: no delayed
+   # release on the box; a leftover flag is covered by the PC-side stop plan and fuse)
+@@ -269,5 +263,5 @@
+ sys.exit(1 if bad else 0)' "$D0/env.json" > "$D0/token_audit.json" || { echo "[m0e] TOKEN_PRESENCE_REFUSED: the image sets a token variable" >&2; exit 2; }
+ rm -f "$D0/env.json"
+-run_helper "$C2AW" "$IMG_WRITE" "$D0/write_test.log" -v "$D0:$D0" -- \
++run_helper "$C2B" "$IMG_WRITE" "$D0/write_test.log" -v "$D0:$D0" -- \
+   bash -c 'set -eu; touch "$1/write_test"; rm "$1/write_test"; echo CONTAINER_RESULTS_WRITABLE' bash "$D0" \
+   && grep -qx CONTAINER_RESULTS_WRITABLE "$D0/write_test.log" || { echo "[m0e] a container cannot write the results dir" >&2; exit 2; }
+@@ -275,5 +269,5 @@
+ # running as this user, then exactly 297e54fd's git file list (its 6 extras, _version.py and the bundled .so files, removed;
+ # its 6 symlinks recreated) and every file's md5 (manifest/base_297e54fd.md5), then the patch and the 14 patched files' md5s.
+-run_helper "$C2AT" "$IMG_TREE" "$D0/tree_copy.log" -v "$TREE:$TREE" -- \
++run_helper "$C2B" "$IMG_TREE" "$D0/tree_copy.log" -v "$TREE:$TREE" -- \
+   cp -r "$IMAGE_SRC" "$TREE/python/" || { echo "[m0e] cannot copy the image's package" >&2; exit 2; }
+ find "$TREE/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$TREE/##" | LC_ALL=C sort > "$RESULTS/tree_files_copied.txt"
+@@ -293,6 +287,5 @@
+   echo "image=$(bounded 30 "${DOCKER[@]}" image inspect -f '{{.Id}}' "$IMAGE")"
+   echo "scratch=$SCRATCH"; echo "tree=$TREE"; echo "start_epoch=$START"; echo "stage_end_epoch=$STAGE_END"; echo "hard_end_epoch=$HARD_END"
+-  echo "stage2b_cap_s=$STAGE2B_CAP"; echo "launch_window_s=$LAUNCH_WINDOW"; echo "container_2b=$C2B"
+-  echo "container_2a_write=$C2AW"; echo "container_2a_tree=$C2AT"; echo "watchdog_pid=$WD_PID"; echo "watchdog_start=$WD_START"
++  echo "stage2b_cap_s=$STAGE2B_CAP"; echo "launch_window_s=$LAUNCH_WINDOW"; echo "container_2b=$C2B"; echo "watchdog_pid=$WD_PID"; echo "watchdog_start=$WD_START"
+ } > "$RESULTS/batch_env.txt"
+ cp "$M0E/PINS_m0e.md5" "$RESULTS/PINS_m0e.md5"
+--- v18/tests/image_dryrun.py
++++ v19/tests/image_dryrun.py
+@@ -119,5 +119,7 @@
+     head = [ln for ln in sh.splitlines() if ln.startswith(("IMAGE=", "IMAGE_INDEX=", "IMAGE_CONFIG=", "IMAGE_SRC=", "IMG_PULL=",
+                                                            "IMG_FREE_GB="))]
+-    helpers = sh[sh.index('C2AW="m0e2aw_'):sh.index("stop_fetcher() {")]   # v18: the helper names and functions
++    # v19: the helpers run under the stage 2b name C2B (its own line) through run_helper / helper_gone
++    helpers = next(ln for ln in sh.splitlines() if ln.startswith('C2B="m0e2b_')) + "\n" \
++        + sh[sh.index("helper_gone() {"):sh.index("stop_fetcher() {")]
+     res, tree = out / "res", out / "tree"
+     script = ("set -euo pipefail\n" f'cd "{REPO}"\nM0E="{REL}"\nREPO="{REPO}"\nRESULTS="{res}"\nTREE="{tree}"\n'
+--- v18/tests/test_helper_cleanup.py
++++ v19/tests/test_helper_cleanup.py
+@@ -1,16 +1,26 @@
+ #!/usr/bin/env python3
+-"""v18 (Sol's v17 QA, B1): section 2a's helper containers must never outlive a verified cleanup. With the REAL docker and
+-the pinned judge image (CPU only: no --gpus, --network none), the packet's own run_m0e.sh text runs, from its container
+-names and cleanup() through section 2a, under the launcher's own EXIT / signal traps. A docker wrapper passes every call
+-to the real daemon, labels every `run --rm` (so a helper is found whatever its name), and can make one helper slow (it
+-sleeps before its command) or make `docker rm` a no-op. After the launcher text exits, the daemon is asked for every
+-labelled container. A run FAILS when a container is left while the launcher reports a verified cleanup (exit != 6).
+-  H1  the write-test helper outlives its client timeout (IMG_WRITE 8 s, the helper sleeps 40 s): refused; nothing left
++"""v18 / v19 (Sol's v17 and v18 QA, B1): no container that section 2a may start may outlive a cleanup reported as verified,
++on any path: the launcher's own cleanup, the watchdog after it, and the watchdog alone after the launcher is gone. With the
++REAL docker and the pinned judge image (CPU only: no --gpus, --network none), the packet's own run_m0e.sh text runs, from
++its container names and cleanup() through section 2a, under the launcher's own EXIT / signal traps, on a watchdog state
++file written as the launcher writes it; then the REAL shared watchdog (rp_lib.sh, not edited) runs on that state file.
++A docker wrapper passes every call to the real daemon, labels every `run --rm` (so a helper is found whatever its name),
++can make one helper slow (it sleeps before its command, optionally ignoring TERM) and can make `docker rm` a no-op (exit 0)
++or fail (exit 1), for the launcher and the watchdog alike. A case FAILS whenever a labelled container is still listed while
++cleanup_receipt.json says verified or .cleanup_done exists, or the watchdog skips its cleanup on a marker meanwhile.
++  H1  the write-test helper outlives its client timeout (IMG_WRITE 8 s, it sleeps 40 s): refused (2), nothing left, verified
+   H2  the same for the tree-copy helper (IMG_TREE 8 s)
+-  H3  as H1 with `docker rm` a no-op (the helper cannot be removed): the launcher must report cleanup NOT verified (6)
+-  H4  control: no slow helper: section 2a passes (the exact tree), exit 0, nothing left
+-  python3 -I -B serving/m0e_20261110_v19/tests/test_helper_cleanup.py [--packet DIR]   (v17: H1-H3 must fail)
+-Every labelled container is force-removed afterwards and its absence checked. `df -BG --output=avail` is stubbed to 250 GiB
+-(this PC's own free space is not the VM's; section 2a's floors are tested by test_image_section I4 / I9)."""
++  H3  as H1 with `docker rm` a no-op (the helper cannot be removed): exit 6, receipt NOT verified, no .cleanup_done
++  H4  control: no slow helper: section 2a passes (the exact tree), exit 0, verified, nothing left
++  H5  Sol's v18 receipt case: a TERM-ignoring slow helper and a failing `docker rm`: exit 6, receipt false, no marker; then
++      the watchdog at its stage end must not skip ("cleanup already verified") and its own final receipt must be false
++  H6  Sol's v18 gone-launcher case: the launcher is KILLed while the write-test helper runs (no fault): the watchdog's final
++      cleanup must leave nothing, or not report it verified
++  H7  as H6 with `docker rm` failing: the watchdog's receipt false, no marker
++  python3 -I -B serving/m0e_20261110_v19/tests/test_helper_cleanup.py [--packet DIR]
++The last line names the failed cases (expected on v18: H3, H5, H6, H7; on v17: H1, H2, H3, H5, H6, H7). Every labelled
++container is force-removed afterwards (with the real docker) and its absence checked. `df -BG --output=avail` is stubbed to
++250 GiB (this PC's free space is not the VM's; the floors are tested by test_image_section I4 / I9); the real value is
++printed."""
+ import argparse
+ import json
+@@ -18,7 +28,9 @@
+ import secrets
+ import shutil
++import signal
+ import subprocess
+ import sys
+ import tempfile
++import time
+ from pathlib import Path
+ 
+@@ -28,6 +40,8 @@
+ REAL = shutil.which("docker") or "/usr/bin/docker"
+ RESULTS = []
++FAILED = []
+ WRAP = r'''#!/bin/bash
+ if [[ "$1" == rm && -n "${RM_NOOP:-}" ]]; then exit 0; fi
++if [[ "$1" == rm && -n "${RM_FAIL:-}" ]]; then echo "Error response from daemon: injected rm failure" >&2; exit 1; fi
+ if [[ "$1" == run ]]; then
+   shift
+@@ -38,5 +52,8 @@
+     a=(--label "m0e_helper_test=$TOKEN" "${a[@]}")
+     if [[ -n "${SLOW_ON:-}" && " ${a[*]} " == *"$SLOW_ON"* ]]; then
+-      exec "$REAL_DOCKER" run "${a[@]}" "$img" bash -c 'sleep "$0"; exec "$@"' 40 "$@"
++      if [[ -n "${SLOW_TERM:-}" ]]; then
++        exec "$REAL_DOCKER" run "${a[@]}" "$img" bash -c 'trap "" TERM; sleep "$0"; exec "$@"' "${SLOW_S:-40}" "$@"
++      fi
++      exec "$REAL_DOCKER" run "${a[@]}" "$img" bash -c 'sleep "$0"; exec "$@"' "${SLOW_S:-40}" "$@"
+     fi
+   fi
+@@ -49,9 +66,12 @@
+ def check(name, cond, detail=""):
+     RESULTS.append(bool(cond))
++    if not cond:
++        FAILED.append(name.split(" ", 1)[0])
+     print(f"{'OK  ' if cond else 'FAIL'} {name}" + (f"  [{detail}]" if detail else ""), flush=True)
+ 
+ 
+-def labelled(token):
+-    r = subprocess.run([REAL, "ps", "-a", "-q", "--filter", f"label=m0e_helper_test={token}"], capture_output=True, text=True, timeout=30)
++def labelled(token, running=False):
++    r = subprocess.run([REAL, "ps"] + ([] if running else ["-a"]) + ["-q", "--filter", f"label=m0e_helper_test={token}"],
++                       capture_output=True, text=True, timeout=30)
+     return r.stdout.split()
+ 
+@@ -63,4 +83,6 @@
+     body = sh[sh.index('C2B="m0e2b_'):sh.index('echo "[m0e] image and base tree ready')]
+     rel = pkt.relative_to(REPO)
++    # the watchdog state file as the launcher writes it: DOCKER (section 1), RESULTS / SCRATCH / KEEP / TREE (section 2),
++    # CNAME (the body's own line)
+     return ("set -euo pipefail\n" f'cd "{REPO}"\nM0E="{rel}"\nREPO="{REPO}"\n'
+             "source serving/m0_20261104_realprobe/box/rp_lib.sh\nSTART=$(date +%s)\nHARD_END=$(( START + 900 ))\n"
+@@ -68,10 +90,29 @@
+             'IMG_WRITE="${WRITE_CAP:-$IMG_WRITE}"; IMG_TREE="${TREE_CAP:-$IMG_TREE}"\n'
+             f'DOCKER=(docker)\nWD_STATE="{td}/wd_state"; : > "$WD_STATE"\nstop_watchdog() {{ :; }}\nKEEP=0\n'
++            'echo "DOCKER=${DOCKER[*]}" >> "$WD_STATE"\n'
+             f'RESULTS="{td}/res"; TREE="{td}/tree_dir"; SCRATCH="{td}/scratch"; S2B="$SCRATCH/stage2b"\n'
++            "printf 'RESULTS=%s\\nSCRATCH=%s\\nKEEP=%s\\nTREE=%s\\n' \"$RESULTS\" \"$SCRATCH\" \"$KEEP\" \"$TREE\" >> \"$WD_STATE\"\n"
+             'mkdir -p "$TREE/python" "$RESULTS/fetch" "$RESULTS/02b_tiny" "$RESULTS/00_image" "$S2B"\n'
+             + body + "echo SECTION_PASSED\n")
+ 
+ 
+-def run(pkt: Path, name: str, *, slow_on="", rm_noop=False, write_cap="", tree_cap="", want: str):
++def watchdog(td: Path, env: dict, pid: int, start: str) -> str:
++    """The shared watchdog (rp_lib.sh), as the launcher starts it (under set -euo pipefail), on the launcher's state file;
++    its stage end is now and its hard end 20 s away, so it acts once at stage end and once at hard end - 15 s."""
++    w = (f'set -euo pipefail\ncd "{REPO}"\nsource serving/m0_20261104_realprobe/box/rp_lib.sh\n'
++         f'STAGE_END=$(date +%s); HARD_END=$(( STAGE_END + 20 ))\nwatchdog {pid} "{start}" "{td}/wd_state"\n')
++    subprocess.run(["bash", "-c", w], env=env, capture_output=True, text=True, timeout=90)
++    return (td / "res/WATCHDOG.txt").read_text() if (td / "res/WATCHDOG.txt").exists() else ""
++
++
++def proc_start(pid: int) -> str:
++    try:
++        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
++    except (OSError, IndexError):
++        return ""
++
++
++def run(pkt: Path, name: str, *, slow_on="", slow_s="40", slow_term=False, rm_mode="", write_cap="", tree_cap="",
++        kill_launcher=False, then_watchdog=False, want: str):
+     token = secrets.token_hex(6)
+     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
+@@ -84,28 +125,68 @@
+         (bin_ / "df").chmod(0o755)
+         env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "TOKEN": token, "REAL_DOCKER": REAL, "SLOW_ON": slow_on,
+-               "WRITE_CAP": write_cap, "TREE_CAP": tree_cap, "LC_ALL": "C"}
+-        if rm_noop:
+-            env["RM_NOOP"] = "1"
+-        r = subprocess.run(["bash", "-c", script(pkt, td)], env=env, capture_output=True, text=True, timeout=900)
++               "SLOW_S": slow_s, "WRITE_CAP": write_cap, "TREE_CAP": tree_cap, "LC_ALL": "C"}
++        if slow_term:
++            env["SLOW_TERM"] = "1"
++        if rm_mode:
++            env[rm_mode] = "1"
++        rc, out, err, wd = None, "", "", ""
++        if kill_launcher:
++            p = subprocess.Popen(["bash", "-c", script(pkt, td)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
++                                 text=True, start_new_session=True)
++            t0 = time.time()
++            while time.time() - t0 < 90 and not labelled(token, running=True) and p.poll() is None:
++                time.sleep(0.5)
++            seen = bool(labelled(token, running=True))
++            time.sleep(1)
++            start = proc_start(p.pid)
++            try:
++                os.killpg(p.pid, signal.SIGKILL)   # the launcher, its timeout and the docker client: no cleanup, no trap
++            except ProcessLookupError:
++                pass
++            out, err = p.communicate(timeout=60)
++            rc = f"KILLED (helper seen running: {seen})"
++            wd = watchdog(td, env, p.pid, start)
++        else:
++            r = subprocess.run(["bash", "-c", script(pkt, td)], env=env, capture_output=True, text=True, timeout=900)
++            rc, out, err = r.returncode, r.stdout, r.stderr
++            launcher_receipt = json.loads((td / "res/cleanup_receipt.json").read_text()) if (td / "res/cleanup_receipt.json").exists() else {}
++            launcher_marker = (td / "res/.cleanup_done").exists()
++            left_launcher = labelled(token)
++            if then_watchdog:
++                wd = watchdog(td, env, 999999999, "")
+         left = labelled(token)
+-        receipt = {}
+-        if (td / "res/cleanup_receipt.json").exists():
+-            receipt = json.loads((td / "res/cleanup_receipt.json").read_text())
+-        final = (td / "res/00_image/helpers_final.txt").read_text().split("\n") if (td / "res/00_image/helpers_final.txt").exists() else []
+-        # hygiene: every labelled container removed, its absence checked
+-        for c in left:
++        receipt = json.loads((td / "res/cleanup_receipt.json").read_text()) if (td / "res/cleanup_receipt.json").exists() else {}
++        marker = (td / "res/.cleanup_done").exists()
++        # hygiene: every labelled container removed with the real docker, its absence checked
++        for c in labelled(token):
+             subprocess.run([REAL, "rm", "-f", c], capture_output=True, timeout=30)
+         gone = not labelled(token)
+-    false_verified = bool(left) and r.returncode != 6
++    if kill_launcher:
++        launcher_receipt, launcher_marker, left_launcher = {}, False, []
++    # never: a container listed while the receipt says verified or the marker exists (at either point it was read)
++    false_verified = (bool(left) and (receipt.get("verified") is True or marker)) \
++        or (bool(left_launcher) and (launcher_receipt.get("verified") is True or launcher_marker)) \
++        or ("cleanup already verified" in wd and bool(left))
+     if want == "refused_clean":
+-        ok = r.returncode == 2 and not left and receipt.get("verified") is True and "SECTION_PASSED" not in r.stdout
++        ok = rc == 2 and not left and receipt.get("verified") is True and marker and "SECTION_PASSED" not in out
+     elif want == "not_verified":
+-        ok = bool(left) and r.returncode == 6 and any("PRESENT_OR_UNKNOWN" in x for x in final)
++        ok = bool(left) and rc == 6 and receipt.get("verified") is False and not marker
++    elif want == "not_verified_watchdog":
++        ok = bool(left) and rc == 6 and launcher_receipt.get("verified") is False and not launcher_marker \
++            and "cleanup already verified" not in wd and receipt.get("verified") is False and receipt.get("by") == "watchdog" \
++            and not marker
++    elif want == "watchdog_clean":
++        ok = str(rc).startswith("KILLED (helper seen running: True)") and not left and receipt.get("verified") is True \
++            and receipt.get("by") == "watchdog" and marker
++    elif want == "watchdog_not_verified":
++        ok = str(rc).startswith("KILLED (helper seen running: True)") and bool(left) and receipt.get("verified") is False \
++            and receipt.get("by") == "watchdog" and not marker
+     else:  # passes
+-        ok = r.returncode == 0 and "SECTION_PASSED" in r.stdout and not left and receipt.get("verified") is True
++        ok = rc == 0 and "SECTION_PASSED" in out and not left and receipt.get("verified") is True and marker
+     check(name, ok and not false_verified and gone,
+-          {"rc": r.returncode, "left_after_launcher": len(left), "receipt_verified": receipt.get("verified"),
+-           "false_verified": false_verified, "helpers_final": [x for x in final if x], "hygiene_gone": gone,
+-           "err": r.stderr.strip().splitlines()[-1:] if r.stderr.strip() else []})
++          {"rc": rc, "left": len(left), "receipt_by": receipt.get("by"), "receipt_verified": receipt.get("verified"),
++           "marker": marker, "false_verified": false_verified, "hygiene_gone": gone,
++           "watchdog": [ln.split(": ", 1)[-1][:60] for ln in wd.splitlines()],
++           "err": err.strip().splitlines()[-1:] if err.strip() else []})
+ 
+ 
+@@ -118,14 +199,22 @@
+         print(f"IMAGE_ABSENT {IMAGE}")
+         return 2
+-    print(f"packet {pkt.relative_to(REPO)}")
++    real_free = subprocess.run(["df", "-BG", "--output=avail", "/var/tmp"], capture_output=True, text=True).stdout.split()[-1:]
++    print(f"packet {pkt.relative_to(REPO)}; real /var/tmp free: {real_free} (df stubbed to 250G for the launcher text)")
+     run(pkt, "H1 the write-test helper outlives its 8-s client timeout: refused, and no container left", slow_on="/00_image:",
+         write_cap="8", want="refused_clean")
+     run(pkt, "H2 the tree-copy helper outlives its 8-s client timeout: refused, and no container left", slow_on="/tree_dir:",
+         tree_cap="8", want="refused_clean")
+-    run(pkt, "H3 as H1 with docker rm a no-op: the helper stays, and cleanup is NOT verified (exit 6)", slow_on="/00_image:",
+-        write_cap="8", rm_noop=True, want="not_verified")
++    run(pkt, "H3 as H1 with docker rm a no-op: the helper stays: exit 6, receipt NOT verified, no .cleanup_done",
++        slow_on="/00_image:", write_cap="8", rm_mode="RM_NOOP", want="not_verified")
+     run(pkt, "H4 control: no slow helper: section 2a passes, exit 0, verified, nothing left", want="passes")
++    run(pkt, "H5 a TERM-ignoring helper and a failing docker rm: exit 6, receipt false, no marker; the watchdog does not "
++        "skip and its receipt is false", slow_on="/00_image:", slow_s="120", slow_term=True, write_cap="8", rm_mode="RM_FAIL",
++        then_watchdog=True, want="not_verified_watchdog")
++    run(pkt, "H6 the launcher is KILLed while the write-test helper runs: the watchdog alone leaves nothing (verified)",
++        slow_on="/00_image:", slow_s="120", kill_launcher=True, want="watchdog_clean")
++    run(pkt, "H7 as H6 with a failing docker rm: the watchdog's receipt false, no marker", slow_on="/00_image:", slow_s="120",
++        rm_mode="RM_FAIL", kill_launcher=True, want="watchdog_not_verified")
+     n = sum(RESULTS)
+-    print(f"M0E_HELPER_CLEANUP_TESTS {n}/{len(RESULTS)} OK")
++    print(f"M0E_HELPER_CLEANUP_TESTS {n}/{len(RESULTS)} OK" + (f" failed={','.join(FAILED)}" if FAILED else ""))
+     return 0 if n == len(RESULTS) else 1
+ 
+--- v18/tests/test_image_section.py
++++ v19/tests/test_image_section.py
+@@ -7,4 +7,5 @@
+ v18 (Sol's v17 B1): the helpers are named and run by run_helper (a KILL timeout inside the container too), then removed by
+ name and verified gone; the stub daemon takes --name, the inner `timeout`, `rm` and `ps` (I14: a helper still listed).
++v19 (Sol's v18 B1): both helpers run under the stage 2b container's name C2B (the launcher's own C2B line is used).
+ 
+   python3 -I -B serving/m0e_20261110_v19/tests/test_image_section.py --base-pkg <dir>/python/sglang
+@@ -77,5 +78,7 @@
+                                                            "IMG_FREE_GB="))]
+     assert len(head) == 6, head
+-    helpers = sh[sh.index('C2AW="m0e2aw_'):sh.index("stop_fetcher() {")]   # v18: the helper names and functions
++    # v19: the helpers run under the stage 2b name C2B (its own line) through run_helper / helper_gone
++    helpers = next(ln for ln in sh.splitlines() if ln.startswith('C2B="m0e2b_')) + "\n" \
++        + sh[sh.index("helper_gone() {"):sh.index("stop_fetcher() {")]
+     return ("set -euo pipefail\n" f'cd "{REPO}"\nM0E="{REL}"\nREPO="{REPO}"\n'
+             'source serving/m0_20261104_realprobe/box/rp_lib.sh\nHARD_END=$(( $(date +%s) + 3600 ))\n'
+--- v18/tests/test_operator_paths.py
++++ v19/tests/test_operator_paths.py
+@@ -12,6 +12,9 @@
+   v18 (Sol's v17 QA): P1 runs the preflight's disk-floor block, which sums the floors of every path on one filesystem (B2,
+   incl. Sol's mixed-device case); B5 adds the two section 2a helper containers to the session's inspection (B1).
++  v19 (Sol's v18 QA): the helpers run under the stage 2b name (container_2b), so session.py is v17's again and v18's B5g-B5j
++  (separate helper names) are gone; B5g: a record without container_2b (a section 2a refusal) -> 90. P1b's Docker root is
++  a real directory (the block canonicalizes every path); P1c: real devices and a real symlinked Docker root (B2).
+   M0E_SESSION_PACKET / M0E_PREFLIGHT_PACKET=<packet dir> run B5 / P1 against another packet's session.py /
+-  remote_preflight.sh (the fail-first on v17: its B5g-B5j and P1 cases must fail).
++  remote_preflight.sh (the fail-first: on v17 its P1b Sol's-v17 case, on v18 its P1c Sol's-v18 case must fail).
+   python3 -I -B serving/m0e_20261110_v19/tests/test_operator_paths.py"""
+ import ast
+@@ -100,7 +103,5 @@
+     shaped = {"verified": True, "by": "launcher", "container": c2b, "container_absent": True,
+               "scratch": "/var/tmp/m0e_weights_Kq7Zp2_absent", "scratch_absent": True, "checked_utc": "2026-11-06T08:11:40Z"}
+-    w2a, t2a = "m0e2aw_1601499_1793952441", "m0e2at_1601499_1793952441"   # v18: the section 2a helpers, same launcher pid
+-    env2b = ["utc=20261106T080721Z", "start_epoch=1793952441", f"container_2b={c2b}", f"container_2a_write={w2a}",
+-             f"container_2a_tree={t2a}"]
++    env2b = ["utc=20261106T080721Z", "start_epoch=1793952441", f"container_2b={c2b}"]
+     cases = [
+         ("B5a a stage 2b negative (real-shaped receipt: the stage 2b container, stage 3 never ran), daemon: absent -> the "
+@@ -117,13 +118,8 @@
+         ("B5f a receipt container the launcher never recorded (batch_env names another) -> refused, 90",
+          {**shaped, "container": "m0e_999_1793953300"}, env2b + [f"container={c3}"], [], "0", ("90", "")),
+-        # v18 (Sol's v17 B1): the section 2a helpers are part of the inspection
+-        ("B5g v18: a stage 2b negative whose write-test helper is still listed by the daemon -> CLEANUP_NOT_VERIFIED, 90",
+-         shaped, env2b, [w2a], "20", ("90", "CLEANUP_NOT_VERIFIED")),
+-        ("B5h v18: stage 3 ran but the tree-copy helper is still listed -> CLEANUP_NOT_VERIFIED, 90",
+-         {**shaped, "container": c3}, env2b + [f"container={c3}"], [t2a], "0", ("90", "CLEANUP_NOT_VERIFIED")),
+-        ("B5i v18: batch_env without the helper names (a v17 launcher's record) -> refused, 90",
+-         shaped, env2b[:3], [], "20", ("90", "")),
+-        ("B5j v18: a helper name of another launcher pid -> refused, 90",
+-         shaped, env2b[:3] + ["container_2a_write=m0e2aw_999_1793952441", f"container_2a_tree={t2a}"], [], "20", ("90", "")),
++        # v19 (Sol's v18 B1): section 2a's helpers carry container_2b's name, so B5c / B5d cover a helper still listed;
++        # a section 2a refusal ends before batch_env.txt names container_2b: the inspection cannot run and fails closed
++        ("B5g v19: a record without container_2b (the launcher stopped in section 2a) -> refused, 90",
++         shaped, ["utc=20261106T080721Z"], [], "2", ("90", "")),
+     ]
+     for name, rec, envl, present, lrc, (want_rc, want_err) in cases:
+@@ -226,10 +222,12 @@
+             bin_, cwd = Path(td) / "bin", Path(td) / "repo"
+             bin_.mkdir(); cwd.mkdir()
+-            paths = ["/var/tmp", str(cwd.resolve()), "/tmp", "/var/lib/docker-alt"]
++            droot = Path(td).resolve() / "docker-alt"   # v19: a real directory (the block canonicalizes every path)
++            droot.mkdir()
++            paths = ["/var/tmp", str(cwd.resolve()), "/tmp", str(droot)]
+             devmap = "\n".join(f"{q} {ord(d)}" for q, d in zip(paths, devs) if d != "X")
+             freemap = "\n".join(f"{ord(d)} {v}" for d, v in free.items())
+             (Path(td) / "dev").write_text(devmap + "\n")
+             (Path(td) / "free").write_text(freemap + "\n")
+-            stub(bin_, "docker", '[[ "$1 $2" == "info --format" ]] && echo /var/lib/docker-alt; exit 0\n')
++            stub(bin_, "docker", f'[[ "$1 $2" == "info --format" ]] && echo {droot}; exit 0\n')
+             stub(bin_, "sudo", '[[ "$1" == -n ]] && shift; exec "$@"\n')
+             stub(bin_, "stat", f'p="${{@: -1}}"; d=$(awk -v p="$p" \'$1==p{{print $2}}\' {td}/dev); [[ -n "$d" ]] || exit 1; echo "$d"\n')
+@@ -240,4 +238,35 @@
+                                env={"PATH": f"{bin_}:/usr/bin:/bin"}, capture_output=True, text=True, timeout=30)
+         check(f"P1b disk floors: {name}", ("BLOCK_PASSED" in r.stdout) == want, (r.returncode, r.stdout.strip()[-160:]))
++    # v19 (Sol's v18 B2): the REAL stat and readlink, a REAL symlink from this filesystem to another one (/dev/shm); only df's
++    # free bytes are synthetic, looked up by the device of the path df is given, followed as df follows it (stat -L).
++    td0 = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()).resolve()
++    shm = Path("/dev/shm")
++    if not shm.is_dir() or os.stat(shm).st_dev == os.stat(td0).st_dev:
++        check("P1c precondition: /dev/shm is a directory on another filesystem than TMPDIR", False, str(td0))
++        return
++    for name, target_free, other_free, exists, want in (
++            ("Sol's v18 B2 case: Docker's root a symlink to another filesystem with 200 GiB; the link's own filesystem "
++             "(/var/tmp, the repo) 6 GiB -> refused", 200 * G, 6 * G, True, False),
++            ("the same layout, 200 GiB on every filesystem -> passes", 200 * G, 200 * G, True, True),
++            ("the same layout, the symlink's target filesystem 40 GiB (Docker needs 45), 200 elsewhere -> refused",
++             40 * G, 200 * G, True, False),
++            ("Docker's root does not exist -> refused", 200 * G, 200 * G, False, False)):
++        with tempfile.TemporaryDirectory(dir=str(td0)) as td:
++            tdp = Path(td).resolve()
++            bin_, cwd = tdp / "bin", tdp / "repo"
++            bin_.mkdir(); cwd.mkdir()
++            link = tdp / "docker-link"
++            if exists:
++                link.symlink_to(shm)
++            (tdp / "free").write_text(f"{os.stat(shm).st_dev} {target_free}\n")
++            stub(bin_, "docker", f'[[ "$1 $2" == "info --format" ]] && echo {link}; exit 0\n')
++            stub(bin_, "sudo", '[[ "$1" == -n ]] && shift; exec "$@"\n')
++            stub(bin_, "df", f'p="${{@: -1}}"; d=$(stat -L -c %d "$p" 2>/dev/null) || exit 1; '
++                             f'f=$(awk -v d="$d" \'$1==d{{print $2}}\' {tdp}/free); f="${{f:-{other_free}}}"; '
++                             f'echo "Filesystem 1-blocks Used Available Capacity Mounted"; echo "/dev/x 1 1 $f 1% /x"\n')
++            r = subprocess.run(["bash", "-c", "set -euo pipefail\nDOCKER=(docker)\n" + block + "\necho BLOCK_PASSED"], cwd=cwd,
++                               env={"PATH": f"{bin_}:/usr/bin:/bin"}, capture_output=True, text=True, timeout=30)
++        check(f"P1c disk floors, real devices: {name}", ("BLOCK_PASSED" in r.stdout) == want,
++              (r.returncode, r.stdout.strip()[-200:]))
+ 
+ 
+--- v18/tests/test_stop_plan.py
++++ v19/tests/test_stop_plan.py
+@@ -343,5 +343,5 @@
+     # v18 (Sol's v17 B1): each of the two helpers is followed by helper_gone, at most 5 x (rm 20 + ps 10 + 1 s)
+     gone = sh[sh.index("helper_gone() {"):sh.index("run_helper() {")]
+-    n_help = sec.count('run_helper "$C2AW"') + sec.count('run_helper "$C2AT"')
++    n_help = sec.count('run_helper "$C2B" ')   # v19: both helpers under the stage 2b name; cleanup() is v17's again
+     per_gone = 5 * (20 + 10 + 1) if ("for i in 1 2 3 4 5; do" in gone and 'clip 20' in gone and 'clip 10' in gone) else 10**6
+     worst = n_insp * img["IMG_INSPECT"] + img["IMG_PULL"] + img["IMG_WRITE"] + img["IMG_TREE"] + img["IMG_TREE_MD5"] + 60 + 60 \
+@@ -353,5 +353,6 @@
+           not unbounded and n_insp == 3 and n_help == 2 and 300 + worst + 120 < 1050 + c.LAUNCH_WINDOW - 960
+           and 'timeout --signal=KILL "$s" "${DOCKER[@]}" run --rm --pull=never --network none --name "$name"' in sh
+-          and 'timeout --signal=KILL $(( s - 5 )) "$@"' in sh, (worst, n_insp, n_help, unbounded[:3], img))
++          and 'timeout --signal=KILL $(( s - 5 )) "$@"' in sh and "helper_gone" not in sh[sh.index("cleanup() {"):sh.index("on_signal()")],
++          (worst, n_insp, n_help, unbounded[:3], img))
+ 
+     env = c.envelope()

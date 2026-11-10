@@ -1,0 +1,230 @@
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   P0 a complete clean run (stock deterministic, all 15 turns identical in every pair): want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   P1 stock-vs-stock mismatch recorded correctly (10 of 12); patched vs stock_a 12 >= 10: PASS: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 FAIL (output match: FAIL; not agreement evidence)
+OK   N7 patched below stock's self-agreement (vs stock_a 8 < 12): FAIL, counts recorded: want STAGE 2 FAIL naming 'patched-vs-stock_a 8 < stock-vs-stock 12'  [got STAGE 2 FAIL rc 1, output match FAIL: agreement: c4: patched-vs-stock_a 8 < stock-vs-stock 12 (of 12 turns)]
+STAGE 2 PASS (output match: not informative; not agreement evidence)
+OK   Z0 0 >= 0 (stock 0 of 3 and 0 of 12, patched 0): STAGE 2 PASS on the other conditions, labelled NOT INFORMATIVE at both loads and not agreement evidence; both counts recorded: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match not informative: ]
+STAGE 2 PASS (output match: c1 pass; c4 not informative; not agreement evidence)
+OK   Z1 stock 0 of 12 but patched matches stock_a on 5: still NOT INFORMATIVE at c4; STAGE 2 PASS, labelled: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 not informative: ]
+STAGE 2 FAIL (output match: FAIL; not agreement evidence)
+OK   CF a chance failure (stock 3 of 12, patched vs stock_a 2): FAIL as written, both counts recorded: want STAGE 2 FAIL naming 'patched-vs-stock_a 2 < stock-vs-stock 3 (of 12 turns)'  [got STAGE 2 FAIL rc 1, output match FAIL: agreement: c4: patched-vs-stock_a 2 < stock-vs-stock 3 (of 12 turns)]
+STAGE 2 FAIL (output match: FAIL; not agreement evidence)
+OK   CF1 stock 1 of 12, patched vs stock_a 0: FAIL as written (not informative is exactly 0): want STAGE 2 FAIL naming 'patched-vs-stock_a 0 < stock-vs-stock 1 (of 12 turns)'  [got STAGE 2 FAIL rc 1, output match FAIL: agreement: c4: patched-vs-stock_a 0 < stock-vs-stock 1 (of 12 turns)]
+STAGE 2 FAIL (output match: no comparison; not agreement evidence)
+OK   N1 a server that never gets healthy: want STAGE 2 FAIL naming 'never healthy within 900'  [got STAGE 2 FAIL rc 1, output match no comparison: server: stock_a: never healthy within 900.0 s (sealed maximum 900 s) | client: stock_a c1: client not run | client: stock_a c4: client not run | package: stock_a: no package proof (server never reached the clients?) | agreement: c1: an ids file is missing or m]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N1b a server that exits before it is healthy: want STAGE 2 FAIL naming 'exited with 1 before it was healthy'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: server: stock_b: the server exited with 1 before it was healthy | client: stock_b c1: client not run | client: stock_b c4: client not run | package: stock_b: no package proof (server never reached the clients?)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N2 a dropped connection: want STAGE 2 FAIL naming 'RemoteDisconnected'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: client: stock_b c4: client exit 1 | turns: stock_b c4: turn (2, 1): RemoteDisconnected: Remote end closed connection without response | turns: stock_b c4: completed turns [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 2), (3, 0), (3, 1), (3, 2)] ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N3 11 of 12 turns (with exit 0): want STAGE 2 FAIL naming 'completed turns'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: turns: patched c4: completed turns [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2), (3, 0), (3, 1)] != the planned 12 | client: patched c4: summary ['11 of 12 turns ok, 0 bad, 2420 tokens in '] != '12 of 12 turns ok, 0 bad, 2640 tokens']
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N4 a wrong turn length (219 tokens): want STAGE 2 FAIL naming 'turns not of 220 tokens'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: turns: stock_a c1: turns not of 220 tokens: {(0, 1): 219} | ids: stock_a c1: turn 0.1 is not 220 token ids in [0, 8192)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N4b saved ids shorter than 220 although the client line says 220: want STAGE 2 FAIL naming 'is not 220 token ids'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: ids: stock_b c4: turn 0.0 is not 220 token ids in [0, 8192)]
+STAGE 2 FAIL (output match: no comparison; not agreement evidence)
+OK   N5 a missing ids file: want STAGE 2 FAIL naming 'ids file missing'  [got STAGE 2 FAIL rc 1, output match no comparison: ids: patched c1: ids file missing or not a JSON object | agreement: c1: an ids file is missing or malformed; no comparison]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N6 the patched arm actually running stock code (its server maps the image's package): want STAGE 2 FAIL naming 'mapped no file of its expected package'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: the server mapped no file of its expected package /var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang | package: patched: the server mapped files of the other package /sgl-workspace/sglang/python/sglang: ['/sgl-workspace/sglang/python/s]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N6b the overlay holds 297e54fd's (stock) bytes of a patched file: want STAGE 2 FAIL naming 'overlay srt/layers/muse_spark/muse_spark_nvfp4_moe.py md5'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: overlay srt/layers/muse_spark/muse_spark_nvfp4_moe.py md5 6d1485fb472a4ebdc251bd040b5ab474 != tree_m0e 7c4e82a8d353e171ec2506fbf3ea8bf1]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N6c a stock arm that maps the overlay: want STAGE 2 FAIL naming 'files of the other package'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: the server mapped files of the other package /var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang: ['/var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang/srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so'] ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N6d a stock server with the overlay on PYTHONPATH: want STAGE 2 FAIL naming 'stock must have none'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: process 101 (python3 -m sglang.launch_server --model-) has PYTHONPATH '/var/tmp/m0e_weights_abc123/stage2b/overlay/python' (stock must have none)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N6f a server mapping a third sglang package: want STAGE 2 FAIL naming 'another sglang package'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: the server mapped files of another sglang package (neither root): ['/opt/sglang/lib/python3.12/site-packages/sglang/srt/mem_cache/x.so'] | package: stock_b: the aggregate mapped_package_files disagree with the raw maps: only in the aggregate ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N6e the image package already holds M0e's new files: want STAGE 2 FAIL naming 'has the new file'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: the image package has the new file srt/layers/moe/muse_spark_wgs/admission.py (stock must not)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N8 a missing summary line: want STAGE 2 FAIL naming 'want exactly one per-rank summary'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: log: patched: want exactly one per-rank summary '[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)', found []]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N8b a duplicated summary line: want STAGE 2 FAIL naming 'want exactly one per-rank summary'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: log: patched: want exactly one per-rank summary '[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)', found ['[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: preconditi]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N9 a surprise fast layer: want STAGE 2 FAIL naming 'SURPRISE FAST LAYER'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: log: SURPRISE FAST LAYER on tiny: M0e cannot take the fast path here (_check_ep refuses 32 global experts); this is a failure to explain, not a pass: ['[2026-11-06 01:00:20] [fast-moe] experts@0: fast path, prmt=1 sc6=1, build 84.0s, repack+verify 0.20s, check]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N10 every layer stock, but for another reason than _check_ep: want STAGE 2 FAIL naming 'want 2 per-layer refusals by _check_ep'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: log: patched: want 2 per-layer refusals by _check_ep, found 0 | log: patched: unexpected [fast-moe] lines (another reason, an import or preparation failure): ['[2026-11-06 01:00:20] [fast-moe] experts@0: stock Marlin (AdmissionRejected: needs an SM90 device (t]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N10b an M0e import failure in the patched log: want STAGE 2 FAIL naming 'unexpected [fast-moe] lines'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: log: patched: unexpected [fast-moe] lines (another reason, an import or preparation failure): ['[2026-11-06 01:00:19] [fast-moe] import failed; stock Marlin']]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N11 a stock server printing [fast-moe] lines: want STAGE 2 FAIL naming 'it ran patched code'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: log: stock_b: a stock server printed [fast-moe] lines (it ran patched code): ['[2026-11-06 01:00:21] [fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)']]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N12 verify_tiny not PASS: want STAGE 2 FAIL naming 'verify_tiny'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: setup: verify_tiny exit 1 | setup: verify_tiny did not print 'verify_tiny: PASS']
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N13 the overlay refused (image package differs from 297e54fd): want STAGE 2 FAIL naming 'overlay not OK'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: setup: overlay exit 1 | schema: overlay not OK: overlay.json: overlay_pkg: unexpected field 'overlay_pkg' (the producer does not write it) | schema: overlay not OK: overlay.json: so_image: unexpected field 'so_image' (the producer does not write it) | schema: ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N13b the overlay's .so files are not the image's: want STAGE 2 FAIL naming 'bundled .so'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: setup: the overlay's bundled .so files are not exactly the image's | package: stock_a: mapped srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so md5 11111111111111111111111111111111 is not the image's (not in the image's .so inventory)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N14 client.py is not the pinned bytes: want STAGE 2 FAIL naming 'client.py md5'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: setup: serving/tools/tiny_muse/client.py md5 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is not the pinned 9d00f2b16c7a908e235ef6e8e4b593c2]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N15 the tiny model changed during stage 2b: want STAGE 2 FAIL naming 'tiny model changed'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: model: the tiny model changed (or was not listed) between the first arm and the teardown]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N15b the tiny model dir has an unplanned file: want STAGE 2 FAIL naming 'tiny model files'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: model: tiny model files ['config.json', 'extra.bin', 'generation_config.json', 'hf_quant_config.json', 'model.safetensors', 'processor_config.json', 'special_tokens_map.json', 'tokenizer.json', 'tokenizer_config.json'] != ['config.json', 'generation_config.jso]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N16 handoff: GPU memory still used after the teardown: want STAGE 2 FAIL naming 'GPU not free'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: handoff: GPU not free: 70000 MiB, apps []]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N16 handoff: the stage 2b container still present: want STAGE 2 FAIL naming 'container present'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: handoff: stage 2b container present or unknown: True]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N16 handoff: an SGLang process still alive: want STAGE 2 FAIL naming 'SGLang processes alive'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: handoff: SGLang processes alive after the teardown: [{'pid': 7, 'cmdline': 'sglang::scheduler'}]]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N16 handoff: host memory still held (a left-behind 133-GB host KV pool): want STAGE 2 FAIL naming 'MemAvailable'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: handoff: MemAvailable 66000 MiB < 180000]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N16 handoff: the tiny model and overlay still on disk: want STAGE 2 FAIL naming 'scratch'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: handoff: the stage 2b scratch (tiny model, overlay) is still present]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N16b no handoff record: want STAGE 2 FAIL naming 'no handoff record'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: handoff: no handoff record after the teardown]
+STAGE 2 FAIL (output match: no comparison; not agreement evidence)
+OK   N17 an arm not run: want STAGE 2 FAIL naming 'not_run'  [got STAGE 2 FAIL rc 1, output match no comparison: not_run: patched: not run: arm stock_b failed its stage 2b checks | agreement: c1: an ids file is missing or malformed; no comparison | agreement: c4: an ids file is missing or malformed; no comparison]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N18 a server not stopped (a process of its session left): want STAGE 2 FAIL naming 'server not stopped'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: hygiene: stock_a: server not stopped: {'term_sent': True, 'killed': False, 'left': [4242], 'seconds': 6.0, 'server_rc': 0}]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N18b a server not started fresh (port already answering): want STAGE 2 FAIL naming 'not started fresh'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: hygiene: stock_b: not started fresh: port open True, GPU used 4 MiB]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N19 a client run killed by its timeout: want STAGE 2 FAIL naming 'client exit timeout'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: client: stock_a c4: client exit timeout | client: stock_a c4: no 'server ok: HTTP 200' line | turns: stock_a c4: completed turns [] != the planned 12 | client: stock_a c4: summary [] != '12 of 12 turns ok, 0 bad, 2640 tokens']
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N20 an unplanned turn in the ids file: want STAGE 2 FAIL naming 'ids keys'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: ids: stock_b c4: ids keys ['0.0', '0.1', '0.2', '1.0', '1.1', '1.2', '2.0', '2.1', '2.2', '3.0', '3.1', '3.2', '4.0'] != ['0.0', '0.1', '0.2', '1.0', '1.1', '1.2', '2.0', '2.1', '2.2', '3.0', '3.1', '3.2']]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N21 a client command that is not STAGES.md's: want STAGE 2 FAIL naming 'is not STAGES.md's'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: client: stock_a c1: command ['python3', '-I', 'serving/tools/tiny_muse/client.py', '--concurrency', '2', '--turns', '3', '--save-ids', '/run/user/1000/dev-job/d22c302a1f9f/tmpaubpsmp7/02b_tiny/stock_a/ids_c1.json'] is not STAGES.md's]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N22 a non-pinned launcher (the test-only option used in production): want STAGE 2 FAIL naming 'not the pinned launch_tiny.sh'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: server: patched: launcher tests/fake_launch.sh 8992c58901069dd24332dd80dc7eca00 is not the pinned launch_tiny.sh]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N23 the patched arm started without the overlay's PYTHONPATH: want STAGE 2 FAIL naming 'PYTHONPATH given'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: PYTHONPATH given None, want '/var/tmp/m0e_weights_abc123/stage2b/overlay/python']
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   N24 an arm with no record at all: want STAGE 2 FAIL naming 'no arm record'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: server: stock_a: no arm record (driver exit missing)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K1 Sol: the patched scheduler's PYTHONPATH /wrong/python: want STAGE 2 FAIL naming 'PYTHONPATH '/wrong/python''  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: renamed worker 143 (sglang::scheduler) PYTHONPATH '/wrong/python' != '/var/tmp/m0e_weights_abc123/stage2b/overlay/python']
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K2 Sol: the patched scheduler's maps unreadable: want STAGE 2 FAIL naming 'maps unreadable'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: process 143: maps unreadable | package: patched: the aggregate mapped_package_files disagree with the raw maps: only in the aggregate ['/var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang/srt/mem_cache/rust_tree_core/rust_tree_core.cpyt]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K3 Sol: a stock arm's mapped TreeCore md5 wrong: want STAGE 2 FAIL naming 'is not the image's'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: mapped srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so md5 00000000000000000000000000000000 is not the image's]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K4 T3: a stock renamed worker carrying the overlay PYTHONPATH: want STAGE 2 FAIL naming 'stock must have none'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: process 143 (sglang::scheduler) has PYTHONPATH '/var/tmp/m0e_weights_abc123/stage2b/overlay/python' (stock must have none)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K4b T3: a stock detokenizer carrying any PYTHONPATH: want STAGE 2 FAIL naming 'stock must have none'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: process 144 (sglang::detokenizer) has PYTHONPATH '/somewhere' (stock must have none)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K5 the aggregate claims the overlay .so but no process maps it: want STAGE 2 FAIL naming 'aggregate'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: the aggregate mapped_package_files disagree with the raw maps: only in the aggregate ['/var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang/srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so'], only in the maps []
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K5b a raw map the aggregate omits (the patched scheduler also maps the image's .so): want STAGE 2 FAIL naming 'aggregate'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: the aggregate mapped_package_files disagree with the raw maps: only in the aggregate [], only in the maps ['/sgl-workspace/sglang/python/sglang/srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so'] | package: patched: ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K6 no sglang::scheduler process (its .so mapped by the launcher process instead): want STAGE 2 FAIL naming 'sglang::scheduler'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: want exactly one sglang::scheduler process, found 0]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K6b two sglang::scheduler processes: want STAGE 2 FAIL naming 'sglang::scheduler'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: want exactly one sglang::scheduler process, found 2]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K7 a process whose command line was unreadable: want STAGE 2 FAIL naming 'command line unreadable'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: process 144: command line unreadable]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K7b a process whose environment was unreadable: want STAGE 2 FAIL naming 'environment unreadable'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: process 144: environment unreadable]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K9 the patched scheduler maps the image's TreeCore (raw maps and aggregate agree): want STAGE 2 FAIL naming 'sglang::scheduler'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: the server mapped no file of its expected package /var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang | package: patched: the server mapped files of the other package /sgl-workspace/sglang/python/sglang: ['/sgl-workspace/sglang/python/s]
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K8 control: a patched renamed worker whose environment does show the overlay path: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K10 Kimi: the stock_b scheduler's pythonpath key absent (not an explicit null): want STAGE 2 FAIL naming 'no pythonpath field'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: arm.json: proof.processes[2].pythonpath: no pythonpath field (incomplete record)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K11 Kimi: the patched scheduler's pythonpath key absent (not the recorded None): want STAGE 2 FAIL naming 'no pythonpath field'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: proof.processes[2].pythonpath: no pythonpath field (incomplete record)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K12 Kimi: the scheduler maps another bundled .so but no TreeCore .so: want STAGE 2 FAIL naming 'TreeCore'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: the sglang::scheduler process maps no TreeCore .so (srt/mem_cache/rust_tree_core) of its expected package /var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang]
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K12b control: another bundled .so mapped beside the TreeCore .so: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K13 sweep: a tree file's image md5 key absent (it would read as 'the image lacks the new file'): want STAGE 2 FAIL naming 'no image md5 field'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: arm.json: proof.tree_m0e_files['srt/layers/moe/muse_spark_wgs/admission.py'].image: no image md5 field (incomplete record)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K14 sweep: a stock arm record without its pythonpath_given key: want STAGE 2 FAIL naming 'no pythonpath_given field'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: arm.json: pythonpath_given: no pythonpath_given field (incomplete record)]
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K15 control: explicit None pythonpath on every stock process and on the patched renamed workers: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K16 Kimi: the patched arm's pythonpath_given is False: want STAGE 2 FAIL naming 'PYTHONPATH given'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: pythonpath_given: PYTHONPATH given False is not an absolute path or null]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K17 Kimi: the patched arm's pythonpath_given is an empty string: want STAGE 2 FAIL naming 'PYTHONPATH given'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: pythonpath_given: PYTHONPATH given '' is not an absolute path or null]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K18 the patched arm's pythonpath_given is a list holding the overlay path (not a str): want STAGE 2 FAIL naming 'PYTHONPATH given'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: pythonpath_given: PYTHONPATH given ['/var/tmp/m0e_weights_abc123/stage2b/overlay/python'] is not an absolute path or null]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K19 control: a stock arm's pythonpath_given is an empty string: want STAGE 2 FAIL naming 'PYTHONPATH given'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: arm.json: pythonpath_given: PYTHONPATH given '' is not an absolute path or null]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K20 sweep: a patched python process records its PYTHONPATH as a list (not a str): want STAGE 2 FAIL naming 'PYTHONPATH'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: proof.processes[0].pythonpath: PYTHONPATH ['/var/tmp/m0e_weights_abc123/stage2b/overlay/python'] is not a str or null]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K21 sweep: the overlay record's ok is the string 'false' (truthy, not True): want STAGE 2 FAIL naming 'overlay not OK'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: schema: overlay not OK: overlay.json: ok: ok 'false' is not exactly false | schema: overlay not OK: overlay.json: error: no error field (incomplete record) | schema: overlay not OK: overlay.json: overlay_pkg: unexpected field 'overlay_pkg' (the producer does n]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   K22 sweep: so_image and so_overlay are equal lists, not {path: md5} dicts: want STAGE 2 FAIL naming 'bundled .so'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: schema: overlay not OK: overlay.json: so_image: the overlay's bundled .so files ['srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so'] is not a {a .so path relative to the package: a 32-hex md5} object with at least 1 entries | schema:]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J1 Sol v6-5 unlisted_so_missing_md5: an unlisted .so mapped by the patched scheduler, its md5 key absent: want STAGE 2 FAIL naming 'md5'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: proof.mapped_package_files[1].md5: no md5 field (incomplete record)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J1b the same unlisted .so with md5 null (the producer's None for an unreadable file): want STAGE 2 FAIL naming 'not in the image's .so inventory'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: mapped srt/rust_extensions/unlisted.so md5 None is not the image's (not in the image's .so inventory)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J1c the same unlisted .so with a valid md5 (still not in the image's .so inventory): want STAGE 2 FAIL naming 'not in the image's .so inventory'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: mapped srt/rust_extensions/unlisted.so md5 77777777777777777777777777777777 is not the image's (not in the image's .so inventory)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J2 Sol v6-5 so_digest_missing: the TreeCore digest null in both setup inventories and every mapped record: want STAGE 2 FAIL naming 'bundled .so'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: schema: overlay not OK: overlay.json: so_image['srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so']: the overlay's bundled .so md5 None is not a 32-hex md5 | schema: overlay not OK: overlay.json: so_overlay['srt/mem_cache/rust_tree_co]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J3 Sol v6-5 client_rc_boolean: the patched c1 client rc is false: want STAGE 2 FAIL naming 'client exit'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: clients.c1.rc: client exit False is not an int or exactly 'timeout']
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J4 Sol v6-5 overlay_count_boolean: the overlay's compare_error_count is false: want STAGE 2 FAIL naming 'compare_error_count'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: schema: overlay not OK: overlay.json: compare_error_count: compare_error_count False is not an int >= 0 <= 0 | package: stock_a: mapped srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so md5 11111111111111111111111111111111 is not the ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J5 Sol v6-5 negative_gpu_memory: the patched arm's post-stop GPU memory is -1 MiB: want STAGE 2 FAIL naming 'gpu_used_mib'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: after.gpu_used_mib: gpu_used_mib -1 is not an int >= 0 or null]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J6 a duplicate JSON key in an arm record: want STAGE 2 FAIL naming 'duplicate JSON key'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: arm.json: unreadable or not strict JSON (DuplicateKey: duplicate JSON key 'pythonpath_given')]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J7 a duplicate JSON key in the overlay record: want STAGE 2 FAIL naming 'duplicate JSON key'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: schema: overlay not OK: overlay.json: unreadable or not strict JSON (DuplicateKey: duplicate JSON key 'ok') | package: stock_a: mapped srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so md5 11111111111111111111111111111111 is not the i]
+STAGE 2 FAIL (output match: no comparison; not agreement evidence)
+OK   J8 a duplicate JSON key in an ids file: want STAGE 2 FAIL naming 'duplicate JSON key'  [got STAGE 2 FAIL rc 1, output match no comparison: ids: patched c4: ids_c4.json: unreadable or not strict JSON (DuplicateKey: duplicate JSON key '1.1') | agreement: c4: an ids file is missing or malformed; no comparison]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J9 a duplicate JSON key in the handoff record: want STAGE 2 FAIL naming 'duplicate JSON key'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: handoff: handoff: handoff.json: unreadable or not strict JSON (DuplicateKey: duplicate JSON key 'scratch_present')]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J10 a key the producer does not write, in an arm record: want STAGE 2 FAIL naming 'unexpected field'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: arm.json: ok: unexpected field 'ok' (the producer does not write it)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J11 a tools_md5.txt line that is not md5sum output: want STAGE 2 FAIL naming 'malformed line'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: listing: tools_md5.txt: malformed line 'OK all tools pinned']
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J12 a tiny model listing that names a file twice: want STAGE 2 FAIL naming 'listed twice'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: listing: tiny_md5_before.txt: config.json listed twice]
+STAGE 2 FAIL (output match: no comparison; not agreement evidence)
+OK   J13 a token id written as true in an ids file: want STAGE 2 FAIL naming 'token ids'  [got STAGE 2 FAIL rc 1, output match no comparison: ids: stock_a c1: ids_c1.json: ['0.0']: token ids [True, 1914, 122, 1485, 572, 1375, 1612, 5810, 3879, 285, 504, 259, 5670, 7933, 7594, 2... is not a list or null | agreement: c1: an ids file is missing or malformed; no comparison]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J14 a process pid of 0: want STAGE 2 FAIL naming 'pid'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: arm.json: proof.processes[3].pid: pid 0 is not an int >= 1]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J15 health_s written as the int 87 (the producer writes round(seconds, 1), a float): want STAGE 2 FAIL naming 'health_s'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_b: arm.json: health_s: health_s 87 is not a finite float > 0.0]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J16 the handoff's gpu_used_mib false (the producer writes an int or null): want STAGE 2 FAIL naming 'gpu_used_mib'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: handoff: handoff: handoff.json: gpu_used_mib: gpu_used_mib False is not an int >= 0 or null]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J17 a process's maps not sorted and unique (the producer writes sorted(set)): want STAGE 2 FAIL naming 'not sorted and unique'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: proof.processes[2].mapped: mapped: not sorted and unique]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J18 the overlay's so_image digest is an uppercase md5: want STAGE 2 FAIL naming 'bundled .so'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: schema: overlay not OK: overlay.json: so_image['srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so']: the overlay's bundled .so md5 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' is not a 32-hex md5 | package: stock_a: mapped srt/mem_cache/rust_tr]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J19 the patched arm's tree record lacks its overlay md5 key: want STAGE 2 FAIL naming 'no overlay md5 field'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: proof.tree_m0e_files['srt/environ.py'].overlay: no overlay md5 field (incomplete record)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   J20 an arm record with health_s null but no reason (neither an exit nor the health window): want STAGE 2 FAIL naming 'never_healthy_within_s'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: arm.json: clients.c1: unexpected field 'c1' (the producer does not write it) | package: stock_a: arm.json: clients.c4: unexpected field 'c4' (the producer does not write it) | package: stock_a: arm.json: never_healthy_within_s: no never_healt]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H1 Sol v8-3: healthy at 901 s with the record's own cap 902 s (above the sealed 900 s): want STAGE 2 FAIL naming 'caps.health_s'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: caps.health_s: health_s 902.0 is not a finite float >= 60.0 <= 900.0]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H2 control: healthy at 901 s with cap 900 s: want STAGE 2 FAIL naming 'never healthy within 900'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: server: patched: never healthy within 900.0 s (sealed maximum 900 s)]
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H3 control: healthy at 87 s with cap 900 s: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H4 control: a launcher-clipped window, healthy at 59 s with cap 60 s: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H5 control: a launcher-clipped window, healthy at 61 s with cap 60 s: want STAGE 2 FAIL naming 'never healthy within 60'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: server: patched: never healthy within 60.0 s (sealed maximum 900 s)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H6 a cap of 59 s (below the launcher's 60-s minimum), healthy at 50 s: want STAGE 2 FAIL naming 'caps.health_s'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: caps.health_s: health_s 59.0 is not a finite float >= 60.0 <= 900.0]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H7 a cap of 899.5 s (not the launcher's whole seconds), healthy at 87 s: want STAGE 2 FAIL naming 'whole number'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: caps.health_s: health_s: not a whole number of seconds]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H8 a cap of 1000 s, healthy at 950 s: want STAGE 2 FAIL naming 'caps.health_s'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: caps.health_s: health_s 1000.0 is not a finite float >= 60.0 <= 900.0]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H9 the record's client cap 61 s (the launcher passes 60): want STAGE 2 FAIL naming 'client_s'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: caps.client_s: client_s 61.0 is not exactly 60.0]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H10 the record's stop cap 91 s (the launcher passes 90): want STAGE 2 FAIL naming 'stop_s'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: patched: arm.json: caps.stop_s: stop_s 91.0 is not exactly 90.0]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   H11 a stock arm healthy at 901 s with cap 902 s (every arm, not only patched): want STAGE 2 FAIL naming 'caps.health_s'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: package: stock_a: arm.json: caps.health_s: health_s 902.0 is not a finite float >= 60.0 <= 900.0]
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   V17a a cold stock_a healthy at 700 s with cap 900 s (above v16's 600, inside v17's 900): want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 PASS (output match: c1 pass; c4 pass; not agreement evidence)
+OK   V17b healthy at exactly 900 s with cap 900 s: want STAGE 2 PASS  [got STAGE 2 PASS rc 0, output match c1 pass; c4 pass: ]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   V17c a launcher-clipped window: healthy at 700 s with cap 650 s: want STAGE 2 FAIL naming 'never healthy within 650'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: server: stock_a: never healthy within 650.0 s (sealed maximum 900 s)]
+OK   H12 (source) the scorer's sealed limits equal run_m0e.sh's S2B_HEALTH / S2B_CLIENT / S2B_STOP and its 60-s minimum
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   L1 a client run on port 30001 (the scorer's sealed PORT is 30000): want STAGE 2 FAIL naming 'port'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: server: stock_b: client md5 9d00f2b16c7a908e235ef6e8e4b593c2 / port 30001 not the pinned ones]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   L2 a token id 8192 (the sealed vocabulary is [0, 8192)): want STAGE 2 FAIL naming 'token ids in [0, 8192)'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: ids: stock_a c1: turn 0.0 is not 220 token ids in [0, 8192)]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   L3 GPU memory 1,025 MiB before a server starts (sealed limit 1,024): want STAGE 2 FAIL naming 'not started fresh'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: hygiene: stock_b: not started fresh: port open False, GPU used 1025 MiB]
+STAGE 2 FAIL (output match: c1 pass; c4 pass; not agreement evidence)
+OK   L4 the overlay built from another patch md5 (the sealed PATCH_MD5): want STAGE 2 FAIL naming 'overlay built from patch'  [got STAGE 2 FAIL rc 1, output match c1 pass; c4 pass: setup: overlay built from patch 00000000000000000000000000000000, not 79ee7d9d931d8658f699fa49fed5a5e9]
+M0E_STAGE2B_FIXTURES 115/115 OK
