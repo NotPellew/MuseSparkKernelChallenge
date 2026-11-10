@@ -1,0 +1,18 @@
+image package: /sgl-workspace/sglang/python/sglang
+8992c58901069dd24332dd80dc7eca00  /work/serving/tools/tiny_muse_297e54fd/launch_tiny.sh
+9d00f2b16c7a908e235ef6e8e4b593c2  /work/serving/tools/tiny_muse/client.py
+git apply rc=0
+sglang /tmp/ov/python/sglang/__init__.py
+fp4_moe /tmp/ov/python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py True
+nvfp4_moe /tmp/ov/python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py True fast_moe_may_run() = False
+admission /tmp/ov/python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
+healthy after 21 s
+gpu_used_mib_after_start=13916
+client c=1 rc=0
+  req 0 turn 1: tokens 220  ttft    0.0 ms  wall   671.6 ms  itl  3.07 ms  ids-only
+  req 0 turn 2: tokens 220  ttft    0.0 ms  wall   569.8 ms  itl  2.60 ms  ids-only
+3 of 3 turns ok, 0 bad, 660 tokens in 1.8s (363.3 tok/s aggregate, 363.3 tok/s/user)
+client c=4 rc=0
+12 of 12 turns ok, 0 bad, 2640 tokens in 2.4s (1087.6 tok/s aggregate, 271.9 tok/s/user)
+gpu_used_mib_after_clients=14006
+fast-moe lines: 0
