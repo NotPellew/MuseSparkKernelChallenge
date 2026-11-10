@@ -1,0 +1,106 @@
+--- serving/m0e_20261109_v16/tests/prove_device_code.py	2026-11-09 13:33:53.120199439 +0100
++++ serving/m0e_rebase_297e54fd_20261110/tests/prove_device_code.py	2026-11-10 19:31:43.062833419 +0100
+@@ -1,7 +1,9 @@
+ #!/usr/bin/env python3
+ """v13/v14: prove that the tree compiles exactly the pinned one-build identities (CPU only; no compiler or GPU is run).
++REBASE-297: v16's proof (serving/m0e_20261109_v16/tests/prove_device_code.py, md5 801956ab...), ported to the patch rebased
++onto SGLang 297e54fd. Every v16 check and expected value is kept; the additions are marked REBASE-297 below.
+ 
+-  .venv/bin/python -I -B serving/m0e_20261109_v16/tests/prove_device_code.py --tree <tree from make_tree.sh> [--out FILE]
++  .venv-judge/bin/python -I -B serving/m0e_rebase_297e54fd_20261110/tests/prove_device_code.py --tree <tree from make_tree.sh> [--out FILE]
+ 
+ v2-v12 compared the tree's sources with frozen M0d's. The one-build patch changes the CUDA text on purpose: the
+ deferred-release switch is gone and two csrc files are renamed (serving/m0e_reshape_20261109_v2/REPORT.md); v3 adds two
+@@ -22,6 +24,12 @@
+      (serving/m0e_reshape_20261109_v2/evidence/sass/cmp_v2_vs_original.json), IDENTICAL for every kernel of every build.
+      The SASS identity was MEASURED by the builders with nvcc 13.0.88; it is not recomputed here. This test computes
+      the v4 tree's own CUDA, C++ and load_inline inputs itself (items 1-5).
++REBASE-297 additions:
++  7. item 5 runs against BOTH box copies that can carry these expectations: this packet's CPU-test copies (box/m0e_score.py,
++     box/m0e_probe.py, whose family mapping is named _build_of) and v16's reviewed harness (serving/m0e_20261109_v16/box/,
++     each file first matched against v16's MD5SUMS_m0e), from which the next box job's packet derives;
++  8. the rebase builder's record evidence/compiled_input_v4_vs_rebase.json, with the md5 this packet's MD5SUMS lists: the
++     rebased tree's compiled input equals v4's ("equal" true; CUDA and C++ sha256 equal to the pins and to this tree's).
+ Writes --out (default tests/out/device_code_proof.json) and exits 1 on any difference.
+ """
+ import argparse
+@@ -46,6 +54,8 @@
+             "sgl_muse_wgs_moe_738f2613_wgs_prmt_scales1_wgs_sc6_scales1_sm90a"),
+ }
+ RESHAPE = REPO / "serving/m0e_reshape_20261109_v4"
++HARNESS = REPO / "serving/m0e_20261109_v16"  # REBASE-297: the reviewed one-build box harness (item 7)
++REBASE_CI = "evidence/compiled_input_v4_vs_rebase.json"  # REBASE-297: this packet's v4 -> rebase record (item 8)
+ # Kept for tests/fixtures_cpu.py, which loads frozen M0d as a reference (its license and notice lines, its helpers)
+ M0D_PATCH = REPO / "serving/release_m0d_20261104/patch.diff"
+ M0D_PATCH_MD5 = "d3dc7926f67935872d8a0234ffd25c6b"
+@@ -75,6 +85,24 @@
+     return mod
+ 
+ 
++def md5sums(path: Path) -> dict:
++    """REBASE-297: an MD5SUMS file as {relative path: md5} (leading ./ dropped)."""
++    return {f.removeprefix("./"): h for h, f in (ln.split("  ", 1) for ln in path.read_text().splitlines() if "  " in ln)}
++
++
++def probe_function(path: Path, names: tuple):
++    """REBASE-297: the probe's family mapping, executed from its own source (as v16: without importing the probe's pins)."""
++    text = path.read_text()
++    for name in names:
++        key = f"def {name}("
++        if key in text:
++            i = text.index(key)
++            ns = {}
++            exec(compile(text[i:text.index("# ----", i)], f"{path.name}.{name}", "exec"), ns)
++            return ns[name]
++    raise KeyError(f"{path}: none of {names}")
++
++
+ class _FakeExt:
+     def __init__(self, name):
+         self.__name__ = name
+@@ -99,10 +127,15 @@
+     sys.path.insert(0, str(M0E / "box"))
+     score = load_by_path("v13_m0e_score", M0E / "box/m0e_score.py")
+     c["scorer_cuda_pins"] = score.CUDA_SHA256 == CUDA_SHA256 and score.CUDA_SHA1_TAG == SHA1_TAG
+-    probe_src = (M0E / "box/m0e_probe.py").read_text()
+-    ns = {}
+-    exec(compile(probe_src[probe_src.index("def build_of("):probe_src.index("# ----", probe_src.index("def build_of("))],
+-                 "m0e_probe.build_of", "exec"), ns)   # the probe's own function, without importing the probe's pins
++    # REBASE-297: this packet's probe copy names the mapping _build_of; v16's harness names it build_of
++    ns = {"build_of": probe_function(M0E / "box/m0e_probe.py", ("build_of", "_build_of"))}
++    sums16 = md5sums(HARNESS / "MD5SUMS_m0e")
++    rec["harness_files"] = {rel: {"md5": hashlib.md5((HARNESS / rel).read_bytes()).hexdigest(), "listed": sums16.get(rel)}
++                            for rel in ("box/m0e_score.py", "box/m0e_probe.py", "box/strict_schema.py")}
++    c["harness_files_listed"] = all(v["md5"] == v["listed"] for v in rec["harness_files"].values())
++    score16 = load_by_path("v16_harness_m0e_score", HARNESS / "box/m0e_score.py")
++    c["harness_scorer_cuda_pins"] = score16.CUDA_SHA256 == CUDA_SHA256 and score16.CUDA_SHA1_TAG == SHA1_TAG
++    build_of16 = probe_function(HARNESS / "box/m0e_probe.py", ("build_of",))
+     for fam, ((prmt, sc6), want_defines, want_name) in FAMILIES.items():
+         defines = build.kernel_defines(prmt=prmt, sc6=sc6)
+         seen = {}
+@@ -134,6 +167,9 @@
+             "scorer_expected_builds": [list(x) for x in score.expected_builds(fam)] == [list(want_defines)],
+             "scorer_expected_name": score.expected_name(list(want_defines)) == want_name,
+             "probe_build_of": ns["build_of"](defines) == fam,
++            "harness_scorer_expected_builds": [list(x) for x in score16.expected_builds(fam)] == [list(want_defines)],  # REBASE-297
++            "harness_scorer_expected_name": score16.expected_name(list(want_defines)) == want_name,  # REBASE-297
++            "harness_probe_build_of": build_of16(defines) == fam,  # REBASE-297
+         }
+         rec["builds"][fam] = entry
+     c["every_family_pinned"] = len(rec["builds"]) == 3 and all(v for e in rec["builds"].values() for k, v in e.items()
+@@ -160,6 +196,15 @@
+     c["compiled_input_v4_equals_v3"] = (rec["compiled_input_v3_vs_v4"]["md5_listed"] and ci.get("equal") is True
+                                         and ci["a"]["cuda_sha256"] == ci["b"]["cuda_sha256"] == CUDA_SHA256 == rec["cuda_sha256"]
+                                         and ci["b"]["cpp_sha256"] == rec["cpp_sha256"])
++    # REBASE-297 (item 8): the rebased tree's compiled input equals v4's (the rebase builder's record, md5-listed here)
++    sums_r = md5sums(M0E / "MD5SUMS")
++    cr_b = (M0E / REBASE_CI).read_bytes()
++    cr = json.loads(cr_b)
++    rec["compiled_input_v4_vs_rebase"] = {"md5": hashlib.md5(cr_b).hexdigest(), "md5_listed": sums_r.get(REBASE_CI) == hashlib.md5(cr_b).hexdigest(),
++                                          "equal": cr.get("equal"), "cuda_sha256_a": cr["a"]["cuda_sha256"], "cuda_sha256_b": cr["b"]["cuda_sha256"]}
++    c["compiled_input_rebase_equals_v4"] = (rec["compiled_input_v4_vs_rebase"]["md5_listed"] and cr.get("equal") is True
++                                            and cr["a"]["cuda_sha256"] == cr["b"]["cuda_sha256"] == CUDA_SHA256 == rec["cuda_sha256"]
++                                            and cr["a"]["cpp_sha256"] == cr["b"]["cpp_sha256"] == rec["cpp_sha256"])
+     ok = all(c.values())
+     rec["verdict"] = "IDENTICAL" if ok else "DIFFERENT"
+     out = Path(a.out)

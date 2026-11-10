@@ -1,6 +1,6 @@
 # M0e rebased onto SGLang 297e54fd (v0.5.23): report
 
-Written 2026-11-10 (`date -u` 18:10 UTC) by the implementation sub-agent (Opus 5.5) for T3, under Yannic's GO of
+Written 2026-11-10 (`date -u` 18:10 UTC; section 1 updated 18:50 UTC after Sol's B1) by the implementation sub-agent (Opus 5.5) for T3, under Yannic's GO of
 17:15 UTC. The input is the final patch 8c74d628 (`../m0e_reshape_20261109_v4/patch.diff`, not edited). The output is
 `patch.diff` here, taken through stage 1 of `serving/tools/STAGES.md`. No VM, no okc command, no GPU run, and nothing
 committed. MEASURED means run or read here, with a file or log named. CLAIMED means inferred, with the basis given.
@@ -34,28 +34,57 @@ committed. MEASURED means run or read here, with a file or log named. CLAIMED me
 - `tools/port_edits.py` reproduces the tree from the 297e54fd base files plus v4's package. `tools/make_patch.sh` writes
   the diff.
 
-## 1. Stage 1 on `79ee7d9d` (all MEASURED, 2026-11-10 17:30-18:09 UTC)
+## 1. Stage 1 on `79ee7d9d` (all MEASURED; rerun 2, 2026-11-10 18:33-18:45 UTC, after Sol's B1)
+
+**B1 (Sol, `REVIEW_sol.md`), fixed: the packet's own `tests/prove_device_code.py` was stale.** It was v4's copy (md5
+`77bf4edf0f9aa041ab51eb6009d0be1c`), which still checks frozen M0d's two-build contract and exits 1 (DIFFERENT) on this tree.
+Stage 1 counts it as failed, so the first stage 1 below did not pass as claimed. The fix touches only this directory; the
+patch bytes are unchanged (md5 `79ee7d9d`).
+- **The test is replaced** by v16's one-build proof (`serving/m0e_20261109_v16/tests/prove_device_code.py`, md5 `801956ab`),
+  ported. New md5 **`d47cc05f8dee85d43ee0e84088a31390`**.
+  - Every v16 check and expected value is kept: CUDA sha256 `b3a158ce`, tag `738f2613`, three define tuples, extension
+    names, the load_inline kwargs, the child source, and the v2/v3 SASS and v3/v4 compiled-input records.
+  - Added (marked REBASE-297): the scorer and probe checks run on this packet's box copies and also on v16's harness copies,
+    each md5-checked against `MD5SUMS_m0e`.
+  - Added: `evidence/compiled_input_v4_vs_rebase.json` must be listed in this `MD5SUMS` and say equal, with the CUDA and
+    C++ sha256 equal to the pins and to the tree.
+  - Diffs: `evidence/prove_device_code_v16_vs_rebase.diff` (106 lines) and `evidence/prove_device_code_old_vs_new.diff`.
+    The old file is kept as `evidence/prove_device_code_old_77bf4edf.py.txt`.
+- **One command now runs all of stage 1:** `tools/run_tests_rebase.sh <empty dir> <empty log dir>` (with `SGL_REPO`). It
+  runs patch md5, check_patch selftest, check_patch, make_tree plus tree md5s, fixtures, dry run, schema and the device
+  proof.
+  - A suite passes only with exit 0 and its pass line in its log.
+  - The runner exits 0 only if all 8 pass, so a suite that does not run fails.
+- **Negative controls** (`tools/negative_controls_proof.sh`, all CAUGHT):
+  - N1, one changed CUDA byte: DIFFERENT, exit 1;
+  - N2, the stale two-build tree (b40bb0c6 on a55ab7d5): DIFFERENT, exit 1;
+  - N3, the old test on the good tree: DIFFERENT, exit 1 (Sol's result reproduced);
+  - N4, the runner with no usable Python: 4 suites FAIL, runner exit 1.
+
+**Rerun 2 ran in a fresh dev-job session** (`20261110T183316-m0e-rebase-stage1-r2-fb829d39f5cf`, finished). It made its own
+depth-1 fetch of 297e54fd. Evidence: `evidence/stage1_r2/`. The first run's logs are kept unchanged in `evidence/`.
 
 | item | result | evidence |
 |---|---|---|
-| md5, size | `79ee7d9d…`, 156,598 B | `MD5SUMS` |
-| live rules re-read | `GET /api/v1/serving` and `llms.txt` at 18:08 UTC, identical to T3's 16:46 snapshot (md5 `9b53be73`, `b7f52064`); every `check_patch.py` constant equals the API | `evidence/live_rules/`, `evidence/rules_vs_api.log` |
-| `check_patch.py --selftest` | PASS (29 cases; new: the 9-word list and 12 forbidden-word probes). A copy without `/kc-root` FAILS 3 probes | `evidence/check_patch_selftest.log`, `…_mutant_without_root.log` |
-| `check_patch.py` | **CLEAN**, exit 0; the 9 API words occur 0 times anywhere in the file | `evidence/check_patch.log`, `.json`, `forbidden_words_whole_file.txt` |
-| `tests/make_tree.sh` | applies, exit 0: full `git archive 297e54fd`, exact 14-file list, `git apply --check` then `--whitespace=error-all`; 14/14 file md5s match the built tree. Fails closed on v4 (exit 3, wrong paths), on a trailing-space mutant (128) and on a non-empty dir (2) | `evidence/make_tree.log`, `evidence/tree_m0e.md5` |
-| the image's own source | the judge applies the patch to `/sgl-workspace/sglang`. Its copies of the 3 base files and 5 more on the path are byte-identical to git 297e54fd (layer L63), and no later layer rewrites them (L64-L69) | `evidence/image_source_vs_git.txt` |
-| `fixtures_cpu.py` | **93/93**, exit 0. All 91 v4 fixtures run and pass; new are E0 and J12, and J10 now includes `wgs_api.h` | `evidence/tests/fixtures_cpu.log`, `fixtures_v4_vs_rebase.txt` |
-| `dryrun_probe_cpu.py` | **DRYRUN OK**, exit 0: 10/10 defects caught, mixed OK; the real `run_selftest` made 37 launches in the restored order, and the t32 and T8 defects were rejected | `evidence/tests/dryrun_probe_cpu.log` |
-| `schema_vs_dryrun.py` | **8/8**, exit 0 (mutated copies rejected) | `evidence/tests/schema_vs_dryrun.log` |
-| scorer fixtures that must fail | the dry run's planted defects and mutants, the schema mutations, and a negative control: v4's unported package on the 297e54fd tree fails (J12, `ModuleNotFoundError`, exit 1) | `evidence/tests/negative_unported_package_fixtures.log` |
-| device code (item 4) | **byte-identity proof holds**, nothing compiled here: (a) the compiled input equals v4's (CUDA and C++ text, 3 extension names, the whole `load_inline` call, g++ -E tokens); (b) v16's `prove_device_code.py`, unchanged, says IDENTICAL on this tree; (c) the new image compiles with the same nvcc, CUDA headers, torch headers and cpp_extension as the image stage 3 ran in (section 3) | `evidence/compiled_input_v4_vs_rebase.log`, `device_code_proof_v16tool.json`, section 3 files |
+| live rules re-read | 18:45 UTC: `/api/v1/serving` and `llms.txt` md5 `9b53be73` / `b7f52064`, the same as T3's 16:46 snapshot; every `check_patch.py` constant equals the API | `stage1_r2/live_rules/` |
+| **runner** | **exit 0, `STAGE1_SUITES PASS (8 of 8)`** | `stage1_r2/suites/SUMMARY.txt`, `runner_rc.txt` |
+| patch md5 | `79ee7d9d…` (156,598 B) | `stage1_r2/suites/patch_md5.log` |
+| `check_patch.py --selftest` | PASS (29 cases, with `/kc-root`) | `stage1_r2/suites/check_patch_selftest.log` |
+| `check_patch.py` | CLEAN | `stage1_r2/suites/check_patch.log` |
+| `tests/make_tree.sh` | applies on a full 297e54fd archive; exact 14-file list; 14/14 tree md5s | `stage1_r2/suites/make_tree.log` |
+| `fixtures_cpu.py` | 93/93 | `stage1_r2/suites/fixtures_cpu.log` |
+| `dryrun_probe_cpu.py` | DRYRUN OK: 10/10 defects caught; mixed and selftest controls true | `stage1_r2/suites/dryrun_probe_cpu.log` |
+| `schema_vs_dryrun.py` | 8/8 | `stage1_r2/suites/schema_vs_dryrun.log` |
+| `prove_device_code.py` (new) | IDENTICAL, all 11 checks true | `stage1_r2/suites/prove_device_code.log`, `device_code_proof.json` |
+| negative controls | N1-N4 all caught | `stage1_r2/negative/NEGATIVE_SUMMARY.txt` |
+| still valid from run 1 | the image's own source equals git 297e54fd for the touched files; the forbidden-word scan; make_tree's fail-closed controls; the unported-package negative control; the image toolchain identity (section 4) | `evidence/` (run 1) |
 
-Tests ran with `.venv-judge` (torch 2.14.1+cu130 git 5c488690, triton 3.8.0: the versions in the new image), CUDA hidden,
-in dev-job `20261110T171947-m0e-rebase-297e54fd-37399008a216` (pinned; its scratch holds the 297e54fd clone).
+Tests ran with `.venv-judge` (torch 2.14.1+cu130 git 5c488690, triton 3.8.0: the versions in the new image), CUDA hidden.
+The first session `20261110T171947-m0e-rebase-297e54fd-37399008a216` stays pinned; its scratch holds a full blobless clone.
 
 **Proposed line for T3** (write it only after review):
 ```
-STAGE 1 PASS md5=79ee7d9d931d8658f699fa49fed5a5e9 2026-11-10T18:09Z serving/m0e_rebase_297e54fd_20261110/evidence/ (base 297e54fd: live rules re-read 18:08 UTC = snapshot 20261110T1646Z; check_patch --selftest PASS (with /kc-root); CLEAN; make_tree applies on a full git archive 297e54fd, 14-file list exact; fixtures_cpu 93/93; dryrun_probe_cpu OK 10/10; schema 8/8; device code: compiled input identical to 8c74d628 (CUDA b3a158ce, tag 738f2613) and the image's nvcc 13.0.88, CUDA and torch headers identical to the stage 3 image)
+STAGE 1 PASS md5=79ee7d9d931d8658f699fa49fed5a5e9 2026-11-10T18:45Z serving/m0e_rebase_297e54fd_20261110/evidence/stage1_r2/ (base 297e54fd; rerun after Sol's B1 with the one-build device proof tests/prove_device_code.py d47cc05f: live rules re-read 18:45 UTC = snapshot 20261110T1646Z; tools/run_tests_rebase.sh exit 0, 8 of 8: patch md5, check_patch --selftest PASS (with /kc-root), CLEAN, make_tree applies on a full git archive 297e54fd with the exact 14-file list, fixtures_cpu 93/93, dryrun_probe_cpu OK 10/10, schema 8/8, device proof IDENTICAL; negative controls N1-N4 caught; image nvcc 13.0.88, CUDA and torch headers identical to the stage 3 image)
 ```
 
 **What E1 shows on CPU now (not hidden by the pass).** 297e54fd's stock finalize takes its Triton kernel at every width when
@@ -252,9 +281,10 @@ The file was md5 `6bc5ee5ede982cc898b69c5a3aede7ed` (kept as `evidence/check_pat
 
 ```bash
 git clone --filter=blob:none --no-checkout https://github.com/sgl-project/sglang <repo>   # has 297e54fd and a55ab7d5
-SGL_REPO=<repo> bash serving/m0e_rebase_297e54fd_20261110/tests/make_tree.sh <empty dir>
-bash serving/m0e_rebase_297e54fd_20261110/tools/run_tests_rebase.sh <dir> <log dir>
-python3 -I serving/tools/check_patch.py --selftest; python3 -I serving/tools/check_patch.py serving/m0e_rebase_297e54fd_20261110/patch.diff
+# every stage 1 suite in one command (builds the tree itself; exit 0 only if all 8 pass)
+SGL_REPO=<repo> bash serving/m0e_rebase_297e54fd_20261110/tools/run_tests_rebase.sh <empty dir> <empty log dir>
+# the negative controls (each must fail; exit 0 only if all are caught)
+SGL_REPO=<repo> bash serving/m0e_rebase_297e54fd_20261110/tools/negative_controls_proof.sh <tree from make_tree.sh> <empty dir> <log dir>
 # rebuild the patch: base files of 297e54fd + v4's package, then tools/port_edits.py, then
 SGL_REPO=<repo> bash serving/m0e_rebase_297e54fd_20261110/tools/make_patch.sh <tree> <out>
 ```
@@ -264,7 +294,7 @@ v4 tree, the new tree and the 297e54fd tree. T3: unpin and finish it after the r
 
 Tools written here:
 - `tools/port_edits.py`, `make_patch.sh`, `compare_added.py`, `layer_attr_audit.py`, `import_audit.py`, `rules_vs_api.py`,
-  `adapt_tests.py`, `run_tests_rebase.sh`;
+  `adapt_tests.py`, `run_tests_rebase.sh` (the stage 1 runner), `negative_controls_proof.sh`;
 - `tests/make_tree.sh`.
 
 `tools/prove_compiled_input.py` is v4's, unchanged.
