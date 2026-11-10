@@ -1,0 +1,3 @@
+# Owner decisions for the v17 job, recorded outside the seal (T3's log; PREREG_m0e.md section 0 carries the same text sealed).
+2026-11-10 ~19:05Z Yannic: approved building the v17 box job (stages 2b + 3 on 79ee7d9d, base 297e54fd, image f832b5c3). Building starts no VM; an H200 start needs his separate GO (v16's GO does not carry over: the patch md5 changed).
+2026-11-10 19:14Z Yannic (yes, relayed by T3): "the stage 2b server health cap becomes 900 s (was 600 s) per tiny-model server, because the new image adds a FlashInfer autotune before graph capture (116 s cold locally; v16's cold first arm took 397 s). Fold it into the stop plan and keep the job cap <= 90 GPU-min including the image pull."

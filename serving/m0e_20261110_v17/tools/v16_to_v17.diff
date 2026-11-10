@@ -1,0 +1,1208 @@
+# v16 (m0e_20261109_v16) -> v17 (m0e_20261110_v17): every CHANGED file's unified diff, v16's packet path read as v17's.
+# patch.diff is checked by identity (serving/m0e_rebase_297e54fd_20261110/patch.diff), not diffed here.
+# REMOVED manifest/a55ab7d5_files.txt
+# REMOVED manifest/a55ab7d5_symlinks.tsv
+# REMOVED manifest/base_a55ab7d5.md5
+# REMOVED manifest/base_a55ab7d5/python/sglang/srt/environ.py
+# REMOVED manifest/base_a55ab7d5/python/sglang/srt/layers/muse_spark_fp4_moe.py
+# REMOVED manifest/base_a55ab7d5/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py
+# REMOVED tools/seal_v16.py
+# ADDED box/realprobe_297e54fd.py md5 7fc77198f37dc4e05bfd56ea1f7cc99b
+# ADDED manifest/297e54fd_files.txt md5 255cb4fe4816da4806ec41a7713f0985
+# ADDED manifest/297e54fd_symlinks.tsv md5 060de14eda024226b97e15f9ac20666c
+# ADDED manifest/base_297e54fd.md5 md5 aab766d481b94b327062002f3407ef6c
+# ADDED manifest/image/amd64_manifest_f7876bef.json md5 4d94173fb38425d9b41042c7e2768ff5
+# ADDED manifest/image/config_f3a303d4.json md5 cb30346ca208a6d092669390465538eb
+# ADDED manifest/image/index_f832b5c3.json md5 011ba1dab86a91010f1b13e25d8e8e1b
+# ADDED tests/image_dryrun.py md5 9504f1ea66f6ad1fb404071d6e23c1d7
+# ADDED tests/test_image_section.py md5 f4748c60ae78feeaaef316b0a5ebb537
+# ADDED tools/run_tests_v17.sh md5 23329993c1c97bc9cf83a583569d5461
+# ADDED tools/seal_v17.py
+# CHANGED PREREG_m0e.md: doc: section 0 (v17) ahead of v16's text kept as history
+# CHANGED box/m0e_probe.py: the realprobe copy for 297e54fd
+# CHANGED box/m0e_score.py: EXPECTED_PATCH_MD5 79ee7d9d
+# CHANGED box/make_overlay_m0e.py: the import check names the moved muse_spark_nvfp4_moe
+# CHANGED box/operator/SESSION_DIFF.md: doc: title and section 17
+# CHANGED box/operator/SYNC_FILES.txt: no serving/sglang, no realprobe.py; the 297e54fd tiny tools and ref/
+# CHANGED box/operator/check_pins.template.sh: the serving/sglang check removed (no longer an input)
+# CHANGED box/operator/remote_preflight.sh: pinned image config for the token audit; no image required; disk floors for the pull
+# CHANGED box/operator/stop_plan.py: STAGE2B_CAP renamed LAUNCH_WINDOW (same 3520; every deadline v16's)
+# CHANGED box/run_m0e.sh: image by digest + pull and base tree from the image (section 2a); tool dirs; S2B_HEALTH 900; LAUNCH_WINDOW
+# CHANGED box/stage2b_arm.py: the 297e54fd launcher dir; client.py stays; default health 900
+# CHANGED box/stage2b_score.py: PATCH_MD5, the 297e54fd tiny tools, TINY_FILES, HEALTH_MAX_S 900, BASE_MODIFIED (297e54fd)
+# CHANGED manifest/tree_m0e.md5: the rebase's 14-file list
+# CHANGED offline/qualify_offline.py: the moved norm import (never-run scaffolding)
+# CHANGED patch.diff: the rebased patch (identity-checked, not diffed)
+# CHANGED tests/dryrun_flow.py: never-healthy window 900
+# CHANGED tests/dryrun_probe_cpu.py: the rebase's adapted copy (docstring)
+# CHANGED tests/fixtures_cpu.py: the rebase's adapted copy (REBASE-297 edits)
+# CHANGED tests/fixtures_scorer.py: X17a / X17b literal identities
+# CHANGED tests/fixtures_stage2b.py: the new literals; the health sweep at 900; V17a-c
+# CHANGED tests/make_tree.sh: the rebase's full-archive make_tree (297e54fd, SGL_REPO)
+# CHANGED tests/prove_device_code.py: item 7: the rebase's compiled-input record
+# CHANGED tests/test_operator_paths.py: P1 floor 45 GiB; L2 for six symlinks
+# CHANGED tests/test_stop_plan.py: C2 / C3 / W3 for LAUNCH_WINDOW; C2b, C3b
+--- v16/PREREG_m0e.md
++++ v17/PREREG_m0e.md
+@@ -1,3 +1,125 @@
+-# PRE-REGISTRATION: M0e v16 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch 8c74d628 with the restored self-test calls (written 2026-11-09, `date -u` 12:36:36 UTC: v14's mandatory path with every report-only step removed, Yannic's decision F; NOT RUN)
++# PRE-REGISTRATION: M0e v17 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 19:59 UTC: v16's job with only what the new base, image and patch force; NOT RUN)
++
++## 0. v17: what changes against v16 (this section governs; it supersedes every older statement below)
++
++**Why v17.** The organizers moved the serving base on Nov 9 to SGLang `297e54fd105e974cdf401e5b4d20253a22c16f90`
++(v0.5.23) and the judge image to `lmsysorg/sglang@sha256:f832b5c39559c9caa900b22ad37c76fcce66470676855c42052102c537812f1f`
++(`serving/organizer_snapshot_20261110T1646Z/serving_api.json`, DATA). The final patch was rebased:
++`serving/m0e_rebase_297e54fd_20261110/patch.diff`, md5 **79ee7d9d931d8658f699fa49fed5a5e9**, 156,598 B, sha256
++`702689da99a74031d12e8ee46035593fd9ffd3856de60a85534a8ecea7aea4cd`. STAGE 1 PASS 2026-11-10T18:45Z, Sol CLEAN
++(`serving/m0e_rebase_297e54fd_20261110/STAGES.log`, `REVIEW_sol_r2.md`). Its assembled CUDA is unchanged: sha256
++`b3a158cece92cfef99bc788c259fa288966034465a9573259c8c95c32bff1ab9`, tag `738f2613`. `patch.diff` here is that file's
++bytes (`tools/seal_v17.py` refuses otherwise). v1 to v16 stay unchanged and must not be started for this patch.
++
++**Yannic's decisions for v17:**
++- 2026-11-10 ~19:05 UTC (relayed by T3): build this job. Building starts no VM.
++- **2026-11-10 19:14 UTC (yes; relayed by T3), verbatim as relayed:** "the stage 2b server health cap becomes 900 s (was
++  600 s) per tiny-model server, because the new image adds a FlashInfer autotune before graph capture (116 s cold
++  locally; v16's cold first arm took 397 s). Fold it into the stop plan and keep the job cap <= 90 GPU-min including the
++  image pull." **Decided, not pending.**
++- **The GO for an H200 start is PENDING.** v16's GO (md5 8c74d628) does not carry over: the patch md5 changed. A start
++  needs Yannic's separate GO, the reviews of this sealed packet, stage 1 recorded on 79ee7d9d (done), the eu-north1 spot
++  price strictly under $3/GPU-h at start, and the cap below. The numerics-only exemption of section 9 is requested again
++  for this md5, exactly as worded there; it is part of that GO and pending with it.
++
++**What v17 changes (each forced by the new base, image or patch, or by the 19:14 decision; everything else is v16's):**
++
++| item | v16 | v17 | where |
++|---|---|---|---|
++| patch | 8c74d628 (base a55ab7d5) | 79ee7d9d (base 297e54fd) | `patch.diff`; `box/m0e_score.py` `EXPECTED_PATCH_MD5`; `box/stage2b_score.py` `PATCH_MD5` |
++| judge image | tag `lmsysorg/sglang:dev-muse-spark-open` (present on the VM) | `lmsysorg/sglang@sha256:f832b5c3...` by digest; absent on the VM, so the launcher pulls it (below) | `box/run_m0e.sh` `IMAGE`, `IMAGE_INDEX`, `IMAGE_CONFIG`; `manifest/image/` |
++| base tree | the synced `serving/sglang` (an a55ab7d5 clone) + 3 base originals, exact a55ab7d5 file list | the pulled image's own package `/sgl-workspace/sglang/python/sglang` (the organizers' `base.source`), copied out by a `--rm` container running as the job's user, cut to 297e54fd's git file list (6,062 entries; its 6 extras `_version.py` and five `.so` removed; its 6 symlinks recreated), every one of its 6,056 files md5-checked, then the patch and the 14 patched files' md5s | `run_m0e.sh` section 2a; `manifest/297e54fd_files.txt`, `297e54fd_symlinks.tsv`, `base_297e54fd.md5`, `tree_m0e.md5` (= the rebase's `evidence/tree_m0e.md5`) |
++| stage 2b health cap | 600 s per server | **900 s** (19:14 decision): `S2B_HEALTH=900`, scorer `HEALTH_MAX_S = 900.0`, driver default 900 | `run_m0e.sh`, `box/stage2b_score.py`, `box/stage2b_arm.py` |
++| stage 2b step-cap sum | 3,520 s | 4,420 s (`STAGE2B_CAP`, v16's formula) | `run_m0e.sh` |
++| the launcher window | `STAGE2B_CAP` 3,520 s = stage 2b alone | `LAUNCH_WINDOW` 3,520 s (the same number) for section 2a and stage 2b together; each step is clipped to it | `run_m0e.sh` `HARD_END = launch + LAUNCH_WINDOW + 960`; `box/operator/stop_plan.py` (`STAGE2B_CAP` renamed `LAUNCH_WINDOW`) |
++| tiny-model tools | `serving/tools/tiny_muse/` (make_tiny a7bb80bd, st_io 539a6f4b, verify_tiny e816f345, launch_tiny 44852ff7) | `serving/tools/tiny_muse_297e54fd/` (make_tiny f1b88279, st_io 539a6f4b, verify_tiny b9ff570a, launch_tiny 8992c589, and its 5 `ref/` files); `client.py` stays `serving/tools/tiny_muse/client.py` 9d00f2b1 | `run_m0e.sh` `TINYT`, `CLIENTT`; `stage2b_score.py` `TOOLS`, `LAUNCHER`; `stage2b_arm.py` `TINY`, `CLIENT_DIR` |
++| tiny model | 5 files (with `draft_config.json`), `MuseSpark1xForCausalLM` | 8 files, `MuseSparkForConditionalGeneration` with tiny vision and audio towers, no `--draft`; `make_tiny.py` and `verify_tiny.py` run with `python3 -I` | `stage2b_score.py` `TINY_FILES`; `run_m0e.sh` setup |
++| launch args | the old `launch_tiny.sh` | the new `launch_tiny.sh`: the live args at TP1/EP1, incl. `--mm-feature-transport cpu`, `--enable-hierarchical-cache --hicache-size 1`, `--mem-fraction-static 0.85`, no drafter (so no `--speculative-draft-attention-backend fa4`), no local-only deviation | `serving/tools/tiny_muse_297e54fd/launch_tiny.sh` (pinned) |
++| stock base files the scorer expects in the image | a55ab7d5's environ.py, `layers/muse_spark_fp4_moe.py`, `layers/quantization/muse_spark_nvfp4_moe.py` | 297e54fd's `srt/environ.py` 6a95b046, `srt/layers/muse_spark/muse_spark_fp4_moe.py` 3800ab7c, `srt/layers/muse_spark/muse_spark_nvfp4_moe.py` 6d1485fb | `stage2b_score.py` `BASE_MODIFIED` |
++| overlay import check | `layers.quantization.muse_spark_nvfp4_moe` | `layers.muse_spark.muse_spark_nvfp4_moe` (moved) | `box/make_overlay_m0e.py:92` |
++| stage 3 probe's realprobe | `serving/m0_20261104_realprobe/box/realprobe.py` 29f0846e (its two layer imports no longer exist on 297e54fd: MEASURED `ModuleNotFoundError`) | `box/realprobe_297e54fd.py` 7fc77198: 29f0846e with three lines changed (ROOT names the realprobe dir, so its manifest binding stays; the two moved imports) | `box/m0e_probe.py` `PINS`, `modules()` |
++| host preflight | inspects the tag; a container write test; /var/tmp >= 50 GB; a separate Docker root >= 5 GiB | the token audit reads the image's environment from its content-addressed config (`manifest/image/config_f3a303d4.json`, sha256 checked); the image may be absent (Id or a marker printed); no container (the write test moved into the launcher, after the pull); /var/tmp >= 100 GiB; a separate Docker root >= 45 GiB | `box/operator/remote_preflight.sh` |
++| sync list | `serving/sglang/python/sglang/`, `realprobe.py`, the old tiny tools | no `serving/sglang`, no `realprobe.py`; the new tiny tools and their `ref/`; `client.py` | `box/operator/SYNC_FILES.txt` |
++| `check_pins.sh` | also `md5sum -c` of `serving/sglang`'s base list | that line removed (no longer an input) | `box/operator/check_pins.template.sh` |
++| operator session | v16 | v16's code; only the packet path (2 lines) | `box/operator/session.py` |
++| offline qualifier (never run, needs an H200) | the old norm import | the moved import (1 line) | `offline/qualify_offline.py:66` |
++
++**Unchanged from v16:** the 20 held-out items and the fetch plan (`manifest/items.json`, `fetch_plan.json`: every rank of
++layers 17 and 44, plus L6.r3, L24.r5, L38.r1, L52.r7; v16's stage 3 ran them once as test items and no bound, diagnosis or
++design choice has used them); the stage 3 bounds (MAIN 0.130 / 2.70e-3, mixed 2^-4), the five required defects, the
++scorers' rules and strict schemas, `flow.sh`, `detached.sh` (path), the idle guard, `verdicts.py`, `stage2b_handoff.py`,
++`strict_schema.py`, the stage 2b arms and order, the stage 3 window (960 s), every session deadline, the fuse, the price
++gate and the stop sequence. No bound was widened and no check dropped; the health cap is Yannic's decision above.
++
++**Section 2a of the launcher (new; `box/run_m0e.sh`, after the idle guard is set and the cleanup traps are armed, before
++the GPU lock and stage 2b):**
++1. `docker image inspect` of the digest reference: present only if its Id is the amd64 config `f3a303d4...` (a classic
++   store; the VM's v16 record shows the config Id for the old image) or the index `f832b5c3...` (a containerd store), and
++   its repo digests name `lmsysorg/sglang@sha256:f832b5c3...`.
++2. Absent: /var/tmp must have 100 GB free (`IMG_FREE_GB`), then ONE `docker pull` by digest, bounded by `IMG_PULL` =
++   900 s (clipped to the hard end), then the same identity read-back. Any failure: exit 2.
++3. Then /var/tmp >= 30 GB (v16's floor); the image's environment has no HF token variable (the preflight's predicate);
++   a `--rm --network none --user <job user>` container writes and removes a file in the results dir.
++4. The base tree as in the table; then the patch; then `tree_m0e.md5`.
++Every docker call is bounded; their caps sum to 1,470 s at most (`tests/test_stop_plan.py` C3b). Exit 2 at any refusal,
++before any GPU work; the session then fetches and stops as for any launcher exit.
++
++**Time and budget (v17; the arithmetic is MEASURED, durations CLAIMED unless marked):**
++- **The bounded rows do not move.** Every session deadline is v16's number (`stop_plan.py`: box hard end S+4,570, polls to
++  S+4,600, recovery S+4,660, attempt 2 S+4,790, fuse S+4,840, watching ends S+5,080; `tests/test_stop_plan.py` C2b):
++  rows a-e 78.25 / 80.40 / 81.15 / 83.67 / **84.67** GPU-min; the session's last local command by S+5,170 = **86.17 GPU-min,
++  the cap of this job, below Yannic's 90 by 3.83**, with the pull and the 900-s health cap inside it.
++- **How they fit:** the 3,520-s window now holds section 2a (at most 1,470 s) and stage 2b (caps summing to 4,420 s). The
++  launcher already clips every stage 2b step to the window (v16's code: `T2B_END` at most `HARD_END - 960`, an arm is not
++  run with less than its minimum, setup steps clipped to the arms' end). A step left without time fails closed: stage 2b
++  FAIL, no stage 3, exit 20. Stage 3 keeps its full 960 s on every path (section 2a ends by S+300+1,470 = S+1,770 at the
++  latest, before S+3,610).
++- **What fits (window from a launch at S+104 as MEASURED in v16, to S+3,610 = 3,506 s; the setup, warm-arm, teardown
++  and stage 3 times are v16's MEASURED ones):**
++  - the pull at its full 900-s cap AND the cold first arm at its full 900-s health cap (1,160 s with clients, proof and
++    stop) AND two warm arms as in v16 (96 / 98 s) AND setup 73 s: about 900 + 30 + 73 + 1,160 + 194 + 6 = 2,363 s: fits;
++  - every arm at the full 900-s health cap (3 x 1,180 s with margins and gates) with no pull: 30 + 650 + 3,540 > 3,506:
++    does NOT fit; the last arm is clipped or not run, stage 2b fails closed;
++  - so two cold servers at the full cap fit only when the pull and setup are short. CLAIMED: the patched and second stock
++    servers start warm in the same container, as in v16 (79 / 81 s); the new image's FlashInfer autotune cache is in the
++    container too (the local rehearsal's warm servers were healthy in 21-43 s with caches kept).
++- **Expected (CLAIMED):** v16's measured session 953 s (15.88 GPU-min) plus the pull (4 to 8 min: 11.79 GB compressed /
++  about 32.4 GB unpacked are new, MEASURED from the registry manifests and the image's layer sizes; a 23.9-GB pull of the
++  old image on an H200 VM of the same provider took about 8 to 9 min, extraction-bound, MEASURED
++  `h200/results/rental_mirror/20261027_083818/go.log`) plus section 2a's other steps (about 0.5 min) plus the cold arm's
++  autotune (1 to 4 min; 116 s on the RTX 5070 Ti) plus, if the warm arms re-run it, up to 4 min more: **21.4 to 32.4
++  GPU-min** ($1.07 to $1.62 at the $3 ceiling). Cheaper failure paths: the pull refused or the image not the digest,
++  about 3 to 19 GPU-min depending on how long the pull ran.
++- **Disk (MEASURED 2026-11-09 13:20Z, v16's preflight):** the VM's root filesystem (also /var/tmp, /tmp, the repo and
++  Docker's root) had 285 GB free of 484 GB. The new layers need about 32.4 GB plus up to 11.8 GB of downloads during
++  the pull; then the 25-GB weight scratch and 3-GB tiny model. The old image stays (no deletion).
++
++**Pins (`PINS_m0e.md5`, v16's list with the forced changes):** this prereg and the patch; the box scripts (now with
++`box/realprobe_297e54fd.py`); `session.py`, `stop_plan.py`; the manifests (items, fetch plan, tree, the 297e54fd file
++list, symlinks and md5s, the image index, amd64 manifest and config); the five stage 2b tools (four new, `client.py`) and
++the five `ref/` files `make_tiny.py` reads; the reused pins of v2 apart from `realprobe.py` (no longer read) and
++`sglang_base_tree.md5` (no longer an input). `MD5SUMS_m0e` covers this directory except `REPORT.md`, `STAGES.log`,
++`DECISIONS.log.t3` and `tests/out/`.
++
++**Offline proof (`tools/run_tests_v17.sh`, one runner, 28 suites; REPORT.md):** stage 1's suites on the patch; every v16
++suite on v17's bytes; the new section 2a under stubs (16 cases, every refusal); a dry run in the real image f832b5c3 on
++CPU (section 2a with the real docker, the overlay, the stage 3 probe's realprobe calls incl. `publish_judge()`); and
++fail-first controls showing v16's pins refused against the new patch, base and tools.
++
++**Not covered offline (first seen on the H200):** the pull's real time and the VM's Docker store; the new image's server
++start on an H200 (autotune, graph capture, HiCache with `--hicache-size 1`); the patch's admission in a live server
++(the `[fast-moe]` refusal and summary lines are CLAIMED from source, as the tiny-model REPORT says); every stage 3
++number on 297e54fd's stock reference (its finalize is now one Triton kernel at T < 32; the CPU interpreter rounds
++differently, so the GPU result is first seen here).
++
++**Reading the rest of this file:** sections 1 to 10 are v16's text, kept as written (history and the unchanged rules).
++Where they name a55ab7d5, the tag `dev-muse-spark-open`, `serving/sglang`, md5 8c74d628, a 600-s health window, a
++3,520-s stage 2b cap or the old tiny_muse tools for make_tiny / verify_tiny / launch_tiny, section 0 replaces them.
++
++---
++
++## v16's pre-registration (history, kept as written)
++
++**v16 title:** M0e v16 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch 8c74d628 with the restored self-test calls (written 2026-11-09, `date -u` 12:36:36 UTC: v14's mandatory path with every report-only step removed, Yannic's decision F; NOT RUN)
+ 
+ **What this is.** One sealed job for one VM session (one start) on one H200, following `serving/tools/STAGES.md`, pinned at md5
+--- v16/box/m0e_probe.py
++++ v17/box/m0e_probe.py
+@@ -16,4 +16,6 @@
+ Reuses by pinned md5: realprobe.py (real layer and norm construction, server publish, configs) and gate_lib.py
+ (the defect planters and dose). The M0e package comes from the tree.
++v17 (SGLang 297e54fd): realprobe.py is its copy box/realprobe_297e54fd.py (three lines changed for the moved modules,
++marked V17-297 there); nothing else here changes.
+ """
+ from __future__ import annotations
+@@ -35,5 +37,5 @@
+ M0E = HERE.parent
+ REPO = M0E.parents[1]
+-PINS = {REPO / "serving/m0_20261104_realprobe/box/realprobe.py": "29f0846e1981e24db25d4bfebb650044",
++PINS = {HERE / "realprobe_297e54fd.py": "7fc77198f37dc4e05bfd56ea1f7cc99b",   # v17: realprobe.py 29f0846e re-pinned for 297e54fd
+         REPO / "serving/m0_20261104_gate/box/gate_lib.py": "610a74c0301c2bfc4a8379bdb484892e"}
+ MAN = M0E / "manifest"
+@@ -132,5 +134,5 @@
+ 
+ def modules():
+-    rp = load_pinned("realprobe", next(p for p in PINS if p.name == "realprobe.py"))
++    rp = load_pinned("realprobe", next(p for p in PINS if p.name == "realprobe_297e54fd.py"))   # v17
+     gl = load_pinned("gate_lib", next(p for p in PINS if p.name == "gate_lib.py"))
+     import sglang.srt.layers.moe.muse_spark_wgs.admission as adm
+--- v16/box/m0e_score.py
++++ v17/box/m0e_score.py
+@@ -28,5 +28,5 @@
+ HERE = Path(__file__).resolve().parent
+ MAN = HERE.parent / "manifest"
+-EXPECTED_PATCH_MD5 = "8c74d628c594bf6cc44854312005b360"  # v14: the one-build patch itself (the scored bytes: no finalizer)
++EXPECTED_PATCH_MD5 = "79ee7d9d931d8658f699fa49fed5a5e9"  # v17: the one-build patch rebased onto 297e54fd (CUDA text unchanged)
+ CUDA_SHA256 = "b3a158cece92cfef99bc788c259fa288966034465a9573259c8c95c32bff1ab9"  # v14: build.cuda_source() of the patch
+ CUDA_SHA1_TAG = "738f2613"  # sha1(CUDA text)[:8], part of every extension name (tests/out/device_code_proof.json)
+--- v16/box/make_overlay_m0e.py
++++ v17/box/make_overlay_m0e.py
+@@ -10,5 +10,5 @@
+ patch applied by `git apply --whitespace=error-all`; every other entry of the image's repo root and python/ dir is a symlink,
+ so every parents[N] lookup resolves as in the image. Refuses (exit 1, nothing at DIR) unless: the image package has its
+-bundled Rust TreeCore .so; the patch applies; every file of --expect-tree (= the launcher's a55ab7d5 base + the patch) is
++bundled Rust TreeCore .so; the patch applies; every file of --expect-tree (= the launcher's 297e54fd base + the patch) is
+ byte-identical in the overlay and the overlay adds only .so / _version.py; in a fresh interpreter with only PYTHONPATH set,
+ `sglang` resolves under DIR, the TreeCore bindings import and sglang.srt.layers.moe.muse_spark_wgs.admission imports.
+@@ -90,5 +90,5 @@
+             "from sglang.srt.mem_cache.rust_tree_core.extension import bindings\n"
+             "import sglang.srt.layers.moe.muse_spark_wgs.admission as adm\n"
+-            "import sglang.srt.layers.quantization.muse_spark_nvfp4_moe as q\n"
++            "import sglang.srt.layers.muse_spark.muse_spark_nvfp4_moe as q\n"   # v17: 297e54fd moved it into layers/muse_spark/
+             "print('IMPORTS_OK', os.path.realpath(sglang.__file__), os.path.realpath(bindings.__file__), os.path.realpath(adm.__file__),"
+             " hasattr(q, '_fast_moe_may_run'))\n")
+--- v16/box/operator/SESSION_DIFF.md
++++ v17/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v16 job (stage 2b + stage 3 only, one-build patch 8c74d628 with the restored self-test calls; decision F): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v17 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -189,4 +189,26 @@
+ - **The report-only work** is a separate job on its own start, with its own operator session
+   (`REPORT_ONLY_JOB_PLAN.md`). It shares no ops dir or results dir with this one.
++
++## 17. v17 (base 297e54fd, image f832b5c3, patch 79ee7d9d; Yannic's 900-s health cap, 2026-11-10 19:14 UTC; NOT RUN)
++
++- **`session.py`** differs from v16's only in its paths (`serving/m0e_20261109_v16` -> `serving/m0e_20261110_v17`, two
++  lines: the idle-flag release and the launch). No new session step or call.
++- **`stop_plan.py`:** every deadline is v16's number. One constant is renamed, `STAGE2B_CAP` -> `LAUNCH_WINDOW` (3,520 s
++  both): it is now the launcher's window for the image pull, the base tree and stage 2b together (PREREG section 0).
++- **The image pull happens in the launcher** (`run_m0e.sh` section 2a), after the launch, inside the box hard end: the
++  session's 300-s launch cutoff and its pre-launch steps are unchanged. The results dir and `results_path` exist before
++  the pull, so the incremental fetch every 60 s also carries `00_image/pull.log`. A pull refused or past its cap ends
++  the launcher with exit 2, and the session fetches and stops as for any exit.
++- **`remote_preflight.sh`:** the token audit reads the image's environment from the packet's content-addressed config
++  (`manifest/image/config_f3a303d4.json`, its sha256 checked); the image may be absent (its Id or
++  `IMAGE_ABSENT_THE_LAUNCHER_PULLS_IT` is printed); it runs no container any more (the container write test runs in the
++  launcher after the pull); /var/tmp needs 100 GiB (v16: 50 GB); a separate Docker data root needs 45 GiB (v16: 5 GiB).
++- **`check_pins.template.sh`:** the packet paths; the `serving/sglang` base-list check is removed (no longer an input).
++- **`SYNC_FILES.txt`:** no `serving/sglang/python/sglang/` (about 6,000 files fewer) and no `realprobe.py`; adds
++  `serving/tools/tiny_muse_297e54fd/{make_tiny.py, st_io.py, verify_tiny.py, launch_tiny.sh, ref/}`; keeps
++  `serving/tools/tiny_muse/client.py`.
++- **`DECISIONS.log.t3`** is T3's log, outside the seal: leave it out of `sync_files.txt` (the box never reads it), so a
++  later entry cannot break the sync verification.
++- **Preparation:** v13's two required steps stay required, now for v17's sync list.
+ 
+ ## Unchanged (inherited behaviour, the reason it is reused)
+@@ -221,5 +243,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14 and v16 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14, v16 and v17 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v16/box/operator/SYNC_FILES.txt
++++ v17/box/operator/SYNC_FILES.txt
+@@ -2,14 +2,16 @@
+ # Nothing outside the repo (no token, no ~/.cache). PINS_m0e.md5 checks every input the launcher reads.
+ serving/m0e_20261110_v17/
+-serving/m0_20261104_realprobe/box/realprobe.py
+ serving/m0_20261104_realprobe/box/rp_lib.sh
+ serving/m0_20261104_realprobe/box/hfrange.py
+ serving/m0_20261104_realprobe/manifest/
+ serving/m0_20261104_gate/box/gate_lib.py
+-serving/sglang/python/sglang/
+-# stage 2b: the tiny-model tools, exactly the pinned bytes (PINS_m0e.md5); client.py is uncommitted, md5 9d00f2b1...
+-serving/tools/tiny_muse/make_tiny.py
+-serving/tools/tiny_muse/st_io.py
+-serving/tools/tiny_muse/verify_tiny.py
+-serving/tools/tiny_muse/launch_tiny.sh
++# v17: no serving/sglang (the base tree comes from the pinned image) and no realprobe.py (its re-pinned copy for 297e54fd
++# is box/realprobe_297e54fd.py inside this packet)
++# stage 2b: the 297e54fd tiny-model tools and the reference files make_tiny reads, exactly the pinned bytes (PINS_m0e.md5);
++# client.py stays in the old tool dir (uncommitted, md5 9d00f2b1...)
++serving/tools/tiny_muse_297e54fd/make_tiny.py
++serving/tools/tiny_muse_297e54fd/st_io.py
++serving/tools/tiny_muse_297e54fd/verify_tiny.py
++serving/tools/tiny_muse_297e54fd/launch_tiny.sh
++serving/tools/tiny_muse_297e54fd/ref/
+ serving/tools/tiny_muse/client.py
+--- v16/box/operator/check_pins.template.sh
++++ v17/box/operator/check_pins.template.sh
+@@ -9,5 +9,6 @@
+ md5sum -c --quiet serving/m0e_20261110_v17/PINS_m0e.md5
+ (cd serving/m0e_20261110_v17 && md5sum -c --quiet MD5SUMS_m0e)
+-md5sum -c --quiet serving/m0_20261104_realprobe/manifest/sglang_base_tree.md5
++# v17: no serving/sglang check: that tree is no longer an input (the launcher md5-checks the base tree it builds from the
++# pinned image against manifest/base_297e54fd.md5, which PINS_m0e.md5 pins)
+ here="${BASH_SOURCE[0]:-}"
+ if [[ -n "$here" && -f "$here" ]]; then  # local run from the ops dir (not the remote `bash -s`): copies equal the sealed files
+--- v16/box/operator/remote_preflight.sh
++++ v17/box/operator/remote_preflight.sh
+@@ -6,5 +6,5 @@
+ # Presence-only token audit: no names, paths from environment, values, or process environments are printed.
+ sudo -n python3 - <<'PYTOKEN'
+-import os,pathlib,json,subprocess
++import os,pathlib,json,subprocess,hashlib
+ bad_vars=0; paths=set(); homes=[pathlib.Path('/root'),pathlib.Path('/home/okc')]+list(pathlib.Path('/home').glob('*'))
+ def examine(e):
+@@ -21,6 +21,9 @@
+ for h in homes:
+  paths.update([h/'.cache/huggingface/token',h/'.cache/huggingface/stored_tokens',h/'.huggingface/token',h/'.huggingface/stored_tokens'])
+-q=subprocess.run(['docker','image','inspect','lmsysorg/sglang:dev-muse-spark-open','--format','{{json .Config.Env}}'],capture_output=True,text=True,check=True,timeout=20)
+-examine(dict(x.split('=',1) for x in (json.loads(q.stdout) or []) if '=' in x))
++# v17: the judge image is pinned by digest and may not be on the VM yet (the launcher pulls it): its environment is read
++# from its content-addressed config (sha256 = the config digest); the launcher checks the pulled image's own one again.
++cfg=pathlib.Path('serving/m0e_20261110_v17/manifest/image/config_f3a303d4.json').read_bytes()
++assert hashlib.sha256(cfg).hexdigest()=='f3a303d4028dc4597e312c96ada28fa19509f46559601a94e89dc630ac1ef152','IMAGE_CONFIG_PIN'
++examine(dict(x.split('=',1) for x in (json.loads(cfg)['config'].get('Env') or []) if '=' in x))
+ bad_files=sum(p.exists() for p in paths)
+ print(json.dumps({'token_variable_present':bad_vars>0,'token_file_present':bad_files>0,'presence_only':True}))
+@@ -56,14 +59,16 @@
+ DOCKER=(docker)
+ docker info >/dev/null 2>&1 || DOCKER=(sudo -n docker)
+-"${DOCKER[@]}" image inspect lmsysorg/sglang:dev-muse-spark-open --format '{{.Id}}'
+-# No image pulls or installs. Fresh writable directory in the exact results parent.
+-"${DOCKER[@]}" run --rm --pull=never --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
+- lmsysorg/sglang:dev-muse-spark-open bash -c 'set -eu; touch "$1/write_test"; rm "$1/write_test"; echo CONTAINER_RESULTS_WRITABLE' bash "$probe"
++# v17: no image pulls or installs here, and no container: the pinned image may be absent (the launcher pulls it by
++# digest, then runs v16's container write test there, box/run_m0e.sh section 2a). Present: its Id; absent: a marker.
++"${DOCKER[@]}" image inspect lmsysorg/sglang@sha256:f832b5c39559c9caa900b22ad37c76fcce66470676855c42052102c537812f1f --format '{{.Id}}' 2>/dev/null \
++ || echo IMAGE_ABSENT_THE_LAUNCHER_PULLS_IT
++touch "$probe/write_test"; rm "$probe/write_test"; echo HOST_RESULTS_WRITABLE
+ rmdir "$probe"
+-[[ $(df -PB1 /var/tmp | awk 'NR==2{print $4}') -ge 50000000000 ]]
++# v17: 100 GiB on /var/tmp (v16 50 GB; the pull adds about 32.4 GB of new layers and up to 11.8 GB of downloads)
++[[ $(df -PB1 /var/tmp | awk 'NR==2{print $4}') -ge 107374182400 ]]
+ for p in "$PWD" /tmp; do [[ $(df -PB1 "$p" | awk 'NR==2{print $4}') -ge 5368709120 ]]; done
+ # >>> docker data root (v4, Sol suggestion): the containers' writable layers and logs live there. If it is a filesystem
+ # none of the checks above covers, it needs at least 5 GiB free too (a chosen floor, the same as the repo and /tmp; not a
+-# measured need of this job).
++# measured need of this job). v17: 45 GiB, because the image pull lands there (about 32.4 GB new layers + 11.8 GB downloads).
+ droot=$("${DOCKER[@]}" info --format '{{.DockerRootDir}}')
+ [[ -n "$droot" ]]
+@@ -73,5 +78,5 @@
+  dfree=$( (df -PB1 "$droot" 2>/dev/null || sudo -n df -PB1 "$droot") | awk 'NR==2{print $4}')
+  echo "docker_data_root $droot: separate filesystem, $dfree bytes free"
+- [[ $dfree -ge 5368709120 ]]
++ [[ $dfree -ge 48318382080 ]]
+ else
+  echo "docker_data_root $droot: on a filesystem checked above"
+--- v16/box/operator/stop_plan.py
++++ v17/box/operator/stop_plan.py
+@@ -17,10 +17,16 @@
+ after S + STOP_SESSION_END, no status read at or after S + CONFIRM_END), so the envelope rows below are enforced bounds.
+ v4 (Sol B3): the two known versions of the VM's idle check, which the session compares with the VM's live script.
++
++v17: every deadline below is v16's (the same numbers). Only the name of the 3520 s changes: LAUNCH_WINDOW (v16:
++STAGE2B_CAP) is the launcher's window for its section 2a (the image pull by digest and the base tree from the image) AND
++stage 2b. Their step caps no longer sum to it (stage 2b alone 4420 s with Yannic's 900-s health cap of 2026-11-10 19:14
++UTC, section 2a 1310 s): the launcher clips each step to the window and a step left without time fails closed
++(box/run_m0e.sh; tests/test_stop_plan.py C3).
+ """
+ import hashlib
+ 
+ LAUNCH_CUTOFF = 300      # the single detached launch must start before S + 300 (unchanged)
+-STAGE2B_CAP = 3520       # stage 2b's bounded duration in the launcher (sum of its step caps)
+-BOX_HARD_END = 1050 + STAGE2B_CAP   # 4570: --hard-end-epoch for run_m0e.sh (v2's 1050 = launch about S+90, + 960)
++LAUNCH_WINDOW = 3520     # v17: the launcher's window for the image, the base tree and stage 2b (v16: STAGE2B_CAP, the same 3520)
++BOX_HARD_END = 1050 + LAUNCH_WINDOW  # 4570: --hard-end-epoch for run_m0e.sh (v2's 1050 = launch about S+90, + 960)
+ POLL_END = BOX_HARD_END + 30        # 4600: the poll loop ends
+ RECOVERY_END = BOX_HARD_END + 90    # 4660: every retry / fetch / remote-cleanup command and its status read ends by then
+--- v16/box/run_m0e.sh
++++ v17/box/run_m0e.sh
+@@ -3,4 +3,10 @@
+ # items on the one-build patch, PREREG_m0e.md section 5), in one launcher run (PREREG_m0e.md). Normally started detached by box/detached.sh; directly:
+ #   bash serving/m0e_20261110_v17/box/run_m0e.sh [--fix-perms] [--image IMAGE] [--op-dir DIR] [--hard-end-epoch E] [--mode-check]
++# v17 (base SGLang 297e54fd, judge image f832b5c3, patch 79ee7d9d; PREREG_m0e.md section 0): before stage 2b the launcher
++# pulls the pinned image by digest (section 2a, bounded by IMG_PULL) and builds the base tree from that image's own
++# package (/sgl-workspace/sglang, the organizers' base.source), cut to 297e54fd's git file list and md5-checked file by
++# file; the stage 2b health window is 900 s (Yannic, 2026-11-10 19:14 UTC). The pull, the base tree and stage 2b share
++# one window, LAUNCH_WINDOW = 3520 s (= stop_plan.py's, so every session deadline is v16's); a step that would run past it
++# is clipped and fails closed (the stage 2b steps' caps now sum to 4420 s).
+ # No VM, price, git-repository or okc action. Derived from serving/m0e_20261105_v2/box/run_m0e.sh: the same preflight, pinned
+ # rp_lib.sh (clip / bounded / cap_for, identity-bound signals, watchdog, rp_verify_cleanup) and pinned hfrange.py fetcher.
+@@ -10,9 +16,9 @@
+ # check, fetcher, NVML, 01_warm, 20_part_b; m0e_score.py keeps v2's main-build rules and bounds; one build, no
+ # calibration stage, no finalizer; each item's two iso1024 runs are judged by the main bounds).
+-# HARD_END = launch + STAGE2B_CAP + 960 (lowered by --hard-end-epoch); stage 3 then gets min(its start + 960, HARD_END),
++# HARD_END = launch + LAUNCH_WINDOW + 960 (lowered by --hard-end-epoch); stage 3 then gets min(its start + 960, HARD_END),
+ # as v2's launch + 960. No timing claim; the numerics-only exemption (no A/A, balanced order, P4 clock gate or nsys
+ # pass) is GRANTED for this v14 job (Yannic, 2026-11-09 GO; PREREG_m0e.md section 9).
+ # Exit: stage 2b not PASS -> 20 (stage 3 not run); stage 3 refused by its handoff checks -> 21; else m0e_score.py final's code
+-# (0 PASS smoke, 1 FAIL, 3 INCOMPLETE, 4 fetch failed closed, 7 INVALID); 2 preflight refused; 143 signal;
++# (0 PASS smoke, 1 FAIL, 3 INCOMPLETE, 4 fetch failed closed, 7 INVALID); 2 preflight, image or base tree refused; 143 signal;
+ # 6 cleanup NOT verified (check the VM for the containers and /var/tmp/m0e_weights_* first).
+ set -euo pipefail
+@@ -20,6 +26,10 @@
+ M0E="serving/m0e_20261110_v17"
+ RPB="serving/m0_20261104_realprobe"
+-TINYT="serving/tools/tiny_muse"
+-IMAGE=lmsysorg/sglang:dev-muse-spark-open
++TINYT="serving/tools/tiny_muse_297e54fd"   # v17: make_tiny, st_io, verify_tiny, launch_tiny for 297e54fd (its REPORT.md section 6)
++CLIENTT="serving/tools/tiny_muse"          # v17: client.py stays here (md5 9d00f2b1, unchanged)
++IMAGE=lmsysorg/sglang@sha256:f832b5c39559c9caa900b22ad37c76fcce66470676855c42052102c537812f1f   # v17: the judge image, by digest
++IMAGE_INDEX=sha256:f832b5c39559c9caa900b22ad37c76fcce66470676855c42052102c537812f1f              # its index (manifest/image/)
++IMAGE_CONFIG=sha256:f3a303d4028dc4597e312c96ada28fa19509f46559601a94e89dc630ac1ef152             # its linux/amd64 config
++IMAGE_SRC=/sgl-workspace/sglang/python/sglang   # the image's package = git 297e54fd + _version.py + 5 .so (MEASURED, REPORT.md)
+ FIX=0
+ KEEP=0
+@@ -30,11 +40,17 @@
+ # h200/results/dev_20261027/session3 jobs 0089, 0117, 0100); a cold tiny server not healthy after 361 s (0118, prefill graph
+ # capture 280.41 s), warm ones healthy after 81 and 87 s (0119, 0120); client runs 1.0 s and 1.3 s (0120). Caps are CLAIMED.
++# v17: S2B_HEALTH 900 (was 600; Yannic 2026-11-10 19:14 UTC: the new image runs a FlashInfer autotune before graph capture).
+ S2B_SNAP=20 S2B_RUN=120 S2B_PROBE=30 S2B_MAKE=120 S2B_VERIFY=60 S2B_MD5=60 S2B_OVERLAY=240
+-S2B_HEALTH=600 S2B_CLIENT=60 S2B_PROOF=30 S2B_STOP=90 S2B_ARM_MARGIN=20 S2B_GATE=20
++S2B_HEALTH=900 S2B_CLIENT=60 S2B_PROOF=30 S2B_STOP=90 S2B_ARM_MARGIN=20 S2B_GATE=20
+ S2B_TD_MD5=60 S2B_TD_RM=30 S2B_TD_DOCKER=30 S2B_TD_SCRATCH=20 S2B_TD_CHECK=60 S2B_SCORE=30
+ S2B_SETUP=$(( S2B_SNAP + S2B_RUN + S2B_PROBE + S2B_MAKE + S2B_VERIFY + S2B_MD5 + S2B_OVERLAY ))   # 650
+-S2B_ARM=$(( S2B_HEALTH + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP ))                                   # 840, inside the driver
++S2B_ARM=$(( S2B_HEALTH + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP ))                                   # 1140, inside the driver
+ S2B_TEARDOWN=$(( S2B_TD_MD5 + S2B_TD_RM + S2B_TD_DOCKER + S2B_TD_SCRATCH + S2B_TD_CHECK ))          # 200
+-STAGE2B_CAP=$(( S2B_SETUP + 3 * (S2B_ARM + S2B_ARM_MARGIN + S2B_GATE) + S2B_TEARDOWN + S2B_SCORE ))  # 3520 (stop_plan.py)
++STAGE2B_CAP=$(( S2B_SETUP + 3 * (S2B_ARM + S2B_ARM_MARGIN + S2B_GATE) + S2B_TEARDOWN + S2B_SCORE ))  # 4420, the steps' cap sum
++# v17 section 2a caps (CLAIMED; PREREG_m0e.md section 0): the pull by digest (11.79 GB compressed / about 32.4 GB unpacked
++# are new, MEASURED from the registry manifests and the image's layer sizes), its read-back, and the base tree from the image.
++IMG_PULL=900 IMG_INSPECT=30 IMG_WRITE=60 IMG_TREE=180 IMG_TREE_MD5=120
++IMG_FREE_GB=100   # /var/tmp before a pull: v16's 50 GB floor + 45 GB for the pull's new layers and their compressed downloads
++LAUNCH_WINDOW=3520  # stop_plan.py LAUNCH_WINDOW: section 2a and stage 2b share it (v16: STAGE2B_CAP, 3520, stage 2b alone)
+ while (($#)); do
+   case "$1" in
+@@ -44,5 +60,5 @@
+     --hard-end-epoch) HARD_END_ARG="$2"; shift 2 ;;
+     --mode-check) MODE_CHECK=1; shift ;;
+-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
++    -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+     *) echo "unknown option: $1" >&2; exit 2 ;;
+   esac
+@@ -55,5 +71,5 @@
+ source "$M0E/box/flow.sh"
+ START=$(date +%s)
+-HARD_END=$(( START + STAGE2B_CAP + 960 ))
++HARD_END=$(( START + LAUNCH_WINDOW + 960 ))   # v17: the window (v16: STAGE2B_CAP, the same 3520 s)
+ (( HARD_END_ARG > 0 && HARD_END_ARG < HARD_END )) && HARD_END=$HARD_END_ARG
+ STAGE_END=$(( HARD_END - 120 ))
+@@ -66,11 +82,10 @@
+ trap stop_watchdog EXIT
+ date -u
+-echo "[m0e] repo=$REPO image=$IMAGE stage 2b cap ${STAGE2B_CAP}s, stage end $(date -u -d "@$STAGE_END" +%H:%M:%S) hard end $(date -u -d "@$HARD_END" +%H:%M:%S) UTC"
++echo "[m0e] repo=$REPO image=$IMAGE window ${LAUNCH_WINDOW}s (stage 2b caps ${STAGE2B_CAP}s), stage end $(date -u -d "@$STAGE_END" +%H:%M:%S) hard end $(date -u -d "@$HARD_END" +%H:%M:%S) UTC"
+ 
+ # ------------------------------------------------------------------------------------------ 0. pins, GPU
+ bounded 120 md5sum -c --quiet "$M0E/PINS_m0e.md5" || { echo "[m0e] PIN MISMATCH: an input differs from $M0E/PINS_m0e.md5" >&2; exit 2; }
+ echo "[m0e] pins OK ($(wc -l < "$M0E/PINS_m0e.md5") files; PREREG_m0e.md sealed)"
+-bounded 180 md5sum -c --quiet "$RPB/manifest/sglang_base_tree.md5" \
+-  || { echo "[m0e] serving/sglang/python differs from the pinned a55ab7d5 base" >&2; exit 2; }
++# v17: no serving/sglang check: the base tree comes from the pinned image (section 2a), md5-checked there file by file
+ command -v nvidia-smi >/dev/null || { echo "[m0e] missing: nvidia-smi" >&2; exit 2; }
+ GPU="$(bounded 30 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | head -1)"
+@@ -85,5 +100,5 @@
+ bounded 30 "${DOCKER[@]}" info >/dev/null || { echo "[m0e] docker not usable" >&2; exit 2; }
+ echo "DOCKER=${DOCKER[*]}" >> "$WD_STATE"
+-bounded 30 "${DOCKER[@]}" image inspect "$IMAGE" >/dev/null || { echo "[m0e] image $IMAGE absent (never pulled here)" >&2; exit 2; }
++# v17: the image is pulled in section 2a when absent; its presence and identity are checked there
+ FREE_GB=$(df -BG --output=avail /var/tmp | tail -1 | tr -dc 0-9)
+ ((FREE_GB >= 30)) || { echo "[m0e] only ${FREE_GB} GB free on /var/tmp (tiny model 3 GB + overlay, then the 25-GB weight scratch)" >&2; exit 2; }
+@@ -121,24 +136,6 @@
+   || { echo "[m0e] the idle guard could not be set: refusing to run without it" >&2; exit 2; }
+ trap 'rm -rf "$TREE" "$SCRATCH" 2>/dev/null; python3 -I "$M0E/box/idle_guard.py" stop "$RESULTS" >>"$RESULTS/idle_guard.log" 2>&1; stop_watchdog' EXIT
+-mkdir -p "$TREE/python" "$RESULTS/fetch" "$RESULTS/02b_tiny" "$S2B"
+-bounded 120 cp -r serving/sglang/python/sglang "$TREE/python/"
+-# v3 fix (inherited v2 launcher bug): serving/sglang's working tree, which the session syncs, still carries the M0d overlay
+-# (environ.py, muse_spark_fp4_moe.py, quantization/muse_spark_nvfp4_moe.py modified; moe/muse_spark_fast_moe.py added; git
+-# status 2026-11-06) and sglang_base_tree.md5 deliberately omits those files. Restore the pinned a55ab7d5 originals, drop
+-# M0d's module, and require the exact a55ab7d5 file list before the patch is applied.
+-# The box's copy also keeps files of earlier syncs (rsync never deletes) and lacks a55ab7d5's one symlink (never synced):
+-# remove every file a55ab7d5 does not have, recreate its symlinks, then the list must be exact.
+-while read -r _ f; do cp "$M0E/manifest/base_a55ab7d5/$f" "$TREE/$f"; done < "$M0E/manifest/base_a55ab7d5.md5"
+-find "$TREE/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$TREE/##" | LC_ALL=C sort > "$RESULTS/tree_files_copied.txt"
+-LC_ALL=C comm -23 "$RESULTS/tree_files_copied.txt" "$M0E/manifest/a55ab7d5_files.txt" > "$RESULTS/tree_files_removed.txt"
+-while read -r f; do rm -f "$TREE/$f"; done < "$RESULTS/tree_files_removed.txt"
+-while IFS=$'\t' read -r f target; do [[ -L "$TREE/$f" && "$(readlink "$TREE/$f")" == "$target" ]] || { rm -rf "$TREE/$f"; ln -s "$target" "$TREE/$f"; }; done < "$M0E/manifest/a55ab7d5_symlinks.tsv"
+-find "$TREE/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$TREE/##" | LC_ALL=C sort > "$RESULTS/tree_files_before_patch.txt"
+-cmp -s "$RESULTS/tree_files_before_patch.txt" "$M0E/manifest/a55ab7d5_files.txt" \
+-  || { echo "[m0e] the base tree's file list is not a55ab7d5's (manifest/a55ab7d5_files.txt)" >&2; exit 2; }
+-( cd "$TREE" && bounded 60 md5sum -c --quiet "$REPO/$M0E/manifest/base_a55ab7d5.md5" ) || { echo "[m0e] base originals differ" >&2; exit 2; }
+-( cd "$TREE" && bounded 60 git apply --whitespace=error-all "$REPO/$M0E/patch.diff" ) || { echo "[m0e] the M0e patch does not apply to the base" >&2; exit 2; }
+-( cd "$TREE" && bounded 60 md5sum -c --quiet "$REPO/$M0E/manifest/tree_m0e.md5" ) || { echo "[m0e] the patched tree differs from manifest/tree_m0e.md5" >&2; exit 2; }
+-cp "$M0E/manifest/tree_m0e.md5" "$RESULTS/tree_m0e.md5"
++mkdir -p "$TREE/python" "$RESULTS/fetch" "$RESULTS/02b_tiny" "$RESULTS/00_image" "$S2B"
++# v17: the base tree is built in section 2a, from the pinned image (v16 copied the synced serving/sglang here)
+ C2B="m0e2b_$$_$(date +%s)"      # stage 2b's container; the stage 3 container gets its own name later
+ CNAME="$C2B"
+@@ -194,9 +191,65 @@
+ trap on_exit EXIT
+ chmod 0755 "$TREE"
++
++# ------------------------------------------------------------------------------------------ 2a. v17: the image and the base tree
++# The judge image by digest: inspect it; only when absent, pull it (one bounded attempt, IMG_PULL s, inside LAUNCH_WINDOW;
++# the idle guard above keeps the box's idle shutdown off meanwhile). Then, as v16's preflight and launcher required of
++# the old tag: its identity, no token variable in its environment (remote_preflight.sh's predicate), and a container
++# running as this user can write the results dir. Any failure: exit 2 before any GPU work (the session fetches and stops).
++D0="$RESULTS/00_image"
++img_ok() {  # the pinned digest is among the image's repo digests and its Id is its config (classic store) or its index
++  bounded "$IMG_INSPECT" "${DOCKER[@]}" image inspect --format '{{.Id}} {{json .RepoDigests}}' "$IMAGE" > "$D0/inspect_$1.txt" 2> "$D0/inspect_$1.err" || return 1
++  local id dig; read -r id dig < "$D0/inspect_$1.txt"
++  [[ "$id" == "$IMAGE_CONFIG" || "$id" == "$IMAGE_INDEX" ]] && [[ "$dig" == *"\"lmsysorg/sglang@$IMAGE_INDEX\""* ]]
++}
++if img_ok before; then
++  echo "present" > "$D0/pull.txt"
++else
++  FREE_GB=$(df -BG --output=avail /var/tmp | tail -1 | tr -dc 0-9)
++  ((FREE_GB >= IMG_FREE_GB)) || { echo "[m0e] only ${FREE_GB} GB free on /var/tmp; the pull needs ${IMG_FREE_GB} GB" >&2; exit 2; }
++  echo "[m0e] pulling $IMAGE (cap ${IMG_PULL}s) $(date -u +%H:%M:%S)"
++  t0=$(date +%s); set +e
++  bounded "$IMG_PULL" "${DOCKER[@]}" pull "$IMAGE" > "$D0/pull.log" 2>&1
++  rc=$?; set -e
++  echo "pulled rc=$rc seconds=$(( $(date +%s) - t0 ))" > "$D0/pull.txt"
++  echo "[m0e] pull exit $rc after $(( $(date +%s) - t0 )) s"
++  ((rc == 0)) || { echo "[m0e] the image pull failed or ran past its cap (00_image/pull.log)" >&2; exit 2; }
++  img_ok after || { echo "[m0e] the pulled image is not the pinned digest (00_image/inspect_after.txt)" >&2; exit 2; }
++fi
++FREE_GB=$(df -BG --output=avail /var/tmp | tail -1 | tr -dc 0-9)
++((FREE_GB >= 30)) || { echo "[m0e] only ${FREE_GB} GB free on /var/tmp after the image (v16's 30-GB floor)" >&2; exit 2; }
++bounded "$IMG_INSPECT" "${DOCKER[@]}" image inspect --format '{{json .Config.Env}}' "$IMAGE" > "$D0/env.json" \
++  || { echo "[m0e] cannot read the image's environment" >&2; exit 2; }
++python3 -I -c 'import json, sys
++e = dict(x.split("=", 1) for x in (json.load(open(sys.argv[1])) or []) if "=" in x)
++bad = sum(1 for k in e if ("TOKEN" in k.upper() or "API_KEY" in k.upper()) and k.upper().startswith(("HF_", "HUGGINGFACE", "HUGGING_FACE")))
++print(json.dumps({"token_variable_present": bad > 0, "presence_only": True}))
++sys.exit(1 if bad else 0)' "$D0/env.json" > "$D0/token_audit.json" || { echo "[m0e] TOKEN_PRESENCE_REFUSED: the image sets a token variable" >&2; exit 2; }
++rm -f "$D0/env.json"
++bounded "$IMG_WRITE" "${DOCKER[@]}" run --rm --pull=never --network none --user "$(id -u):$(id -g)" -v "$D0:$D0" "$IMAGE" \
++  bash -c 'set -eu; touch "$1/write_test"; rm "$1/write_test"; echo CONTAINER_RESULTS_WRITABLE' bash "$D0" > "$D0/write_test.log" 2>&1 \
++  && grep -qx CONTAINER_RESULTS_WRITABLE "$D0/write_test.log" || { echo "[m0e] a container cannot write the results dir" >&2; exit 2; }
++# The base tree: the image's own package (base.source, the tree the judge applies the patch to), copied out by a container
++# running as this user, then exactly 297e54fd's git file list (its 6 extras, _version.py and the bundled .so files, removed;
++# its 6 symlinks recreated) and every file's md5 (manifest/base_297e54fd.md5), then the patch and the 14 patched files' md5s.
++bounded "$IMG_TREE" "${DOCKER[@]}" run --rm --pull=never --network none --user "$(id -u):$(id -g)" -v "$TREE:$TREE" "$IMAGE" \
++  cp -r "$IMAGE_SRC" "$TREE/python/" > "$D0/tree_copy.log" 2>&1 || { echo "[m0e] cannot copy the image's package" >&2; exit 2; }
++find "$TREE/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$TREE/##" | LC_ALL=C sort > "$RESULTS/tree_files_copied.txt"
++LC_ALL=C comm -23 "$RESULTS/tree_files_copied.txt" "$M0E/manifest/297e54fd_files.txt" > "$RESULTS/tree_files_removed.txt"
++while read -r f; do rm -f "$TREE/$f"; done < "$RESULTS/tree_files_removed.txt"
++while IFS=$'\t' read -r f target; do [[ -L "$TREE/$f" && "$(readlink "$TREE/$f")" == "$target" ]] || { rm -rf "$TREE/$f"; ln -s "$target" "$TREE/$f"; }; done < "$M0E/manifest/297e54fd_symlinks.tsv"
++find "$TREE/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$TREE/##" | LC_ALL=C sort > "$RESULTS/tree_files_before_patch.txt"
++cmp -s "$RESULTS/tree_files_before_patch.txt" "$M0E/manifest/297e54fd_files.txt" \
++  || { echo "[m0e] the base tree's file list is not 297e54fd's (manifest/297e54fd_files.txt)" >&2; exit 2; }
++( cd "$TREE" && bounded "$IMG_TREE_MD5" md5sum -c --quiet "$REPO/$M0E/manifest/base_297e54fd.md5" ) || { echo "[m0e] the base tree differs from 297e54fd" >&2; exit 2; }
++( cd "$TREE" && bounded 60 git apply --whitespace=error-all "$REPO/$M0E/patch.diff" ) || { echo "[m0e] the M0e patch does not apply to the base" >&2; exit 2; }
++( cd "$TREE" && bounded 60 md5sum -c --quiet "$REPO/$M0E/manifest/tree_m0e.md5" ) || { echo "[m0e] the patched tree differs from manifest/tree_m0e.md5" >&2; exit 2; }
++cp "$M0E/manifest/tree_m0e.md5" "$RESULTS/tree_m0e.md5"
++echo "[m0e] image and base tree ready $(date -u +%H:%M:%S)"
+ {
+   echo "utc=$STAMP"; echo "host=$(hostname)"; echo "user=$(id -un)"; echo "gpu=$GPU"
+   echo "image=$(bounded 30 "${DOCKER[@]}" image inspect -f '{{.Id}}' "$IMAGE")"
+   echo "scratch=$SCRATCH"; echo "tree=$TREE"; echo "start_epoch=$START"; echo "stage_end_epoch=$STAGE_END"; echo "hard_end_epoch=$HARD_END"
+-  echo "stage2b_cap_s=$STAGE2B_CAP"; echo "container_2b=$C2B"; echo "watchdog_pid=$WD_PID"; echo "watchdog_start=$WD_START"
++  echo "stage2b_cap_s=$STAGE2B_CAP"; echo "launch_window_s=$LAUNCH_WINDOW"; echo "container_2b=$C2B"; echo "watchdog_pid=$WD_PID"; echo "watchdog_start=$WD_START"
+ } > "$RESULTS/batch_env.txt"
+ cp "$M0E/PINS_m0e.md5" "$RESULTS/PINS_m0e.md5"
+@@ -221,5 +274,5 @@
+   c2a "$S2B_SNAP" python3 -I "$M0E/box/stage2b_handoff.py" snapshot --out "$D2B/host_before.json" --docker "${DOCKER[*]}" --container "$C2B" \
+     --scratch "$S2B" > /dev/null 2>&1 || true
+-  md5sum "$TINYT/make_tiny.py" "$TINYT/st_io.py" "$TINYT/verify_tiny.py" "$TINYT/launch_tiny.sh" "$TINYT/client.py" > "$D2B/tools_md5.txt"
++  md5sum "$TINYT/make_tiny.py" "$TINYT/st_io.py" "$TINYT/verify_tiny.py" "$TINYT/launch_tiny.sh" "$CLIENTT/client.py" > "$D2B/tools_md5.txt"
+   set +e
+   c2a "$S2B_RUN" "${DOCKER[@]}" run -d --pull=never --name "$C2B" --gpus all --ipc=host --ulimit memlock=-1 \
+@@ -230,7 +283,7 @@
+     > "$D2B/image_pkg.txt" 2> "$D2B/image_pkg.err"
+   rc=$?; echo "$rc" > "$D2B/image_pkg.rc"; ((rc == 0)) || { set -e; return 1; }
+-  c2a "$S2B_MAKE" "${X2B[@]}" python3 "$TINYT/make_tiny.py" --out "$S2B/tiny" > "$D2B/make_tiny.log" 2>&1
++  c2a "$S2B_MAKE" "${X2B[@]}" python3 -I "$TINYT/make_tiny.py" --out "$S2B/tiny" > "$D2B/make_tiny.log" 2>&1   # v17: -I, no --draft
+   rc=$?; echo "$rc" > "$D2B/make_tiny.rc"; ((rc == 0)) || { set -e; return 1; }
+-  c2a "$S2B_VERIFY" "${X2B[@]}" python3 "$TINYT/verify_tiny.py" "$S2B/tiny" > "$D2B/verify_tiny.log" 2>&1
++  c2a "$S2B_VERIFY" "${X2B[@]}" python3 -I "$TINYT/verify_tiny.py" "$S2B/tiny" > "$D2B/verify_tiny.log" 2>&1
+   rc=$?; echo "$rc" > "$D2B/verify_tiny.rc"; ((rc == 0)) || { set -e; return 1; }
+   c2a "$S2B_MD5" "${X2B[@]}" bash -c "cd '$S2B/tiny' && md5sum *" > "$D2B/tiny_md5_before.txt" 2>&1
+--- v16/box/stage2b_arm.py
++++ v17/box/stage2b_arm.py
+@@ -3,7 +3,7 @@
+ 
+   python3 -u stage2b_arm.py --arm stock_a --out DIR --model TINY --image-pkg PKG [--overlay-pkg PKG --pythonpath DIR]
+-                            [--health-s 600 --client-s 60 --stop-s 90]
+-
+-A fresh server from STAGES.md's command (`MODEL=<dir> bash serving/tools/tiny_muse/launch_tiny.sh`, PY=python3, its own
++                            [--health-s 900 --client-s 60 --stop-s 90]
++
++A fresh server from STAGES.md's command (`MODEL=<dir> bash serving/tools/tiny_muse_297e54fd/launch_tiny.sh`, PY=python3, its own
+ process session), stock without PYTHONPATH or patched with PYTHONPATH=<overlay>/python; once /health_generate answers
+ 200: `python3 -I serving/tools/tiny_muse/client.py --concurrency 1 --turns 3 --save-ids ids_c1.json`, then the same at
+@@ -34,5 +34,6 @@
+ M0E = HERE.parent
+ REPO = M0E.parents[1]
+-TINY = "serving/tools/tiny_muse"
++TINY = "serving/tools/tiny_muse_297e54fd"   # v17: the 297e54fd launcher (its REPORT.md section 6)
++CLIENT_DIR = "serving/tools/tiny_muse"     # v17: client.py stays here (unchanged)
+ LOADS = (("c1", 1), ("c4", 4))
+ # A file of an sglang package: under one of the given roots, or any other install of the package (local rehearsal
+@@ -178,5 +179,5 @@
+     ap.add_argument("--overlay-pkg")
+     ap.add_argument("--pythonpath")
+-    ap.add_argument("--health-s", type=float, default=600)
++    ap.add_argument("--health-s", type=float, default=900)
+     ap.add_argument("--client-s", type=float, default=60)
+     ap.add_argument("--stop-s", type=float, default=90)
+@@ -187,5 +188,5 @@
+     out.mkdir(parents=True, exist_ok=False)  # a fresh directory per arm
+     rec = {"arm": a.arm, "started_utc": now(), "launcher": a.launcher, "launcher_md5": md5(REPO / a.launcher),
+-           "client_md5": md5(REPO / TINY / "client.py"), "port": a.port, "pythonpath_given": a.pythonpath,
++           "client_md5": md5(REPO / CLIENT_DIR / "client.py"), "port": a.port, "pythonpath_given": a.pythonpath,
+            "caps": {"health_s": a.health_s, "client_s": a.client_s, "stop_s": a.stop_s}}
+     rec["before"] = {"port_open": port_open(a.port), "gpu_used_mib": gpu_used_mib()}
+@@ -216,5 +217,5 @@
+         cenv = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+         for name, c in LOADS:
+-            cmd = ["python3", "-I", f"{TINY}/client.py", "--concurrency", str(c), "--turns", str(TURNS),
++            cmd = ["python3", "-I", f"{CLIENT_DIR}/client.py", "--concurrency", str(c), "--turns", str(TURNS),
+                    "--save-ids", str(out / f"ids_{name}.json")]
+             if a.port != 30000:
+--- v16/box/stage2b_score.py
++++ v17/box/stage2b_score.py
+@@ -8,6 +8,8 @@
+ 
+ PASS needs all of:
+-  setup   the five tiny_muse tools have the pinned md5s; container 2b ran; make_tiny and verify_tiny exited 0 and
+-          verify_tiny printed "verify_tiny: PASS"; the model dir has exactly the five files, unchanged after the three arms;
++  setup   the five tiny-model tools have the pinned md5s (v17: four of serving/tools/tiny_muse_297e54fd, client.py of
++          serving/tools/tiny_muse); container 2b ran; make_tiny and verify_tiny exited 0 and
++          verify_tiny printed "verify_tiny: PASS"; the model dir has exactly the files of TINY_FILES (v17: eight), unchanged
++          after the three arms;
+           the overlay is OK: this patch md5, no difference from the reviewed tree, its bundled .so files equal the image's,
+           and the import check names the overlay.
+@@ -29,5 +31,6 @@
+   package each server's own mapped files (/proc/<pid>/maps) lie under the image's package for stock arms and under the
+           overlay for the patched arm, never the other; the 14 patched files have tree_m0e.md5's bytes in the overlay; in
+-          the image the 3 modified ones have a55ab7d5's bytes and the 11 new ones are absent; PYTHONPATH as given.
++          the image the 3 modified ones have 297e54fd's bytes (v17; v16: a55ab7d5's) and the 11 new ones are absent;
++          PYTHONPATH as given.
+   hygiene every server started on a free port and an idle GPU, was stopped (no process of its session left, port closed,
+           GPU memory back under 1,024 MiB); after the teardown the handoff record is clean (stage2b_handoff.py).
+@@ -54,27 +57,30 @@
+ _spec.loader.exec_module(SC)
+ REJ = SC.REJ
+-PATCH_MD5 = "8c74d628c594bf6cc44854312005b360"   # v14: the one-build patch
+-TOOLS = {"serving/tools/tiny_muse/make_tiny.py": "a7bb80bd4f40d614bdb6f389384008be",
+-         "serving/tools/tiny_muse/st_io.py": "539a6f4bce55e4dce42498f91f6804c2",
+-         "serving/tools/tiny_muse/verify_tiny.py": "e816f34500faa1a023224ac586c635cd",
+-         "serving/tools/tiny_muse/launch_tiny.sh": "44852ff750c95e98c2c07e9dc50a9d77",
++PATCH_MD5 = "79ee7d9d931d8658f699fa49fed5a5e9"   # v17: the one-build patch rebased onto 297e54fd
++# v17: the 297e54fd tiny-model tools (serving/tools/tiny_muse_297e54fd/MD5SUMS and REPORT.md section 6); client.py unchanged
++TOOLS = {"serving/tools/tiny_muse_297e54fd/make_tiny.py": "f1b882799ca7582aae2b4dcfefddbe0d",
++         "serving/tools/tiny_muse_297e54fd/st_io.py": "539a6f4bce55e4dce42498f91f6804c2",
++         "serving/tools/tiny_muse_297e54fd/verify_tiny.py": "b9ff570a87cc619f7eff5ee577c6f5b6",
++         "serving/tools/tiny_muse_297e54fd/launch_tiny.sh": "8992c58901069dd24332dd80dc7eca00",
+          "serving/tools/tiny_muse/client.py": "9d00f2b16c7a908e235ef6e8e4b593c2"}
+-LAUNCHER = "serving/tools/tiny_muse/launch_tiny.sh"
++LAUNCHER = "serving/tools/tiny_muse_297e54fd/launch_tiny.sh"
+ ARMS = ("stock_a", "stock_b", "patched")
+ LOADS = {"c1": 1, "c4": 4}
+ TURNS, TOKENS, VOCAB, PORT = 3, 220, 8192, 30000
+-TINY_FILES = {"config.json", "hf_quant_config.json", "generation_config.json", "draft_config.json", "model.safetensors"}
++TINY_FILES = {"config.json", "generation_config.json", "hf_quant_config.json", "processor_config.json",  # v17: make_tiny 297e54fd
++              "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json", "model.safetensors"}
+ GPU_FREE_MIB, MEM_AVAILABLE_MIB = 1024, 180000
+ # v9 (Sol's v8 review, finding 3): the arm's limits are SEALED here, never read from a record. box/run_m0e.sh passes the
+-# driver --health-s = its clipped health window, at most S2B_HEALTH = 600 and at least 60 (the launcher runs no arm with
++# driver --health-s = its clipped health window, at most S2B_HEALTH = 900 and at least 60 (the launcher runs no arm with
+ # less: `(( s >= S2B_ARM_MARGIN + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP + 60 ))`), always a whole number of seconds;
+ # --client-s S2B_CLIENT = 60 and --stop-s S2B_STOP = 90 (tests/fixtures_stage2b.py H12 checks these against run_m0e.sh).
+-HEALTH_MAX_S, HEALTH_MIN_S, CLIENT_S, STOP_S = 600.0, 60.0, 60.0, 90.0
++# v17: 900 s (was 600; Yannic 2026-11-10 19:14 UTC: the new image runs a FlashInfer autotune before graph capture)
++HEALTH_MAX_S, HEALTH_MIN_S, CLIENT_S, STOP_S = 900.0, 60.0, 60.0, 90.0
+ LAYER_LINE = "[fast-moe] experts@0: stock Marlin (AdmissionRejected: 32 global experts: the self-test needs experts outside the rank)"
+ SUMMARY_LINE = "[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)"
+ SUMMARY_RE = re.compile(r"\[fast-moe\] (.+?): (\d+) experts layers prepared: (\d+) fast, (\d+) stock Marlin \(reasons: (.*)\)")
+-BASE_MODIFIED = {"srt/environ.py": "bd3fb3447653cb50ab8138a7410d675f",
+-                 "srt/layers/muse_spark_fp4_moe.py": "dd41076f7e4f958a4907ef0d13367bfa",
+-                 "srt/layers/quantization/muse_spark_nvfp4_moe.py": "760f08d7b1f11404c1c727c62beac21b"}
++BASE_MODIFIED = {"srt/environ.py": "6a95b0468100af02be6bdc4f011c0509",   # v17: 297e54fd's three base files (moved paths)
++                 "srt/layers/muse_spark/muse_spark_fp4_moe.py": "3800ab7c0086a0d76f2e24748b2cd983",
++                 "srt/layers/muse_spark/muse_spark_nvfp4_moe.py": "6d1485fb472a4ebdc251bd040b5ab474"}
+ TURN_RE = re.compile(r"^  req (\d+) turn (\d+): (.*)$")
+ PKG_RE = re.compile(r"/(?:python|site-packages|dist-packages)/sglang/")  # the producer's own selection (stage2b_arm.py)
+@@ -431,5 +437,5 @@
+         if sub in BASE_MODIFIED:
+             if got["image"] != BASE_MODIFIED[sub]:
+-                p.append(("package", f"{arm}: image {sub} md5 {got['image']} is not a55ab7d5's {BASE_MODIFIED[sub]}"))
++                p.append(("package", f"{arm}: image {sub} md5 {got['image']} is not 297e54fd's {BASE_MODIFIED[sub]}"))
+         elif got["image"] is not None:
+             p.append(("package", f"{arm}: the image package has the new file {sub} (stock must not)"))
+@@ -465,5 +471,5 @@
+         p.append(("server", f"{arm}: the server exited with {rec['server_exit_before_healthy']} before it was healthy"))
+     elif not (h is not None and 0 < h <= rec["caps"]["health_s"] and h <= HEALTH_MAX_S):
+-        # v9: the recorded window may be the launcher's clipped one (schema: [60, 600]); the sealed 600 s bounds it anyway
++        # v9: the recorded window may be the launcher's clipped one (schema: [60, 900]); the sealed 900 s bounds it anyway
+         p.append(("server", f"{arm}: never healthy within {min(rec['caps']['health_s'], HEALTH_MAX_S)} s "
+                             f"(sealed maximum {HEALTH_MAX_S:.0f} s)"))
+--- v16/manifest/tree_m0e.md5
++++ v17/manifest/tree_m0e.md5
+@@ -1,5 +1,6 @@
+-7c0748ba1670eb1bac49d96e9e6021fc  python/sglang/srt/environ.py
+-79eaaff6ef8228a44409a633b6a272d1  python/sglang/srt/layers/moe/muse_spark_wgs/__init__.py
+-7b0757bd8bc8ec1df30eec140fcf188a  python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
++239b4319b1c2b496522cfbc43b128c5a  python/sglang/srt/environ.py
++f02042a23b29ee07528046ba400402a1  python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
++7c4e82a8d353e171ec2506fbf3ea8bf1  python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
++9c256b843f52ad434c32ba86e143e3e1  python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
+ e72270485d871cae4fd9553b52a39668  python/sglang/srt/layers/moe/muse_spark_wgs/build.py
+ 691f40c170eaedd7cc0b4ad221c18e0a  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_api.h
+@@ -8,7 +9,6 @@
+ 8bba14c507e281301b7789f1449ced36  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_launch.cu
+ 93fb58ddaebc216ed98c0371bfafe4ec  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_pipeline.cuh
++79eaaff6ef8228a44409a633b6a272d1  python/sglang/srt/layers/moe/muse_spark_wgs/__init__.py
+ 7a965d934124fb9677dd26879f203efa  python/sglang/srt/layers/moe/muse_spark_wgs/packing.py
+ a3afe1fd627a7f91c81ba2ac79f03378  python/sglang/srt/layers/moe/muse_spark_wgs/runner.py
+-0fc70ac40c2775c4d763999bb9be5600  python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
+-fa7307bc8b1736f8d85c0fa2f2f862b6  python/sglang/srt/layers/muse_spark_fp4_moe.py
+-77916a47ff9c756764c498934d3eb1c8  python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py
++b0e2579b5b36f4328bdb0b8379c7f77d  python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
+--- v16/offline/qualify_offline.py
++++ v17/offline/qualify_offline.py
+@@ -64,5 +64,5 @@
+     """The real post-expert norm (zero-centred, gain centre one) with a given effective weight; never torch.empty."""
+     import torch
+-    from sglang.srt.layers.muse_spark_layers import MuseSpark1xRMSNormWithInputScale
++    from sglang.srt.layers.muse_spark.muse_spark_layers import MuseSpark1xRMSNormWithInputScale  # v17: moved (297e54fd)
+ 
+     with torch.device(dev):
+--- v16/tests/dryrun_flow.py
++++ v17/tests/dryrun_flow.py
+@@ -107,5 +107,5 @@
+         def never(w):
+             r = w["arms"]["stock_a"]["rec"]
+-            r.update(health_s=None, never_healthy_within_s=600.0, clients={})
++            r.update(health_s=None, never_healthy_within_s=900.0, clients={})   # v17: the 900-s window
+             r.pop("proof")
+             for b in ("stock_b", "patched"):
+--- v16/tests/dryrun_probe_cpu.py
++++ v17/tests/dryrun_probe_cpu.py
+@@ -5,5 +5,7 @@
+ the reference. Proves the plumbing (indexing, records, doses, detection logic), not the kernel. item_meter and the warm
+ stage need CUDA and are not exercised here.   CUDA_VISIBLE_DEVICES= OKC_NOLOCK=1 OKC_MEM=12G dev/gpurun .venv/bin/python -I -B \
+-              serving/m0e_20261110_v17/tests/dryrun_probe_cpu.py --tree <M0e tree>"""
++              serving/m0e_20261110_v17/tests/dryrun_probe_cpu.py --tree <M0e tree>
++REBASE-297: run_selftest's norm known answer runs stock's Triton finalize in triton's CPU interpreter; fixtures_cpu
++(imported below as F) sets TRITON_INTERPRET=1 before triton is imported."""
+ import argparse
+ import json
+--- v16/tests/fixtures_cpu.py
++++ v17/tests/fixtures_cpu.py
+@@ -9,5 +9,10 @@
+ tests/out/fixtures_cpu.json. --quick skips the
+ two full-size (32-expert) bank fixtures.
++REBASE-297: stock's finalize on 297e54fd runs its Triton kernel at every width when given slot ids (as stock Marlin
++calls it), so the norm known answer runs that kernel in triton's CPU interpreter (TRITON_INTERPRET=1, set below).
+ """
++import os
++
++os.environ["TRITON_INTERPRET"] = "1"  # REBASE-297: before triton is imported (the finalize imports it lazily)
+ import argparse
+ import ast
+@@ -68,5 +73,6 @@
+                        ("sglang.srt.layers.moe", root / "srt/layers/moe"), ("sglang.kernels", root / "kernels"),
+                        ("sglang.kernels.ops", root / "kernels/ops"),
+-                       ("sglang.kernels.ops.muse_spark_v12", root / "kernels/ops/muse_spark_v12")):
++                       ("sglang.kernels.ops.moe", root / "kernels/ops/moe"),  # REBASE-297: the finalize moved here
++                       ("sglang.srt.layers.muse_spark", root / "srt/layers/muse_spark")):
+         m = types.ModuleType(name)
+         m.__path__ = [str(path)]
+@@ -79,7 +85,7 @@
+     rc.get_disagg = lambda: types.SimpleNamespace(enable_pdmux=False)
+     sys.modules["sglang.srt.runtime_context"] = rc
+-    ml = types.ModuleType("sglang.srt.layers.muse_spark_layers")
++    ml = types.ModuleType("sglang.srt.layers.muse_spark.muse_spark_layers")  # REBASE-297: moved into layers/muse_spark/
+     ml.MuseSpark1xRMSNormWithInputScale = StubNorm
+-    sys.modules["sglang.srt.layers.muse_spark_layers"] = ml
++    sys.modules["sglang.srt.layers.muse_spark.muse_spark_layers"] = ml
+     import sglang.srt.layers.moe.muse_spark_wgs.admission as admission  # noqa: E402
+     return admission, rc
+@@ -338,6 +344,21 @@
+     eff_b = eff.to(torch.bfloat16)
+     norm = StubNorm(eff_b)
+-    check("E1 norm known answer passes for the stock finalize (FP32 torch path) vs the FP64 reference",
+-          raises(st._check_norm_semantics, st.AdmissionRejected, norm, eff=eff_b.double()) is None)
++    # REBASE-297: count the stock finalize's Triton launches, so E1 provably ran stock's kernel (no torch path)
++    import importlib
++    fin = importlib.import_module("sglang.kernels.ops.moe.muse_spark_post_expert_finalize_triton")
++    kern, grids = fin._post_expert_norm_weighted_sum_kernel, []
++    class _Count:
++        def __getitem__(self, grid):
++            grids.append(tuple(grid))
++            return kern[grid]
++    fin._post_expert_norm_weighted_sum_kernel = _Count()
++    try:
++        e1 = raises(st._check_norm_semantics, st.AdmissionRejected, norm, eff=eff_b.double())
++    finally:
++        fin._post_expert_norm_weighted_sum_kernel = kern
++    check("E0 the norm known answer ran stock's Triton finalize kernel once, on its 6 rows (CPU interpreter)",
++          grids == [(6,)], grids)
++    check("E1 norm known answer passes for the stock finalize (Triton kernel, as stock Marlin runs it) vs the FP64 reference",
++          e1 is None, e1)
+     old = st._POST_NORM_EPS
+     st._POST_NORM_EPS = 1e-6
+@@ -533,5 +554,5 @@
+ def load_hook(tree, *, switch=True, capability=(9, 0), cuda=True):
+     """The quantization hook's own module functions and two methods, executed against stubbed bases."""
+-    src = (tree / "python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py").read_text()
++    src = (tree / "python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py").read_text()  # REBASE-297: moved
+     t = ast.parse(src)
+     want_fn = {"_fast_moe_may_run", "_prepare_fast_moe"}
+@@ -678,5 +699,5 @@
+ # ----------------------------------------------------------------------------------------- J: static
+ def fixtures_static(tree):
+-    patch = (REPO / "serving/m0e_20261110_v17/patch.diff").read_text()  # RESHAPE: the reshaped patch
++    patch = (REPO / "serving/m0e_20261110_v17/patch.diff").read_text()  # REBASE-297: the rebased patch
+     added = [ln[1:] for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+     pkg = tree / "python/sglang/srt/layers/moe/muse_spark_wgs"
+@@ -722,7 +743,8 @@
+           [g for g in ("SMALL_T", "SMALL_BLOCK_BOUNDS", "module_defines", "EAGER_RELEASE", "ext_small", "exts") if g in src])
+     # RESHAPE-V3: the Apache-2.0 section 4(b) notice on every file derived from upstream, runner.py included
+-    # The files Opus's notice audit lists (REVIEW_final_opus.md section 5) plus runner.py. csrc/wgs_api.h is only the
+-    # one-statement declaration of wgs_launch.cu's entry point for load_inline and carries no notice (see REPORT.md).
+-    derived = ["build.py", "packing.py", "runner.py", "wgs_common.cuh", "wgs_kernel.cuh", "wgs_launch.cu", "wgs_pipeline.cuh"]
++    # The files Opus's notice audit lists (REVIEW_final_opus.md section 5) plus runner.py, and (REBASE-297: the
++    # follow-up v4's REPORT.md names) csrc/wgs_api.h, which carries the notice since v4.
++    derived = ["build.py", "packing.py", "runner.py", "wgs_api.h", "wgs_common.cuh", "wgs_kernel.cuh", "wgs_launch.cu",
++               "wgs_pipeline.cuh"]
+     lacking = [n for n in derived if "Derived from https://github.com/keell0renz/muse-open-kernel-challenge (Apache-2.0)"
+                not in next(p for p in files if p.name == n).read_text()]
+@@ -733,4 +755,10 @@
+           "_EMPTY_TOKENS = (8, 40)" in st_src and "rows = _ISO_TOKENS // runner.LOCAL_EXPERTS" in st_src
+           and '("t32", "32-row calls", t32)' in st_src)
++    # REBASE-297: no reference to a name 297e54fd removed or moved (the expert-TP attribute, the old module paths)
++    stale = ["expert_tp", "muse_spark_v12", "layers.muse_spark_layers", "layers.quantization.muse_spark_nvfp4_moe",
++             "layers.muse_spark_fp4_moe", "layers/muse_spark_fp4_moe", "layers/quantization/muse_spark_nvfp4_moe"]
++    pkg_src = "\n".join(p.read_text() for p in files)
++    check("J12 the package names no module or attribute 297e54fd removed or moved", not [s for s in stale if s in pkg_src],
++          [s for s in stale if s in pkg_src])
+     m = re.search(r"python/sglang/srt/model_loader", patch)
+     check("J8 nothing under model_loader/, no rename or mode change, no binary hunk",
+--- v16/tests/fixtures_scorer.py
++++ v17/tests/fixtures_scorer.py
+@@ -13,5 +13,7 @@
+ v14 (serving/m0e_reshape_20261109_v3/BOXJOB_HANDOFF.md section 5): the self-test's 32-row iso1024 calls are back on the one
+ build, so every item has two clean block records {t32, main} and ten defect records (5 x {main, t32}), all judged by the
+-main bounds (Yannic, 2026-11-09); the launch sequence is 32 x ["main", 32] then main 384/384/256. Y1-Y10 test that."""
++main bounds (Yannic, 2026-11-09); the launch sequence is 32 x ["main", 32] then main 384/384/256. Y1-Y10 test that.
++v17 (the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; CUDA text unchanged): X17a / X17b pin the run identity as
++literals, so these fixtures against v16's scorer (M0E_SCORER_PACKET=serving/m0e_20261109_v16) must fail (fail-first)."""
+ import copy
+ import importlib.util
+@@ -373,4 +375,7 @@
+     case("X6 the v12 patch md5 6afbe2f6 as the run identity", "INVALID", patch_md5=V12_PATCH)
+     case("X7 M0d's CUDA 2db4a3d2 as the run identity", "INVALID", cuda=V12_CUDA)
++    # v17: literal identities (never the scorer's own constant): the rebased patch passes, v16's 8c74d628 is refused
++    case("X17a v17: the rebased patch 79ee7d9d as the run identity (literal)", "PASS", patch_md5="79ee7d9d931d8658f699fa49fed5a5e9")
++    case("X17b v17: v16's patch 8c74d628 (base a55ab7d5) as the run identity", "INVALID", patch_md5="8c74d628c594bf6cc44854312005b360")
+     def lut(w, a, b):
+         b[B[5]].update(build="LUT")
+--- v16/tests/fixtures_stage2b.py
++++ v17/tests/fixtures_stage2b.py
+@@ -9,5 +9,9 @@
+ v7: the clean records are producer-complete (every key box/stage2b_arm.py, box/make_overlay_m0e.py and box/stage2b_handoff.py
+ write; rehearsal 3's real records have exactly these keys), because the v7 scorer checks each record against its producer's
+-strict schema. M0E_SCORER_PACKET=<packet dir> runs the same fixtures against another packet's scorer (fail-first on v6)."""
++strict schema. M0E_SCORER_PACKET=<packet dir> runs the same fixtures against another packet's scorer (fail-first on v6).
++v17 (base 297e54fd, image f832b5c3, patch 79ee7d9d): the literals below are the new pins (the 297e54fd tiny-model tools,
++297e54fd's three base files) and the health limit is Yannic's 900 s (2026-11-10 19:14 UTC); every boundary case moved with
++it (H1-H11, N1) and V17a-V17c are added. Against v16's scorer (M0E_SCORER_PACKET=serving/m0e_20261109_v16) these fixtures
++must fail: the v16 pins are refused (tools/run_tests_v17.sh, fail-first)."""
+ import importlib.util
+ import json
+@@ -28,14 +32,19 @@
+ OVL = "/var/tmp/m0e_weights_abc123/stage2b/overlay/python/sglang"
+ SO = {"srt/mem_cache/rust_tree_core/rust_tree_core.cpython-312-x86_64-linux-gnu.so": "1" * 32}
+-TOOLS = {  # literal: the bytes stage 2b was written against (serving/tools/tiny_muse, 2026-11-06)
+-    "serving/tools/tiny_muse/make_tiny.py": "a7bb80bd4f40d614bdb6f389384008be",
+-    "serving/tools/tiny_muse/st_io.py": "539a6f4bce55e4dce42498f91f6804c2",
+-    "serving/tools/tiny_muse/verify_tiny.py": "e816f34500faa1a023224ac586c635cd",
+-    "serving/tools/tiny_muse/launch_tiny.sh": "44852ff750c95e98c2c07e9dc50a9d77",
++TOOLS = {  # literal (v17): serving/tools/tiny_muse_297e54fd/MD5SUMS of 2026-11-10; client.py unchanged since 2026-11-06
++    "serving/tools/tiny_muse_297e54fd/make_tiny.py": "f1b882799ca7582aae2b4dcfefddbe0d",
++    "serving/tools/tiny_muse_297e54fd/st_io.py": "539a6f4bce55e4dce42498f91f6804c2",
++    "serving/tools/tiny_muse_297e54fd/verify_tiny.py": "b9ff570a87cc619f7eff5ee577c6f5b6",
++    "serving/tools/tiny_muse_297e54fd/launch_tiny.sh": "8992c58901069dd24332dd80dc7eca00",
+     "serving/tools/tiny_muse/client.py": "9d00f2b16c7a908e235ef6e8e4b593c2"}
++LAUNCH = "serving/tools/tiny_muse_297e54fd/launch_tiny.sh"
+ LAYER = "[fast-moe] experts@0: stock Marlin (AdmissionRejected: 32 global experts: the self-test needs experts outside the rank)"
+ SUMMARY = "[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)"
+-BASE3 = {"srt/environ.py": "bd3fb3447653cb50ab8138a7410d675f", "srt/layers/muse_spark_fp4_moe.py": "dd41076f7e4f958a4907ef0d13367bfa",
+-         "srt/layers/quantization/muse_spark_nvfp4_moe.py": "760f08d7b1f11404c1c727c62beac21b"}
++BASE3 = {"srt/environ.py": "6a95b0468100af02be6bdc4f011c0509",   # v17: 297e54fd (git archive, MEASURED)
++         "srt/layers/muse_spark/muse_spark_fp4_moe.py": "3800ab7c0086a0d76f2e24748b2cd983",
++         "srt/layers/muse_spark/muse_spark_nvfp4_moe.py": "6d1485fb472a4ebdc251bd040b5ab474"}
++NVFP4 = "srt/layers/muse_spark/muse_spark_nvfp4_moe.py"   # v17: the quantization hook's new path (was layers/quantization/)
++TINY8 = {"config.json", "generation_config.json", "hf_quant_config.json", "processor_config.json", "special_tokens_map.json",
++         "tokenizer.json", "tokenizer_config.json", "model.safetensors"}   # v17 literal: make_tiny.py 297e54fd, no --draft
+ 
+ 
+@@ -99,8 +108,8 @@
+     files = {sub: ({"image": BASE3.get(sub), "overlay": h} if patched else {"image": BASE3.get(sub)}) for sub, h in t.items()}
+     return {"arm": arm, "started_utc": "2026-11-06T01:00:00Z", "ended_utc": "2026-11-06T01:08:00Z", "server_pid": 101,
+-            "launcher": "serving/tools/tiny_muse/launch_tiny.sh", "launcher_md5": TOOLS["serving/tools/tiny_muse/launch_tiny.sh"],
++            "launcher": LAUNCH, "launcher_md5": TOOLS[LAUNCH],
+             "client_md5": TOOLS["serving/tools/tiny_muse/client.py"], "port": 30000,
+             "pythonpath_given": str(Path(OVL).parent) if patched else None,
+-            "caps": {"health_s": 600.0, "client_s": 60.0, "stop_s": 90.0}, "before": {"port_open": False, "gpu_used_mib": 4},
++            "caps": {"health_s": 900.0, "client_s": 60.0, "stop_s": 90.0}, "before": {"port_open": False, "gpu_used_mib": 4},
+             "health_s": 87.0 if arm != "stock_a" else 385.0,
+             "clients": {load: {"cmd": ["python3", "-I", "serving/tools/tiny_muse/client.py", "--concurrency", str(c), "--turns", "3",
+@@ -121,7 +130,7 @@
+     w = {"tools": dict(TOOLS), "rc": {k: "0" for k in ("container_run", "image_pkg", "make_tiny", "verify_tiny", "overlay")},
+          "verify_log": "  [ok  ] ...\nverify_tiny: PASS\n",
+-         "tiny_before": {n: "2" * 32 for n in S.TINY_FILES}, "tiny_after": None,
++         "tiny_before": {n: "2" * 32 for n in TINY8}, "tiny_after": None,
+          "overlay": {"ok": True, "patch": "/home/okc/MuseSparkKernelChallenge/serving/m0e_20261110_v17/patch.diff",
+-                     "patch_md5": S.PATCH_MD5, "compare_errors": [], "compare_error_count": 0, "image_pkg": IMG,
++                     "patch_md5": "79ee7d9d931d8658f699fa49fed5a5e9", "compare_errors": [], "compare_error_count": 0, "image_pkg": IMG,
+                      "image_root": str(Path(IMG).parents[1]), "overlay_pkg": OVL,
+                      "so_image": dict(SO), "so_overlay": dict(SO),
+@@ -404,7 +413,8 @@
+ def v9_cases():
+     """v9 (Sol's v8 review, finding 3) and the limit sweep: an arm's limits are the launcher's, sealed in the scorer
+-    (HEALTH_MAX_S 600, HEALTH_MIN_S 60, CLIENT_S 60, STOP_S 90; box/run_m0e.sh S2B_HEALTH / S2B_CLIENT / S2B_STOP and its
+-    60-s minimum), never a value read from the record. Rule: STAGES.md / PREREG section 2, "a server not healthy within
+-    the window (600 s) fails the arm"; the window may be clipped lower by the launcher, never raised."""
++    (HEALTH_MAX_S 900 in v17, was 600; HEALTH_MIN_S 60, CLIENT_S 60, STOP_S 90; box/run_m0e.sh S2B_HEALTH / S2B_CLIENT /
++    S2B_STOP and its 60-s minimum), never a value read from the record. Rule: STAGES.md / PREREG section 2, "a server not
++    healthy within the window (v17: 900 s) fails the arm"; the window may be clipped lower by the launcher, never raised.
++    v17: every boundary case is v16's moved from 600 to 900 s (Yannic's decision, 2026-11-10 19:14 UTC)."""
+     def arm_caps(health, cap, arm="patched", **caps):
+         def edit(w, d):
+@@ -414,8 +424,8 @@
+             r["caps"].update(caps)
+         return edit
+-    run_case("H1 Sol v8-3: healthy at 601 s with the record's own cap 602 s (above the sealed 600 s)", "STAGE 2 FAIL",
+-             arm_caps(601.0, 602.0), need="caps.health_s")
+-    run_case("H2 control: healthy at 601 s with cap 600 s", "STAGE 2 FAIL", arm_caps(601.0, 600.0), need="never healthy within 600")
+-    run_case("H3 control: healthy at 87 s with cap 600 s", "STAGE 2 PASS", arm_caps(87.0, 600.0))
++    run_case("H1 Sol v8-3: healthy at 901 s with the record's own cap 902 s (above the sealed 900 s)", "STAGE 2 FAIL",
++             arm_caps(901.0, 902.0), need="caps.health_s")
++    run_case("H2 control: healthy at 901 s with cap 900 s", "STAGE 2 FAIL", arm_caps(901.0, 900.0), need="never healthy within 900")
++    run_case("H3 control: healthy at 87 s with cap 900 s", "STAGE 2 PASS", arm_caps(87.0, 900.0))
+     run_case("H4 control: a launcher-clipped window, healthy at 59 s with cap 60 s", "STAGE 2 PASS", arm_caps(59.0, 60.0))
+     run_case("H5 control: a launcher-clipped window, healthy at 61 s with cap 60 s", "STAGE 2 FAIL", arm_caps(61.0, 60.0),
+@@ -423,18 +433,24 @@
+     run_case("H6 a cap of 59 s (below the launcher's 60-s minimum), healthy at 50 s", "STAGE 2 FAIL", arm_caps(50.0, 59.0),
+              need="caps.health_s")
+-    run_case("H7 a cap of 599.5 s (not the launcher's whole seconds), healthy at 87 s", "STAGE 2 FAIL", arm_caps(87.0, 599.5),
++    run_case("H7 a cap of 899.5 s (not the launcher's whole seconds), healthy at 87 s", "STAGE 2 FAIL", arm_caps(87.0, 899.5),
+              need="whole number")
+-    run_case("H8 a cap of 700 s, healthy at 650 s", "STAGE 2 FAIL", arm_caps(650.0, 700.0), need="caps.health_s")
+-    run_case("H9 the record's client cap 61 s (the launcher passes 60)", "STAGE 2 FAIL", arm_caps(87.0, 600.0, client_s=61.0),
++    run_case("H8 a cap of 1000 s, healthy at 950 s", "STAGE 2 FAIL", arm_caps(950.0, 1000.0), need="caps.health_s")
++    run_case("H9 the record's client cap 61 s (the launcher passes 60)", "STAGE 2 FAIL", arm_caps(87.0, 900.0, client_s=61.0),
+              need="client_s")
+-    run_case("H10 the record's stop cap 91 s (the launcher passes 90)", "STAGE 2 FAIL", arm_caps(87.0, 600.0, stop_s=91.0),
++    run_case("H10 the record's stop cap 91 s (the launcher passes 90)", "STAGE 2 FAIL", arm_caps(87.0, 900.0, stop_s=91.0),
+              need="stop_s")
+-    run_case("H11 a stock arm healthy at 601 s with cap 602 s (every arm, not only patched)", "STAGE 2 FAIL",
+-             arm_caps(601.0, 602.0, arm="stock_a"), need="caps.health_s")
++    run_case("H11 a stock arm healthy at 901 s with cap 902 s (every arm, not only patched)", "STAGE 2 FAIL",
++             arm_caps(901.0, 902.0, arm="stock_a"), need="caps.health_s")
++    # v17: the range Yannic's 900 s opens, and its edges
++    run_case("V17a a cold stock_a healthy at 700 s with cap 900 s (above v16's 600, inside v17's 900)", "STAGE 2 PASS",
++             arm_caps(700.0, 900.0, arm="stock_a"))
++    run_case("V17b healthy at exactly 900 s with cap 900 s", "STAGE 2 PASS", arm_caps(900.0, 900.0, arm="stock_a"))
++    run_case("V17c a launcher-clipped window: healthy at 700 s with cap 650 s", "STAGE 2 FAIL", arm_caps(700.0, 650.0, arm="stock_a"),
++             need="never healthy within 650")
+     # the sealed constants are the launcher's (a source check, so they cannot drift apart)
+     sh = (M0E / "box/run_m0e.sh").read_text()
+-    ok = ("S2B_HEALTH=600 S2B_CLIENT=60 S2B_PROOF=30 S2B_STOP=90" in sh
++    ok = ("S2B_HEALTH=900 S2B_CLIENT=60 S2B_PROOF=30 S2B_STOP=90" in sh
+           and "(( s >= S2B_ARM_MARGIN + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP + 60 ))" in sh
+-          and (S.HEALTH_MAX_S, S.HEALTH_MIN_S, S.CLIENT_S, S.STOP_S) == (600.0, 60.0, 60.0, 90.0)) \
++          and (S.HEALTH_MAX_S, S.HEALTH_MIN_S, S.CLIENT_S, S.STOP_S) == (900.0, 60.0, 60.0, 90.0)) \
+         if hasattr(S, "HEALTH_MAX_S") else False
+     check("H12 (source) the scorer's sealed limits equal run_m0e.sh's S2B_HEALTH / S2B_CLIENT / S2B_STOP and its 60-s minimum",
+@@ -520,9 +536,9 @@
+     def never_healthy(w, d):
+         r = w["arms"]["stock_a"]["rec"]
+-        r.update(health_s=None, never_healthy_within_s=600.0, clients={})
++        r.update(health_s=None, never_healthy_within_s=900.0, clients={})
+         r.pop("proof")
+         w["arms"]["stock_a"]["out"] = {}
+         w["arms"]["stock_a"]["ids"] = {}
+-    run_case("N1 a server that never gets healthy", "STAGE 2 FAIL", never_healthy, need="never healthy within 600")
++    run_case("N1 a server that never gets healthy", "STAGE 2 FAIL", never_healthy, need="never healthy within 900")
+ 
+     def exited(w, d):
+@@ -569,8 +585,7 @@
+     def overlay_stock_bytes(w, d):
+         r = w["arms"]["patched"]["rec"]
+-        r["proof"]["tree_m0e_files"]["srt/layers/quantization/muse_spark_nvfp4_moe.py"]["overlay"] = BASE3[
+-            "srt/layers/quantization/muse_spark_nvfp4_moe.py"]
+-    run_case("N6b the overlay holds a55ab7d5's (stock) bytes of a patched file", "STAGE 2 FAIL", overlay_stock_bytes,
+-             need="overlay srt/layers/quantization/muse_spark_nvfp4_moe.py md5")
++        r["proof"]["tree_m0e_files"][NVFP4]["overlay"] = BASE3[NVFP4]
++    run_case("N6b the overlay holds 297e54fd's (stock) bytes of a patched file", "STAGE 2 FAIL", overlay_stock_bytes,
++             need=f"overlay {NVFP4} md5")
+ 
+     def stock_maps_overlay(w, d):
+@@ -632,5 +647,5 @@
+         w["overlay"].update(ok=False, error="RuntimeError: overlay != reviewed tree", compare_error_count=3)
+         w["rc"]["overlay"] = "1"
+-    run_case("N13 the overlay refused (image package differs from a55ab7d5)", "STAGE 2 FAIL", overlay_refused, need="overlay not OK")
++    run_case("N13 the overlay refused (image package differs from 297e54fd)", "STAGE 2 FAIL", overlay_refused, need="overlay not OK")
+ 
+     def so_differ(w, d):
+--- v16/tests/make_tree.sh
++++ v17/tests/make_tree.sh
+@@ -1,12 +1,37 @@
+ #!/usr/bin/env bash
+-# Build a scratch tree: the base files the patch touches (git archive of a55ab7d5) + this patch applied.
+-#   bash serving/m0e_20261110_v17/tests/make_tree.sh <empty dir> [patch]   (prints nothing on success)
++# Build a scratch tree: a FULL git archive of SGLang 297e54fd (v0.5.23) + this patch, applied with
++# git apply --whitespace=error-all (after --check). Refuses unless the patch touches exactly the expected files:
++# the 3 base files (modified, present in 297e54fd) and the 11 package files (new, absent from 297e54fd).
++#   SGL_REPO=<git repo that has commit 297e54fd> \
++#     bash serving/m0e_20261110_v17/tests/make_tree.sh <empty dir> [patch]   (prints nothing on success)
+ set -euo pipefail
++BASE=297e54fd105e974cdf401e5b4d20253a22c16f90
+ REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
+-OUT="$1"; PATCH="${2:-$REPO/serving/m0e_20261110_v17/patch.diff}"
++OUT="$1"; PATCH="$(realpath "${2:-$REPO/serving/m0e_20261110_v17/patch.diff}")"
+ [ -d "$OUT" ] && [ -z "$(ls -A "$OUT")" ] || { echo "want an empty directory: $OUT" >&2; exit 2; }
+-git -C "$REPO/serving/sglang" archive a55ab7d5 python/sglang/srt/environ.py python/sglang/srt/layers/muse_spark_fp4_moe.py \
+-  python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py \
+-  python/sglang/kernels/ops/muse_spark_v12/fused_post_expert_norm_weighted_sum_triton.py \
+-  python/sglang/srt/model_executor/model_runner_components/weight_updater.py | tar -x -C "$OUT"
+-(cd "$OUT" && git apply --whitespace=error-all "$PATCH")
++: "${SGL_REPO:?set SGL_REPO to a git repo that has commit $BASE}"
++[ "$(git -C "$SGL_REPO" rev-parse "$BASE^{commit}")" = "$BASE" ] || { echo "SGL_REPO lacks $BASE" >&2; exit 2; }
++MODIFIED="python/sglang/srt/environ.py
++python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
++python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py"
++P=python/sglang/srt/layers/moe/muse_spark_wgs
++ADDED="$P/__init__.py
++$P/admission.py
++$P/build.py
++$P/csrc/wgs_api.h
++$P/csrc/wgs_common.cuh
++$P/csrc/wgs_kernel.cuh
++$P/csrc/wgs_launch.cu
++$P/csrc/wgs_pipeline.cuh
++$P/packing.py
++$P/runner.py
++$P/selftest.py"
++git -C "$SGL_REPO" archive "$BASE" | tar -x -C "$OUT"
++cd "$OUT"
++want="$(printf '%s\n%s\n' "$MODIFIED" "$ADDED" | sort)"
++got="$(git apply --numstat "$PATCH" | cut -f3 | sort)"
++[ "$got" = "$want" ] || { echo "patch touches other files than expected:"; diff <(echo "$want") <(echo "$got") || true; exit 3; } >&2
++for f in $MODIFIED; do [ -f "$f" ] || { echo "base file missing in $BASE: $f" >&2; exit 3; }; done
++for f in $ADDED; do [ ! -e "$f" ] || { echo "new file already in $BASE: $f" >&2; exit 3; }; done
++git apply --check --whitespace=error-all "$PATCH"
++git apply --whitespace=error-all "$PATCH"
+--- v16/tests/prove_device_code.py
++++ v17/tests/prove_device_code.py
+@@ -2,5 +2,7 @@
+ """v13/v14: prove that the tree compiles exactly the pinned one-build identities (CPU only; no compiler or GPU is run).
+ 
+-  .venv/bin/python -I -B serving/m0e_20261110_v17/tests/prove_device_code.py --tree <tree from make_tree.sh> [--out FILE]
++  .venv-judge/bin/python -I -B serving/m0e_20261110_v17/tests/prove_device_code.py --tree <tree from make_tree.sh> [--out FILE]
++v17: v16's proof (md5 801956ab) on the tree of the patch rebased onto SGLang 297e54fd (79ee7d9d); every v16 check and
++expected value is kept, items 1-6 run against this packet's own box harness as in v16; item 7 is added (marked V17).
+ 
+ v2-v12 compared the tree's sources with frozen M0d's. The one-build patch changes the CUDA text on purpose: the
+@@ -23,4 +25,7 @@
+      The SASS identity was MEASURED by the builders with nvcc 13.0.88; it is not recomputed here. This test computes
+      the v4 tree's own CUDA, C++ and load_inline inputs itself (items 1-5).
++  7. (V17) the rebase builder's record serving/m0e_rebase_297e54fd_20261110/evidence/compiled_input_v4_vs_rebase.json,
++     with the md5 that packet's MD5SUMS lists: the rebased tree's compiled input equals v4's ("equal" true; CUDA and C++
++     sha256 equal to the pins and to this tree's).
+ Writes --out (default tests/out/device_code_proof.json) and exits 1 on any difference.
+ """
+@@ -47,4 +52,5 @@
+ }
+ RESHAPE = REPO / "serving/m0e_reshape_20261109_v4"
++REBASE = REPO / "serving/m0e_rebase_297e54fd_20261110"   # V17: the rebase builder's packet (item 7)
+ # Kept for tests/fixtures_cpu.py, which loads frozen M0d as a reference (its license and notice lines, its helpers)
+ M0D_PATCH = REPO / "serving/release_m0d_20261104/patch.diff"
+@@ -161,4 +167,14 @@
+                                         and ci["a"]["cuda_sha256"] == ci["b"]["cuda_sha256"] == CUDA_SHA256 == rec["cuda_sha256"]
+                                         and ci["b"]["cpp_sha256"] == rec["cpp_sha256"])
++    # V17 (item 7): the rebased tree's compiled input equals v4's (the rebase builder's record, md5-listed in its packet)
++    cr_rel = "evidence/compiled_input_v4_vs_rebase.json"
++    sums_r = {f.removeprefix("./"): h for h, f in (ln.split("  ", 1) for ln in (REBASE / "MD5SUMS").read_text().splitlines() if "  " in ln)}
++    cr_b = (REBASE / cr_rel).read_bytes()
++    cr = json.loads(cr_b)
++    rec["compiled_input_v4_vs_rebase"] = {"md5": hashlib.md5(cr_b).hexdigest(), "md5_listed": sums_r.get(cr_rel) == hashlib.md5(cr_b).hexdigest(),
++                                          "equal": cr.get("equal"), "cuda_sha256_a": cr["a"]["cuda_sha256"], "cuda_sha256_b": cr["b"]["cuda_sha256"]}
++    c["compiled_input_rebase_equals_v4"] = (rec["compiled_input_v4_vs_rebase"]["md5_listed"] and cr.get("equal") is True
++                                            and cr["a"]["cuda_sha256"] == cr["b"]["cuda_sha256"] == CUDA_SHA256 == rec["cuda_sha256"]
++                                            and cr["a"]["cpp_sha256"] == cr["b"]["cpp_sha256"] == rec["cpp_sha256"])
+     ok = all(c.values())
+     rec["verdict"] = "IDENTICAL" if ok else "DIFFERENT"
+--- v16/tests/test_operator_paths.py
++++ v17/tests/test_operator_paths.py
+@@ -8,4 +8,6 @@
+   P1  remote_preflight.sh: a separately mounted Docker data root is checked for free space.
+   L1  run_m0e.sh stop_fetcher with no fetcher: nothing on stderr.   L2  run_m0e.sh: a wrong pre-existing symlink is fixed.
++  v17: P1's floor is 45 GiB on a separate Docker data root (the image pull lands there; v16: 5 GiB), so v16's "9 GiB passes"
++  case is now a refusal and 44 / 46 GiB bracket the floor; L2 covers 297e54fd's six symlinks.
+   python3 -I -B serving/m0e_20261110_v17/tests/test_operator_paths.py"""
+ import ast
+@@ -186,5 +188,7 @@
+     block = src[src.index(a):src.index(b)]
+     for name, droot_dev, free, want in (("separate filesystem, 1 GiB free -> refused", "99", 1 << 30, False),
+-                                        ("separate filesystem, 9 GiB free -> passes", "99", 9 << 30, True),
++                                        ("separate filesystem, 9 GiB free -> refused (v17: the pull needs 45 GiB)", "99", 9 << 30, False),
++                                        ("separate filesystem, 44 GiB free -> refused", "99", 44 << 30, False),
++                                        ("separate filesystem, 46 GiB free -> passes", "99", 46 << 30, True),
+                                         ("same filesystem as a checked path -> passes (already checked)", "1", 1 << 30, True)):
+         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
+@@ -213,6 +217,7 @@
+ def l2_symlinks():
+     sh = (M0E / "box/run_m0e.sh").read_text()
+-    line = next(ln for ln in sh.splitlines() if "a55ab7d5_symlinks.tsv" in ln and ln.startswith("while"))
+-    f, target = (M0E / "manifest/a55ab7d5_symlinks.tsv").read_text().rstrip("\n").split("\t")
++    line = next(ln for ln in sh.splitlines() if "297e54fd_symlinks.tsv" in ln and ln.startswith("while"))
++    links = [ln.split("\t") for ln in (M0E / "manifest/297e54fd_symlinks.tsv").read_text().splitlines()]   # v17: six
++    f, target = links[0]
+     for name, prep in (("a wrong pre-existing symlink is corrected", lambda p: p.symlink_to("../wrong/skills")),
+                        ("a regular file in its place is replaced", lambda p: p.write_text("x")),
+@@ -220,11 +225,14 @@
+                        ("a correct symlink is kept", lambda p: p.symlink_to(target))):
+         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
++            for g, _ in links:   # the copied tree has every parent directory
++                (Path(td) / g).parent.mkdir(parents=True, exist_ok=True)
+             p = Path(td) / f
+-            p.parent.mkdir(parents=True)
+             prep(p)
+             r = subprocess.run(["bash", "-c", f'set -euo pipefail\nM0E="{REL}"\nTREE="{td}"\n{line}\n'], cwd=REPO,
+                                capture_output=True, text=True, timeout=30)
+             got = os.readlink(p) if p.is_symlink() else None
+-        check(f"L2 run_m0e.sh tree symlinks: {name} (-> {target})", r.returncode == 0 and got == target, (r.returncode, got, r.stderr[-120:]))
++            all_ok = all((Path(td) / g).is_symlink() and os.readlink(Path(td) / g) == t for g, t in links)
++        check(f"L2 run_m0e.sh tree symlinks: {name} (-> {target}); all {len(links)} correct after",
++              r.returncode == 0 and got == target and all_ok and len(links) == 6, (r.returncode, got, all_ok, r.stderr[-120:]))
+ 
+ 
+--- v16/tests/test_stop_plan.py
++++ v17/tests/test_stop_plan.py
+@@ -3,4 +3,7 @@
+ hanging status, early and late cleanup; the retry deadline; the envelope; how session.py and run_m0e.sh are wired, including
+ the stage 2b cap sum (source checks, labelled).
++v17: every deadline is v16's; the 3520 s is now stop_plan.LAUNCH_WINDOW, the launcher's window for its section 2a (image
++pull by digest, base tree from the image) and stage 2b, whose caps (4420 s with Yannic's 900-s health cap) no longer fit
++inside it: C2/C3/W3 check that wiring, C2b that the deadlines equal v16's, C3b that section 2a cannot reach stage 3's 960 s.
+ No VM, no subprocess, no network.   python3 -I -B serving/m0e_20261110_v17/tests/test_stop_plan.py"""
+ import ast
+@@ -307,8 +310,13 @@
+           rt == [20, 5, 0, 20], rt)
+ 
+-    # v3: every deadline is v2's offset after the box hard end, which moves out by exactly the stage 2b cap
+-    check("C2 v3 deadlines are v2's offsets after BOX_HARD_END = 1050 + STAGE2B_CAP",
++    # v3: every deadline is v2's offset after the box hard end, which moves out by exactly the launcher's window (v17:
++    # LAUNCH_WINDOW, v16's STAGE2B_CAP, the same 3520 s)
++    check("C2 v3 deadlines are v2's offsets after BOX_HARD_END = 1050 + LAUNCH_WINDOW",
+           (c.BOX_HARD_END, c.POLL_END - c.BOX_HARD_END, R - c.BOX_HARD_END, A2 - c.BOX_HARD_END, E - c.BOX_HARD_END,
+-           F - c.BOX_HARD_END, CE - F) == (1050 + c.STAGE2B_CAP, 30, 90, 220, 265, 270, 240))
++           F - c.BOX_HARD_END, CE - F) == (1050 + c.LAUNCH_WINDOW, 30, 90, 220, 265, 270, 240))
++    # v17: the deadlines are v16's numbers (a literal: v16's stop_plan.py, serving/m0e_20261109_v16, had these values)
++    check("C2b v17: LAUNCH_WINDOW 3520 and every deadline equal v16's (4570 / 4600 / 4660 / 4790 / 4835 / 4840 / 5080)",
++          (c.LAUNCH_WINDOW, c.BOX_HARD_END, c.POLL_END, R, A2, E, F, CE) == (3520, 4570, 4600, 4660, 4790, 4835, 4840, 5080)
++          and not hasattr(c, "STAGE2B_CAP"))
+     sh = (V2 / "box/run_m0e.sh").read_text()
+     caps = {k: int(v) for k, v in re.findall(r"\b(S2B_[A-Z_0-9]+)=(\d+)\b", sh)}
+@@ -317,7 +325,26 @@
+     td = sum(caps[k] for k in ("S2B_TD_MD5", "S2B_TD_RM", "S2B_TD_DOCKER", "S2B_TD_SCRATCH", "S2B_TD_CHECK"))
+     total = setup + 3 * (arm + caps["S2B_ARM_MARGIN"] + caps["S2B_GATE"]) + td + caps["S2B_SCORE"]
+-    check("C3 run_m0e.sh (source check): its stage 2b step caps sum to stop_plan.STAGE2B_CAP, with the same formula",
+-          total == c.STAGE2B_CAP and "STAGE2B_CAP=$(( S2B_SETUP + 3 * (S2B_ARM + S2B_ARM_MARGIN + S2B_GATE) + S2B_TEARDOWN + S2B_SCORE ))" in sh
+-          and "S2B_ARM=$(( S2B_HEALTH + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP ))" in sh, (total, c.STAGE2B_CAP, caps))
++    win = {k: int(v) for k, v in re.findall(r"\b(LAUNCH_WINDOW)=(\d+)\b", sh)}
++    check("C3 run_m0e.sh (source check): LAUNCH_WINDOW = stop_plan.LAUNCH_WINDOW; HARD_END = launch + LAUNCH_WINDOW + 960; its "
++          "stage 2b step caps sum, with v16's formula, to 4420 (S2B_HEALTH 900, Yannic 2026-11-10); stage 2b is clipped to "
++          "HARD_END - 960 and an arm with less than its minimum is not run",
++          win == {"LAUNCH_WINDOW": c.LAUNCH_WINDOW} and total == 4420 and caps["S2B_HEALTH"] == 900
++          and "STAGE2B_CAP=$(( S2B_SETUP + 3 * (S2B_ARM + S2B_ARM_MARGIN + S2B_GATE) + S2B_TEARDOWN + S2B_SCORE ))" in sh
++          and "S2B_ARM=$(( S2B_HEALTH + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP ))" in sh
++          and "(( T2B_END > HARD_END - 960 )) && T2B_END=$(( HARD_END - 960 ))" in sh
++          and "(( s >= S2B_ARM_MARGIN + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP + 60 ))" in sh, (total, win, caps))
++    # v17: section 2a's commands are each bounded (rp_lib's `bounded`, clipped to HARD_END) and their caps sum to well below
++    # the window, so even a launch at the S+300 cutoff with every section 2a step at its cap ends before HARD_END - 960:
++    # stage 3's 960 s are never touched; what section 2a uses comes out of stage 2b's part of the window.
++    img = {k: int(v) for k, v in re.findall(r"\b(IMG_[A-Z_0-9]+)=(\d+)\b", sh)}
++    sec = sh[sh.index("# ---- 2a." if "# ---- 2a." in sh else "2a. v17: the image and the base tree"):sh.index('echo "[m0e] image and base tree ready')]
++    # inspect calls at run time: img_ok (its one bounded inspect) before and after the pull, plus the environment read
++    n_insp = sec.count('bounded "$IMG_INSPECT"') - 1 + sec.count("img_ok before") + sec.count("img_ok after")
++    worst = n_insp * img["IMG_INSPECT"] + img["IMG_PULL"] + img["IMG_WRITE"] + img["IMG_TREE"] + img["IMG_TREE_MD5"] + 60 + 60
++    unbounded = [ln.strip() for ln in sec.splitlines() if re.search(r'"\$\{DOCKER\[@\]\}" (pull|run|image)', ln)
++                 and "bounded " not in ln]
++    check("C3b v17 section 2a: every docker call bounded; its caps sum (worst case, every step at its cap) leaves stage 3's 960 s "
++          "untouched even for a launch at S+300",
++          not unbounded and n_insp == 3 and 300 + worst + 120 < 1050 + c.LAUNCH_WINDOW - 960, (worst, n_insp, unbounded[:3], img))
+ 
+     env = c.envelope()
+@@ -337,8 +364,8 @@
+           and "start_epoch+SP.FUSE_AT" in src and "str(SP.FUSE_STOP_TIMEOUT)" in src and "str(SP.FUSE_STATUS_TIMEOUT)" in src
+           and "serving/m0e_20261110_v17/box/detached.sh" in src and "m0e_20261105_v2" not in src and "m0e_20261105_v3" not in src and "m0e_20261105_v4" not in src and "m0e_20261105_v5" not in src and "m0e_20261105_v6" not in src and "m0e_20261105_v7" not in src and "m0e_20261105_v8" not in src)
+-    check("W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + STAGE2B_CAP + 960; stages end 120 s "
++    check("W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + LAUNCH_WINDOW + 960; stages end 120 s "
+           "before it; stage 3 gets min(its start + 960, HARD_END)",
+           bool(re.search(r"\(\( HARD_END_ARG > 0 && HARD_END_ARG < HARD_END \)\) && HARD_END=\$HARD_END_ARG", sh))
+-          and "HARD_END=$(( START + STAGE2B_CAP + 960 ))" in sh and "STAGE_END=$(( HARD_END - 120 ))" in sh
++          and "HARD_END=$(( START + LAUNCH_WINDOW + 960 ))" in sh and "STAGE_END=$(( HARD_END - 120 ))" in sh
+           and "H3=$(( T3S + 960 ))" in sh and "(( H3 < HARD_END )) && HARD_END=$H3" in sh)
+     n = sum(RESULTS)
