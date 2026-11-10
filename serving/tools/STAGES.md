@@ -4,7 +4,7 @@ The rule is in `AGENTS.md`, section "Serving patches". This file has the command
 Written 2026-11-05 about 23:30 UTC. MEASURED = a named record or command. CLAIMED = an estimate with its basis.
 
 Which rules source wins: live `/rules#serving`, `llms.txt` news and `GET /api/v1/serving`, then
-`serving/organizer_snapshot_20261105/`, then `serving/RULES.md` (older copy, still says 720 KB; the limit is 400 KB).
+`serving/organizer_snapshot_20261110T1646Z/` (was `serving/organizer_snapshot_20261105/`), then `serving/RULES.md` (older copy, still says 720 KB; the limit is 400 KB).
 
 ## Why
 
@@ -41,7 +41,8 @@ Stages 2b and 3 may share one VM session (one start). Tiny runs first, and the j
 md5sum <patch>
 python3 -I serving/tools/check_patch.py --selftest    # last line: selftest: PASS
 python3 -I serving/tools/check_patch.py <patch>       # result CLEAN, exit 0
-bash <patch dir>/tests/make_tree.sh <empty dir> <patch>   # git apply --whitespace=error-all on a55ab7d5, exit 0
+bash <patch dir>/tests/make_tree.sh <empty dir> <patch>   # git apply --whitespace=error-all on a full archive of 297e54fd (was a55ab7d5), exit 0
+# make_tree.sh needs SGL_REPO pointing at a repo that has 297e54fd; serving/sglang is an a55ab7d5 clone
 # then every offline test the patch has; for M0e, see <patch dir>/tests/ (each file's docstring has its command)
 ```
 
@@ -67,6 +68,11 @@ python3 serving/tools/tiny_muse/verify_tiny.py <dir>   # verify_tiny: PASS
 Build it fresh: `~/tiny-muse` from 2026-10-27 fails `verify_tiny` (old `post_expert_norm` tensor name, MEASURED).
 
 **2b, one H200, judge image.** Three servers, each started fresh: stock, stock again, patched.
+The judge image is now `lmsysorg/sglang@sha256:f832b5c39559c9caa900b22ad37c76fcce66470676855c42052102c537812f1f` (SGLang v0.5.23,
+base `297e54fd`; organizers' change of Nov 9; was the `a55ab7d5` image). The tiny model and `launch_tiny.sh` are being rebuilt
+for `297e54fd` in `serving/tools/tiny_muse_297e54fd/` (in progress); the commands below still name the old `tiny_muse/`.
+The new launch args are `--speculative-draft-attention-backend fa4`, `--mm-feature-transport cpu` and `--hicache-size`
+(`serving/m0e_rebase_297e54fd_20261110/REPORT.md` section 3).
 ```bash
 MODEL=<dir> PY=python3 bash serving/tools/tiny_muse/launch_tiny.sh > server.log 2>&1 &
 python3 -I serving/tools/tiny_muse/client.py --concurrency 1 --turns 3 --save-ids ids_c1.json
@@ -220,6 +226,8 @@ This replaces the ladder in `PORT_PLAN_moe.md` §7, which has no real-weight run
   the pinned list `sglang_base_tree.md5` omits exactly those, so its md5 check passes. Any box job that copies this tree and
   then applies a patch inherits the overlay. MEASURED: `git apply --check` of the M0e v2 patch fails on those files, so
   `m0e_20261105_v2/box/run_m0e.sh` would refuse after the VM has started (CLAIMED; not run on a box). It fails closed, but
-  it wastes a start. Stage 1's `make_tree.sh` cannot catch this, because it uses `git archive a55ab7d5`. v3 restores and checks
+  it wastes a start. Stage 1's `make_tree.sh` cannot catch this, because it uses `git archive` of the base commit (`a55ab7d5` then; now `297e54fd`). v3 restores and checks
   the exact a55ab7d5 file list (`serving/m0e_20261105_v3/REPORT.md` section 3).
+  **Update 2026-11-10:** `serving/sglang` is no longer even the base commit (the base is now `297e54fd`). A `297e54fd` tree, a clone
+  or the image's `/sgl-workspace/sglang`, replaces it in every box job (`serving/m0e_rebase_297e54fd_20261110/REPORT.md` section 6).
 - **`tiny_muse/H200_COMMANDS.md` is stale:** it runs `launch_tiny.sh` with `python`, and step 5 uses `pip install -e`.

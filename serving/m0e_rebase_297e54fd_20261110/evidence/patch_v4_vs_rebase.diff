@@ -1,0 +1,180 @@
+--- /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_reshape_20261109_v4/patch.diff	2026-11-09 10:13:12.465748515 +0100
++++ /home/yannic/Documents/Repos/MuseSparkKernelChallenge/serving/m0e_rebase_297e54fd_20261110/patch.diff	2026-11-10 18:33:26.868297786 +0100
+@@ -1,11 +1,11 @@
+ diff --git a/python/sglang/srt/environ.py b/python/sglang/srt/environ.py
+-index e6cf0dd..d85d014 100644
++index 10eee80..7e5b456 100644
+ --- a/python/sglang/srt/environ.py
+ +++ b/python/sglang/srt/environ.py
+-@@ -1766,6 +1766,9 @@ class Envs:
+-     # Use the experimental FlyDSL split-K paged GQA kernel for Muse Spark's
+-     # short-window decode layers on gfx950.
+-     SGLANG_MUSE_FLYDSL_DECODE = EnvBool(False)
++@@ -2026,6 +2026,9 @@ class Envs:
++     SGLANG_ENABLE_MUSE_SPARK_FINALIZE_AR = EnvBool(True)
++     # Fuse the unpooler all-gather into the FFN-boundary norm-residual kernel.
++     SGLANG_ENABLE_MUSE_SPARK_AG_NORM_FUSION = EnvBool(True)
+ +    # Run Muse Spark's NVFP4 routed experts on layers/moe/muse_spark_wgs (SM90, --moe-runner-backend marlin);
+ +    # a layer that fails its load-time checks keeps Marlin.
+ +    SGLANG_ENABLE_MUSE_SPARK_FAST_MOE = EnvBool(True)
+@@ -103,10 +103,10 @@
+ +"""
+ diff --git a/python/sglang/srt/layers/moe/muse_spark_wgs/admission.py b/python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
+ new file mode 100644
+-index 0000000..f5223b9
++index 0000000..9d1e965
+ --- /dev/null
+ +++ b/python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
+-@@ -0,0 +1,398 @@
++@@ -0,0 +1,401 @@
+ +"""Decide at load whether one NVFP4 experts layer runs on the WGS kernel, and build its state.
+ +
+ +Fault policy:
+@@ -329,8 +329,9 @@
+ +def _check_shapes(layer, *, group_size: int) -> Optional[str]:
+ +    if group_size != 16:
+ +        return f"group_size {group_size} != 16"
+-+    if not layer.moe_runner_config.is_gated or layer.expert_tp:
+-+        return "needs gated SwiGLU experts without expert TP"
+++    # Expert TP would split inter below the full 4096; the shape check below refuses that.
+++    if not layer.moe_runner_config.is_gated:
+++        return "needs gated SwiGLU experts"
+ +    got = (
+ +        layer.num_local_experts,
+ +        layer.hidden_size,
+@@ -401,7 +402,9 @@
+ +
+ +
+ +def _check_norm(layer) -> Optional[str]:
+-+    from sglang.srt.layers.muse_spark_layers import MuseSpark1xRMSNormWithInputScale
+++    from sglang.srt.layers.muse_spark.muse_spark_layers import (
+++        MuseSpark1xRMSNormWithInputScale,
+++    )
+ +
+ +    norm = layer._modules.get("post_expert_norm")
+ +    if not isinstance(norm, MuseSpark1xRMSNormWithInputScale):
+@@ -2494,7 +2497,7 @@
+ +    return out
+ diff --git a/python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py b/python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
+ new file mode 100644
+-index 0000000..64b48c1
++index 0000000..4d20a12
+ --- /dev/null
+ +++ b/python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
+ @@ -0,0 +1,400 @@
+@@ -2568,11 +2571,11 @@
+ +
+ +
+ +def _check_norm_semantics(norm, *, eff: torch.Tensor) -> str:
+-+    """Stock's own finalize (the FP32 torch path below 32 tokens) on known rows vs this file's reference norm.
+++    """Stock's own finalize (its Triton kernel, as stock Marlin runs it) on known rows vs this file's reference norm.
+ +
+ +    One live slot per row (no cancellation), so FP32 vs FP64 can differ by at most one BF16 step per element.
+ +    """
+-+    from sglang.kernels.ops.muse_spark_v12.fused_post_expert_norm_weighted_sum_triton import (
+++    from sglang.kernels.ops.moe.muse_spark_post_expert_finalize_triton import (
+ +        fused_post_expert_norm_weighted_sum,
+ +    )
+ +
+@@ -2898,11 +2901,11 @@
+ +        )
+ +        out.index_add_(0, tok, z * tw[tok, slot].to(torch.float64).unsqueeze(1))
+ +    return out.to(torch.float32).to(torch.bfloat16)
+-diff --git a/python/sglang/srt/layers/muse_spark_fp4_moe.py b/python/sglang/srt/layers/muse_spark_fp4_moe.py
+-index 97b1474..3fc7c72 100644
+---- a/python/sglang/srt/layers/muse_spark_fp4_moe.py
+-+++ b/python/sglang/srt/layers/muse_spark_fp4_moe.py
+-@@ -84,6 +84,9 @@ class MuseSpark1xFp4Experts(nn.Module):
++diff --git a/python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py b/python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
++index 41c463d..f36f540 100644
++--- a/python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
+++++ b/python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
++@@ -85,6 +85,9 @@ class MuseSpark1xFp4Experts(nn.Module):
+      post-expert norm.
+      """
+  
+@@ -2912,23 +2915,22 @@
+      def __init__(
+          self,
+          *,
+-@@ -127,10 +130,15 @@ class MuseSpark1xFp4Experts(nn.Module):
++@@ -128,9 +131,14 @@ class MuseSpark1xFp4Experts(nn.Module):
++             inplace=False,
+          )
+          self.dispatcher = _DirectDispatcher()
+-         self.helion_verify_bank = None
+ +        # Set at load by MuseSparkNvFp4FusedMoEMethod when the fast MoE takes this layer.
+ +        self.fast_moe = None
+  
+          capability = get_device_capability() if is_cuda() else None
+-         self.moe_runner_backend = _resolve_moe_runner_backend()
+          self.use_marlin = self.moe_runner_backend.is_marlin()
+ +        if self.use_marlin:
+ +            # The fast MoE logs its per-rank preparation summary once this many layers are prepared.
+ +            MuseSpark1xFp4Experts.num_marlin_layers += 1
+-         if self.use_marlin and self.expert_tp:
++         self._sm_major = capability[0] if capability is not None else 0
++         if not self.use_marlin and capability is not None and capability < (10, 0):
+              raise ValueError(
+-                 "Muse NVFP4 expert TP needs FlashInfer's TRT-LLM MoE: the Marlin "
+-@@ -594,6 +602,14 @@ class MuseSpark1xFp4Experts(nn.Module):
++@@ -538,6 +546,14 @@ class MuseSpark1xFp4Experts(nn.Module):
+              )
+          if pre_expert_norm is not None:
+              hidden_states = pre_expert_norm(hidden_states)
+@@ -2943,11 +2945,11 @@
+          expert_outputs, local_topk_ids = self._marlin_expert_outputs(
+              hidden_states, topk_scores, topk_ids
+          )
+-diff --git a/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py b/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py
+-index f6d450a..ccfb668 100644
+---- a/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py
+-+++ b/python/sglang/srt/layers/quantization/muse_spark_nvfp4_moe.py
+-@@ -2,10 +2,12 @@
++diff --git a/python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py b/python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
++index f3acc41..26ab430 100644
++--- a/python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
+++++ b/python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
++@@ -2,16 +2,20 @@
+  
+  from __future__ import annotations
+  
+@@ -2957,10 +2959,9 @@
+  import torch
+  
+ +from sglang.srt.environ import envs
+- from sglang.srt.layers import muse_spark_expert_tp as expert_tp
+  from sglang.srt.layers.quantization.modelopt_quant import (
+      ModelOptNvFp4FusedMoEMethod,
+-@@ -13,6 +15,8 @@ from sglang.srt.layers.quantization.modelopt_quant import (
++     _compute_gemm1_alphas,
+  )
+  from sglang.srt.layers.utils import copy_or_rebind_param
+  
+@@ -2969,7 +2970,7 @@
+  
+  def _align_fp4_moe_weights_for_flashinfer_trtllm(layer) -> None:
+      """Align Muse's ``[w1, w3]`` checkpoint layout in-place.
+-@@ -126,6 +130,17 @@ class MuseSparkNvFp4FusedMoEMethod(ModelOptNvFp4FusedMoEMethod):
++@@ -125,6 +129,17 @@ class MuseSparkNvFp4FusedMoEMethod(ModelOptNvFp4FusedMoEMethod):
+      )
+  
+      def _process_weights_for_marlin(self, layer):
+@@ -2987,7 +2988,7 @@
+          for alias, native in self._MARLIN_PARAM_ALIASES:
+              setattr(layer, alias, getattr(layer, native))
+          result = super().process_weights_after_loading(layer)
+-@@ -139,6 +154,11 @@ class MuseSparkNvFp4FusedMoEMethod(ModelOptNvFp4FusedMoEMethod):
++@@ -138,6 +153,11 @@ class MuseSparkNvFp4FusedMoEMethod(ModelOptNvFp4FusedMoEMethod):
+                  delattr(layer, native)
+          return result
+  
+@@ -2999,7 +3000,7 @@
+      def process_weights_after_loading(self, layer):
+          """Prepare the TRT-LLM layout from native HF parameters in place."""
+          backend = getattr(self, "_moe_runner_backend", None)
+-@@ -195,3 +215,36 @@ __all__ = [
++@@ -192,3 +212,36 @@ __all__ = [
+      "MuseSparkNvFp4FusedMoEMethod",
+      "_align_fp4_moe_weights_for_flashinfer_trtllm",
+  ]

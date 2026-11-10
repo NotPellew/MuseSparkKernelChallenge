@@ -1,0 +1,175 @@
+    /bin/sh -c #(nop)  ARG RELEASE
+    /bin/sh -c #(nop)  ARG LAUNCHPAD_BUILD_ARCH
+    /bin/sh -c #(nop)  LABEL org.opencontainers.image.version=24.04
+L00 /bin/sh -c #(nop) ADD file:0f6466425c4f1800aae9224ddc3437b90c829cea58fb8edd5dde2f1eb0ee28da in / 
+    /bin/sh -c #(nop)  CMD ["/bin/bash"]
+    ENV NVARCH=x86_64
+    ENV NVIDIA_REQUIRE_CUDA=cuda>=13.0 brand=unknown,driver>=535,driver<536 brand=grid,driver>=535,driver<536 brand=tesla,driver>=535,driver<536 brand=nvidia,driver>=535,driver<536 brand=quadro,driver>=535,driver<536 brand=quadrortx,driver>=535,driver<536 brand=nvidiartx,driver>=535,driver<536 brand=vapps,driver>=535,driver<536 brand=vpc,driver>=535,driver<536 brand=vcs,driver>=535,driver<536 brand=vws,driver>=535,driver<536 brand=cloudgaming,driver>=535,driver<536 brand=unknown,driver>=550,driver<551 brand=grid,driver>=550,driver<551 brand=tesla,driver>=550,driver<551 brand=nvidia,driver>=550,driver<551 brand=quadro,driver>=550,driver<551 brand=quadrortx,driver>=550,driver<551 brand=nvidiartx,driver>=550,driver<551 brand=vapps,driver>=550,driver<551 brand=vpc,driver>=550,driver<551 brand=vcs,driver>=550,driver<551 brand=vws,driver>=550,driver<551 brand=cloudgaming,driver>=550,driver<551 brand=unknown,driver>=565,driver<566 brand=grid,driver>=565,driver<566 brand=tesla,driver>=565,driver<566 brand=nvidia,driver>=565,driver<566 brand=quadro,driver>=565,driver<566 brand=quadrortx,driver>=565,driver<566 brand=nvidiartx,driver>=565,driver<566 brand=vapps,driver>=565,driver<566 brand=vpc,driver>=565,driver<566 brand=vcs,driver>=565,driver<566 brand=vws,driver>=565,driver<566 brand=cloudgaming,driver>=565,driver<566 brand=unknown,driver>=570,driver<571 brand=grid,driver>=570,driver<571 brand=tesla,driver>=570,driver<571 brand=nvidia,driver>=570,driver<571 brand=quadro,driver>=570,drive
+    ENV NV_CUDA_CUDART_VERSION=13.0.96-1
+    ARG TARGETARCH
+    LABEL maintainer=NVIDIA CORPORATION <cudatools@nvidia.com>
+L01 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-get update && apt-get install -y --no-install-recommends     gnupg2 curl ca-certificates &&     curl -fsSLO https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/${NVARCH}/cuda-keyring_1.1-1_all.deb && dpkg -i cuda-keyring_1.1-1_all.deb &&     apt-get purge --autoremove -y curl     && rm -rf /var/lib/apt/lists/* # buildkit
+    ENV CUDA_VERSION=13.0.3
+L02 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-get update && apt-get install -y --no-install-recommends     cuda-cudart-13-0=${NV_CUDA_CUDART_VERSION}     cuda-toolkit-13-0-config-common=${NV_CUDA_CUDART_VERSION}     cuda-toolkit-13-config-common=${NV_CUDA_CUDART_VERSION}     cuda-toolkit-config-common=${NV_CUDA_CUDART_VERSION}     && rm -rf /var/lib/apt/lists/* # buildkit
+L03 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-get update &&     if apt-cache policy cuda-compat-13-0 2>/dev/null | grep -q "Candidate:"; then         apt-get install -y --no-install-recommends cuda-compat-13-0;     fi &&     rm -rf /var/lib/apt/lists/* # buildkit
+L04 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-get update &&     if apt-cache policy cuda-compat-orin-13-0 2>/dev/null | grep -q "Candidate:"; then         apt-get install -y --no-install-recommends cuda-compat-orin-13-0;     fi &&     rm -rf /var/lib/apt/lists/* # buildkit
+L05 RUN |1 TARGETARCH=amd64 /bin/sh -c echo "/usr/local/cuda/lib64" >> /etc/ld.so.conf.d/nvidia.conf # buildkit
+    ENV PATH=/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64
+L06 COPY NGC-DL-CONTAINER-LICENSE / # buildkit
+    ENV NVIDIA_VISIBLE_DEVICES=all
+    ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    ENV NV_CUDA_LIB_VERSION=13.0.3-1
+    ENV NV_NVTX_VERSION=13.0.85-1
+    ENV NV_LIBNPP_VERSION=13.0.1.2-1
+    ENV NV_LIBNPP_PACKAGE=libnpp-13-0=13.0.1.2-1
+    ENV NV_LIBCUSPARSE_VERSION=12.6.3.3-1
+    ENV NV_LIBCUBLAS_PACKAGE_NAME=libcublas-13-0
+    ENV NV_LIBCUBLAS_VERSION=13.1.1.3-1
+    ENV NV_LIBCUBLAS_PACKAGE=libcublas-13-0=13.1.1.3-1
+    ENV NV_LIBNCCL_PACKAGE_NAME=libnccl2
+    ENV NV_LIBNCCL_PACKAGE_VERSION=2.28.3-1
+    ENV NCCL_VERSION=2.28.3-1
+    ENV NV_LIBNCCL_PACKAGE=libnccl2=2.28.3-1+cuda13.0
+    ARG TARGETARCH
+    LABEL maintainer=NVIDIA CORPORATION <cudatools@nvidia.com>
+L07 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-get update && apt-get install -y --no-install-recommends     cuda-libraries-13-0=${NV_CUDA_LIB_VERSION}     ${NV_LIBNPP_PACKAGE}     cuda-nvtx-13-0=${NV_NVTX_VERSION}     libcusparse-13-0=${NV_LIBCUSPARSE_VERSION}     ${NV_LIBCUBLAS_PACKAGE}     ${NV_LIBNCCL_PACKAGE}     && rm -rf /var/lib/apt/lists/* # buildkit
+L08 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-mark hold ${NV_LIBCUBLAS_PACKAGE_NAME} ${NV_LIBNCCL_PACKAGE_NAME} # buildkit
+L09 COPY entrypoint.d/ /opt/nvidia/entrypoint.d/ # buildkit
+L10 COPY nvidia_entrypoint.sh /opt/nvidia/ # buildkit
+    ENV NVIDIA_PRODUCT_NAME=CUDA
+    ENTRYPOINT ["/opt/nvidia/nvidia_entrypoint.sh"]
+    ENV NV_CUDA_LIB_VERSION=13.0.3-1
+    ENV NV_CUDA_CUDART_DEV_VERSION=13.0.96-1
+    ENV NV_NVML_DEV_VERSION=13.0.87-1
+    ENV NV_LIBCUSPARSE_DEV_VERSION=12.6.3.3-1
+    ENV NV_LIBNPP_DEV_VERSION=13.0.1.2-1
+    ENV NV_LIBNPP_DEV_PACKAGE=libnpp-dev-13-0=13.0.1.2-1
+    ENV NV_LIBCUBLAS_DEV_VERSION=13.1.1.3-1
+    ENV NV_LIBCUBLAS_DEV_PACKAGE_NAME=libcublas-dev-13-0
+    ENV NV_LIBCUBLAS_DEV_PACKAGE=libcublas-dev-13-0=13.1.1.3-1
+    ENV NV_CUDA_NSIGHT_COMPUTE_VERSION=13.0.3-1
+    ENV NV_CUDA_NSIGHT_COMPUTE_DEV_PACKAGE=cuda-nsight-compute-13-0=13.0.3-1
+    ENV NV_LIBNCCL_DEV_PACKAGE_NAME=libnccl-dev
+    ENV NV_LIBNCCL_DEV_PACKAGE_VERSION=2.28.3-1
+    ENV NCCL_VERSION=2.28.3-1
+    ENV NV_LIBNCCL_DEV_PACKAGE=libnccl-dev=2.28.3-1+cuda13.0
+    ARG TARGETARCH
+    LABEL maintainer=NVIDIA CORPORATION <cudatools@nvidia.com>
+L11 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-get update && apt-get install -y --no-install-recommends     cuda-cudart-dev-13-0=${NV_CUDA_CUDART_DEV_VERSION}     cuda-command-line-tools-13-0=${NV_CUDA_LIB_VERSION}     cuda-minimal-build-13-0=${NV_CUDA_LIB_VERSION}     cuda-libraries-dev-13-0=${NV_CUDA_LIB_VERSION}     cuda-nvml-dev-13-0=${NV_NVML_DEV_VERSION}     ${NV_LIBNPP_DEV_PACKAGE}     libcusparse-dev-13-0=${NV_LIBCUSPARSE_DEV_VERSION}     ${NV_LIBCUBLAS_DEV_PACKAGE}     ${NV_LIBNCCL_DEV_PACKAGE}     ${NV_CUDA_NSIGHT_COMPUTE_DEV_PACKAGE}     && rm -rf /var/lib/apt/lists/* # buildkit
+L12 RUN |1 TARGETARCH=amd64 /bin/sh -c NSYS_PATH=$(find /opt/nvidia/nsight-compute -type f -name "nsys" 2>/dev/null | head -n 1);     if [ -n "$NSYS_PATH" ] && [ ! -f /usr/local/bin/nsys ]; then         ln -s "$NSYS_PATH" /usr/local/bin/nsys;     fi # buildkit
+L13 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-mark hold ${NV_LIBCUBLAS_DEV_PACKAGE_NAME} ${NV_LIBNCCL_DEV_PACKAGE_NAME} # buildkit
+    ENV LIBRARY_PATH=/usr/local/cuda/lib64/stubs
+    ENV NV_CUDNN_VERSION=9.14.0.64-1
+    ENV NV_CUDNN_PACKAGE_NAME=libcudnn9-cuda-13
+    ENV NV_CUDNN_PACKAGE=libcudnn9-cuda-13=9.14.0.64-1
+    ENV NV_CUDNN_PACKAGE_DEV=libcudnn9-dev-cuda-13=9.14.0.64-1
+    ENV NV_CUDNN_PACKAGE_DEV_HEADERS=libcudnn9-headers-cuda-13=9.14.0.64-1
+    ARG TARGETARCH
+    LABEL maintainer=NVIDIA CORPORATION <cudatools@nvidia.com>
+    LABEL com.nvidia.cudnn.version=9.14.0.64-1
+L14 RUN |1 TARGETARCH=amd64 /bin/sh -c apt-get update && apt-get install -y --no-install-recommends     ${NV_CUDNN_PACKAGE}     ${NV_CUDNN_PACKAGE_DEV}     ${NV_CUDNN_PACKAGE_DEV_HEADERS}     && apt-mark hold ${NV_CUDNN_PACKAGE_NAME}     && rm -rf /var/lib/apt/lists/* # buildkit
+    ARG TARGETARCH=amd64
+    ARG BUILD_TYPE=all
+    ARG BRANCH_TYPE=remote
+    ARG SGL_KERNEL_VERSION=0.4.9
+    ARG SGL_VERSION=0.5.23
+    ARG USE_LATEST_SGLANG=0
+    ARG GDRCOPY_VERSION=2.5.1
+    ARG SGL_NCCL_VERSION=2.30.7
+    ARG PIP_DEFAULT_INDEX
+    ARG UBUNTU_MIRROR
+    ARG GITHUB_ARTIFACTORY=github.com
+    ARG INSTALL_FLASHINFER_JIT_CACHE=1
+    ARG FLASHINFER_VERSION=0.7.2
+    ARG MOONCAKE_VERSION=0.3.13.post1
+    ARG MSCCLPP_VERSION=sglang-v0.10.1
+    ENV DEBIAN_FRONTEND=noninteractive CUDA_HOME=/usr/local/cuda GDRCOPY_HOME=/usr/src/gdrdrv-2.5.1/ FLASHINFER_VERSION=0.7.2
+    ENV PATH=/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/nvidia/bin LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+L15 RUN |15 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 /bin/sh -c if [ -n "$UBUNTU_MIRROR" ]; then     sed -i "s|http://.*archive.ubuntu.com|$UBUNTU_MIRROR|g" /etc/apt/sources.list &&     sed -i "s|http://.*security.ubuntu.com|$UBUNTU_MIRROR|g" /etc/apt/sources.list; fi # buildkit
+    ARG PYTHON_VERSION=3.12
+L16 COPY /uv /uvx /usr/local/bin/ # buildkit
+    ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_PYTHON_PREFERENCE=only-managed UV_LINK_MODE=copy VIRTUAL_ENV=/opt/sglang
+L17 RUN |16 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 /bin/sh -c if [ -n "${PIP_DEFAULT_INDEX}" ]; then         mkdir -p /etc/uv         && printf '[[index]]\nurl = "%s"\ndefault = true\n' "${PIP_DEFAULT_INDEX}" > /etc/uv/uv.toml;     fi     && if [ "${GITHUB_ARTIFACTORY}" != "github.com" ]; then         export UV_PYTHON_INSTALL_MIRROR="https://${GITHUB_ARTIFACTORY}/astral-sh/python-build-standalone/releases/download";     fi     && uv --version     && uv python install ${PYTHON_VERSION}     && uv venv --seed --python ${PYTHON_VERSION} /opt/sglang     && uv pip install --upgrade pip     && /opt/sglang/bin/python -VV # buildkit
+    ENV PATH=/opt/sglang/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/nvidia/bin
+L18 RUN |16 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 /bin/sh -c apt-get update && apt-get install -y --no-install-recommends     ca-certificates     netcat-openbsd     kmod     unzip     openssh-server     curl     wget     lsof     locales     build-essential     cmake     perl     patchelf     ccache     git-lfs     libopenmpi-dev     libnuma1     libnuma-dev     numactl     ffmpeg     libibverbs-dev     libibverbs1     libibumad3     librdmacm1     libnl-3-200     libnl-route-3-200     libnl-route-3-dev     libnl-3-dev     ibverbs-providers     infiniband-diags     perftest     libgoogle-glog-dev     libgtest-dev     libjsoncpp-dev     libunwind-dev     libboost-all-dev     libssl-dev     libgrpc-dev     libgrpc++-dev     libprotobuf-dev     protobuf-compiler     protobuf-compiler-grpc     pybind11-dev     libhiredis-dev     libcurl4-openssl-dev     libczmq4     libczmq-dev     libfabric-dev     linux-libc-dev     devscripts     debhelper     fakeroot     dkms     check     libsubunit0     libsubunit-dev     && rm -f /usr/bin/python     && printf '#!/bin/sh\nexec /opt/sglang/bin/python "$@"\n' > /usr/bin/python     && chmod +x /usr/bin/python     && rm -rf /var/
+L19 RUN |16 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 /bin/sh -c if [ -n "${PIP_DEFAULT_INDEX}" ]; then     python3 -m pip config set global.index-url ${PIP_DEFAULT_INDEX}; fi # buildkit
+L20 RUN |16 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 /bin/sh -c mkdir -p /tmp/gdrcopy && cd /tmp     && curl --retry 3 --retry-delay 2 -fsSL -o v${GDRCOPY_VERSION}.tar.gz         https://${GITHUB_ARTIFACTORY}/NVIDIA/gdrcopy/archive/refs/tags/v${GDRCOPY_VERSION}.tar.gz     && tar -xzf v${GDRCOPY_VERSION}.tar.gz && rm v${GDRCOPY_VERSION}.tar.gz     && cd gdrcopy-${GDRCOPY_VERSION}/packages     && CUDA=/usr/local/cuda ./build-deb-packages.sh     && dpkg -i gdrdrv-dkms_*.deb libgdrapi_*.deb gdrcopy-tests_*.deb gdrcopy_*.deb     && cd / && rm -rf /tmp/gdrcopy # buildkit
+L21 RUN |16 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 /bin/sh -c ln -sf /usr/lib/$(uname -m)-linux-gnu/libmlx5.so.1 /usr/lib/$(uname -m)-linux-gnu/libmlx5.so # buildkit
+L22 RUN |16 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 /bin/sh -c locale-gen en_US.UTF-8 # buildkit
+    ENV LANG=en_US.UTF-8 LANGUAGE=en_US:en LC_ALL=en_US.UTF-8
+    ARG CUDA_VERSION=13.0.3
+    ARG BUILD_TYPE=all
+    ARG SGL_KERNEL_VERSION
+    ARG GITHUB_ARTIFACTORY
+L23 WORKDIR /sgl-workspace
+    ENV PATH=/root/.cargo/bin:/opt/sglang/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/nvidia/bin
+L24 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c curl --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 -sSf https://sh.rustup.rs         | sh -s -- -y --no-modify-path --profile minimal     && rustc --version && cargo --version # buildkit
+L25 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install --upgrade pip setuptools wheel html5lib six     && case "$CUDA_VERSION" in         13.0.3) ;;         *) echo "Unsupported CUDA version: $CUDA_VERSION" && exit 1 ;;     esac     && uv pip install sglang-kernel==${SGL_KERNEL_VERSION} --reinstall --no-deps # buildkit
+L26 COPY python/pyproject.toml /tmp/sglang_deps/python/pyproject.toml # buildkit
+L27 COPY rust/sglang-grpc /tmp/sglang_deps/rust/sglang-grpc # buildkit
+L28 COPY rust/sglang-mm /tmp/sglang_deps/rust/sglang-mm # buildkit
+L29 COPY rust/sglang-api-types /tmp/sglang_deps/rust/sglang-api-types # buildkit
+L30 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c case "$CUDA_VERSION" in         13.0.3) CUINDEX=130 ;;         *) echo "Unsupported CUDA version: $CUDA_VERSION" && exit 1 ;;     esac     && cd /tmp/sglang_deps/python     && mkdir -p sglang     && touch sglang/__init__.py     && echo '__version__ = "0.0.0"' > sglang/version.py     && touch README.md     && touch LICENSE     && uv pip install --extra-index-url https://download.pytorch.org/whl/cu${CUINDEX}         --index-strategy unsafe-best-match ".[${BUILD_TYPE}]"     && cd /sgl-workspace     && rm -rf /tmp/sglang_deps     && uv pip freeze | grep -vE "^sglang( |==|@)" > /sgl-workspace/constraints.txt # buildkit
+L31 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install --no-deps         cosmos-guardrail==0.3.1         retinaface-py==0.0.2     && uv pip install         "better-profanity==0.7.0"         "nltk==3.9.1"         "peft==0.18.1"     && python3 -c "import importlib.util as u; missing = [m for m in ('cosmos_guardrail', 'retinaface', 'better_profanity', 'nltk', 'cv2', 'peft', 'sentencepiece') if u.find_spec(m) is None]; assert not missing, f'guardrail deps missing: {missing}'" # buildkit
+    ARG BRANCH_TYPE
+    ARG BUILD_TYPE=all
+    ARG CUDA_VERSION=13.0.3
+    ARG SGL_VERSION=0.5.23
+    ARG USE_LATEST_SGLANG
+    ARG GITHUB_ARTIFACTORY
+    ARG MOONCAKE_VERSION
+    ARG MSCCLPP_VERSION
+    ARG SGL_NCCL_VERSION
+L32 WORKDIR /sgl-workspace
+L33 COPY /wheels /tmp/wheels/hpc-ops # buildkit
+L34 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c if ls /tmp/wheels/hpc-ops/*.whl >/dev/null 2>&1; then         uv pip install --no-deps /tmp/wheels/hpc-ops/*.whl;     fi && rm -rf /tmp/wheels/hpc-ops # buildkit
+L35 COPY /flashinfer_jit_output/ /opt/sglang/lib/python3.12/site-packages/ # buildkit
+L36 COPY /tools/diff-so-fancy /usr/local/bin/ # buildkit
+L37 COPY /tools/clang-format /usr/local/bin/ # buildkit
+L38 COPY /tools/clangd /usr/local/bin/ # buildkit
+L39 COPY /tools/lib /usr/local/lib/ # buildkit
+L40 COPY /tools/cmake /usr/local/bin/ # buildkit
+L41 COPY /tools/ctest /usr/local/bin/ # buildkit
+L42 COPY /tools/cpack /usr/local/bin/ # buildkit
+L43 COPY /tools/share/cmake-3.31 /usr/local/share/cmake-3.31 # buildkit
+L44 COPY /tools/just /usr/local/bin/ # buildkit
+L45 COPY /root/.oh-my-zsh /root/.oh-my-zsh # buildkit
+L46 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c apt-get update && apt-get install -y --no-install-recommends     gdb     ninja-build     vim     tmux     htop     zsh     tree     silversearcher-ag     cloc     pkg-config     bear     less     rdma-core     openssh-server     gnuplot     infiniband-diags     perftest     ibverbs-providers     libibumad3     libibverbs1     libnl-3-200     libnl-route-3-200     librdmacm1     && rm -rf /var/lib/apt/lists/*     && apt-get clean # buildkit
+L47 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c apt update -y     && apt install -y --no-install-recommends gnupg     && echo "deb http://developer.download.nvidia.com/devtools/repos/ubuntu2004/$(if [ "$(uname -m)" = "aarch64" ]; then echo "arm64"; else echo "amd64"; fi) /" | tee /etc/apt/sources.list.d/nvidia-devtools.list     && apt-key adv --fetch-keys http://developer.download.nvidia.com/compute/cuda/repos/ubuntu1804/$(if [ "$(uname -m)" = "aarch64" ]; then echo "arm64"; else echo "x86_64"; fi)/7fa2af80.pub     && apt update -y     && apt install -y --no-install-recommends nsight-systems-cli     && rm -rf /var/lib/apt/lists/* # buildkit
+L48 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install mooncake-transfer-engine-cuda13==${MOONCAKE_VERSION} # buildkit
+L49 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c git clone --depth=1 --branch ${MSCCLPP_VERSION} https://${GITHUB_ARTIFACTORY}/microsoft/mscclpp.git /tmp/mscclpp     && case "${CUDA_VERSION}" in            13.*)                CMAKE_ARGS="-DMSCCLPP_BYPASS_GPU_CHECK=ON -DMSCCLPP_USE_CUDA=ON -DMSCCLPP_GPU_ARCHS=80,90,100,100a,103,103a"                uv pip install "/tmp/mscclpp[cuda13]";                ;;            *)                echo "Unsupported CUDA version for MSCCL++: ${CUDA_VERSION}" && exit 1;                ;;        esac     && rm -rf /tmp/mscclpp # buildkit
+L50 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install -c /sgl-workspace/constraints.txt     datamodel_code_generator     pre-commit     pytest     black     isort     icdiff     wheel     scikit-build-core     py-spy     cubloaty     google-cloud-storage     pandas     matplotlib     tabulate     termplotlib     "runai-model-streamer[s3,gcs,azure]>=0.15.7" # buildkit
+L51 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install --reinstall --no-deps         "nvidia-nccl-cu13==${SGL_NCCL_VERSION}" # buildkit
+L52 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install nixl nixl-cu13 --no-deps     && uv pip install "cuda-python>=13,<14" # buildkit
+L53 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install --prerelease=allow --index-strategy unsafe-best-match         --extra-index-url https://pypi.nvidia.com/ ai-dynamo # buildkit
+L54 COPY --chown=root:root --chmod=755 docker/configs/yank /usr/local/bin/yank # buildkit
+L55 COPY docker/configs/opt/.vimrc /opt/sglang/.vimrc # buildkit
+L56 COPY docker/configs/opt/.tmux.conf /opt/sglang/.tmux.conf # buildkit
+L57 COPY docker/configs/opt/.gitconfig /opt/sglang/.gitconfig # buildkit
+L58 COPY docker/configs/.zshrc /root/.zshrc # buildkit
+L59 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install --upgrade "urllib3>=2.6.3" "pillow>=12.1.1" # buildkit
+L60 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c apt-get update && apt-get install -y --only-upgrade     binutils binutils-common binutils-x86-64-linux-gnu libbinutils     libctf0 libctf-nobfd0 libgprofng0 libsframe1     libgnutls30t64     libpam-modules libpam-modules-bin libpam-runtime libpam0g     libsqlite3-0 libtasn1-6     dpkg dpkg-dev libdpkg-perl     && rm -rf /var/lib/apt/lists/* # buildkit
+    ARG BRANCH_TYPE
+    ARG BUILD_TYPE=all
+    ARG CUDA_VERSION=13.0.3
+    ARG SGL_VERSION=0.5.23
+    ARG USE_LATEST_SGLANG
+L61 WORKDIR /sgl-workspace
+L62 COPY /src /tmp/local_src # buildkit
+L63 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c if [ "$BRANCH_TYPE" = "local" ]; then         cp -r /tmp/local_src /sgl-workspace/sglang;     elif [ "$USE_LATEST_SGLANG" = "1" ]; then         git clone --depth=1 https://github.com/sgl-project/sglang.git /sgl-workspace/sglang;     elif [ -z "$SGL_VERSION" ]; then         echo "ERROR: SGL_VERSION must be set when USE_LATEST_SGLANG=0 and BRANCH_TYPE!=local" && exit 1;     else         git clone --depth=1 --branch v${SGL_VERSION} https://github.com/sgl-project/sglang.git /sgl-workspace/sglang;     fi     && rm -rf /tmp/local_src # buildkit
+L64 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c cd /sgl-workspace/sglang     && uv pip install --no-deps -e "python[${BUILD_TYPE}]"     && kernels lock python     && ( success=0;          if [ "$(uname -m)" = "aarch64" ]; then              echo "Skipping kernels-community/sgl-flash-attn3 cubin download on aarch64 (no variants published upstream); kernels will be JIT-compiled at runtime";              success=1;          else              for i in 1 2 3; do                  echo "Attempt $i/3: downloading sgl-kernel cubins..." &&                  kernels download python &&                  success=1 && break;                  echo "sgl-kernel cubin download failed, retrying in 30s..." && sleep 30;              done;              if [ "$success" != "1" ]; then                  echo "WARNING: no matching sgl-flash-attn3 cubin variant for this torch+CUDA; kernels will be JIT-compiled at runtime";                  success=1;              fi;          fi;          [ "$success" = "1" ] )     && mkdir -p /root/.cache/huggingface /root/.cache/sglang     && ( if [ -f python/kernels.lock ]; then mv python/kernels.lock /root/.cache/sglang/; 
+    ENV SGLANG_RUST_BUILD_MODE=never
+L65 COPY /build/sgl-model-gateway-bin /opt/sglang/bin/sgl-model-gateway # buildkit
+L66 COPY /build/gateway_wheels /tmp/gateway_wheels # buildkit
+L67 RUN |17 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 /bin/sh -c uv pip install --reinstall /tmp/gateway_wheels/*.whl     && rm -rf /tmp/gateway_wheels # buildkit
+    ARG ENABLE_SGL_NVIDIA_MEGA=1
+    ARG SGL_NVIDIA_MEGA_REPO=https://github.com/sgl-project/sgl-nvidia-mega.git
+    ARG SGL_NVIDIA_MEGA_COMMIT=6fd7ac30371a45ef246bb9db2e3559c398156feb
+L68 RUN |20 TARGETARCH=amd64 BUILD_TYPE=all BRANCH_TYPE=remote SGL_KERNEL_VERSION=0.4.9 SGL_VERSION=0.5.23 USE_LATEST_SGLANG=0 GDRCOPY_VERSION=2.5.1 SGL_NCCL_VERSION=2.30.7 PIP_DEFAULT_INDEX= UBUNTU_MIRROR= GITHUB_ARTIFACTORY=github.com INSTALL_FLASHINFER_JIT_CACHE=1 FLASHINFER_VERSION=0.7.2 MOONCAKE_VERSION=0.3.13.post1 MSCCLPP_VERSION=sglang-v0.10.1 PYTHON_VERSION=3.12 CUDA_VERSION=13.0.3 ENABLE_SGL_NVIDIA_MEGA=1 SGL_NVIDIA_MEGA_REPO=https://github.com/sgl-project/sgl-nvidia-mega.git SGL_NVIDIA_MEGA_COMMIT=6fd7ac30371a45ef246bb9db2e3559c398156feb /bin/sh -c if [ "${ENABLE_SGL_NVIDIA_MEGA}" != "1" ]; then         echo "[sgl-nvidia-mega] skip (ENABLE_SGL_NVIDIA_MEGA=${ENABLE_SGL_NVIDIA_MEGA})";     elif ! printf '%s\n' 12.9 "${CUDA_VERSION}" | sort -V -C; then         echo "[sgl-nvidia-mega] skip (CUDA_VERSION=${CUDA_VERSION} < 12.9)";     else         git clone "${SGL_NVIDIA_MEGA_REPO}" /sgl-workspace/sgl-nvidia-mega         && cd /sgl-workspace/sgl-nvidia-mega         && git checkout -f "${SGL_NVIDIA_MEGA_COMMIT}"         && uv pip install --no-deps -e .         && cd /         && python3 -c "from importlib.metadata import entry_points; assert any(e.name == 'nvidia_megakernel' for e in entry_points(group='sglang.srt.plugins')), 'sgl-nvidia-mega plugin not registered'";     fi # buildkit
+L69 WORKDIR /sgl-workspace/sglang
+    ARG SGLANG_BUILD_COMMIT=297e54fd105e974cdf401e5b4d20253a22c16f90
+    ARG SGLANG_BUILD_URL=https://github.com/sgl-project/sglang/actions/runs/40978390987
+    ARG SGLANG_IMAGE_TAG=lmsysorg/sglang:v0.5.23
+    ENV SGLANG_BUILD_COMMIT=297e54fd105e974cdf401e5b4d20253a22c16f90 SGLANG_BUILD_URL=https://github.com/sgl-project/sglang/actions/runs/40978390987 SGLANG_IMAGE_TAG=lmsysorg/sglang:v0.5.23
+    LABEL org.opencontainers.image.source=https://github.com/sgl-project/sglang org.opencontainers.image.revision=297e54fd105e974cdf401e5b4d20253a22c16f90 org.opencontainers.image.version=lmsysorg/sglang:v0.5.23 org.opencontainers.image.url=https://github.com/sgl-project/sglang/actions/runs/40978390987 ai.sglang.build.commit=297e54fd105e974cdf401e5b4d20253a22c16f90 ai.sglang.build.url=https://github.com/sgl-project/sglang/actions/runs/40978390987 ai.sglang.image.tag=lmsysorg/sglang:v0.5.23

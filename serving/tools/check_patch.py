@@ -43,13 +43,15 @@ ALLOWED_EXT = (
 MAX_LINE = 400
 MAX_BYTES = 409600  # 400 KB (serving_api.json rules.max_patch_bytes, 2026-11-05); was 720 KB
 
-# Assembled so this file never contains the tokens it looks for.
+# Assembled so this file never contains the tokens it looks for. The API's rules.forbidden_words, in its order
+# (serving/organizer_snapshot_20261110T1646Z/serving_api.json: the 2026-11-09 change added the sixth entry).
 _FORBIDDEN = (
     "kc" + "-secret",
     "KC" + "_RESULT",
     "KC" + "_SERVING",
     "KC" + "_GATE",
     "/kc" + "-job",
+    "/kc" + "-root",
     "result" + "_secret",
     "service" + "account",
     "SIMU" + "LATE",
@@ -439,6 +441,19 @@ def selftest() -> int:
         print(f"  [{'ok  ' if good else 'FAIL'}] {n}-char added line: ok={rep.ok} want={want}")
         if not good:
             failures += 1
+
+    # every forbidden word is caught on an added line, in any case and inside a longer path; the word added on
+    # 2026-11-09 by name, and the list has the API's nine entries. A shorter prefix of a word is not caught.
+    root = "/kc" + "-root"
+    good = root in _FORBIDDEN and len(_FORBIDDEN) == 9
+    print(f"  [{'ok  ' if good else 'FAIL'}] forbidden list: {len(_FORBIDDEN)} words, the 2026-11-09 word included")
+    failures += not good
+    probes = [(t, False) for t in _FORBIDDEN] + [(root.upper(), False), ("/data" + root + "/x", False), ("/kc" + "-ro", True)]
+    for word, want in probes:
+        rep = check(_mutate("+EXTERN_C void muse_moe();", "+// " + word))
+        good = rep.ok == want and (want or any("forbidden token" in v for v in rep.violations))
+        print(f"  [{'ok  ' if good else 'FAIL'}] forbidden word probe #{probes.index((word, want))}: ok={rep.ok} want={want}")
+        failures += not good
 
     print(f"selftest: {'PASS' if failures == 0 else f'{failures} FAILED'}")
     return 0 if failures == 0 else 1

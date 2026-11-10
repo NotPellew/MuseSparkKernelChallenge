@@ -1,0 +1,35 @@
+IDENTICAL     3 added lines  python/sglang/srt/environ.py
+IDENTICAL    83 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/__init__.py
+DIFFERENT 398->401  python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
+    --- 
+    +++ 
+    @@ -223,2 +223,3 @@
+    -    if not layer.moe_runner_config.is_gated or layer.expert_tp:
+    -        return "needs gated SwiGLU experts without expert TP"
+    +    # Expert TP would split inter below the full 4096; the shape check below refuses that.
+    +    if not layer.moe_runner_config.is_gated:
+    +        return "needs gated SwiGLU experts"
+    @@ -295 +296,3 @@
+    -    from sglang.srt.layers.muse_spark_layers import MuseSpark1xRMSNormWithInputScale
+    +    from sglang.srt.layers.muse_spark.muse_spark_layers import (
+    +        MuseSpark1xRMSNormWithInputScale,
+    +    )
+IDENTICAL   194 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/build.py
+IDENTICAL     9 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_api.h
+IDENTICAL   269 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_common.cuh
+IDENTICAL   169 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_kernel.cuh
+IDENTICAL    75 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_launch.cu
+IDENTICAL   705 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_pipeline.cuh
+IDENTICAL   357 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/packing.py
+IDENTICAL   161 added lines  python/sglang/srt/layers/moe/muse_spark_wgs/runner.py
+DIFFERENT 400->400  python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
+    --- 
+    +++ 
+    @@ -71 +71 @@
+    -    """Stock's own finalize (the FP32 torch path below 32 tokens) on known rows vs this file's reference norm.
+    +    """Stock's own finalize (its Triton kernel, as stock Marlin runs it) on known rows vs this file's reference norm.
+    @@ -75 +75 @@
+    -    from sglang.kernels.ops.muse_spark_v12.fused_post_expert_norm_weighted_sum_triton import (
+    +    from sglang.kernels.ops.moe.muse_spark_post_expert_finalize_triton import (
+IDENTICAL    16 added lines  python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
+IDENTICAL    53 added lines  python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
