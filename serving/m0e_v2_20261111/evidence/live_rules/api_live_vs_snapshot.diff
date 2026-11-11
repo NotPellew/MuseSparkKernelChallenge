@@ -1,0 +1,100 @@
+--- snapshot_20261111T1940Z
++++ live
+@@ -4,2 +4,3 @@
+   "image": "lmsysorg/sglang@sha256:f832b5c39559c9caa900b22ad37c76fcce66470676855c42052102c537812f1f",
++  "release": "v0.5.23",
+   "repository": "https://github.com/sgl-project/sglang",
+@@ -61,3 +62,5 @@
+  ],
++ "debug": null,
+  "docs": "https://openkernelchallenge.dev/rules",
++ "guides": [],
+  "launch": {
+@@ -121,3 +124,16 @@
+     "--preferred-sampling-params",
+-    "--sampling-defaults"
++    "--sampling-defaults",
++    "--model-impl",
++    "--tokenizer-path",
++    "--checkpoint-engine-*",
++    "--modelexpress-config",
++    "--kt-*",
++    "--speculative-draft-model-quantization",
++    "--speculative-draft-kv-cache-dtype",
++    "--speculative-draft-load-format",
++    "--speculative-draft-model-revision",
++    "--decrypted-draft-config-file",
++    "--speculative-token-map",
++    "--speculative-ngram-external-corpus-path",
++    "--speculative-dspark-*-path"
+    ],
+@@ -134,3 +150,6 @@
+     "--flashinfer-mxfp4-moe-precision",
+-    "--quantization-param-path"
++    "--quantization-param-path",
++    "--enable-w4a4-mxfp4-megamoe",
++    "--speculative-enable-w4a4-mxfp4-megamoe",
++    "--rl-quant-profile"
+    ],
+@@ -158,3 +177,3 @@
+     "--otlp-*",
+-    "--kv-events-config",
++    "--kv-events*",
+     "--load-publish-endpoint",
+@@ -166,3 +185,10 @@
+     "--encoder-*urls",
+-    "--decoupled-spec-*endpoint*"
++    "--decoupled-spec-*endpoint*",
++    "--nnodes",
++    "--node-rank",
++    "--dist-init-addr",
++    "--nccl-init-addr",
++    "--disaggregation-*",
++    "--spec-trace-dir",
++    "--file-storage-path"
+    ],
+@@ -173,4 +199,5 @@
+   },
+-  "rules": "- It changes the target model's precision: --dtype, --quantization*, --kv-cache-dtype, --prefill-kv-cache-dequant-dtype, --modelopt-*, --quantize-and-serve, --enable-tf32-matmul, --enable-quant-communication
+- },
++  "rules": "- It changes the target model's precision: --dtype, --quantization*, --kv-cache-dtype, --prefill-kv-cache-dequant-dtype, --modelopt-*, --quantize-and-serve, --enable-tf32-matmul, --enable-quant-communication
++ },
++ "min_cli": "0.8.0",
+  "open": false,
+@@ -178,6 +205,19 @@
+  "priority": {
+-  "at": 1794389014.6028085,
+-  "by": "admin.py kernel-final publish",
+-  "size": 50,
+-  "top": 50
++  "at": 1794428537.9326208,
++  "by": "admin.py serving-priority set",
++  "size": 102,
++  "tiers": [
++   {
++    "name": "overall top 50",
++    "size": 50
++   },
++   {
++    "name": "top 10 on a problem board",
++    "size": 4
++   },
++   {
++    "name": "rest of the overall top 100",
++    "size": 48
++   }
++  ]
+  },
+@@ -212,8 +252,9 @@
+    "not weight loading (python/sglang/srt/model_loader/)",
+-   "only source files (.py, .cu, .cuh, .h, .hpp, .c, .cc, .cpp, .json); no renames, mode changes or binary patches",
++   "only source files (.py, .cu, .cuh, .h, .hpp, .c, .cc, .cpp, .json); no renames, mode changes, symlinks, binary patches or empty new files",
+    "no added line over 400 characters; at most 400 KB",
+    "the model must stay the model: 8 routed experts per token, the 2,048-token window, every norm",
+-   "nothing below stock's precision: activations stay BF16 wherever stock keeps them in BF16 (stock's FP8 query in FA3 attention stays as it is), and the FP8 KV cache stays FP8",
++   "lossless: no lower precision, approximations or skipped work",
+    "the drafter is DFlash with its released weights: make it run faster, but don't change, retrain or replace it",
+-   "other drafting may only use the requests themselves: prompt lookup and n-grams from the conversation"
++   "other drafting may only use the requests themselves: prompt lookup and n-grams from the conversation",
++   "readable source: no compressed, encoded or obfuscated code"
+   ]
