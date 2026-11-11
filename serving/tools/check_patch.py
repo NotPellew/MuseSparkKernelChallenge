@@ -11,7 +11,7 @@ Rules (serving/RULES.md, llms.txt, GET /api/v1/serving.rules):
   * unified diff against the base commit, only files under python/sglang/
   * nothing under python/sglang/srt/model_loader/
   * only .py .cu .cuh .h .hpp .c .cc .cpp .json
-  * no renames, no mode changes, no binary patches
+  * no renames, no mode changes, no binary patches, no empty new files (live API summary, 2026-11-11)
   * no added line longer than 400 characters
   * the whole diff is at most 409,600 bytes (400 KB; GET /api/v1/serving rules.max_patch_bytes)
   * (extra, from the recon: nothing matching the judge's forbidden tokens)
@@ -222,6 +222,11 @@ def check(text: str, size: int | None = None) -> Report:
         ):
             rep.warnings.append(f"{name}: no hunks (header only)")
 
+        if not f.added and (
+            f.old_path == "/dev/null" or any(h.startswith("new file mode ") for h in f.header)
+        ):
+            rep.violations.append(f"{name}: empty new file (adds no content)")
+
         # --- path rules ---------------------------------------------------
         for p in {f.old_path, f.new_path} - {"/dev/null", ""}:
             if not p.startswith(PREFIX):
@@ -378,6 +383,36 @@ def _cases() -> list[tuple[str, str, bool, str]]:
             _mutate("+EXTERN_C void muse_moe();", "+// " + _FORBIDDEN[0]),
             False,
             "forbidden token",
+        ),
+        (
+            "empty new file",
+            _CLEAN
+            + "diff --git a/python/sglang/empty.py b/python/sglang/empty.py\n"
+            "new file mode 100644\n"
+            "index 0000000..e69de29\n",
+            False,
+            "empty new file",
+        ),
+        (
+            "new file with one line",
+            _CLEAN
+            + "diff --git a/python/sglang/one.py b/python/sglang/one.py\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n"
+            "+++ b/python/sglang/one.py\n"
+            "@@ -0,0 +1 @@\n"
+            "+x = 1\n",
+            True,
+            "",
+        ),
+        (
+            "empty deleted file (unchanged: passes, header-only deletion)",
+            _CLEAN
+            + "diff --git a/python/sglang/gone.py b/python/sglang/gone.py\n"
+            "deleted file mode 100644\n"
+            "index e69de29..0000000\n",
+            True,
+            "",
         ),
         (
             "not a diff",
