@@ -1,0 +1,622 @@
+# v19 (m0e_20261110_v19) -> v20 (m0e_20261110_v20): every CHANGED file's unified diff, v19's packet path read as v20's.
+# REMOVED tools/run_tests_v19.sh
+# REMOVED tools/seal_v19.py
+# ADDED tools/run_tests_v20.sh md5 77970d150782497c94ca15053131d7d8
+# ADDED tools/seal_v20.py
+# CHANGED PREREG_m0e.md: doc: section 0 (v20) ahead of v19's text kept as written
+# CHANGED box/operator/SESSION_DIFF.md: doc: title and section 20 (no session change)
+# CHANGED box/run_m0e.sh: B1: the create gate (before the watchdog fork) and run_helper's pending / resolved / unresolved records
+# CHANGED tests/image_dryrun.py: the gate and its state file in the section script
+# CHANGED tests/test_helper_cleanup.py: the gate in the launcher text and the watchdog; H1 / H2 / H6 by the rule; H8 delayed create, H9 control
+# CHANGED tests/test_image_section.py: the gate and its state file in the section script
+# CHANGED tests/test_stop_plan.py: C3b: cleanup() located at its line start (rp_verify_cleanup() { now precedes it)
+--- v19/PREREG_m0e.md
++++ v20/PREREG_m0e.md
+@@ -1,3 +1,57 @@
+-# PRE-REGISTRATION: M0e v19 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 22:26 UTC: v18 plus Sol's two v18 re-check fixes only; NOT RUN)
++# PRE-REGISTRATION: M0e v20 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 07:44 UTC: v19 plus Sol's one v19 re-check fix only; NOT RUN)
++
++## 0. v20: what changes against v19 (this section governs; the sections 0 of v19 and v18 and v17's text below govern everything else)
++
++**Why v20.** Sol's re-check of the sealed v19 packet (`serving/m0e_20261110_v19/REVIEW_v19_sol.md`, 2026-11-10 23:01 UTC)
++was FIX FIRST with one blocking item; everything else held (the runner 33/33, B2 closed, the C2B reuse for containers
++that exist, the dropped session tests, the budget). v20 = v19 + that fix only. v19's sealed files are unchanged (PREREG
++bf7825e0, PINS 718ca1bc, MD5SUMS c541a410); none of v17, v18 and v19 may be started.
++
++**The GO carries over (standing rule: a FIX FIRST-fixed version keeps the GO when the patch md5 and the conditions are
++the same; recorded in `DECISIONS.log.t3`).** Yannic's decisions of 2026-11-10T20:22:59Z (AskUserQuestion, yes x3, as
++recorded by T3; carried to v18 at 21:00 UTC and to v19 at 22:26 UTC): (1) GO for ONE H200 start of the sealed job,
++started only after Sol's QA of the sealed packet finds nothing to fix and the operator prep passes, only while eu-north1
++spot < $3/GPU-h, cap 90 GPU-min, any failed condition back to Yannic; (2) the numerics-only exemption (section 9) GRANTED,
++exactly the four rules as for v16; (3) keep v16's 20 stage 3 items. v20 has the same patch md5
++**79ee7d9d931d8658f699fa49fed5a5e9** and the same conditions: one start, spot strictly under $3/GPU-h, cap 90 GPU-min, the
++numerics-only exemption, v16's 20 stage 3 items, and the stage 2b health cap of 900 s (Yannic, 2026-11-10 19:14 UTC).
++**Carried over to v20, decided; the start still waits for Sol's QA of the sealed v20 packet and the operator prep.**
++
++**B1, the remaining case (Sol, MEASURED with injected delay, not a VM incident).** `run_helper` kills a helper's docker
++client at its timeout, and `helper_gone` then accepts an empty daemon listing although the client's create request may
++still be in flight; cleanup() then published the verified receipt and `.cleanup_done`. Behind a private RPC proxy that
++delayed create completion 14 s past an 8-s cap, the launcher exited 2 with `verified: true` and the marker, C2B appeared
++afterwards in Created state, and the watchdog stood down on the marker.
++**Fix (`box/run_m0e.sh`, the "create gate"; no detection of when such a request ends, no wait).** If any helper's client
++timed out or was killed (its exit 124 or >= 128; also 125, no result from the daemon), the C2B creation counts as
++UNRESOLVED for the rest of the session. `run_helper` records the state BEFORE each client starts (`pending`) and after
++it returns (`resolved` / `unresolved`; `unresolved` is final) in two places the watchdog reads: its state file
++(`C2B_CREATE=`) and `00_image/c2b_create.txt`. A launcher killed during a helper therefore leaves `pending`, which counts
++as unresolved. While either record says pending or unresolved, `rp_verify_cleanup` writes the receipt with `"verified":
++false` and `"container_absent": null` (unknown; the shared receipt's keys) and removes or never writes `.cleanup_done`,
++for the launcher and for the watchdog alike. It is gated by name, defined before the watchdog is forked; the watchdog in
++`rp_lib.sh`, not edited (pin 229f9acb), calls it by name; the shared function is kept, byte for byte, as
++`rp_shared_verify_cleanup` and is used unchanged when every create is resolved. The launcher still runs every
++best-effort `docker rm -f` of C2B (helper_gone, cleanup()) and exits 6 (CLEANUP NOT VERIFIED). The watchdog never stands
++down, and at its hard end it removes C2B by name but still writes no verified receipt. The session takes its existing
++fail-closed path (this branch writes no `batch_env.txt`, so its inspection fails: operator_error 90, HOLD_START restored,
++VM stopped). The rule costs no PASS: a timed-out or killed helper already ends the job in section 2a (exit 2, now 6),
++before stage 2b.
++
++**Time and budget: unchanged.** No deadline moves (`stop_plan.py` is v17's bytes); the gate adds two appends per helper.
++Rows a-e 78.25 to 84.67 GPU-min and the session's last local command by S+5,170 = **86.17 GPU-min** are v17's (v16's);
++expected 21.4 to 32.4 GPU-min (CLAIMED, v17's estimate).
++
++**Offline proof (`tools/run_tests_v20.sh`, 34 suites):** v19's 33 with `tests/test_helper_cleanup.py` at 9 cases. H1,
++H2 and H6, whose clients are killed, now require receipt false and no marker, by the rule above. H8 is Sol's
++delayed-create case through a private RPC proxy (14 s), and H9 is its zero-delay causal control. One fail-first control
++is added on v19 (`ff_b1_late_create_on_v19`: exactly H1, H2, H6 and H8 fail there; H8 with a verified receipt, the
++marker, the late container and a skipping watchdog). The v17 and v18 controls now name their 9-case failure sets.
++
++---
++
++## v19's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
++**v19 title:** M0e v19 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-10, `date -u` 22:26 UTC: v18 plus Sol's two v18 re-check fixes only; NOT RUN)
+ 
+ ## 0. v19: what changes against v18 (this section governs; v18's section 0 and v17's text below govern everything else)
+--- v19/box/operator/SESSION_DIFF.md
++++ v20/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v19 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17 and v18 B1 / B2 fixed): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v20 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -232,4 +232,11 @@
+ - **No session deadline, step or call changes** (`stop_plan.py` is v17's bytes).
+ 
++## 20. v20 (Sol's v19 re-check, B1, 2026-11-11; NOT RUN)
++
++- **No session change.** The launcher's create gate (PREREG section 0) ends a timed-out or killed helper with an
++  unverified receipt and exit 6, before `batch_env.txt` exists; the session's existing inspection then fails closed
++  (operator_error, exit 90), then HOLD_START restored and the VM stopped. `session.py` and `remote_preflight.sh` are v19's
++  bytes (packet path aside); `stop_plan.py` is v17's.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -263,5 +270,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14, v16, v17, v18 and v19 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14, v16, v17, v18, v19 and v20 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v19/box/run_m0e.sh
++++ v20/box/run_m0e.sh
+@@ -15,4 +15,7 @@
+ # the operator session already verify on every path; stage 3's container is named only after its handoff check has
+ # verified C2B gone. cleanup() and batch_env.txt are v17's again (v18's separate helper names are gone).
++# v20 (Sol's v19 QA, B1): a helper client that timed out or was killed may leave its create request in flight, so C2B
++# can appear after every check found it absent. Such a create counts as unresolved for the rest of the session (the
++# "create gate" below: no detection, no wait); while it is, no caller may write a verified receipt or .cleanup_done.
+ # No VM, price, git-repository or okc action. Derived from serving/m0e_20261105_v2/box/run_m0e.sh: the same preflight, pinned
+ # rp_lib.sh (clip / bounded / cap_for, identity-bound signals, watchdog, rp_verify_cleanup) and pinned hfrange.py fetcher.
+@@ -76,4 +79,37 @@
+ # shellcheck source=flow.sh
+ source "$M0E/box/flow.sh"
++# >>> v20 create gate (Sol's v19 QA, B1)
++# A helper's docker client that timed out or was killed (rc 124 or >= 128), or got no result from the daemon (125), may
++# have left its create request in flight: the daemon can still create C2B after every check has found it absent. No
++# attempt is made to detect when such a request ends: from then on the creation counts as UNRESOLVED for the rest of the
++# session. run_helper records it BEFORE each client starts (pending) and after the client returns (resolved / unresolved)
++# in the watchdog's state file (C2B_CREATE=) and in 00_image/c2b_create.txt, so a gone launcher cannot lose it (one killed
++# during a helper leaves it pending). While either record says pending or unresolved, rp_verify_cleanup, gated here by
++# name before the watchdog is forked (rp_lib.sh is not edited; its watchdog calls rp_verify_cleanup by name), writes
++# the receipt with "verified": false and "container_absent": null (unknown) and no .cleanup_done, for the launcher and
++# the watchdog alike: the launcher exits 6, the watchdog never stands down, and the session takes its fail-closed stop.
++# Every docker rm -f of C2B still runs (helper_gone, cleanup(), the watchdog).
++create_state() {  # pending | resolved | unresolved, appended to both records; unresolved is final
++  [[ "$(wd_get C2B_CREATE)" == unresolved || "$(tail -n 1 "$RESULTS/00_image/c2b_create.txt" 2>/dev/null)" == unresolved* ]] && return 0
++  echo "C2B_CREATE=$1" >> "$WD_STATE"
++  echo "$1 $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/00_image/c2b_create.txt"
++}
++create_resolved() {  # 0 only if neither record names a pending or unresolved create (both empty: no helper has started)
++  local w f
++  w="$(wd_get C2B_CREATE)"
++  f="$(tail -n 1 "$RESULTS/00_image/c2b_create.txt" 2>/dev/null || true)"
++  [[ ( -z "$w" || "$w" == resolved ) && ( -z "$f" || "$f" == "resolved "* ) ]]
++}
++eval "rp_shared_verify_cleanup() $(declare -f rp_verify_cleanup | tail -n +2)"   # the shared function's own text
++rp_verify_cleanup() {  # BY: the shared check when every create is resolved; else an unverified receipt and no marker
++  local sj=false
++  if create_resolved; then rp_shared_verify_cleanup "$@"; return; fi
++  rm -f "$RESULTS/.cleanup_done" 2>/dev/null || true
++  [[ -z "${SCRATCH:-}" || ! -e "${SCRATCH:-}" ]] && sj=true
++  printf '{"verified": false, "by": "%s", "container": "%s", "container_absent": null, "scratch": "%s", "scratch_absent": %s, "checked_utc": "%s"}\n' \
++    "$1" "${CNAME:-}" "${SCRATCH:-}" "$sj" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RESULTS/cleanup_receipt.json" 2>/dev/null || true
++  return 1
++}
++# <<< v20 create gate
+ START=$(date +%s)
+ HARD_END=$(( START + LAUNCH_WINDOW + 960 ))   # v17: the window (v16: STAGE2B_CAP, the same 3520 s)
+@@ -168,4 +204,5 @@
+   shift
+   s="$(clip "$cap")"; (( s > 6 )) || return 124
++  create_state pending   # v20: before the client starts (a launcher killed meanwhile leaves it pending)
+   set +e
+   timeout --signal=KILL "$s" "${DOCKER[@]}" run --rm --pull=never --network none --name "$name" --user "$(id -u):$(id -g)" \
+@@ -173,4 +210,5 @@
+   rc=$?
+   set -e
++  if (( rc == 124 || rc == 125 || rc >= 128 )); then create_state unresolved; else create_state resolved; fi   # v20
+   helper_gone "$name" || rc=97
+   echo "$name rc=$rc" >> "$RESULTS/00_image/helpers.txt"
+--- v19/tests/image_dryrun.py
++++ v20/tests/image_dryrun.py
+@@ -120,10 +120,13 @@
+                                                            "IMG_FREE_GB="))]
+     # v19: the helpers run under the stage 2b name C2B (its own line) through run_helper / helper_gone
++    # v20: the create gate run_helper records into (the launcher defines it before the watchdog), and its state file
++    gate = sh[sh.index("# >>> v20 create gate"):sh.index("# <<< v20 create gate")] + "\n"
+     helpers = next(ln for ln in sh.splitlines() if ln.startswith('C2B="m0e2b_')) + "\n" \
+         + sh[sh.index("helper_gone() {"):sh.index("stop_fetcher() {")]
+     res, tree = out / "res", out / "tree"
+     script = ("set -euo pipefail\n" f'cd "{REPO}"\nM0E="{REL}"\nREPO="{REPO}"\nRESULTS="{res}"\nTREE="{tree}"\n'
+-              'source serving/m0_20261104_realprobe/box/rp_lib.sh\nHARD_END=$(( $(date +%s) + 3600 ))\n' + "\n".join(head)
+-              + '\nDOCKER=(docker)\nmkdir -p "$TREE/python" "$RESULTS/00_image"\nchmod 0755 "$TREE"\n' + helpers + sh[start:end]
++              'source serving/m0_20261104_realprobe/box/rp_lib.sh\n' + gate + 'HARD_END=$(( $(date +%s) + 3600 ))\n'
++              + "\n".join(head) + '\nDOCKER=(docker)\nmkdir -p "$TREE/python" "$RESULTS/00_image"\nchmod 0755 "$TREE"\n'
++              + 'WD_STATE="$RESULTS.wd_state"; : > "$WD_STATE"\n' + helpers + sh[start:end]
+               + "echo BLOCK_PASSED\n")
+     dfb = out / "dfbin"
+--- v19/tests/test_helper_cleanup.py
++++ v20/tests/test_helper_cleanup.py
+@@ -1,13 +1,19 @@
+ #!/usr/bin/env python3
+-"""v18 / v19 (Sol's v17 and v18 QA, B1): no container that section 2a may start may outlive a cleanup reported as verified,
+-on any path: the launcher's own cleanup, the watchdog after it, and the watchdog alone after the launcher is gone. With the
+-REAL docker and the pinned judge image (CPU only: no --gpus, --network none), the packet's own run_m0e.sh text runs, from
+-its container names and cleanup() through section 2a, under the launcher's own EXIT / signal traps, on a watchdog state
+-file written as the launcher writes it; then the REAL shared watchdog (rp_lib.sh, not edited) runs on that state file.
+-A docker wrapper passes every call to the real daemon, labels every `run --rm` (so a helper is found whatever its name),
+-can make one helper slow (it sleeps before its command, optionally ignoring TERM) and can make `docker rm` a no-op (exit 0)
+-or fail (exit 1), for the launcher and the watchdog alike. A case FAILS whenever a labelled container is still listed while
+-cleanup_receipt.json says verified or .cleanup_done exists, or the watchdog skips its cleanup on a marker meanwhile.
+-  H1  the write-test helper outlives its client timeout (IMG_WRITE 8 s, it sleeps 40 s): refused (2), nothing left, verified
++"""v18 / v19 / v20 (Sol's v17, v18 and v19 QA, B1): no container that section 2a may start may outlive a cleanup reported as
++verified, on any path: the launcher's own cleanup, the watchdog after it, and the watchdog alone after the launcher is
++gone; and (v20) once a helper's docker client timed out or was killed, its create request counts as unresolved for the
++rest of the session, so no receipt may say verified and no .cleanup_done may exist. With the REAL docker and the pinned
++judge image (CPU only: no --gpus, --network none), the packet's own run_m0e.sh text runs (its create gate when it has one,
++then from its container names and cleanup() through section 2a) under the launcher's own EXIT / signal traps, on a
++watchdog state file written as the launcher writes it; then the REAL shared watchdog (rp_lib.sh, not edited; with the
++packet's gate, as the launcher forks it after defining the gate) runs on that state file. A docker wrapper passes every
++call to the real daemon, labels every `run --rm` (so a helper is found whatever its name), can make one helper slow (it
++sleeps before its command, optionally ignoring TERM) and can make `docker rm` a no-op (exit 0) or fail (exit 1), for the
++launcher and the watchdog alike. H8 / H9 put a private RPC proxy (Sol's v19 reproduction) between the client and the
++daemon that delays the completion of every /containers/create request. A case FAILS whenever a labelled container is
++still listed while cleanup_receipt.json says verified or .cleanup_done exists, or the watchdog skips its cleanup on a
++marker meanwhile.
++  H1  the write-test helper outlives its client timeout (IMG_WRITE 8 s, it sleeps 40 s): refused, nothing left; the client
++      was killed, so (v20) the create is unresolved: exit 6, receipt NOT verified, no .cleanup_done
+   H2  the same for the tree-copy helper (IMG_TREE 8 s)
+   H3  as H1 with `docker rm` a no-op (the helper cannot be removed): exit 6, receipt NOT verified, no .cleanup_done
+@@ -16,12 +22,19 @@
+       the watchdog at its stage end must not skip ("cleanup already verified") and its own final receipt must be false
+   H6  Sol's v18 gone-launcher case: the launcher is KILLed while the write-test helper runs (no fault): the watchdog's final
+-      cleanup must leave nothing, or not report it verified
++      cleanup leaves nothing, and (v20: the create is still pending) its receipt is NOT verified, no marker
+   H7  as H6 with `docker rm` failing: the watchdog's receipt false, no marker
+-  python3 -I -B serving/m0e_20261110_v20/tests/test_helper_cleanup.py [--packet DIR]
+-The last line names the failed cases (expected on v18: H3, H5, H6, H7; on v17: H1, H2, H3, H5, H6, H7). Every labelled
+-container is force-removed afterwards (with the real docker) and its absence checked. `df -BG --output=avail` is stubbed to
+-250 GiB (this PC's free space is not the VM's; the floors are tested by test_image_section I4 / I9); the real value is
+-printed."""
++  H8  Sol's v19 case: the proxy delays create completion 14 s, IMG_WRITE 8 s: the client is killed with its create in
++      flight; the container appears later (Created). The launcher must not report verified (exit 6, receipt false, no
++      marker), and the watchdog must act (not skip) and not report verified either
++  H9  causal control: the same proxy, cap and slow helper with no delay: nothing is left after the launcher, and nothing
++      listed is ever reported verified
++  python3 -I -B serving/m0e_20261110_v20/tests/test_helper_cleanup.py [--packet DIR] [--only H8,H9]
++The last line names the failed cases and H8's observation (expected failures: v19 H1, H2, H6, H8; v18 H1, H2, H3, H5, H6,
++H7, H8; v17 all but H4). Every labelled container is force-removed afterwards (with the real docker, past the proxy) and
++its absence checked. `df -BG --output=avail` is stubbed to 250 GiB (this PC's free space is not the VM's; the floors are
++tested by test_image_section I4 / I9); the real value is printed."""
+ import argparse
++import http.client
++import http.server
+ import json
+ import os
+@@ -29,7 +42,10 @@
+ import shutil
+ import signal
++import socket
++import socketserver
+ import subprocess
+ import sys
+ import tempfile
++import threading
+ import time
+ from pathlib import Path
+@@ -39,6 +55,8 @@
+ IMAGE = "lmsysorg/sglang@sha256:f832b5c39559c9caa900b22ad37c76fcce66470676855c42052102c537812f1f"
+ REAL = shutil.which("docker") or "/usr/bin/docker"
++DAEMON_SOCK = "/var/run/docker.sock"
+ RESULTS = []
+ FAILED = []
++NOTES = []
+ WRAP = r'''#!/bin/bash
+ if [[ "$1" == rm && -n "${RM_NOOP:-}" ]]; then exit 0; fi
+@@ -64,4 +82,77 @@
+ 
+ 
++class DelayProxy:
++    """Sol's v19 reproduction (L/late_create.py), as a class: an HTTP proxy on a private unix socket in front of the real
++    daemon that holds every /containers/create request for DELAY seconds, then forwards it; the daemon completes it even
++    when the client has gone."""
++
++    def __init__(self, delay: float):
++        self.delay, self.events = delay, []
++        self.created, self.queued = threading.Event(), threading.Event()
++        self.dir = Path(tempfile.mkdtemp(prefix="m0e_px_", dir="/tmp"))   # a short path (unix sockets: 108 bytes)
++        self.sock = self.dir / "d.sock"
++        proxy = self
++
++        class Conn(http.client.HTTPConnection):
++            def connect(self):
++                self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
++                self.sock.connect(DAEMON_SOCK)
++
++        class Handler(http.server.BaseHTTPRequestHandler):
++            protocol_version = "HTTP/1.1"
++
++            def log_message(self, *a):
++                pass
++
++            def do_GET(self):
++                self.forward()
++
++            do_HEAD = do_POST = do_DELETE = do_GET
++
++            def forward(self):
++                body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
++                create = "/containers/create" in self.path
++                if create:
++                    proxy.events.append(f"create request held {proxy.delay} s")
++                    proxy.queued.set()
++                    time.sleep(proxy.delay)
++                c = Conn("localhost", timeout=20)
++                try:
++                    headers = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "connection", "transfer-encoding")}
++                    c.request(self.command, self.path, body, headers)
++                    res = c.getresponse()
++                    out = res.read()
++                    if create:
++                        proxy.events.append(f"daemon completed the create: {res.status}")
++                        proxy.created.set()
++                    self.send_response(res.status)
++                    for k, v in res.getheaders():
++                        if k.lower() not in ("content-length", "transfer-encoding", "connection"):
++                            self.send_header(k, v)
++                    self.send_header("Content-Length", str(len(out)))
++                    self.end_headers()
++                    if self.command != "HEAD":
++                        self.wfile.write(out)
++                except (BrokenPipeError, ConnectionResetError):
++                    proxy.events.append("client gone before the response")
++                except OSError as e:
++                    proxy.events.append(f"proxy error {type(e).__name__}")
++                finally:
++                    c.close()
++
++        class Server(socketserver.ThreadingUnixStreamServer):
++            daemon_threads = True
++            block_on_close = False
++
++        self.server = Server(str(self.sock), Handler)
++        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
++        self.thread.start()
++
++    def close(self):
++        self.server.shutdown()
++        self.server.server_close()
++        shutil.rmtree(self.dir, ignore_errors=True)
++
++
+ def check(name, cond, detail=""):
+     RESULTS.append(bool(cond))
+@@ -73,6 +164,12 @@
+ def labelled(token, running=False):
+     r = subprocess.run([REAL, "ps"] + ([] if running else ["-a"]) + ["-q", "--filter", f"label=m0e_helper_test={token}"],
+-                       capture_output=True, text=True, timeout=30)
++                       capture_output=True, text=True, timeout=30, env={k: v for k, v in os.environ.items() if k != "DOCKER_HOST"})
+     return r.stdout.split()
++
++
++def gate(sh: str) -> str:
++    """The packet's create gate (v20), as the launcher defines it before forking the watchdog; empty for v17-v19."""
++    a, b = "# >>> v20 create gate", "# <<< v20 create gate"
++    return sh[sh.index(a):sh.index(b)] + "\n" if a in sh else ""
+ 
+ 
+@@ -86,5 +183,5 @@
+     # CNAME (the body's own line)
+     return ("set -euo pipefail\n" f'cd "{REPO}"\nM0E="{rel}"\nREPO="{REPO}"\n'
+-            "source serving/m0_20261104_realprobe/box/rp_lib.sh\nSTART=$(date +%s)\nHARD_END=$(( START + 900 ))\n"
++            "source serving/m0_20261104_realprobe/box/rp_lib.sh\n" + gate(sh) + "START=$(date +%s)\nHARD_END=$(( START + 900 ))\n"
+             "STAGE_END=$(( HARD_END - 120 ))\n" + "\n".join(head) + "\n"
+             'IMG_WRITE="${WRITE_CAP:-$IMG_WRITE}"; IMG_TREE="${TREE_CAP:-$IMG_TREE}"\n'
+@@ -97,8 +194,9 @@
+ 
+ 
+-def watchdog(td: Path, env: dict, pid: int, start: str) -> str:
+-    """The shared watchdog (rp_lib.sh), as the launcher starts it (under set -euo pipefail), on the launcher's state file;
+-    its stage end is now and its hard end 20 s away, so it acts once at stage end and once at hard end - 15 s."""
+-    w = (f'set -euo pipefail\ncd "{REPO}"\nsource serving/m0_20261104_realprobe/box/rp_lib.sh\n'
++def watchdog(pkt: Path, td: Path, env: dict, pid: int, start: str) -> str:
++    """The shared watchdog (rp_lib.sh), as the launcher starts it (under set -euo pipefail, after the packet's gate), on
++    the launcher's state file; its stage end is now and its hard end 20 s away: it acts at stage end and at hard end - 15 s."""
++    g = gate((pkt / "box/run_m0e.sh").read_text())
++    w = (f'set -euo pipefail\ncd "{REPO}"\nsource serving/m0_20261104_realprobe/box/rp_lib.sh\n{g}'
+          f'STAGE_END=$(date +%s); HARD_END=$(( STAGE_END + 20 ))\nwatchdog {pid} "{start}" "{td}/wd_state"\n')
+     subprocess.run(["bash", "-c", w], env=env, capture_output=True, text=True, timeout=90)
+@@ -113,78 +211,102 @@
+ 
+ 
++def receipt_of(td: Path):
++    p = td / "res/cleanup_receipt.json"
++    return (json.loads(p.read_text()) if p.exists() else {}), (td / "res/.cleanup_done").exists()
++
++
+ def run(pkt: Path, name: str, *, slow_on="", slow_s="40", slow_term=False, rm_mode="", write_cap="", tree_cap="",
+-        kill_launcher=False, then_watchdog=False, want: str):
++        kill_launcher=False, then_watchdog=False, proxy_delay=None, want: str):
+     token = secrets.token_hex(6)
+-    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
+-        td = Path(td)
+-        bin_ = td / "bin"
+-        bin_.mkdir()
+-        (bin_ / "docker").write_text(WRAP)
+-        (bin_ / "docker").chmod(0o755)
+-        (bin_ / "df").write_text('#!/bin/bash\n[[ " $* " == *" --output=avail "* ]] && { printf " Avail\\n 250G\\n"; exit 0; }\nexec /usr/bin/df "$@"\n')
+-        (bin_ / "df").chmod(0o755)
+-        env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "TOKEN": token, "REAL_DOCKER": REAL, "SLOW_ON": slow_on,
+-               "SLOW_S": slow_s, "WRITE_CAP": write_cap, "TREE_CAP": tree_cap, "LC_ALL": "C"}
+-        if slow_term:
+-            env["SLOW_TERM"] = "1"
+-        if rm_mode:
+-            env[rm_mode] = "1"
+-        rc, out, err, wd = None, "", "", ""
+-        if kill_launcher:
+-            p = subprocess.Popen(["bash", "-c", script(pkt, td)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+-                                 text=True, start_new_session=True)
+-            t0 = time.time()
+-            while time.time() - t0 < 90 and not labelled(token, running=True) and p.poll() is None:
+-                time.sleep(0.5)
+-            seen = bool(labelled(token, running=True))
+-            time.sleep(1)
+-            start = proc_start(p.pid)
+-            try:
+-                os.killpg(p.pid, signal.SIGKILL)   # the launcher, its timeout and the docker client: no cleanup, no trap
+-            except ProcessLookupError:
+-                pass
+-            out, err = p.communicate(timeout=60)
+-            rc = f"KILLED (helper seen running: {seen})"
+-            wd = watchdog(td, env, p.pid, start)
+-        else:
+-            r = subprocess.run(["bash", "-c", script(pkt, td)], env=env, capture_output=True, text=True, timeout=900)
+-            rc, out, err = r.returncode, r.stdout, r.stderr
+-            launcher_receipt = json.loads((td / "res/cleanup_receipt.json").read_text()) if (td / "res/cleanup_receipt.json").exists() else {}
+-            launcher_marker = (td / "res/.cleanup_done").exists()
+-            left_launcher = labelled(token)
+-            if then_watchdog:
+-                wd = watchdog(td, env, 999999999, "")
+-        left = labelled(token)
+-        receipt = json.loads((td / "res/cleanup_receipt.json").read_text()) if (td / "res/cleanup_receipt.json").exists() else {}
+-        marker = (td / "res/.cleanup_done").exists()
+-        # hygiene: every labelled container removed with the real docker, its absence checked
+-        for c in labelled(token):
+-            subprocess.run([REAL, "rm", "-f", c], capture_output=True, timeout=30)
+-        gone = not labelled(token)
+-    if kill_launcher:
+-        launcher_receipt, launcher_marker, left_launcher = {}, False, []
++    px = DelayProxy(proxy_delay) if proxy_delay is not None else None
++    extra = {}
++    try:
++        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
++            td = Path(td)
++            bin_ = td / "bin"
++            bin_.mkdir()
++            (bin_ / "docker").write_text(WRAP)
++            (bin_ / "docker").chmod(0o755)
++            (bin_ / "df").write_text('#!/bin/bash\n[[ " $* " == *" --output=avail "* ]] && { printf " Avail\\n 250G\\n"; exit 0; }\nexec /usr/bin/df "$@"\n')
++            (bin_ / "df").chmod(0o755)
++            env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "TOKEN": token, "REAL_DOCKER": REAL, "SLOW_ON": slow_on,
++                   "SLOW_S": slow_s, "WRITE_CAP": write_cap, "TREE_CAP": tree_cap, "LC_ALL": "C"}
++            env.pop("DOCKER_HOST", None)
++            if px:
++                env["DOCKER_HOST"] = f"unix://{px.sock}"
++            if slow_term:
++                env["SLOW_TERM"] = "1"
++            if rm_mode:
++                env[rm_mode] = "1"
++            rc, out, err, wd = None, "", "", ""
++            launcher_receipt, launcher_marker, left_launcher = {}, False, []
++            if kill_launcher:
++                p = subprocess.Popen(["bash", "-c", script(pkt, td)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
++                                     text=True, start_new_session=True)
++                t0 = time.time()
++                while time.time() - t0 < 90 and not labelled(token, running=True) and p.poll() is None:
++                    time.sleep(0.5)
++                seen = bool(labelled(token, running=True))
++                time.sleep(1)
++                start = proc_start(p.pid)
++                try:
++                    os.killpg(p.pid, signal.SIGKILL)   # the launcher, its timeout and the docker client: no cleanup, no trap
++                except ProcessLookupError:
++                    pass
++                out, err = p.communicate(timeout=60)
++                rc = f"KILLED (helper seen running: {seen})"
++                wd = watchdog(pkt, td, env, p.pid, start)
++            else:
++                r = subprocess.run(["bash", "-c", script(pkt, td)], env=env, capture_output=True, text=True, timeout=900)
++                rc, out, err = r.returncode, r.stdout, r.stderr
++                launcher_receipt, launcher_marker = receipt_of(td)
++                if px:   # the create the client gave up on: wait for the daemon to complete it (H8), then look again
++                    extra["create_completed"] = px.created.wait(40) and px.queued.is_set()
++                    time.sleep(1)
++                left_launcher = labelled(token)
++                if then_watchdog or px:
++                    wd = watchdog(pkt, td, env, 999999999, "")
++            left = labelled(token)
++            receipt, marker = receipt_of(td)
++            for c in labelled(token):   # hygiene: every labelled container removed with the real docker, absence checked
++                subprocess.run([REAL, "rm", "-f", c], capture_output=True, timeout=30,
++                               env={k: v for k, v in os.environ.items() if k != "DOCKER_HOST"})
++            gone = not labelled(token)
++    finally:
++        if px:
++            extra["proxy_events"] = px.events
++            px.close()
++    skipped = "cleanup already verified" in wd
+     # never: a container listed while the receipt says verified or the marker exists (at either point it was read)
+     false_verified = (bool(left) and (receipt.get("verified") is True or marker)) \
+         or (bool(left_launcher) and (launcher_receipt.get("verified") is True or launcher_marker)) \
+-        or ("cleanup already verified" in wd and bool(left))
+-    if want == "refused_clean":
+-        ok = rc == 2 and not left and receipt.get("verified") is True and marker and "SECTION_PASSED" not in out
++        or (skipped and (bool(left) or bool(left_launcher)))
++    killed = str(rc).startswith("KILLED (helper seen running: True)")
++    if want == "refused_unresolved":     # the client was killed: refused, nothing left, NOT verified (v20)
++        ok = rc == 6 and not left and receipt.get("verified") is False and not marker and "SECTION_PASSED" not in out
+     elif want == "not_verified":
+         ok = bool(left) and rc == 6 and receipt.get("verified") is False and not marker
+     elif want == "not_verified_watchdog":
+         ok = bool(left) and rc == 6 and launcher_receipt.get("verified") is False and not launcher_marker \
+-            and "cleanup already verified" not in wd and receipt.get("verified") is False and receipt.get("by") == "watchdog" \
+-            and not marker
+-    elif want == "watchdog_clean":
+-        ok = str(rc).startswith("KILLED (helper seen running: True)") and not left and receipt.get("verified") is True \
+-            and receipt.get("by") == "watchdog" and marker
++            and not skipped and receipt.get("verified") is False and receipt.get("by") == "watchdog" and not marker
++    elif want == "watchdog_clean_unverified":
++        ok = killed and not left and receipt.get("verified") is False and receipt.get("by") == "watchdog" and not marker
+     elif want == "watchdog_not_verified":
+-        ok = str(rc).startswith("KILLED (helper seen running: True)") and bool(left) and receipt.get("verified") is False \
+-            and receipt.get("by") == "watchdog" and not marker
++        ok = killed and bool(left) and receipt.get("verified") is False and receipt.get("by") == "watchdog" and not marker
++    elif want == "late_create":          # H8: the hazard happened (a late container), and nothing claimed verified
++        ok = extra.get("create_completed") is True and bool(left_launcher) and rc == 6 \
++            and launcher_receipt.get("verified") is False and not launcher_marker and not skipped \
++            and receipt.get("by") == "watchdog" and receipt.get("verified") is False and not marker
++        NOTES.append(f"H8 launcher_verified={launcher_receipt.get('verified') is True} launcher_marker={launcher_marker} "
++                     f"late_listed={bool(left_launcher)} watchdog_skipped={skipped}")
++    elif want == "causal_control":       # H9: no delay: nothing left after the launcher, nothing listed called verified
++        ok = extra.get("create_completed") is True and not left_launcher and not left
+     else:  # passes
+         ok = rc == 0 and "SECTION_PASSED" in out and not left and receipt.get("verified") is True and marker
+     check(name, ok and not false_verified and gone,
+-          {"rc": rc, "left": len(left), "receipt_by": receipt.get("by"), "receipt_verified": receipt.get("verified"),
+-           "marker": marker, "false_verified": false_verified, "hygiene_gone": gone,
++          {"rc": rc, "left_after_launcher": len(left_launcher), "left": len(left),
++           "launcher_receipt_verified": launcher_receipt.get("verified"), "launcher_marker": launcher_marker,
++           "receipt_by": receipt.get("by"), "receipt_verified": receipt.get("verified"), "marker": marker,
++           "false_verified": false_verified, "hygiene_gone": gone, **extra,
+            "watchdog": [ln.split(": ", 1)[-1][:60] for ln in wd.splitlines()],
+            "err": err.strip().splitlines()[-1:] if err.strip() else []})
+@@ -194,6 +316,8 @@
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--packet", default=str(HERE.parent))
++    ap.add_argument("--only", default="", help="comma-separated case ids (H1..H9); default: all")
+     a = ap.parse_args()
+     pkt = Path(a.packet).resolve()
++    only = {x for x in a.only.split(",") if x}
+     if subprocess.run([REAL, "image", "inspect", IMAGE], capture_output=True).returncode != 0:
+         print(f"IMAGE_ABSENT {IMAGE}")
+@@ -201,20 +325,33 @@
+     real_free = subprocess.run(["df", "-BG", "--output=avail", "/var/tmp"], capture_output=True, text=True).stdout.split()[-1:]
+     print(f"packet {pkt.relative_to(REPO)}; real /var/tmp free: {real_free} (df stubbed to 250G for the launcher text)")
+-    run(pkt, "H1 the write-test helper outlives its 8-s client timeout: refused, and no container left", slow_on="/00_image:",
+-        write_cap="8", want="refused_clean")
+-    run(pkt, "H2 the tree-copy helper outlives its 8-s client timeout: refused, and no container left", slow_on="/tree_dir:",
+-        tree_cap="8", want="refused_clean")
+-    run(pkt, "H3 as H1 with docker rm a no-op: the helper stays: exit 6, receipt NOT verified, no .cleanup_done",
+-        slow_on="/00_image:", write_cap="8", rm_mode="RM_NOOP", want="not_verified")
+-    run(pkt, "H4 control: no slow helper: section 2a passes, exit 0, verified, nothing left", want="passes")
+-    run(pkt, "H5 a TERM-ignoring helper and a failing docker rm: exit 6, receipt false, no marker; the watchdog does not "
+-        "skip and its receipt is false", slow_on="/00_image:", slow_s="120", slow_term=True, write_cap="8", rm_mode="RM_FAIL",
+-        then_watchdog=True, want="not_verified_watchdog")
+-    run(pkt, "H6 the launcher is KILLed while the write-test helper runs: the watchdog alone leaves nothing (verified)",
+-        slow_on="/00_image:", slow_s="120", kill_launcher=True, want="watchdog_clean")
+-    run(pkt, "H7 as H6 with a failing docker rm: the watchdog's receipt false, no marker", slow_on="/00_image:", slow_s="120",
+-        rm_mode="RM_FAIL", kill_launcher=True, want="watchdog_not_verified")
++    cases = [
++        ("H1 the write-test helper outlives its 8-s client timeout: refused, nothing left; its killed client leaves the "
++         "create unresolved: exit 6, receipt NOT verified, no .cleanup_done",
++         dict(slow_on="/00_image:", write_cap="8", want="refused_unresolved")),
++        ("H2 the same for the tree-copy helper (8-s client timeout)", dict(slow_on="/tree_dir:", tree_cap="8", want="refused_unresolved")),
++        ("H3 as H1 with docker rm a no-op: the helper stays: exit 6, receipt NOT verified, no .cleanup_done",
++         dict(slow_on="/00_image:", write_cap="8", rm_mode="RM_NOOP", want="not_verified")),
++        ("H4 control: no slow helper: section 2a passes, exit 0, verified, nothing left", dict(want="passes")),
++        ("H5 a TERM-ignoring helper and a failing docker rm: exit 6, receipt false, no marker; the watchdog does not "
++         "skip and its receipt is false",
++         dict(slow_on="/00_image:", slow_s="120", slow_term=True, write_cap="8", rm_mode="RM_FAIL", then_watchdog=True,
++              want="not_verified_watchdog")),
++        ("H6 the launcher is KILLed while the write-test helper runs: the watchdog alone leaves nothing; the create is still "
++         "pending, so its receipt is NOT verified, no marker",
++         dict(slow_on="/00_image:", slow_s="120", kill_launcher=True, want="watchdog_clean_unverified")),
++        ("H7 as H6 with a failing docker rm: the watchdog's receipt false, no marker",
++         dict(slow_on="/00_image:", slow_s="120", rm_mode="RM_FAIL", kill_launcher=True, want="watchdog_not_verified")),
++        ("H8 Sol's v19 case: create completion delayed 14 s past the 8-s client timeout: C2B appears later (Created); the "
++         "launcher (exit 6) and the watchdog (acting) report NOT verified, no .cleanup_done",
++         dict(slow_on="/00_image:", write_cap="8", proxy_delay=14.0, want="late_create")),
++        ("H9 causal control: the same proxy, cap and helper, no delay: nothing left after the launcher, none called verified",
++         dict(slow_on="/00_image:", write_cap="8", proxy_delay=0.0, want="causal_control")),
++    ]
++    for name, kw in cases:
++        if not only or name.split(" ", 1)[0] in only:
++            run(pkt, name, **kw)
+     n = sum(RESULTS)
+-    print(f"M0E_HELPER_CLEANUP_TESTS {n}/{len(RESULTS)} OK" + (f" failed={','.join(FAILED)}" if FAILED else ""))
++    print(f"M0E_HELPER_CLEANUP_TESTS {n}/{len(RESULTS)} OK" + (f" failed={','.join(FAILED)}" if FAILED else "")
++          + "".join(f"; {x}" for x in NOTES))
+     return 0 if n == len(RESULTS) else 1
+ 
+--- v19/tests/test_image_section.py
++++ v20/tests/test_image_section.py
+@@ -8,4 +8,5 @@
+ name and verified gone; the stub daemon takes --name, the inner `timeout`, `rm` and `ps` (I14: a helper still listed).
+ v19 (Sol's v18 B1): both helpers run under the stage 2b container's name C2B (the launcher's own C2B line is used).
++v20 (Sol's v19 B1): run_helper records each create in the create gate (the launcher's own block, with a state file).
+ 
+   python3 -I -B serving/m0e_20261110_v20/tests/test_image_section.py --base-pkg <dir>/python/sglang
+@@ -79,10 +80,12 @@
+     assert len(head) == 6, head
+     # v19: the helpers run under the stage 2b name C2B (its own line) through run_helper / helper_gone
++    # v20: the create gate run_helper records into (the launcher defines it before the watchdog), and its state file
++    gate = sh[sh.index("# >>> v20 create gate"):sh.index("# <<< v20 create gate")] + "\n"
+     helpers = next(ln for ln in sh.splitlines() if ln.startswith('C2B="m0e2b_')) + "\n" \
+         + sh[sh.index("helper_gone() {"):sh.index("stop_fetcher() {")]
+     return ("set -euo pipefail\n" f'cd "{REPO}"\nM0E="{REL}"\nREPO="{REPO}"\n'
+-            'source serving/m0_20261104_realprobe/box/rp_lib.sh\nHARD_END=$(( $(date +%s) + 3600 ))\n'
++            'source serving/m0_20261104_realprobe/box/rp_lib.sh\n' + gate + 'HARD_END=$(( $(date +%s) + 3600 ))\n'
+             + "\n".join(head) + '\nDOCKER=(docker)\nmkdir -p "$TREE/python" "$RESULTS/00_image"\n'
+-            + helpers + sh[start:end] + "echo BLOCK_PASSED\n")
++            + 'WD_STATE="$RESULTS.wd_state"; : > "$WD_STATE"\n' + helpers + sh[start:end] + "echo BLOCK_PASSED\n")
+ 
+ 
+--- v19/tests/test_stop_plan.py
++++ v20/tests/test_stop_plan.py
+@@ -353,5 +353,5 @@
+           not unbounded and n_insp == 3 and n_help == 2 and 300 + worst + 120 < 1050 + c.LAUNCH_WINDOW - 960
+           and 'timeout --signal=KILL "$s" "${DOCKER[@]}" run --rm --pull=never --network none --name "$name"' in sh
+-          and 'timeout --signal=KILL $(( s - 5 )) "$@"' in sh and "helper_gone" not in sh[sh.index("cleanup() {"):sh.index("on_signal()")],
++          and 'timeout --signal=KILL $(( s - 5 )) "$@"' in sh and "helper_gone" not in sh[sh.index("\ncleanup() {"):sh.index("on_signal()")],
+           (worst, n_insp, n_help, unbounded[:3], img))
+ 
