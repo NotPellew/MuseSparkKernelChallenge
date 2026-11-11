@@ -1,0 +1,196 @@
+W1111 23:33:21.339000 1827951 /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/utils/cpp_extension.py:183] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda-13.4'
+OK   J1 no file in the package above 2,000 lines  [{'__init__.py': 29, 'admission.py': 405, 'build.py': 194, 'wgs_api.h': 9, 'wgs_common.cuh': 269, 'wgs_kernel.cuh': 169, 'wgs_launch.cu': 75, 'wgs_pipeline.cuh': 705, 'packing.py': 357, 'runner.py': 161, 'selftest.py': 401}]
+OK   J2 no added line with trailing whitespace; none over 400 characters  [longest 367]
+OK   J3 dead helpers, overwritten variants, unused knobs and board history are gone
+OK   J3 _ext is kept (the build child calls it by name)
+OK   J4 (V2) the pertaining upstream attribution notices are kept verbatim: the NOTICE's project and copyright lines and its vjeux and alygg77 sentences, which are also the upstream MoE source's own header lines 17-18
+OK   J4b (V2) no notice of code this package lacks: the dropped NOTICE items name other upstream kernels (none in the upstream MoE source), and Matsvei's portion (the ctypes context-bind helper, cuBLASLt pins) is in that source but in no package file  [([], [])]
+OK   J4d (V2) the block names the upstream file and commit, the license and its file, and states the changes, in at most 20 lines  [17]
+OK   J4c no stale 'no synthetic tests' claim
+OK   J5 every csrc file has exactly one header end line  [{'wgs_api.h': 1, 'wgs_common.cuh': 1, 'wgs_kernel.cuh': 1, 'wgs_launch.cu': 1, 'wgs_pipeline.cuh': 1}]
+OK   J6 the master kill switch is kept with its default
+OK   J7 one build: no SMALL_T, no SMALL_BLOCK_BOUNDS, no second define tuple, no deferred-release switch
+OK   J10 every upstream-derived file carries the derivation notice (runner.py included)
+OK   J11 the self-test keeps its decode-width launches: _EMPTY_TOKENS = (8, 40) and the 32-row iso1024 calls
+OK   J12 the package names no module or attribute 297e54fd removed or moved
+OK   J8 nothing under model_loader/, no rename or mode change, no binary hunk
+OK   J9 serving/tools/check_patch.py (409,600-byte limit) passes the patch  [{'bytes': 155628, 'violations': []}]
+OK   B1 inverse bit table equals the packer's (32 positions)
+OK   B1 inverse K permutation equals KPERM3
+OK   B1 inverse gate/up row order equals the packer's
+OK   B1 packer bit table equals M0d's _stored_pos
+OK   B2 bank bytes equal M0d's packer (sc6=False, gate/up and down)
+OK   B3 inverse(repack(x)) == x (sc6=False)
+OK   B2 bank bytes equal M0d's packer (sc6=True, gate/up and down)
+OK   B3 inverse(repack(x)) == x (sc6=True)
+OK   B4 mutant: one code nibble flipped
+OK   B4 mutant: one scale bit flipped (SC6 plane)
+OK   B4 mutant: two warpgroup units swapped
+OK   B4 mutant: two code words swapped inside a stage
+OK   B4 mutant: SC6 bank read as 1-KB scales
+OK   C1 block_stats equals the sealed gate_lib definitions (bias, excess)  [[-0.000758, 0.000511] ['8.58e-06', '0.000355']]
+OK   C2 replay: retained L59.r2 iso32 row 17 (M0d) gives the batch's own row excess / bias  [excess 0.001783795 bias 0.165707]
+OK   C3 KNOWN PASS (blind spot, Sol): balanced one-step errors on every significant element pass the block gate  [|bias| 0 excess 0]
+OK   C3 KNOWN PASS (blind spot, Sol): four steps on one row's largest channel pass the block gate  [|bias| 3.27e-05 excess 0.000937]
+OK   C4 nonfinite kernel output rejects
+OK   C4 nonfinite reference rejects
+OK   C4 a block without reference energy rejects
+OK   C5 a dense half-step shift away from zero exceeds the bias bound  [[0.498, 0.499]]
+OK   C5 one row's 16-wide group x2 in a block of equal-norm rows exceeds the excess bound (dilution sqrt(32))  [excess 0.0106]
+OK   C5 the group x2 on every row of the block (a wrong block scale) exceeds the excess bound  [excess 0.061]
+OK   E0 the norm known answer ran stock's Triton finalize kernel once, on its 6 rows (CPU interpreter)  [[(6,)]]
+OK   E1 norm known answer passes for the stock finalize (Triton kernel, as stock Marlin runs it) vs the FP64 reference
+OK   E2 an eps mismatch between reference and stock rejects
+OK   E3 a gain-centre mismatch (reference uses eff + 1) rejects
+OK   H1 EP rank 2 of 8 owning experts 64..95 of 256 passes
+OK   H2 offset not equal to rank x local experts is refused
+OK   H3 an EP rank outside the group is refused
+OK   H4 local experts x EP size != global experts is refused
+OK   H5 a non-contiguous expert map is refused
+OK   H6 an unreadable EP group is refused, not raised  [EP group unreadable (AssertionError: injected: no EP group)]
+OK   H7 EP1 (all 32 experts local of 32) is refused: no experts outside the rank
+OK   F1 timer construction failure keeps stock and starts no device work
+OK   F2 timer start failure keeps stock and starts no device work
+OK   F3 build failure keeps stock and latches: the next layer keeps stock without a build
+OK   F4 a numeric rejection keeps stock for that layer only, after the damage check ran
+OK   F5 damage after the kernel ran fails loudly (FastMoeIntegrityError)  [[fast-moe] experts@64: bank or checkpoint bytes changed while the kernel ran: injected: bank byte changed]
+OK   F6 damage wins over a rejection: still fails loudly
+OK   F7 a CUDA error (AcceleratorError) fails loudly  [[fast-moe] experts@64: CUDA error during preparation: injected: an illegal memory access was encountered]
+OK   F8 CUDA out of memory while packing keeps stock (not damage)
+OK   F9 a lossy repack keeps stock before any kernel call
+OK   F10 the startup deadline keeps stock and latches
+OK   F11 success returns the fast state; the watchdog was cancelled
+OK   G1 the layer owns its banks as non-persistent buffers (in named_buffers, not in state_dict, no copy)
+OK   G1b admission no longer sets the update marker (the hook sets it rank-uniformly)
+OK   G4 a device move after admission (layer.to) is refused at forward, not served stale  [fast MoE: banks replaced after admission (device move or offload)]
+OK   M1 a failed mixed check is not repeated: the next layer of the build pair keeps stock with its reason  [(['load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], [], {(None, ('-DWGS_PRMT_SCALES=1',)): 'failed'})]
+OK   M2 a per-layer failure before the mixed check is no attempt: the next passing layer runs it once  [(['load', 'banks', 'verify', 'selftest', 'sync', 'verify'], ['load', 'banks', 'verify', 'selftest', 'mixed', 'sync', 'verify'], ['load', 'banks', 'verify', 'selftest', 'sync', 'verify'])]
+OK   M3 any exit from an attempted mixed check other than a pass records it as failed  [{(None, ('-DWGS_PRMT_SCALES=1',)): 'failed'}]
+OK   F15 one per-rank summary line after the last layer, with counts and reasons  [['[fast-moe] EP rank 2 of 8: 3 experts layers prepared: 1 fast, 2 stock Marlin (reasons: check: 1, precondition: 1)']]
+OK   F16 a missing csrc file raises OSError at source assembly (inside the protected prepare)  [FileNotFoundError]
+OK   F17 a csrc file without its header line is refused
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+OK   K1 SGLang's real update guard refuses identically on fast, partial-stock, all-stock and import-failure ranks  [{'all fast': 'Online weight updates are not supported ', 'partial stock': 'Online weight updates are not supported ', 'all stock (build failure)': 'Online weight updates are not supported ', 'fast-module import failure': 'Online weight updates are not supported '}]
+OK   K1 fast layers freed their checkpoint layout, stock layers took the stock repack
+OK   K2 (V2C) with the master switch off: no admission attempt, every layer stock, and the update policy allows updates and restore  [('', [False, False], True, [])]
+FAIL K2 (V2C) with a non-SM90 GPU (SM80): no admission attempt, every layer stock, and the update policy refuses exactly as on SM90 (no device or build fact in it)  [('', [False, False], True, [])]
+FAIL K2 (V2C) with no CUDA: no admission attempt, every layer stock, and the update policy refuses exactly as on SM90 (no device or build fact in it)  [('', [False, False], True, [])]
+FAIL K2 (V2C) with ROCm, whose gfx90a also reports 9.0 (V2, C2): no admission attempt, every layer stock, and the update policy refuses exactly as on SM90 (no device or build fact in it)  [('', [False, False], True, [])]
+OK   K3 (V2) restore_weights_before_loading refuses on layers that carry the update refusal (fast and fallen back) with its message, and runs stock's restore on a layer without one or with a lifted one  [['Online weight updates are not supported ', 'Online weight updates are not supported ']]
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+OK   F12 caller: a failing fast-module import keeps stock
+[fast-moe] preparation failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 56, in _prepare_fast_moe
+  File "/home/yannic/.local/state/dev-job/jobs/20261111T222256-m0e-v2c-stage1-c629560f86cb/scratch/w/repo/serving/m0e_v2c_20261111/tests/fixtures_cpu.py", line 706, in <lambda>
+    fake.prepare_layer = lambda layer, group_size: (_ for _ in ()).throw(ValueError("injected escape"))
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/.local/state/dev-job/jobs/20261111T222256-m0e-v2c-stage1-c629560f86cb/scratch/w/repo/serving/m0e_v2c_20261111/tests/fixtures_cpu.py", line 706, in <genexpr>
+    fake.prepare_layer = lambda layer, group_size: (_ for _ in ()).throw(ValueError("injected escape"))
+ValueError: injected escape
+OK   F13 caller: an exception escaping prepare_layer keeps stock
+OK   F14 caller: FastMoeIntegrityError propagates (fails loudly)
+OK   U1 (V2B) stock-only layer set (a model no rank can take: EP1, another model size, not gated): no update refusal, stock's restore runs, every layer takes the stock repack  [{'EP1 (32 global experts)': '', 'another model size (hidden 2048)': '', 'not gated': ''}]
+OK   U2 (V2) mixed layer set (fast, self-test fallback, fast, EP-local scale fallback): the update guard refuses with the patch's message and restore refuses on every layer, fast or fallen back  [('Online weight updates are not supported ', ['refused', 'refused', 'refused', 'refused'], [True, False, True, False])]
+OK   U3 (V2) all-fast layer set: the update guard refuses, restore refuses on every layer, every layer freed its checkpoint layout and owns its banks  [('Online weight updates are not supported ', ['refused', 'refused', 'refused', 'refused'])]
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+OK   U4 (V2B) rank-uniform: on one model every rank decides alike whatever its local outcome: an eligible model refuses on all 9 rank kinds (fast, mixed, self-test or build fallback, no hang guard, import failure, EP-local scale, EP group unreadable, local tensor metadata), an ineligible one (EP1) allows on all 5  [{'all fast': 'Online weigh', 'mixed': 'Online weigh', 'all stock (self-test)': 'Online weigh', 'all stock (build failure, latched)': 'Online weigh', 'hang guard did not start': 'Online weigh', 'fast-module import failure': 'Online weigh', 'EP-local global scale': 'Online weigh', 'EP group unreadable (real _check_ep)': 'Online weigh', 'local tensor metadata refusal': 'Online weigh', 'inel healthy': None, 'inel self-test would fail': None, 'inel build would fail': None, 'inel hang guard did not start': None, 'inel fast-module import failure': None}]
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+OK   U4b (V2B, was v2's KNOWN RESIDUAL) on an ineligible model a rank whose hang guard cannot start, or whose fast-module import fails, allows updates exactly like a healthy rank  [['', '', '']]
+OK   S1 (V2B) Sol site 1, hang guard: on an ineligible model (EP1) a rank whose hang guard cannot start allows updates like the healthy rank  [('', '', ['stock', 'stock', 'stock'], ['stock', 'stock', 'stock'], True)]
+OK   S2 (V2B) Sol site 2, a check_layer refusal: on an eligible model a rank whose check_layer refuses on its own tensor metadata still refuses updates like the healthy fast rank  [('Online weight update', 'Online weight update', ['refused', 'refused', 'refused'], ['refused', 'refused', 'refused'], True)]
+OK   S3 (V2B) Sol site 3, EP context: on an eligible model a rank whose real _check_ep cannot read its EP group still refuses updates like the healthy fast rank  [('Online weight update', 'Online weight update', ['refused', 'refused', 'refused'], ['refused', 'refused', 'refused'], True)]
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+[fast-moe] import failed; stock Marlin
+Traceback (most recent call last):
+  File "hook_extract", line 51, in _prepare_fast_moe
+ModuleNotFoundError: import of sglang.srt.layers.moe.muse_spark_wgs.admission halted; None in sys.modules
+OK   S4 (V2B) Sol site 4, optional import: on an ineligible model (EP1) a rank whose fast-module import fails allows updates like the healthy rank  [('', '', ['stock', 'stock', 'stock'], ['stock', 'stock', 'stock'], True)]
+OK   U5 (V2) the global-scale check reads EP-local values, so it does not lift the refusal: such a rank refuses like a fast rank and every layer keeps stock  [('Online weight updates are not supported ', ['refused', 'refused', 'refused', 'refused'])]
+OK   U6 (V2) the refusal message starts as the stage-3 scorer requires, names the switch and how to allow updates  [Online weight updates are not supported while SGLANG_ENABLE_MUSE_SPARK_FAST_MOE is on for these Muse Spark NVFP4 Marlin experts (the fast MoE may take them on SM90): fast-MoE banks are derived at load and not refreshed, and every rank refuses alike, on any GPU and also where a layer runs Marlin. Restart with SGLANG_ENABLE_MUSE_SPARK_FAST_MOE=0 to allow online updates.]
+FAIL X1 (V2C) Sol's mixed-architecture case: one Muse EP8 model on SM90, SM80, SM100, ROCm and CUDA-less ranks: every rank refuses updates alike and restore refuses; only the SM90 rank runs fast  [{'SM90': ('Online weigh', [True, True, True]), 'SM80': ('', [False, False, False]), 'SM100': ('', [False, False, False]), 'ROCm': ('', [False, False, False]), 'no CUDA': ('', [False, False, False])}]
+OK   U7 (V2B, conservative by design) Muse's EP8 configuration with two-batch overlap: admission keeps every layer on stock, and every rank still refuses updates (server modes are runtime context, which the policy does not read)  [('Online weight updates are not ', ['refused', 'refused', 'refused'])]
+OK   U8 (V2B) a fast state for a layer the policy calls ineligible fails loading instead of serving it fast and unmarked (admission's preconditions imply eligibility)  [[fast-moe] admission took a layer the update policy calls ineligible]
+FAIL J13 (V2C) the update policy reads only shared facts: _fast_moe_eligible has no import, no device, build, runtime-context, tensor, parameter or admission access, calls only getattr / bool / isinstance / all / items / the switch's get, and its geometry and group equal the kernel's constants  [(True, 0, ['_fast_moe_may_run'], ['_fast_moe_may_run', 'all', 'bool', 'getattr', 'isinstance', 'items'], {'num_local_experts': 32, 'hidden_size': 4096, 'intermediate_size_per_partition': 4096, 'top_k': 8})]
+FAIL R1 (V2C) ROCm with capability (9, 0): the hook never attempts the fast path (no admission call), every layer takes the stock repack, and the update policy is the SM90 one (refuses: no build fact in it)  [(None, [], ['stock', 'stock', 'stock'])]
+OK   R2 (V2) admission's check_layer refuses ROCm itself (also when called without the hook) and still accepts the same layer on CUDA  [('needs CUDA: ROCm is not supported (gfx90a also reports compute capability 9.0)', None)]
+OK   D0 the mixed batch carries local routes in every slot and 0-3 local routes per token
+OK   D1 clean FP32-accumulation model passes the mixed bound  [0.00123 vs 0.0625]
+OK   D2 REQUIRED negative control: missing second local route is caught  [0.375]
+OK   D3 negative control: wrong slot/weight pairing is caught  [0.753]
+OK   D4 negative control: non-neighbor expert swap (e -> e + 16) is caught  [1.46]
+OK   D5 a row without a local route that is not exactly zero rejects
+OK   D7 an all-empty mixed batch returns 0 instead of failing a reduction
+OK   D6 nonfinite mixed output rejects
+M0E_FIXTURES 99/105 OK in 32s  margins {"mixed": {"clean": 0.001230375509466384, "drop_second_route": 0.37531630103725633, "weight_pairing": 0.7528437031322202, "expert_swap": 1.4593757612479075, "bound": 0.0625}}
