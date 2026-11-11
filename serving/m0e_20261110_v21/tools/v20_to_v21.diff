@@ -1,0 +1,582 @@
+# v20 (m0e_20261110_v20) -> v21 (m0e_20261110_v21): every CHANGED file's unified diff, v20's packet path read as v21's.
+# REMOVED tools/run_tests_v20.sh
+# REMOVED tools/seal_v20.py
+# ADDED tools/run_tests_v21.sh md5 1274c3ca31afd867ee4f19ec5282bf5a
+# ADDED tools/seal_v21.py
+# CHANGED PREREG_m0e.md: doc: section 0 (v21) ahead of v20's text kept as written
+# CHANGED box/operator/SESSION_DIFF.md: doc: title and section 21 (no session change)
+# CHANGED box/run_m0e.sh: the create gate for every container start: create_run at the helpers', stage 2b's and stage 3's start
+# CHANGED tests/image_dryrun.py: the gate's v21 markers
+# CHANGED tests/test_helper_cleanup.py: S1-S4 (stage 2b / stage 3 starts, delayed and zero-delay); a streaming proxy; every run labelled, --gpus dropped
+# CHANGED tests/test_image_section.py: the gate's v21 markers
+--- v20/PREREG_m0e.md
++++ v21/PREREG_m0e.md
+@@ -1,3 +1,65 @@
+-# PRE-REGISTRATION: M0e v20 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 07:44 UTC: v19 plus Sol's one v19 re-check fix only; NOT RUN)
++# PRE-REGISTRATION: M0e v21 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 08:30 UTC: v20 with its create rule extended to every container start; NOT RUN)
++
++## 0. v21: what changes against v20 (this section governs; the sections 0 of v20, v19 and v18 and v17's text below govern everything else)
++
++**Why v21.** v20's builder reported that the in-flight-create exposure fixed for section 2a's helpers also exists at
++the two other container starts (CLAIMED from the code then; MEASURED now, section below). T3 (2026-11-11 08:05 UTC)
++asked for v21 = v20 + the same rule for EVERY container start, before any review of v20. v20's sealed files are
++unchanged (PREREG ff84c388, PINS b76631ee, MD5SUMS bcbfef65); none of v17 to v20 may be started.
++
++**The GO carries over (standing rule: a FIX FIRST-fixed version keeps the GO when the patch md5 and the conditions are
++the same; recorded in `DECISIONS.log.t3`).** Yannic's decisions of 2026-11-10T20:22:59Z (AskUserQuestion, yes x3, as
++recorded by T3; carried to v18, v19 and v20): (1) GO for ONE H200 start of the sealed job, started only after Sol's QA of
++the sealed packet finds nothing to fix and the operator prep passes, only while eu-north1 spot < $3/GPU-h, cap 90 GPU-min,
++any failed condition back to Yannic; (2) the numerics-only exemption (section 9) GRANTED, exactly the four rules as for
++v16; (3) keep v16's 20 stage 3 items. v21 has the same patch md5 **79ee7d9d931d8658f699fa49fed5a5e9** and the same
++conditions: one start, spot strictly under $3/GPU-h, cap 90 GPU-min, the numerics-only exemption, v16's 20 stage 3 items,
++and the stage 2b health cap of 900 s (Yannic, 2026-11-10 19:14 UTC). **Carried over to v21, decided; the start still
++waits for Sol's QA of the sealed v21 packet and the operator prep.**
++
++**The container starts of the job (MEASURED by reading every box file):** three. (1) section 2a's two helpers
++(`run_helper`, `docker run --rm --name C2B`); (2) stage 2b's container (`s2b_setup`, `c2a S2B_RUN docker run -d --name
++C2B`); (3) stage 3's container (`s3_run`, `bounded 120 docker run -d --name CNAME`). Nothing else starts a container:
++the image pull (`docker pull`) creates image layers, not a container; every `docker exec` runs inside an existing
++container and dies with it; `rp_lib.sh`'s watchdog only removes and lists; the Python steps, the operator files and
++the preflight start none.
++
++**The rule, for all three (`box/run_m0e.sh`, the create gate; no detection of when a request ends, no wait).** Every
++start runs through `create_run WHAT CMD`. It records `pending` BEFORE the client starts (if that cannot be recorded, the
++client is not started: exit 125). After the client returns it records `resolved`, or `unresolved` when the client timed
++out, was killed or got no result from the daemon (exit 124, 125 or >= 128); `unresolved` is final for the session. The
++records are kept in the watchdog's state file (`CREATE_STATE=`) and in `create_state.txt` in the results dir, so a gone
++launcher cannot lose the state (one killed during a start leaves `pending`). While either record says pending or
++unresolved, the gated `rp_verify_cleanup` (v20's gate; `rp_lib.sh` not edited, pin 229f9acb) writes `"verified": false`,
++`"container_absent": null` and no `.cleanup_done`, for the launcher and the watchdog alike. The launcher still runs every
++best-effort `docker rm -f` (helper_gone, s2b_teardown, cleanup(), the watchdog's) and exits 6. The session's `finally`
++then restores HOLD_START and stops the VM on every path: exit 6 when its own inspection finds the containers gone, or
++operator_error 90 when one is still listed or the record is incomplete.
++
++**No PASS can be lost (checked on every branch, from the code):**
++- (1) a helper's nonzero exit ends section 2a (exit 2);
++- (2) stage 2b's start, any nonzero exit: `((rc == 0)) || return 1` in `s2b_setup`, so no arm runs, `ran` stays 0 and
++  `STAGE2B` cannot be PASS;
++- (3) stage 3's start is a plain statement under `set -e` in `s3_run` (`flow_main` is called plainly at the launcher's
++  end, and `s3_run` sits in a `then` body, not a condition), so any nonzero exit ends the launcher before the scorer.
++
++No branch lets a timed-out start continue toward PASS.
++
++**Time and budget: unchanged.** No deadline moves (`stop_plan.py` is v17's bytes); each start adds two file appends.
++Rows a-e 78.25 to 84.67 GPU-min and the session's last local command by S+5,170 = **86.17 GPU-min** are v17's (v16's);
++expected 21.4 to 32.4 GPU-min (CLAIMED, v17's estimate).
++
++**Offline proof (`tools/run_tests_v21.sh`, 35 suites):** v20's 34 with `tests/test_helper_cleanup.py` at 13 cases: S1 / S3
++run the packet's own stage 2b / stage 3 start statement with create completion delayed past its client's cap (14 s past
++8 s; 130 s past the real 120 s), S2 / S4 are their zero-delay controls. The test's proxy now streams responses (Sol's
++buffered them, which blocks `docker run -d`'s wait-before-start). One fail-first control is added on v20
++(`ff_b1_stage_starts_on_v20`: exactly S1 and S3 fail there, each with a verified receipt, the marker, the late container
++and a skipping watchdog); the v17 to v19 controls run the H cases only.
++
++---
++
++## v20's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
++**v20 title:** M0e v20 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 07:44 UTC: v19 plus Sol's one v19 re-check fix only; NOT RUN)
+ 
+ ## 0. v20: what changes against v19 (this section governs; the sections 0 of v19 and v18 and v17's text below govern everything else)
+--- v20/box/operator/SESSION_DIFF.md
++++ v21/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v20 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v21 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -239,4 +239,12 @@
+   bytes (packet path aside); `stop_plan.py` is v17's.
+ 
++## 21. v21 (the create rule for every container start, 2026-11-11; NOT RUN)
++
++- **No session change.** The launcher's create gate now covers stage 2b's and stage 3's container starts too (PREREG
++  section 0). An unresolved start ends with an unverified receipt and exit 6. The session's `finally` restores HOLD_START
++  and stops the VM on every path. Its inspection reports 90 (CLEANUP_NOT_VERIFIED) when a container is still listed or
++  the record is incomplete; otherwise the session keeps the launcher's 6. `session.py` and `remote_preflight.sh` are
++  v20's bytes (packet path aside); `stop_plan.py` is v17's.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -270,5 +278,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14, v16, v17, v18, v19 and v20 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14, v16, v17, v18, v19, v20 and v21 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v20/box/run_m0e.sh
++++ v21/box/run_m0e.sh
+@@ -18,4 +18,5 @@
+ # can appear after every check found it absent. Such a create counts as unresolved for the rest of the session (the
+ # "create gate" below: no detection, no wait); while it is, no caller may write a verified receipt or .cleanup_done.
++# v21: the same rule for EVERY container start of the job: the two helpers, stage 2b's container and stage 3's.
+ # No VM, price, git-repository or okc action. Derived from serving/m0e_20261105_v2/box/run_m0e.sh: the same preflight, pinned
+ # rp_lib.sh (clip / bounded / cap_for, identity-bound signals, watchdog, rp_verify_cleanup) and pinned hfrange.py fetcher.
+@@ -79,25 +80,36 @@
+ # shellcheck source=flow.sh
+ source "$M0E/box/flow.sh"
+-# >>> v20 create gate (Sol's v19 QA, B1)
+-# A helper's docker client that timed out or was killed (rc 124 or >= 128), or got no result from the daemon (125), may
+-# have left its create request in flight: the daemon can still create C2B after every check has found it absent. No
+-# attempt is made to detect when such a request ends: from then on the creation counts as UNRESOLVED for the rest of the
+-# session. run_helper records it BEFORE each client starts (pending) and after the client returns (resolved / unresolved)
+-# in the watchdog's state file (C2B_CREATE=) and in 00_image/c2b_create.txt, so a gone launcher cannot lose it (one killed
+-# during a helper leaves it pending). While either record says pending or unresolved, rp_verify_cleanup, gated here by
+-# name before the watchdog is forked (rp_lib.sh is not edited; its watchdog calls rp_verify_cleanup by name), writes
+-# the receipt with "verified": false and "container_absent": null (unknown) and no .cleanup_done, for the launcher and
+-# the watchdog alike: the launcher exits 6, the watchdog never stands down, and the session takes its fail-closed stop.
+-# Every docker rm -f of C2B still runs (helper_gone, cleanup(), the watchdog).
+-create_state() {  # pending | resolved | unresolved, appended to both records; unresolved is final
+-  [[ "$(wd_get C2B_CREATE)" == unresolved || "$(tail -n 1 "$RESULTS/00_image/c2b_create.txt" 2>/dev/null)" == unresolved* ]] && return 0
+-  echo "C2B_CREATE=$1" >> "$WD_STATE"
+-  echo "$1 $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/00_image/c2b_create.txt"
+-}
+-create_resolved() {  # 0 only if neither record names a pending or unresolved create (both empty: no helper has started)
++# >>> create gate (v20: Sol's v19 QA, B1; v21: every container start)
++# A container start whose docker client timed out or was killed (rc 124 or >= 128), or got no result from the daemon
++# (125), may have left its create request in flight: the daemon can still create the container after every check has
++# found it absent. No attempt is made to detect when such a request ends: from then on the job's container creation counts
++# as UNRESOLVED for the rest of the session. Every start runs through create_run, which records the state BEFORE its client
++# starts (pending; a start whose pending cannot be recorded is not run) and after the client returns (resolved /
++# unresolved; unresolved is final), in the watchdog's state file (CREATE_STATE=) and in create_state.txt in the results
++# dir, so a gone launcher cannot lose it (one killed during a start leaves it pending). The three starts: section 2a's two
++# helpers (run_helper, C2B), stage 2b's container (s2b_setup, C2B) and stage 3's (s3_run, CNAME); each one's failure
++# already fails its stage (2a: exit 2; 2b: s2b_setup returns 1, no arm runs; 3: set -e ends the launcher), so the rule
++# costs no PASS. While either record says pending or unresolved, rp_verify_cleanup, gated here by name before the
++# watchdog is forked (rp_lib.sh is not edited; its watchdog calls rp_verify_cleanup by name), writes the receipt with
++# "verified": false and "container_absent": null (unknown) and no .cleanup_done, for the launcher and the watchdog alike:
++# the launcher exits 6, the watchdog never stands down, and the session's stop follows (HOLD_START restored, VM stopped).
++# Every docker rm -f still runs (helper_gone, s2b_teardown, cleanup(), the watchdog).
++create_state() {  # STATE WHAT: pending | resolved | unresolved, appended to both records; unresolved is final
++  [[ "$(wd_get CREATE_STATE)" == unresolved || "$(tail -n 1 "$RESULTS/create_state.txt" 2>/dev/null)" == unresolved* ]] && return 0
++  echo "CREATE_STATE=$1" >> "$WD_STATE" && echo "$1 $(date -u +%Y-%m-%dT%H:%M:%SZ) $2" >> "$RESULTS/create_state.txt"
++}
++create_resolved() {  # 0 only if neither record names a pending or unresolved start (both empty: none has started)
+   local w f
+-  w="$(wd_get C2B_CREATE)"
+-  f="$(tail -n 1 "$RESULTS/00_image/c2b_create.txt" 2>/dev/null || true)"
++  w="$(wd_get CREATE_STATE)"
++  f="$(tail -n 1 "$RESULTS/create_state.txt" 2>/dev/null || true)"
+   [[ ( -z "$w" || "$w" == resolved ) && ( -z "$f" || "$f" == "resolved "* ) ]]
++}
++create_run() {  # WHAT CMD...: one container start (CMD: its bounded client); returns CMD's exit code (125: not started)
++  local what="$1" rc=0
++  shift
++  create_state pending "$what" || return 125
++  "$@" || rc=$?
++  if (( rc == 124 || rc == 125 || rc >= 128 )); then create_state unresolved "$what" || true; else create_state resolved "$what" || true; fi
++  return "$rc"
+ }
+ eval "rp_shared_verify_cleanup() $(declare -f rp_verify_cleanup | tail -n +2)"   # the shared function's own text
+@@ -111,5 +123,5 @@
+   return 1
+ }
+-# <<< v20 create gate
++# <<< create gate
+ START=$(date +%s)
+ HARD_END=$(( START + LAUNCH_WINDOW + 960 ))   # v17: the window (v16: STAGE2B_CAP, the same 3520 s)
+@@ -204,11 +216,9 @@
+   shift
+   s="$(clip "$cap")"; (( s > 6 )) || return 124
+-  create_state pending   # v20: before the client starts (a launcher killed meanwhile leaves it pending)
+-  set +e
+-  timeout --signal=KILL "$s" "${DOCKER[@]}" run --rm --pull=never --network none --name "$name" --user "$(id -u):$(id -g)" \
++  set +e
++  create_run "helper $name" timeout --signal=KILL "$s" "${DOCKER[@]}" run --rm --pull=never --network none --name "$name" --user "$(id -u):$(id -g)" \
+     "${a[@]}" "$IMAGE" timeout --signal=KILL $(( s - 5 )) "$@" > "$log" 2>&1
+   rc=$?
+   set -e
+-  if (( rc == 124 || rc == 125 || rc >= 128 )); then create_state unresolved; else create_state resolved; fi   # v20
+   helper_gone "$name" || rc=97
+   echo "$name rc=$rc" >> "$RESULTS/00_image/helpers.txt"
+@@ -350,5 +360,5 @@
+   md5sum "$TINYT/make_tiny.py" "$TINYT/st_io.py" "$TINYT/verify_tiny.py" "$TINYT/launch_tiny.sh" "$CLIENTT/client.py" > "$D2B/tools_md5.txt"
+   set +e
+-  c2a "$S2B_RUN" "${DOCKER[@]}" run -d --pull=never --name "$C2B" --gpus all --ipc=host --ulimit memlock=-1 \
++  create_run "stage2b $C2B" c2a "$S2B_RUN" "${DOCKER[@]}" run -d --pull=never --name "$C2B" --gpus all --ipc=host --ulimit memlock=-1 \
+     -v "$REPO:$REPO:ro" -v "$RESULTS:$RESULTS" -v "$TREE:$TREE:ro" -v "$S2B:$S2B" -w "$REPO" \
+     "$IMAGE" sleep infinity > "$D2B/container_id.txt" 2> "$D2B/container_run.err"
+@@ -459,5 +469,5 @@
+   echo "CNAME=$CNAME" >> "$WD_STATE"
+   echo "container=$CNAME" >> "$RESULTS/batch_env.txt"
+-  bounded 120 "${DOCKER[@]}" run -d --pull=never --name "$CNAME" --gpus all --ipc=host \
++  create_run "stage3 $CNAME" bounded 120 "${DOCKER[@]}" run -d --pull=never --name "$CNAME" --gpus all --ipc=host \
+     -v "$REPO:$REPO:ro" -v "$RESULTS:$RESULTS" -v "$TREE:$TREE:ro" -v "$SCRATCH:$SCRATCH:ro" -w "$REPO" \
+     -e PYTHONPATH="$TREE/python" -e RP_SCRATCH="$SCRATCH" -e RP_FETCH_DIR="$RESULTS/fetch" \
+--- v20/tests/image_dryrun.py
++++ v21/tests/image_dryrun.py
+@@ -121,5 +121,5 @@
+     # v19: the helpers run under the stage 2b name C2B (its own line) through run_helper / helper_gone
+     # v20: the create gate run_helper records into (the launcher defines it before the watchdog), and its state file
+-    gate = sh[sh.index("# >>> v20 create gate"):sh.index("# <<< v20 create gate")] + "\n"
++    gate = sh[sh.index("# >>> create gate"):sh.index("# <<< create gate")] + "\n"   # v21: its markers
+     helpers = next(ln for ln in sh.splitlines() if ln.startswith('C2B="m0e2b_')) + "\n" \
+         + sh[sh.index("helper_gone() {"):sh.index("stop_fetcher() {")]
+--- v20/tests/test_helper_cleanup.py
++++ v21/tests/test_helper_cleanup.py
+@@ -29,12 +29,18 @@
+   H9  causal control: the same proxy, cap and slow helper with no delay: nothing is left after the launcher, and nothing
+       listed is ever reported verified
+-  python3 -I -B serving/m0e_20261110_v21/tests/test_helper_cleanup.py [--packet DIR] [--only H8,H9]
+-The last line names the failed cases and H8's observation (expected failures: v19 H1, H2, H6, H8; v18 H1, H2, H3, H5, H6,
+-H7, H8; v17 all but H4). Every labelled container is force-removed afterwards (with the real docker, past the proxy) and
++  v21: the same rule for the two other container starts, each run as the packet's own start statement (with its own
++  bounded client) under the launcher's names, cleanup(), traps and gate, then the real watchdog; the proxy delays only the
++  `docker run` RPCs, the wrapper drops `--gpus all` (no GPU is used):
++  S1  stage 2b's start (s2b_setup; S2B_RUN 8 s), create completion delayed 14 s: C2B appears later (Created); the launcher
++      (exit 6) and the watchdog (acting) report NOT verified, no .cleanup_done
++  S2  zero-delay control for S1: the start succeeds; section ends, cleanup removes C2B: exit 0, verified, nothing left
++  S3  stage 3's start (s3_run; its own bounded 120 s), create completion delayed 130 s: as S1 for the stage 3 container
++  S4  zero-delay control for S3
++  python3 -I -B serving/m0e_20261110_v21/tests/test_helper_cleanup.py [--packet DIR] [--only H8,S1]
++The last line names the failed cases and the H8 / S1 / S3 observations (expected failures: v20 S1, S3; v19 H1, H2, H6, H8;
++v18 H1, H2, H3, H5, H6, H7, H8; v17 all H cases but H4). Every labelled container is force-removed afterwards (with the real docker, past the proxy) and
+ its absence checked. `df -BG --output=avail` is stubbed to 250 GiB (this PC's free space is not the VM's; the floors are
+ tested by test_image_section I4 / I9); the real value is printed."""
+ import argparse
+-import http.client
+-import http.server
+ import json
+ import os
+@@ -43,5 +49,4 @@
+ import signal
+ import socket
+-import socketserver
+ import subprocess
+ import sys
+@@ -60,4 +65,5 @@
+ NOTES = []
+ WRAP = r'''#!/bin/bash
++if [[ "$1" == run && -n "${PROXY_SOCK:-}" ]]; then export DOCKER_HOST="unix://$PROXY_SOCK"; fi   # v21: only the starts
+ if [[ "$1" == rm && -n "${RM_NOOP:-}" ]]; then exit 0; fi
+ if [[ "$1" == rm && -n "${RM_FAIL:-}" ]]; then echo "Error response from daemon: injected rm failure" >&2; exit 1; fi
+@@ -65,8 +71,11 @@
+   shift
+   a=()
+-  while [[ $# -gt 0 && "$1" != lmsysorg/sglang@sha256:* ]]; do a+=("$1"); shift; done
++  while [[ $# -gt 0 && "$1" != lmsysorg/sglang@sha256:* ]]; do
++    if [[ "$1" == --gpus ]]; then shift 2; continue; fi   # v21: no GPU on this PC's runs
++    a+=("$1"); shift
++  done
+   img="$1"; shift
++  a=(--label "m0e_helper_test=$TOKEN" "${a[@]}")   # every start labelled (v21: the stage 2b / 3 starts too)
+   if [[ " ${a[*]} " == *" --rm "* ]]; then
+-    a=(--label "m0e_helper_test=$TOKEN" "${a[@]}")
+     if [[ -n "${SLOW_ON:-}" && " ${a[*]} " == *"$SLOW_ON"* ]]; then
+       if [[ -n "${SLOW_TERM:-}" ]]; then
+@@ -83,7 +92,10 @@
+ 
+ class DelayProxy:
+-    """Sol's v19 reproduction (L/late_create.py), as a class: an HTTP proxy on a private unix socket in front of the real
+-    daemon that holds every /containers/create request for DELAY seconds, then forwards it; the daemon completes it even
+-    when the client has gone."""
++    """Sol's v19 reproduction (L/late_create.py): a proxy on a private unix socket in front of the real daemon that holds
++    every /containers/create request for DELAY seconds, then forwards it; the daemon completes it even when the client
++    has gone. v21: a streaming relay (Sol's buffered whole responses, so `docker run -d`'s wait-before-start, POST
++    /containers/{id}/wait?condition=next-exit, never answered and the zero-delay start could not succeed): requests are
++    parsed only to find their boundaries and the create ones; responses and upgraded (attach / exec) streams are relayed
++    as they arrive."""
+ 
+     def __init__(self, delay: float):
+@@ -92,64 +104,104 @@
+         self.dir = Path(tempfile.mkdtemp(prefix="m0e_px_", dir="/tmp"))   # a short path (unix sockets: 108 bytes)
+         self.sock = self.dir / "d.sock"
+-        proxy = self
+-
+-        class Conn(http.client.HTTPConnection):
+-            def connect(self):
+-                self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+-                self.sock.connect(DAEMON_SOCK)
+-
+-        class Handler(http.server.BaseHTTPRequestHandler):
+-            protocol_version = "HTTP/1.1"
+-
+-            def log_message(self, *a):
++        self.lsock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
++        self.lsock.bind(str(self.sock))
++        self.lsock.listen(64)
++        threading.Thread(target=self._accept, daemon=True).start()
++
++    def _accept(self):
++        while True:
++            try:
++                c, _ = self.lsock.accept()
++            except OSError:
++                return
++            threading.Thread(target=self._up, args=(c,), daemon=True).start()
++
++    def _down(self, d, c, st):   # daemon -> client, as it arrives
++        gone = False
++        while True:
++            try:
++                x = d.recv(65536)
++            except OSError:
++                break
++            if not x:
++                break
++            if st["creates"] and b"HTTP/1.1 201" in x:
++                st["creates"] -= 1
++                self.events.append("daemon completed the create: 201")
++                self.created.set()
++            if not gone:
++                try:
++                    c.sendall(x)
++                except OSError:
++                    gone = True
++                    self.events.append("client gone before the response")
++        for k in (c, d):
++            try:
++                k.close()
++            except OSError:
+                 pass
+ 
+-            def do_GET(self):
+-                self.forward()
+-
+-            do_HEAD = do_POST = do_DELETE = do_GET
+-
+-            def forward(self):
+-                body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+-                create = "/containers/create" in self.path
+-                if create:
+-                    proxy.events.append(f"create request held {proxy.delay} s")
+-                    proxy.queued.set()
+-                    time.sleep(proxy.delay)
+-                c = Conn("localhost", timeout=20)
+-                try:
+-                    headers = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "connection", "transfer-encoding")}
+-                    c.request(self.command, self.path, body, headers)
+-                    res = c.getresponse()
+-                    out = res.read()
+-                    if create:
+-                        proxy.events.append(f"daemon completed the create: {res.status}")
+-                        proxy.created.set()
+-                    self.send_response(res.status)
+-                    for k, v in res.getheaders():
+-                        if k.lower() not in ("content-length", "transfer-encoding", "connection"):
+-                            self.send_header(k, v)
+-                    self.send_header("Content-Length", str(len(out)))
+-                    self.end_headers()
+-                    if self.command != "HEAD":
+-                        self.wfile.write(out)
+-                except (BrokenPipeError, ConnectionResetError):
+-                    proxy.events.append("client gone before the response")
+-                except OSError as e:
+-                    proxy.events.append(f"proxy error {type(e).__name__}")
+-                finally:
+-                    c.close()
+-
+-        class Server(socketserver.ThreadingUnixStreamServer):
+-            daemon_threads = True
+-            block_on_close = False
+-
+-        self.server = Server(str(self.sock), Handler)
+-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+-        self.thread.start()
++    def _up(self, c):   # client -> daemon: one request at a time (create ones held), raw once upgraded
++        d = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
++        d.connect(DAEMON_SOCK)
++        st = {"creates": 0}
++        threading.Thread(target=self._down, args=(d, c, st), daemon=True).start()
++        buf, raw = b"", False
++        try:
++            while True:
++                if raw:
++                    x = c.recv(65536)
++                    if not x:
++                        break
++                    d.sendall(x)
++                    continue
++                while b"\r\n\r\n" not in buf:
++                    x = c.recv(65536)
++                    if not x:
++                        raise EOFError
++                    buf += x
++                head, _, buf = buf.partition(b"\r\n\r\n")
++                lines = head.split(b"\r\n")
++                hdr = {}
++                for ln in lines[1:]:
++                    k, _, v = ln.partition(b":")
++                    hdr[k.strip().lower()] = v.strip()
++                if hdr.get(b"transfer-encoding", b"").lower() == b"chunked":   # not parsed: relayed raw from here
++                    d.sendall(head + b"\r\n\r\n" + buf)
++                    buf, raw = b"", True
++                    continue
++                n = int(hdr.get(b"content-length", b"0") or b"0")
++                while len(buf) < n:
++                    x = c.recv(65536)
++                    if not x:
++                        raise EOFError
++                    buf += x
++                body, buf = buf[:n], buf[n:]
++                if b"/containers/create" in lines[0]:
++                    self.events.append(f"create request held {self.delay} s")
++                    self.queued.set()
++                    time.sleep(self.delay)
++                    st["creates"] += 1
++                d.sendall(head + b"\r\n\r\n" + body)
++                if b"upgrade" in hdr:
++                    raw = True
++                    if buf:
++                        d.sendall(buf)
++                        buf = b""
++        except (EOFError, OSError):
++            pass
++        try:
++            if raw:   # an upgraded stream: pass the client's half-close on
++                d.shutdown(socket.SHUT_WR)
++            else:     # never half-close an HTTP connection with a request in flight (the daemon would cancel it, as no
++                d.settimeout(60)   # client death does): the relay ends when the daemon answers and goes idle, or after 60 s
++        except OSError:
++            pass
+ 
+     def close(self):
+-        self.server.shutdown()
+-        self.server.server_close()
++        try:
++            self.lsock.close()
++        except OSError:
++            pass
+         shutil.rmtree(self.dir, ignore_errors=True)
+ 
+@@ -169,14 +221,29 @@
+ 
+ def gate(sh: str) -> str:
+-    """The packet's create gate (v20), as the launcher defines it before forking the watchdog; empty for v17-v19."""
+-    a, b = "# >>> v20 create gate", "# <<< v20 create gate"
+-    return sh[sh.index(a):sh.index(b)] + "\n" if a in sh else ""
+-
+-
+-def script(pkt: Path, td: Path) -> str:
++    """The packet's create gate (v20; v21's markers), as the launcher defines it before forking the watchdog; empty for
++    v17-v19."""
++    for a, b in (("# >>> create gate", "# <<< create gate"), ("# >>> v20 create gate", "# <<< v20 create gate")):
++        if a in sh:
++            return sh[sh.index(a):sh.index(b)] + "\n"
++    return ""
++
++
++def script(pkt: Path, td: Path, stage: str = "") -> str:
++    """The launcher text: its gate, names, helpers, cleanup() and traps, then section 2a (stage ""), or (v21) instead of
++    section 2a the packet's own stage 2b or stage 3 container start statement."""
+     sh = (pkt / "box/run_m0e.sh").read_text()
+     head = [ln for ln in sh.splitlines() if ln.startswith(("IMAGE=", "IMAGE_INDEX=", "IMAGE_CONFIG=", "IMAGE_SRC=", "IMG_PULL=",
+                                                            "IMG_FREE_GB="))]
+     body = sh[sh.index('C2B="m0e2b_'):sh.index('echo "[m0e] image and base tree ready')]
++    if stage == "2b":   # s2b_setup's start statement and its rc line, in a function as there (S2B_RUN from the case)
++        k = sh.index('"${DOCKER[@]}" run -d --pull=never --name "$C2B"')
++        blk = sh[sh.rindex("\n", 0, k) + 1:sh.index("\n", sh.index("container_run.rc", k)) + 1]
++        c2a = next(ln for ln in sh.splitlines() if ln.startswith("c2a() {"))
++        body = (sh[sh.index('C2B="m0e2b_'):sh.index('chmod 0755 "$TREE"')] + 'D2B="$RESULTS/02b_tiny"; S2B_RUN="${S2B_RUN_CAP:-120}"\n'
++                + 'T2B_ARMS_END=$(( $(date +%s) + 600 ))\n' + c2a + "\ns2b_start() {\n  local rc\n  set +e\n" + blk
++                + "  set -e\n  return 0\n}\ns2b_start || exit 20\necho STAGE_STARTED\n")
++    elif stage == "3":  # s3_run's container name and start statement (its own bounded 120)
++        blk = sh[sh.index('  CNAME="m0e_$$_$(date +%s)"'):sh.index('  EXEC=("${DOCKER[@]}" exec "$CNAME")')]
++        body = sh[sh.index('C2B="m0e2b_'):sh.index('chmod 0755 "$TREE"')] + blk + "echo STAGE_STARTED\n"
+     rel = pkt.relative_to(REPO)
+     # the watchdog state file as the launcher writes it: DOCKER (section 1), RESULTS / SCRATCH / KEEP / TREE (section 2),
+@@ -191,5 +258,5 @@
+             "printf 'RESULTS=%s\\nSCRATCH=%s\\nKEEP=%s\\nTREE=%s\\n' \"$RESULTS\" \"$SCRATCH\" \"$KEEP\" \"$TREE\" >> \"$WD_STATE\"\n"
+             'mkdir -p "$TREE/python" "$RESULTS/fetch" "$RESULTS/02b_tiny" "$RESULTS/00_image" "$S2B"\n'
+-            + body + "echo SECTION_PASSED\n")
++            + body + ("" if stage else "echo SECTION_PASSED\n"))
+ 
+ 
+@@ -313,8 +380,63 @@
+ 
+ 
++def run_stage(pkt: Path, name: str, *, stage: str, delay: float, want: str):
++    """v21: one stage 2b / stage 3 container start through the proxy (only `docker run` goes through it), then the
++    launcher's cleanup, then the real watchdog with the packet's gate."""
++    token = secrets.token_hex(6)
++    px = DelayProxy(delay)
++    extra = {}
++    try:
++        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
++            td = Path(td)
++            bin_ = td / "bin"
++            bin_.mkdir()
++            (bin_ / "docker").write_text(WRAP)
++            (bin_ / "docker").chmod(0o755)
++            (bin_ / "df").write_text('#!/bin/bash\n[[ " $* " == *" --output=avail "* ]] && { printf " Avail\\n 250G\\n"; exit 0; }\nexec /usr/bin/df "$@"\n')
++            (bin_ / "df").chmod(0o755)
++            env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "TOKEN": token, "REAL_DOCKER": REAL, "LC_ALL": "C",
++                   "PROXY_SOCK": str(px.sock), "S2B_RUN_CAP": "8"}
++            env.pop("DOCKER_HOST", None)
++            r = subprocess.run(["bash", "-c", script(pkt, td, stage)], env=env, capture_output=True, text=True, timeout=600)
++            launcher_receipt, launcher_marker = receipt_of(td)
++            extra["create_completed"] = px.created.wait(delay + 40) and px.queued.is_set()
++            time.sleep(1)
++            left_launcher = labelled(token)
++            wd = watchdog(pkt, td, env, 999999999, "")
++            left = labelled(token)
++            receipt, marker = receipt_of(td)
++            for c in labelled(token):
++                subprocess.run([REAL, "rm", "-f", c], capture_output=True, timeout=30,
++                               env={k: v for k, v in os.environ.items() if k != "DOCKER_HOST"})
++            gone = not labelled(token)
++    finally:
++        extra["proxy_events"] = px.events
++        px.close()
++    skipped = "cleanup already verified" in wd
++    false_verified = (bool(left) and (receipt.get("verified") is True or marker)) \
++        or (bool(left_launcher) and (launcher_receipt.get("verified") is True or launcher_marker)) \
++        or (skipped and (bool(left) or bool(left_launcher)))
++    if want == "late_start":
++        ok = extra["create_completed"] and bool(left_launcher) and r.returncode == 6 \
++            and launcher_receipt.get("verified") is False and not launcher_marker and not skipped \
++            and receipt.get("by") == "watchdog" and receipt.get("verified") is False and not marker
++        NOTES.append(f"{name.split()[0]} launcher_verified={launcher_receipt.get('verified') is True} launcher_marker={launcher_marker} "
++                     f"late_listed={bool(left_launcher)} watchdog_skipped={skipped}")
++    else:  # start_control: no delay: the start succeeds and the cleanup is verified with nothing left
++        ok = extra["create_completed"] and r.returncode == 0 and "STAGE_STARTED" in r.stdout and not left_launcher and not left \
++            and launcher_receipt.get("verified") is True and launcher_marker
++    check(name, ok and not false_verified and gone,
++          {"rc": r.returncode, "left_after_launcher": len(left_launcher), "left": len(left),
++           "launcher_receipt_verified": launcher_receipt.get("verified"), "launcher_marker": launcher_marker,
++           "receipt_by": receipt.get("by"), "receipt_verified": receipt.get("verified"), "marker": marker,
++           "false_verified": false_verified, "hygiene_gone": gone, **extra,
++           "watchdog": [ln.split(": ", 1)[-1][:60] for ln in wd.splitlines()],
++           "err": r.stderr.strip().splitlines()[-1:] if r.stderr.strip() else []})
++
++
+ def main() -> int:
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--packet", default=str(HERE.parent))
+-    ap.add_argument("--only", default="", help="comma-separated case ids (H1..H9); default: all")
++    ap.add_argument("--only", default="", help="comma-separated case ids (H1..H9, S1..S4); default: all")
+     a = ap.parse_args()
+     pkt = Path(a.packet).resolve()
+@@ -351,4 +473,16 @@
+         if not only or name.split(" ", 1)[0] in only:
+             run(pkt, name, **kw)
++    stages = [
++        ("S1 stage 2b's start, create completion delayed 14 s past its 8-s client cap: C2B appears later (Created); the "
++         "launcher (exit 6) and the watchdog (acting) report NOT verified, no .cleanup_done", dict(stage="2b", delay=14.0, want="late_start")),
++        ("S2 zero-delay control for S1: the start succeeds; exit 0, verified, nothing left", dict(stage="2b", delay=0.0, want="start_control")),
++        ("S3 stage 3's start, create completion delayed 130 s past its bounded 120-s client: the stage 3 container appears "
++         "later (Created); the launcher (exit 6) and the watchdog (acting) report NOT verified, no .cleanup_done",
++         dict(stage="3", delay=130.0, want="late_start")),
++        ("S4 zero-delay control for S3: the start succeeds; exit 0, verified, nothing left", dict(stage="3", delay=0.0, want="start_control")),
++    ]
++    for name, kw in stages:
++        if not only or name.split(" ", 1)[0] in only:
++            run_stage(pkt, name, **kw)
+     n = sum(RESULTS)
+     print(f"M0E_HELPER_CLEANUP_TESTS {n}/{len(RESULTS)} OK" + (f" failed={','.join(FAILED)}" if FAILED else "")
+--- v20/tests/test_image_section.py
++++ v21/tests/test_image_section.py
+@@ -9,4 +9,5 @@
+ v19 (Sol's v18 B1): both helpers run under the stage 2b container's name C2B (the launcher's own C2B line is used).
+ v20 (Sol's v19 B1): run_helper records each create in the create gate (the launcher's own block, with a state file).
++v21: the gate covers every container start (its block's markers changed).
+ 
+   python3 -I -B serving/m0e_20261110_v21/tests/test_image_section.py --base-pkg <dir>/python/sglang
+@@ -81,5 +82,5 @@
+     # v19: the helpers run under the stage 2b name C2B (its own line) through run_helper / helper_gone
+     # v20: the create gate run_helper records into (the launcher defines it before the watchdog), and its state file
+-    gate = sh[sh.index("# >>> v20 create gate"):sh.index("# <<< v20 create gate")] + "\n"
++    gate = sh[sh.index("# >>> create gate"):sh.index("# <<< create gate")] + "\n"   # v21: its markers
+     helpers = next(ln for ln in sh.splitlines() if ln.startswith('C2B="m0e2b_')) + "\n" \
+         + sh[sh.index("helper_gone() {"):sh.index("stop_fetcher() {")]
