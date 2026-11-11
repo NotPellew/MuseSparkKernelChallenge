@@ -1,0 +1,494 @@
+# v22 (m0e_20261110_v22) -> v23 (m0e_20261111_v23): the v22 job re-pinned to the v2 patch 75f5bab8c5508f7b3e2645d2ce5fa42a by tools/repin_v23.py; each
+# re-pinned file against its source (v22's, its packet path read as v23's, or the v2 packet's), then the docs.
+# REMOVED tools/run_tests_v22.sh
+# REMOVED tools/seal_v22.py
+# ADDED manifest/proof_dependencies.md5 md5 3fef5aacfe7ed573c3cd07b26850c5c7
+# ADDED tools/prereg_v23_section0.md md5 9f05e9ced04b5419dc44655261b09658
+# ADDED tools/repin_v23.py md5 db7645e3d3bd3dc4bf2f65996ef2f11b
+# ADDED tools/run_tests_v23.sh md5 339a2846204056ad45939708b612847d
+# ADDED tools/seal_v23.py
+# CHANGED PREREG_m0e.md: section 0 (tools/prereg_v23_section0.md, md5 filled in) ahead of v22's text kept as written
+# CHANGED box/m0e_score.py: EXPECTED_PATCH_MD5
+# CHANGED box/operator/SESSION_DIFF.md: title and section 23 (no session change)
+# CHANGED box/run_m0e.sh: the patch named in the line-5 comment
+# CHANGED box/stage2b_score.py: PATCH_MD5
+# CHANGED manifest/tree_m0e.md5: the v2 packet's tree md5s (5 change against v22's)
+# CHANGED patch.diff: the v2 patch
+# CHANGED tests/fixtures_cpu.py: the v2 packet's fixtures; its usage path
+# CHANGED tests/fixtures_scorer.py: X17a the v2 patch literal; X17c 79ee7d9d refused
+# CHANGED tests/fixtures_stage2b.py: P0's literal; L4b an overlay of 79ee7d9d refused
+# CHANGED tests/image_dryrun.py: the overlay's patch literal
+# CHANGED tests/prove_device_code.py: the v2 packet's proof (--ref-tree); item 10's record read from that packet
+# patch.diff = serving/m0e_v2c_20261111/patch.diff (md5 75f5bab8c5508f7b3e2645d2ce5fa42a); manifest/tree_m0e.md5 = its evidence/tree_v2c.md5
+--- v22/PREREG_m0e.md
++++ v23/PREREG_m0e.md
+@@ -1,3 +1,97 @@
+-# PRE-REGISTRATION: M0e v22 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 09:45 UTC: v21 plus Sol's one v21 re-check fix and a sync-list fix; NOT RUN)
++# PRE-REGISTRATION: M0e v23 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the v2c patch 75f5bab8 (79ee7d9d with host-side changes only) on SGLang 297e54fd (made by tools/repin_v23.py from this template for the v2c patch 75f5bab8: v22's CLEAN job re-pinned to it; NOT RUN)
++
++## 0. v23: what changes against v22 (this section governs; v22's pre-registration below governs everything else)
++
++**Why v23.** v22's job ran CLEAN on the H200 on 2026-11-11, 11:11-11:30 UTC (18.57 GPU-min): STAGE 2 PASS and STAGE 3
++PASS for 79ee7d9d (`h200/results/m0e_20261111T104616Z/`; `serving/m0e_rebase_297e54fd_20261110/STAGES.log`).
++
++**The patch.** The v2c patch (`serving/m0e_v2c_20261111/patch.diff`, md5 **75f5bab8c5508f7b3e2645d2ce5fa42a**, 155,628 B) is 79ee7d9d with
++host-side changes only, made for the organizers' 2026-11-11 PR-quality rule (`serving/m0e_v2c_20261111/REPORT.md`):
++- **C1:** the online-update policy is decided once, in the hook, before any optional preparation, from the switch and the
++  model configuration only (`_fast_moe_eligible`: quantization group, gating, dtype, geometry, EP size). It reads no
++  device, build, tensor, runtime-context or admission fact, so every rank of a server decides alike on any GPU. This
++  fixes the two issues Sol found:
++  - the rank divergence in v2, `b581a51e`;
++  - the mixed-architecture case in v2b, `5714677b`.
++
++  Both patches are superseded. On an all-H200 VM it behaves exactly as v2b: the device facts it dropped were true there.
++- **C2:** a ROCm guard.
++- **C3:** a shorter attribution block.
++- **C4:** one formatting move.
++
++Admission is 79ee7d9d's again apart from the ROCm guard and a docstring line. Its compiled input is identical to
++79ee7d9d's (CUDA b3a158ce, tag 738f2613, C++ a768b442; the build and launch files are byte-identical): MEASURED by the
++v2c builder, and re-checked here by `tests/prove_device_code.py --ref-tree` and by the v2c packet's own stage-1 runner.
++v22's sealed files are unchanged (PREREG 966f8b8c, PINS dd4cdd9a, MD5SUMS 1d77fc90); v22 is not started again.
++
++**The GO (Yannic, 2026-11-11 ~22:42 UTC, AskUserQuestion; a new patch md5, so nothing carries over; it replaces the
++b581a51e and 5714677b GOs).** GO for ONE H200 start of v23 for md5 75f5bab8c5508f7b3e2645d2ce5fa42a (stages 2b + 3). It may start only after all
++of these hold:
++- Sol's stage 1 re-check of v2c is CLEAN, and the v2c packet's STAGES.log has STAGE 1 PASS for 75f5bab8. Neither exists at
++  sealing; `tools/seal_v23.py` reports the state;
++- Sol's review of the sealed v23 packet is CLEAN;
++- the operator prep passes;
++- the eu-north1 spot price is under $3/GPU-h.
++
++Cap 90 GPU-min. Also: the numerics-only exemption (section 9, the four rules as for v16) and v16's 20 stage 3 items.
++Unchanged design parameter: the stage 2b health cap of 900 s.
++
++**What changes.** All of it is made by `tools/repin_v23.py`, from v22's files and the v2c packet's md5-listed files. The
++seal checks each against that script byte for byte, so a v2c byte change is re-pinned by rerunning it.
++- `patch.diff`: the v2c patch.
++- `manifest/tree_m0e.md5`: the v2c packet's `evidence/tree_v2c.md5`. Five of the 14 lines change against v22's
++  (environ, the hook, `__init__`, admission, selftest).
++- `box/m0e_score.py:30` (`EXPECTED_PATCH_MD5`) and `box/stage2b_score.py:59` (`PATCH_MD5`): 75f5bab8.
++- `box/run_m0e.sh:5`: a comment.
++- `tests/fixtures_scorer.py`: X17a is the v2c literal; X17c (new): 79ee7d9d as the run identity is INVALID.
++- `tests/fixtures_stage2b.py`: P0's literal; L4b (new): an overlay built from 79ee7d9d fails.
++- `tests/image_dryrun.py:167`: the literal.
++- `tests/fixtures_cpu.py`: v2c's file (112 cases); only its usage path changes.
++- `tests/prove_device_code.py`: v2c's file (`--ref-tree`). Item 10 reads its record and that record's manifest from the
++  v2c packet, which holds them (`MD5SUMS`, `evidence/compiled_input_rebase_vs_v2c.json`).
++- `manifest/proof_dependencies.md5` (new): the md5s of every file outside this packet that the offline proofs read (the
++  v2c and rebase packets' patches, tree md5s, records, runner and MD5SUMS; the SASS and v4 records; the fixtures'
++  inputs). The runner's `proof_dependencies` suite checks it. It is not in PINS_m0e.md5, because the VM has none of
++  these files.
++- `tools/run_tests_v23.sh`: 43 suites (below).
++
++**Unchanged** (re-checked for v2c from its source, which changes who gets the update refusal):
++- **The tiny model's log lines** (`stage2b_score.py:79-80`).
++  - The tiny model has 32 global experts at EP1, so `_fast_moe_eligible` is false (it needs at least 64): the layer is
++    not marked (v2c's policy reads no device fact, and on the H200 those facts were true anyway).
++  - Admission still runs on it and refuses it in `_check_ep` with the same text and kind ("32 global experts: the
++    self-test needs experts outside the rank", precondition).
++  - v2c changes no `[fast-moe]` log string; admission and selftest are v2b's bytes.
++- **The stage-3 update check** (`m0e_score.py:342-344`).
++  - The probe builds the REAL `MuseSpark1xFp4Experts` (`realprobe_297e54fd.py:282-283`): 256 global and 32 local
++    experts, 4096 / 4096, top-8, BF16; that class sets these attributes and `moe_runner_config.is_gated=True` from its
++    arguments. NVFP4 group 16.
++  - So the layer is eligible and marked, its fast admission raises nothing, and the mark carries the required prefix
++    "Online weight updates are not supported".
++- **Unchanged pins and inputs:** `BASE_MODIFIED`, the CUDA and extension pins, the base and image manifests, the items,
++  the fetch plan, the bounds and the tiny tools.
++- **Every other file is v22's bytes:** process control, the create gate, the sync list, the stop plan and the deadlines.
++
++**Time and budget: unchanged.** No deadline moves (`stop_plan.py` is v17's bytes). Rows a-e are 78.25 to 84.67 GPU-min,
++and the session's last local command by S+5,170 = **86.17 GPU-min**, as for v17 (v16). Expected use is 21.4 to 32.4
++GPU-min (CLAIMED, v17's estimate; v22's CLEAN run took 18.57, MEASURED by T3).
++
++**Offline proof (`tools/run_tests_v23.sh`, 43 suites, run from a private copy of the repo paths).** v22's 36, with
++these changes:
++- `proof_dependencies`: `manifest/proof_dependencies.md5` verifies;
++- `make_tree_ref`: a 79ee7d9d tree, checked against the rebase packet's tree md5s, for `--ref-tree`;
++- `fixtures_cpu` at 112/112, the scorer fixtures at 127 and the stage 2b fixtures at 116;
++- the device proof and its one-CUDA-byte control, with `--ref-tree`;
++- `v2_stage1`: the v2c packet's own `tools/run_tests_v2c.sh`, from its own private copy, must report
++  `STAGE1_SUITES PASS (13 of 13)`;
++- four fail-first controls: v22's scorers refuse the v2c identity (X17a, P0), v22's tree md5s refuse the v2c tree, and
++  v23's tree md5s refuse the 79ee7d9d tree. The same runs show X17c / L4b failing on v22: v22 accepts 79ee7d9d, v23
++  refuses it.
++
++---
++
++## v22's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
++**v22 title:** M0e v22 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 09:45 UTC: v21 plus Sol's one v21 re-check fix and a sync-list fix; NOT RUN)
+ 
+ ## 0. v22: what changes against v21 (this section governs; the sections 0 of v21, v20, v19 and v18 and v17's text below govern everything else)
+--- v22/box/m0e_score.py
++++ v23/box/m0e_score.py
+@@ -28,5 +28,5 @@
+ HERE = Path(__file__).resolve().parent
+ MAN = HERE.parent / "manifest"
+-EXPECTED_PATCH_MD5 = "79ee7d9d931d8658f699fa49fed5a5e9"  # v17: the one-build patch rebased onto 297e54fd (CUDA text unchanged)
++EXPECTED_PATCH_MD5 = "75f5bab8c5508f7b3e2645d2ce5fa42a"  # v23: the v2 patch (79ee7d9d with host-side changes only; CUDA text unchanged)
+ CUDA_SHA256 = "b3a158cece92cfef99bc788c259fa288966034465a9573259c8c95c32bff1ab9"  # v14: build.cuda_source() of the patch
+ CUDA_SHA1_TAG = "738f2613"  # sha1(CUDA text)[:8], part of every extension name (tests/out/device_code_proof.json)
+--- v22/box/operator/SESSION_DIFF.md
++++ v23/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v22 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v23 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, v2 patch 75f5bab8 (79ee7d9d's v2); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -256,4 +256,10 @@
+   `remote_preflight.sh` and `stop_plan.py` are v21's bytes (packet path aside).
+ 
++## 23. v23 (v22's CLEAN job re-pinned to the v2 patch, 2026-11-11; NOT RUN)
++
++- **No session change.** Only the patch and its pins change (PREREG section 0); `session.py`, `remote_preflight.sh`,
++  `stop_plan.py`, `SYNC_FILES.txt` and every other operator file are v22's bytes (packet path aside). The operator's
++  `check_pins.sh` takes v23's three seal md5s from REPORT.md as before.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -287,5 +293,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14 and v16 to v22 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14 and v16 to v23 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v22/box/run_m0e.sh
++++ v23/box/run_m0e.sh
+@@ -3,5 +3,5 @@
+ # items on the one-build patch, PREREG_m0e.md section 5), in one launcher run (PREREG_m0e.md). Normally started detached by box/detached.sh; directly:
+ #   bash serving/m0e_20261111_v23/box/run_m0e.sh [--fix-perms] [--image IMAGE] [--op-dir DIR] [--hard-end-epoch E] [--mode-check]
+-# v17 (base SGLang 297e54fd, judge image f832b5c3, patch 79ee7d9d; PREREG_m0e.md section 0): before stage 2b the launcher
++# v17 (base SGLang 297e54fd, judge image f832b5c3, patch 75f5bab8 since v23 (79ee7d9d's v2); PREREG_m0e.md section 0): before stage 2b the launcher
+ # pulls the pinned image by digest (section 2a, bounded by IMG_PULL) and builds the base tree from that image's own
+ # package (/sgl-workspace/sglang, the organizers' base.source), cut to 297e54fd's git file list and md5-checked file by
+--- v22/box/stage2b_score.py
++++ v23/box/stage2b_score.py
+@@ -57,5 +57,5 @@
+ _spec.loader.exec_module(SC)
+ REJ = SC.REJ
+-PATCH_MD5 = "79ee7d9d931d8658f699fa49fed5a5e9"   # v17: the one-build patch rebased onto 297e54fd
++PATCH_MD5 = "75f5bab8c5508f7b3e2645d2ce5fa42a"   # v23: the v2 patch (79ee7d9d with host-side changes only)
+ # v17: the 297e54fd tiny-model tools (serving/tools/tiny_muse_297e54fd/MD5SUMS and REPORT.md section 6); client.py unchanged
+ TOOLS = {"serving/tools/tiny_muse_297e54fd/make_tiny.py": "f1b882799ca7582aae2b4dcfefddbe0d",
+--- /dev/null
++++ v23/manifest/proof_dependencies.md5
+@@ -0,0 +1,25 @@
++26d8a9588bef4d958ca27ab34a118c3b  serving/m0e_v2c_20261111/MD5SUMS
++75f5bab8c5508f7b3e2645d2ce5fa42a  serving/m0e_v2c_20261111/patch.diff
++8369aa109d1d3953ae5405233386df47  serving/m0e_v2c_20261111/evidence/tree_v2c.md5
++30d5e4c843695cd3995d099fb323b986  serving/m0e_v2c_20261111/evidence/compiled_input_rebase_vs_v2c.json
++0f38b04c482bc4a2c1e6d4465d2a879b  serving/m0e_v2c_20261111/evidence/stage1/suites/fixtures_cpu.log
++d1aa4a75383b520d49f332c033c806cb  serving/m0e_v2c_20261111/tests/fixtures_cpu.py
++482383e6d580d542a8b6782608f53787  serving/m0e_v2c_20261111/tests/prove_device_code.py
++bfaf8298007a62e8beeff94aece3b02b  serving/m0e_v2c_20261111/tools/run_tests_v2c.sh
++b581a51eba0d54779092aaa1a779c1cf  serving/m0e_v2_20261111/patch.diff
++5714677bf872f1dbeb86b27713df7aa3  serving/m0e_v2b_20261111/patch.diff
++d3dc7926f67935872d8a0234ffd25c6b  serving/release_m0d_20261104/patch.diff
++3b83ef96387f14655fc854ddc3c6bd57  problems/moe_w4a16/pubbase_20261102/keell/LICENSE
++c125b313f20c43a6bb456589cb75e6e6  problems/moe_w4a16/pubbase_20261102/keell/MD5SUMS
++13050274d3d638292f588ba3defdd61a  serving/m0e_rebase_297e54fd_20261110/MD5SUMS
++79ee7d9d931d8658f699fa49fed5a5e9  serving/m0e_rebase_297e54fd_20261110/patch.diff
++c51cf9601c26f02e672fc41e5ced77d4  serving/m0e_rebase_297e54fd_20261110/evidence/tree_m0e.md5
++5d47210070f800fc13266a6656f7ae43  serving/m0e_rebase_297e54fd_20261110/evidence/compiled_input_v4_vs_rebase.json
++ae466817d9cb986faa4af3803adb54c6  serving/m0e_reshape_20261109_v4/MD5SUMS
++3f2f7bb2ed6295fdfcaacd7894ee94e3  serving/m0e_reshape_20261109_v4/evidence/compiled_input_v3_vs_v4.json
++59170d472cc0b9fa80c3ab880fa4ad19  serving/m0e_reshape_20261109_v3/MD5SUMS
++c1331ee27089934a0b283d4f8f0ad1d2  serving/m0e_reshape_20261109_v3/evidence/sass/cmp_v3_vs_v2.json
++57e2536b92af7f78ea5e50662227e4db  serving/m0e_reshape_20261109_v2/MD5SUMS
++ad1efe127119c6fb7a2d545e571d0da0  serving/m0e_reshape_20261109_v2/evidence/sass/cmp_v2_vs_original.json
++96e8655d754f5e3fcd46cadb04ee0c96  problems/moe_w4a16/pubbase_20261102/keell/NOTICE
++5eb2d6d7479458918e2132f1f90cb23c  problems/moe_w4a16/pubbase_20261102/keell/cand_keell_orig.py
+--- m0e_v2c_20261111/tests/fixtures_cpu.py
++++ v23/tests/fixtures_cpu.py
+@@ -1,8 +1,10 @@
+ #!/usr/bin/env python3
++# v23: the v2 packet's file (serving/m0e_v2c_20261111/tests/fixtures_cpu.py, md5 d1aa4a75383b520d49f332c033c806cb); v23 changes only its usage path; its ../tests/README.md
++# is that packet's (superseded expectations).
+ """CPU fixtures for M0e (no GPU, no compiler, no weights): packing, statistics, mixed routes, norm known answer,
+ fault injection, weight lifecycle, EP checks and static patch properties.
+ 
+   CUDA_VISIBLE_DEVICES= OKC_NOLOCK=1 OKC_MEM=10G dev/gpurun .venv/bin/python -I -B \
+-      serving/m0e_v2c_20261111/tests/fixtures_cpu.py --tree <tree from make_tree.sh> [--patch <patch.diff>] [--quick]
++      serving/m0e_20261111_v23/tests/fixtures_cpu.py --tree <tree from make_tree.sh> [--patch <patch.diff>] [--quick]
+ 
+ Prints one OK / FAIL line per fixture and a final count (capture it as tests/out/fixtures_cpu.log); writes
+--- v22/tests/fixtures_scorer.py
++++ v23/tests/fixtures_scorer.py
+@@ -376,6 +376,7 @@
+     case("X7 M0d's CUDA 2db4a3d2 as the run identity", "INVALID", cuda=V12_CUDA)
+     # v17: literal identities (never the scorer's own constant): the rebased patch passes, v16's 8c74d628 is refused
+-    case("X17a v17: the rebased patch 79ee7d9d as the run identity (literal)", "PASS", patch_md5="79ee7d9d931d8658f699fa49fed5a5e9")
++    case("X17a v23: the v2 patch 75f5bab8 as the run identity (literal)", "PASS", patch_md5="75f5bab8c5508f7b3e2645d2ce5fa42a")
+     case("X17b v17: v16's patch 8c74d628 (base a55ab7d5) as the run identity", "INVALID", patch_md5="8c74d628c594bf6cc44854312005b360")
++    case("X17c v23: the v22 job's patch 79ee7d9d (stages 2-3 PASS, not this job's) as the run identity", "INVALID", patch_md5="79ee7d9d931d8658f699fa49fed5a5e9")
+     def lut(w, a, b):
+         b[B[5]].update(build="LUT")
+--- v22/tests/fixtures_stage2b.py
++++ v23/tests/fixtures_stage2b.py
+@@ -132,5 +132,5 @@
+          "tiny_before": {n: "2" * 32 for n in TINY8}, "tiny_after": None,
+          "overlay": {"ok": True, "patch": "/home/okc/MuseSparkKernelChallenge/serving/m0e_20261111_v23/patch.diff",
+-                     "patch_md5": "79ee7d9d931d8658f699fa49fed5a5e9", "compare_errors": [], "compare_error_count": 0, "image_pkg": IMG,
++                     "patch_md5": "75f5bab8c5508f7b3e2645d2ce5fa42a", "compare_errors": [], "compare_error_count": 0, "image_pkg": IMG,
+                      "image_root": str(Path(IMG).parents[1]), "overlay_pkg": OVL,
+                      "so_image": dict(SO), "so_overlay": dict(SO),
+@@ -465,4 +465,6 @@
+     run_case("L4 the overlay built from another patch md5 (the sealed PATCH_MD5)", "STAGE 2 FAIL",
+              lambda w, d: w["overlay"].update(patch_md5="0" * 32), need="overlay built from patch")
++    run_case("L4b v23: the overlay built from the v22 job's patch 79ee7d9d", "STAGE 2 FAIL",
++             lambda w, d: w["overlay"].update(patch_md5="79ee7d9d931d8658f699fa49fed5a5e9"), need="overlay built from patch")
+ 
+ 
+--- v22/tests/image_dryrun.py
++++ v23/tests/image_dryrun.py
+@@ -165,5 +165,5 @@
+           "names the overlay and the moved muse_spark_nvfp4_moe; the record passes stage2b_score's overlay schema",
+           r.returncode == 0 and "OVERLAY_OK" in r.stdout and rec.get("ok") is True and rec.get("compare_error_count") == 0
+-          and rec.get("patch_md5") == "79ee7d9d931d8658f699fa49fed5a5e9" and len(rec.get("so_image", {})) == 5
++          and rec.get("patch_md5") == "75f5bab8c5508f7b3e2645d2ce5fa42a" and len(rec.get("so_image", {})) == 5
+           and rec.get("so_image") == rec.get("so_overlay") and rec.get("image_pkg") == "/sgl-workspace/sglang/python/sglang"
+           and rec.get("import_line", "").endswith(" True") and got not in (None, S2.REJ) and not probs,
+--- m0e_v2c_20261111/tests/prove_device_code.py
++++ v23/tests/prove_device_code.py
+@@ -1,8 +1,10 @@
+ #!/usr/bin/env python3
++# v23: the v2 packet's file (serving/m0e_v2c_20261111/tests/prove_device_code.py, md5 482383e6d580d542a8b6782608f53787); v23 changes its usage path and reads item 10's record from that packet (V2PKT), not from this one; its ../tests/README.md
++# is that packet's (superseded expectations).
+ """v13/v14: prove that the tree compiles exactly the pinned one-build identities (CPU only; no compiler or GPU is run).
+ REBASE-297: v16's proof (serving/m0e_20261109_v16/tests/prove_device_code.py, md5 801956ab...), ported to the patch rebased
+ onto SGLang 297e54fd. Every v16 check and expected value is kept; the additions are marked REBASE-297 below.
+ 
+-  .venv-judge/bin/python -I -B serving/m0e_v2c_20261111/tests/prove_device_code.py --tree <v2c tree> --ref-tree <79ee7d9d tree> [--out FILE]
++  .venv-judge/bin/python -I -B serving/m0e_20261111_v23/tests/prove_device_code.py --tree <v2c tree> --ref-tree <79ee7d9d tree> [--out FILE]
+ 
+ v2-v12 compared the tree's sources with frozen M0d's. The one-build patch changes the CUDA text on purpose: the
+@@ -70,4 +72,5 @@
+ HARNESS22 = REPO / "serving/m0e_20261110_v22"  # V2: the box harness of the last stage 2-3 job (item 11)
+ V2_CI = "evidence/compiled_input_rebase_vs_v2c.json"  # V2, V2B, V2C: this packet's 79ee7d9d -> v2c record (item 10)
++V2PKT = REPO / "serving/m0e_v2c_20261111"  # v23: the packet that holds item 10's record and its MD5SUMS
+ SAME_BYTES = ("build.py", "packing.py", "runner.py", "csrc/wgs_api.h", "csrc/wgs_common.cuh", "csrc/wgs_kernel.cuh",
+               "csrc/wgs_launch.cu", "csrc/wgs_pipeline.cuh")  # V2 (item 9)
+@@ -268,6 +271,6 @@
+         and rec["ref_cpp_sha256"] == rec["cpp_sha256"]
+     # V2 (item 10): this packet's 79ee7d9d -> v2 record (g++ -E token streams included), md5-listed here
+-    sums_v2 = md5sums(M0E / "MD5SUMS")
+-    cv_b = (M0E / V2_CI).read_bytes()
++    sums_v2 = md5sums(V2PKT / "MD5SUMS")
++    cv_b = (V2PKT / V2_CI).read_bytes()
+     cv = json.loads(cv_b)
+     rec["compiled_input_rebase_vs_v2"] = {"md5": hashlib.md5(cv_b).hexdigest(), "md5_listed": sums_v2.get(V2_CI) == hashlib.md5(cv_b).hexdigest(),
+--- v22/tools/run_tests_v22.sh
++++ v23/tools/run_tests_v23.sh
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+-# Every offline proof of the v22 box job (v21 + default-deny creation records and the sync list) in one command, in order (CPU only; no VM, no GPU, no network:
++# Every offline proof of the v23 box job (v22 re-pinned to the v2 patch 75f5bab8) in one command, in order (CPU only; no VM, no GPU, no network:
+ # SGL_REPO must already hold commit 297e54fd; the judge image f832b5c3 must already be pulled locally for image_dryrun).
+-#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261111_v23/tools/run_tests_v22.sh <empty work dir> <empty log dir>
++#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261111_v23/tools/run_tests_v23.sh <empty work dir> <empty log dir>
+ # A suite passes only if its command exits 0 AND its log has its pass line. A fail-first control (ff_*) passes only if its
+ # command exits NONZERO AND its log has the refusal it must show. A suite that did not run, or stopped early, fails. Exit 0
+@@ -10,8 +10,8 @@
+ set -uo pipefail
+ WORK="$1"; LOG="$2"
+-REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261111_v23"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
++REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261111_v23"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
+ PY="${PY:-$REPO/.venv-judge/bin/python}"
+ RUFF="${RUFF:-/home/yannic/Documents/Repos/EmailMan/.venv/bin/ruff}"
+-PATCH_MD5=79ee7d9d931d8658f699fa49fed5a5e9
++PATCH_MD5=75f5bab8c5508f7b3e2645d2ce5fa42a
+ BASE=297e54fd105e974cdf401e5b4d20253a22c16f90
+ cd "$REPO"
+@@ -20,4 +20,5 @@
+ [[ -z "$(ls -A "$WORK")" && -z "$(ls -A "$LOG")" ]] || { echo "want an empty work dir and an empty log dir" >&2; exit 2; }
+ : "${SGL_REPO:?set SGL_REPO to a git repo that has commit $BASE}"
++: "${LINT_BIN:?set LINT_BIN to the bin dir of ruff 0.15.1, isort 7.0.0, codespell 2.4.1, clang-format 20.1.7 (the v2 packet runner)}"
+ date -u > "$LOG/started_utc.txt"
+ { "$PY" -c 'import sys, torch, triton; print("venv-judge", sys.version.split()[0], torch.__version__, torch.version.git_version, triton.__version__)'
+@@ -47,5 +48,5 @@
+   else record "$name rc=$rc refusal_line=$m FAIL (not refused as required)"; FAILED=1; fi
+ }
+-TREE="$WORK/tree"; mkdir "$TREE"
++TREE="$WORK/tree"; mkdir "$TREE"; TREF="$WORK/tree_79ee7d9d"; mkdir "$TREF"   # v23: the reference tree
+ BASEPKG="$WORK/base297"; mkdir "$BASEPKG"
+ git -C "$SGL_REPO" archive "$BASE" python/sglang | tar -x -C "$BASEPKG" || { echo "cannot archive $BASE from $SGL_REPO" >&2; exit 2; }
+@@ -56,14 +57,19 @@
+ suite check_patch '^result +CLEAN$' python3 -I serving/tools/check_patch.py "$P/patch.diff"
+ suite make_tree '^TREE_MD5_OK 14$' bash -c "bash '$P/tests/make_tree.sh' '$TREE' '$P/patch.diff' && cd '$TREE' && md5sum -c --quiet '$REPO/$P/manifest/tree_m0e.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$P/manifest/tree_m0e.md5')"
++# v23: the 79ee7d9d tree (the rebase packet's patch, the same 14 files), checked against that packet's tree md5s;
++# prove_device_code.py --ref-tree compares the build and launch inputs of both trees
++suite make_tree_ref '^TREE_MD5_OK 14$' bash -c "bash '$P/tests/make_tree.sh' '$TREF' '$REPO/$RB/patch.diff' && cd '$TREF' && md5sum -c --quiet '$REPO/$RB/evidence/tree_m0e.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$RB/evidence/tree_m0e.md5')"
++# v23 (Sol's v2 stage-1 review, N1): every file outside this packet that the proofs read, as manifest/proof_dependencies.md5 pins
++suite proof_dependencies '^PROOF_DEPENDENCIES_OK [0-9]+$' bash -c "md5sum -c --quiet '$P/manifest/proof_dependencies.md5' && echo PROOF_DEPENDENCIES_OK \$(wc -l < '$P/manifest/proof_dependencies.md5')"
+ suite base_manifests '^BASE_MANIFESTS_OK 6062 6 6056$' bash -c "cd '$BASEPKG' && find python/sglang \\( -type f -o -type l \\) -print | LC_ALL=C sort | cmp - '$REPO/$P/manifest/297e54fd_files.txt' && find python/sglang -type l -printf '%p\t%l\n' | LC_ALL=C sort | cmp - '$REPO/$P/manifest/297e54fd_symlinks.tsv' && md5sum -c --quiet '$REPO/$P/manifest/base_297e54fd.md5' && echo BASE_MANIFESTS_OK \$(wc -l < '$REPO/$P/manifest/297e54fd_files.txt') \$(wc -l < '$REPO/$P/manifest/297e54fd_symlinks.tsv') \$(wc -l < '$REPO/$P/manifest/base_297e54fd.md5')"
+ memok fixtures_cpu
+-suite fixtures_cpu '^M0E_FIXTURES 93/93 OK' env OKC_NOLOCK=1 OKC_MEM=10G dev/gpurun "$PY" -I -B "$P/tests/fixtures_cpu.py" --tree "$TREE"
++suite fixtures_cpu '^M0E_FIXTURES 112/112 OK' env OKC_NOLOCK=1 OKC_MEM=10G dev/gpurun "$PY" -I -B "$P/tests/fixtures_cpu.py" --tree "$TREE"
+ memok dryrun_probe_cpu
+ suite dryrun_probe_cpu '^DRYRUN OK: path problems \[\], defects 10/10 caught, mixed True, selftest True$' env OKC_NOLOCK=1 OKC_MEM=12G dev/gpurun "$PY" -I -B "$P/tests/dryrun_probe_cpu.py" --tree "$TREE"
+ suite schema_vs_dryrun '^M0E_SCHEMA_VS_DRYRUN 8/8 OK$' python3 -I -B "$P/tests/schema_vs_dryrun.py"
+-suite prove_device_code '^ "verdict": "IDENTICAL",$' env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun "$PY" -I -B "$P/tests/prove_device_code.py" --tree "$TREE" --out "$LOG/device_code_proof.json"
++suite prove_device_code '^ "verdict": "IDENTICAL",$' env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun "$PY" -I -B "$P/tests/prove_device_code.py" --tree "$TREE" --ref-tree "$TREF" --out "$LOG/device_code_proof.json"
+ # ---- v16's scorer, flow, operator and guard suites on v17's bytes
+-suite fixtures_scorer '^M0E_SCORER_FIXTURES 126/126 OK$' python3 -I -B "$P/tests/fixtures_scorer.py"
+-suite fixtures_stage2b '^M0E_STAGE2B_FIXTURES 115/115 OK$' python3 -I -B "$P/tests/fixtures_stage2b.py"
++suite fixtures_scorer '^M0E_SCORER_FIXTURES 127/127 OK$' python3 -I -B "$P/tests/fixtures_scorer.py"
++suite fixtures_stage2b '^M0E_STAGE2B_FIXTURES 116/116 OK$' python3 -I -B "$P/tests/fixtures_stage2b.py"
+ memok mutation_scorers
+ suite mutation_scorers '^MUTATION_TEST OK: s3: [0-9]+ mutations, [0-9]+ not PASS, [0-9]+ PASS whitelisted, 0 PASS not whitelisted, 0 crashes; s2: [0-9]+ mutations, [0-9]+ not PASS, [0-9]+ PASS whitelisted, 0 PASS not whitelisted, 0 crashes$' python3 -I -B "$P/tests/mutation_scorers.py" --jobs 6 --out "$LOG/mutation_scorers.json"
+@@ -80,8 +86,12 @@
+ mkdir "$WORK/imgdry"
+ suite image_dryrun '^M0E_IMAGE_DRYRUN 6/6 OK$' python3 -I -B "$P/tests/image_dryrun.py" --out "$WORK/imgdry"
++# v23: the v2 packet's own stage 1, from its own private copy (serving/m0e_v2c_20261111/tools/run_tests_v2c.sh: its 13 suites,
++# its fixtures, compiled-input record, device proof against a verified 79ee7d9d tree, lint) must pass 13 of 13
++mkdir "$WORK/v2_stage1"
++suite v2_stage1 '^STAGE1_SUITES PASS \(13 of 13\)$' env SGL_REPO="$SGL_REPO" LINT_BIN="$LINT_BIN" PY="$PY" bash "serving/m0e_v2c_20261111/tools/run_tests_v2c.sh" "$WORK/v2_stage1" "$LOG/v2_stage1"
+ suite qualify_offline_cli '^usage: qualify_offline.py ' python3 -I -B "$P/offline/qualify_offline.py" --help
+ # ---- fail-first: the v16 pins are refused against the new patch, base and tools
+ control ff_stage2b_fixtures_on_v16_scorer '^FAIL P0 a complete clean run' env M0E_SCORER_PACKET="$V16" python3 -I -B "$P/tests/fixtures_stage2b.py"
+-control ff_scorer_fixtures_on_v16_scorer '^FAIL X17a v17: the rebased patch 79ee7d9d' env M0E_SCORER_PACKET="$V16" python3 -I -B "$P/tests/fixtures_scorer.py"
++control ff_scorer_fixtures_on_v16_scorer '^FAIL X17a v23: the v2 patch 75f5bab8' env M0E_SCORER_PACKET="$V16" python3 -I -B "$P/tests/fixtures_scorer.py"
+ mkdir "$WORK/ff_tree16"
+ control ff_v16_patch_on_297e54fd '^patch touches other files than expected:$' bash "$P/tests/make_tree.sh" "$WORK/ff_tree16" "$REPO/$V16/patch.diff"
+@@ -106,5 +116,11 @@
+ control ff_b1_stage_starts_on_v20 '^M0E_HELPER_CLEANUP_TESTS 2/4 OK failed=S1,S3; S1 launcher_verified=True launcher_marker=True late_listed=True watchdog_skipped=True; S3 launcher_verified=True launcher_marker=True late_listed=True watchdog_skipped=True$' python3 -I -B "$P/tests/test_helper_cleanup.py" --packet "$REPO/$V20" --only S1,S2,S3,S4
+ control ff_b2_symlink_on_v18 "^FAIL P1c disk floors, real devices: Sol's v18 B2 case" env M0E_PREFLIGHT_PACKET="$V18" python3 -I -B "$P/tests/test_operator_paths.py"
+-control ff_proof_one_cuda_byte '^ "verdict": "DIFFERENT",$' bash -c "cp -a '$TREE' '$WORK/tree_cuda1' && printf ' ' >> '$WORK/tree_cuda1/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_kernel.cuh' && env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun '$PY' -I -B '$P/tests/prove_device_code.py' --tree '$WORK/tree_cuda1' --out '$WORK/ff_proof.json'"
++# v23: v22's pins refuse the v2 patch and v23's refuse 79ee7d9d: the scorers (their run-identity literals, X17a and P0;
++# the same runs show X17c / L4b, 79ee7d9d refused by v23, accepted by v22) and the launcher's tree md5s
++control ff_v22_scorer_refuses_v2 '^FAIL X17a v23: the v2 patch 75f5bab8' env M0E_SCORER_PACKET="$V22" python3 -I -B "$P/tests/fixtures_scorer.py"
++control ff_v22_stage2b_scorer_refuses_v2 '^FAIL P0 a complete clean run' env M0E_SCORER_PACKET="$V22" python3 -I -B "$P/tests/fixtures_stage2b.py"
++control ff_v22_tree_md5_refuses_v2_tree 'FAILED' bash -c "cd '$TREE' && md5sum -c --quiet '$REPO/$V22/manifest/tree_m0e.md5'"
++control ff_v23_tree_md5_refuses_79ee7d9d_tree 'FAILED' bash -c "cd '$TREF' && md5sum -c --quiet '$REPO/$P/manifest/tree_m0e.md5'"
++control ff_proof_one_cuda_byte '^ "verdict": "DIFFERENT",$' bash -c "cp -a '$TREE' '$WORK/tree_cuda1' && printf ' ' >> '$WORK/tree_cuda1/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_kernel.cuh' && env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun '$PY' -I -B '$P/tests/prove_device_code.py' --tree '$WORK/tree_cuda1' --ref-tree '$TREF' --out '$WORK/ff_proof.json'"
+ # ---- syntax and lint (as v16)
+ suite syntax '^SYNTAX_OK [0-9]+ sh [0-9]+ py$' bash -c "n=0; for f in \$(find '$P' -name '*.sh' ! -path '*/tests/out/*' | sort); do bash -n \"\$f\" || exit 1; n=\$((n+1)); done; m=\$(python3 -I -B -c 'import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]; print(len(sys.argv) - 1)' \$(find '$P' -name '*.py' ! -path '*/tests/out/*' | sort)) || exit 1; echo SYNTAX_OK \$n sh \$m py"
+@@ -112,9 +128,9 @@
+ md5sum "$P/patch.diff" > "$LOG/patch_md5_after.txt"
+ cmp -s "$LOG/patch_md5_before.txt" "$LOG/patch_md5_after.txt" || { record "patch_unchanged FAIL"; FAILED=1; }
+-want=36
++want=43
+ (( N == want )) || { echo "only $N of $want suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
+ echo "pycache in the packet after the run: $(find "$P" -name __pycache__ -o -name '*.pyc' | wc -l)" >> "$LOG/SUMMARY.txt"
+ date -u > "$LOG/finished_utc.txt"
+-if ((FAILED)); then echo "V22_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
+-echo "V22_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
++if ((FAILED)); then echo "V23_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
++echo "V23_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
+ exit 0
+--- v22/manifest/tree_m0e.md5
++++ v23/manifest/tree_m0e.md5
+@@ -1 +1 @@
+-239b4319b1c2b496522cfbc43b128c5a  python/sglang/srt/environ.py
++bab14aabab6cbbfa598ba7c7c19d080c  python/sglang/srt/environ.py
+@@ -3,2 +3,2 @@
+-7c4e82a8d353e171ec2506fbf3ea8bf1  python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
+-9c256b843f52ad434c32ba86e143e3e1  python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
++06e97989482f8fbb807b0f4a5d05e5a5  python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
++3afbb1bbaa90638e730ce6a6a686ee5f  python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
+@@ -11 +11 @@
+-79eaaff6ef8228a44409a633b6a272d1  python/sglang/srt/layers/moe/muse_spark_wgs/__init__.py
++15ed22e6c2dced60470bc1efeb06978b  python/sglang/srt/layers/moe/muse_spark_wgs/__init__.py
+@@ -14 +14 @@
+-b0e2579b5b36f4328bdb0b8379c7f77d  python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
++2720ac80954e1879ac112a226b0c4bcf  python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
+--- /dev/null
++++ v23/tools/prereg_v23_section0.md
+@@ -0,0 +1,94 @@
++# PRE-REGISTRATION: M0e v23 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the v2c patch {{NEW8}} (79ee7d9d with host-side changes only) on SGLang 297e54fd (made by tools/repin_v23.py from this template for the v2c patch {{NEW8}}: v22's CLEAN job re-pinned to it; NOT RUN)
++
++## 0. v23: what changes against v22 (this section governs; v22's pre-registration below governs everything else)
++
++**Why v23.** v22's job ran CLEAN on the H200 on 2026-11-11, 11:11-11:30 UTC (18.57 GPU-min): STAGE 2 PASS and STAGE 3
++PASS for 79ee7d9d (`h200/results/m0e_20261111T104616Z/`; `serving/m0e_rebase_297e54fd_20261110/STAGES.log`).
++
++**The patch.** The v2c patch (`serving/m0e_v2c_20261111/patch.diff`, md5 **{{NEW}}**, {{SIZE}} B) is 79ee7d9d with
++host-side changes only, made for the organizers' 2026-11-11 PR-quality rule (`serving/m0e_v2c_20261111/REPORT.md`):
++- **C1:** the online-update policy is decided once, in the hook, before any optional preparation, from the switch and the
++  model configuration only (`_fast_moe_eligible`: quantization group, gating, dtype, geometry, EP size). It reads no
++  device, build, tensor, runtime-context or admission fact, so every rank of a server decides alike on any GPU. This
++  fixes the two issues Sol found:
++  - the rank divergence in v2, `b581a51e`;
++  - the mixed-architecture case in v2b, `5714677b`.
++
++  Both patches are superseded. On an all-H200 VM it behaves exactly as v2b: the device facts it dropped were true there.
++- **C2:** a ROCm guard.
++- **C3:** a shorter attribution block.
++- **C4:** one formatting move.
++
++Admission is 79ee7d9d's again apart from the ROCm guard and a docstring line. Its compiled input is identical to
++79ee7d9d's (CUDA b3a158ce, tag 738f2613, C++ a768b442; the build and launch files are byte-identical): MEASURED by the
++v2c builder, and re-checked here by `tests/prove_device_code.py --ref-tree` and by the v2c packet's own stage-1 runner.
++v22's sealed files are unchanged (PREREG 966f8b8c, PINS dd4cdd9a, MD5SUMS 1d77fc90); v22 is not started again.
++
++**The GO (Yannic, 2026-11-11 ~22:42 UTC, AskUserQuestion; a new patch md5, so nothing carries over; it replaces the
++b581a51e and 5714677b GOs).** GO for ONE H200 start of v23 for md5 {{NEW}} (stages 2b + 3). It may start only after all
++of these hold:
++- Sol's stage 1 re-check of v2c is CLEAN, and the v2c packet's STAGES.log has STAGE 1 PASS for {{NEW8}}. Neither exists at
++  sealing; `tools/seal_v23.py` reports the state;
++- Sol's review of the sealed v23 packet is CLEAN;
++- the operator prep passes;
++- the eu-north1 spot price is under $3/GPU-h.
++
++Cap 90 GPU-min. Also: the numerics-only exemption (section 9, the four rules as for v16) and v16's 20 stage 3 items.
++Unchanged design parameter: the stage 2b health cap of 900 s.
++
++**What changes.** All of it is made by `tools/repin_v23.py`, from v22's files and the v2c packet's md5-listed files. The
++seal checks each against that script byte for byte, so a v2c byte change is re-pinned by rerunning it.
++- `patch.diff`: the v2c patch.
++- `manifest/tree_m0e.md5`: the v2c packet's `evidence/tree_v2c.md5`. Five of the 14 lines change against v22's
++  (environ, the hook, `__init__`, admission, selftest).
++- `box/m0e_score.py:30` (`EXPECTED_PATCH_MD5`) and `box/stage2b_score.py:59` (`PATCH_MD5`): {{NEW8}}.
++- `box/run_m0e.sh:5`: a comment.
++- `tests/fixtures_scorer.py`: X17a is the v2c literal; X17c (new): 79ee7d9d as the run identity is INVALID.
++- `tests/fixtures_stage2b.py`: P0's literal; L4b (new): an overlay built from 79ee7d9d fails.
++- `tests/image_dryrun.py:167`: the literal.
++- `tests/fixtures_cpu.py`: v2c's file ({{NFIX}} cases); only its usage path changes.
++- `tests/prove_device_code.py`: v2c's file (`--ref-tree`). Item 10 reads its record and that record's manifest from the
++  v2c packet, which holds them (`MD5SUMS`, `evidence/compiled_input_rebase_vs_v2c.json`).
++- `manifest/proof_dependencies.md5` (new): the md5s of every file outside this packet that the offline proofs read (the
++  v2c and rebase packets' patches, tree md5s, records, runner and MD5SUMS; the SASS and v4 records; the fixtures'
++  inputs). The runner's `proof_dependencies` suite checks it. It is not in PINS_m0e.md5, because the VM has none of
++  these files.
++- `tools/run_tests_v23.sh`: 43 suites (below).
++
++**Unchanged** (re-checked for v2c from its source, which changes who gets the update refusal):
++- **The tiny model's log lines** (`stage2b_score.py:79-80`).
++  - The tiny model has 32 global experts at EP1, so `_fast_moe_eligible` is false (it needs at least 64): the layer is
++    not marked (v2c's policy reads no device fact, and on the H200 those facts were true anyway).
++  - Admission still runs on it and refuses it in `_check_ep` with the same text and kind ("32 global experts: the
++    self-test needs experts outside the rank", precondition).
++  - v2c changes no `[fast-moe]` log string; admission and selftest are v2b's bytes.
++- **The stage-3 update check** (`m0e_score.py:342-344`).
++  - The probe builds the REAL `MuseSpark1xFp4Experts` (`realprobe_297e54fd.py:282-283`): 256 global and 32 local
++    experts, 4096 / 4096, top-8, BF16; that class sets these attributes and `moe_runner_config.is_gated=True` from its
++    arguments. NVFP4 group 16.
++  - So the layer is eligible and marked, its fast admission raises nothing, and the mark carries the required prefix
++    "Online weight updates are not supported".
++- **Unchanged pins and inputs:** `BASE_MODIFIED`, the CUDA and extension pins, the base and image manifests, the items,
++  the fetch plan, the bounds and the tiny tools.
++- **Every other file is v22's bytes:** process control, the create gate, the sync list, the stop plan and the deadlines.
++
++**Time and budget: unchanged.** No deadline moves (`stop_plan.py` is v17's bytes). Rows a-e are 78.25 to 84.67 GPU-min,
++and the session's last local command by S+5,170 = **86.17 GPU-min**, as for v17 (v16). Expected use is 21.4 to 32.4
++GPU-min (CLAIMED, v17's estimate; v22's CLEAN run took 18.57, MEASURED by T3).
++
++**Offline proof (`tools/run_tests_v23.sh`, 43 suites, run from a private copy of the repo paths).** v22's 36, with
++these changes:
++- `proof_dependencies`: `manifest/proof_dependencies.md5` verifies;
++- `make_tree_ref`: a 79ee7d9d tree, checked against the rebase packet's tree md5s, for `--ref-tree`;
++- `fixtures_cpu` at {{NFIX}}/{{NFIX}}, the scorer fixtures at 127 and the stage 2b fixtures at 116;
++- the device proof and its one-CUDA-byte control, with `--ref-tree`;
++- `v2_stage1`: the v2c packet's own `tools/run_tests_v2c.sh`, from its own private copy, must report
++  `STAGE1_SUITES PASS (13 of 13)`;
++- four fail-first controls: v22's scorers refuse the v2c identity (X17a, P0), v22's tree md5s refuse the v2c tree, and
++  v23's tree md5s refuse the 79ee7d9d tree. The same runs show X17c / L4b failing on v22: v22 accepts 79ee7d9d, v23
++  refuses it.
++
++---
++
++## v22's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
