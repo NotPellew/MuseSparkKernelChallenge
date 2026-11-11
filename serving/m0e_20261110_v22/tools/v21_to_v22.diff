@@ -1,0 +1,480 @@
+# v21 (m0e_20261110_v21) -> v22 (m0e_20261110_v22): every CHANGED file's unified diff, v21's packet path read as v22's.
+# REMOVED tools/run_tests_v21.sh
+# REMOVED tools/seal_v21.py
+# ADDED tools/run_tests_v22.sh md5 da45da482a9f4ae4bde29fb86eacd362
+# ADDED tools/seal_v22.py
+# CHANGED PREREG_m0e.md: doc: section 0 (v22) ahead of v21's text kept as written
+# CHANGED box/operator/SESSION_DIFF.md: doc: title and section 22 (the sync list; no session code change)
+# CHANGED box/operator/SYNC_FILES.txt: the packet's files listed explicitly, without the generated tests/out outputs
+# CHANGED box/run_m0e.sh: B1: default-deny creation records (the gate's reader and grammar; the two 'no start yet' records)
+# CHANGED tests/test_helper_cleanup.py: G0-G8 (the exact gate on faulted records), R5 / R6 (Sol's launcher and watchdog paths), N1 / N2 (no false failure)
+--- v21/PREREG_m0e.md
++++ v22/PREREG_m0e.md
+@@ -1,3 +1,75 @@
+-# PRE-REGISTRATION: M0e v21 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 08:30 UTC: v20 with its create rule extended to every container start; NOT RUN)
++# PRE-REGISTRATION: M0e v22 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 09:45 UTC: v21 plus Sol's one v21 re-check fix and a sync-list fix; NOT RUN)
++
++## 0. v22: what changes against v21 (this section governs; the sections 0 of v21, v20, v19 and v18 and v17's text below govern everything else)
++
++**Why v22.** Sol's re-check of v19 -> v21 (`serving/m0e_20261110_v21/REVIEW_v21_sol.md`, 2026-11-11 09:32 UTC) was FIX
++FIRST with one blocking item: lost or unreadable creation records failed open. Everything else held: only three
++starts, all through create_run; the seal refuses bypasses; no stage logic changed and no PASS lost; the streaming relay
++is a valid test; the budget is unchanged. T3 (09:37 UTC) added one separate small item, the sync list. v22 = v21 + those
++two only. v21's sealed files are unchanged (PREREG 63852c88, PINS a2e8d96a, MD5SUMS a2a45937); none of v17 to v21 may
++be started.
++
++**The GO carries over (standing rule: a FIX FIRST-fixed version keeps the GO when the patch md5 and the conditions are
++the same; recorded in `DECISIONS.log.t3`).** Yannic's decisions of 2026-11-10T20:22:59Z (AskUserQuestion, yes x3, as
++recorded by T3; carried to v18 to v21): (1) GO for ONE H200 start of the sealed job, started only after Sol's QA of the
++sealed packet finds nothing to fix and the operator prep passes, only while eu-north1 spot < $3/GPU-h, cap 90 GPU-min, any
++failed condition back to Yannic; (2) the numerics-only exemption (section 9) GRANTED, exactly the four rules as for v16;
++(3) keep v16's 20 stage 3 items. v22 has the same patch md5 **79ee7d9d931d8658f699fa49fed5a5e9** and the same
++conditions: one start, spot strictly under $3/GPU-h, cap 90 GPU-min, the numerics-only exemption, v16's 20 stage 3 items,
++and the stage 2b health cap of 900 s (Yannic, 2026-11-10 19:14 UTC). **Carried over to v22, decided; the start still
++waits for Sol's QA of the sealed v22 packet and the operator prep.**
++
++**B1 (Sol, MEASURED with injected record loss): the creation records failed open.** v21's gate counted empty values as
++"no start yet", masked read failures (`tail ... || true`), and inherited the shared `wd_get`'s empty value on a failed read
++(`rp_lib.sh:124-127`). A deleted, unreadable or truncated record therefore produced `verified: true` and `.cleanup_done`:
++on the launcher's path, and on the watchdog-only path while a delayed create was still in flight.
++**Fix (`box/run_m0e.sh`, the create gate; default deny).**
++- "No start yet" is a record of its own: `CREATE_STATE=none` in the watchdog's state file, written before the watchdog
++  is forked; `none <utc> session` as the first line of `create_state.txt`, written when the results dir is made, before
++  any start. The launcher also keeps its own copy of the sequence (`CREATE_SEQ`).
++- Verified cleanup needs every one of these:
++  - both records present, readable and well formed (each line in its exact format);
++  - their state sequences identical, starting with `none`, and every start `pending` then `resolved`. A trailing
++    `pending` is incomplete, and one `unresolved` anywhere is final;
++  - for the launcher, the sequence equal to its own copy;
++  - the container named by the last recorded start equal to the receipt's container (CNAME);
++  - the receipt's inputs known: CNAME in the launcher's scheme, SCRATCH, DOCKER. This is how the gate works around the
++    shared `wd_get`, whose failed reads become empty values; `rp_lib.sh` is not edited (pin 229f9acb).
++- Anything else counts as unresolved, for the launcher and the watchdog alike: missing, unreadable, malformed,
++  truncated, inconsistent, pending, unresolved, or unknown inputs. Each record is read once, and no read error becomes an
++  empty value.
++- v21's sticky check (which read both records through masking reads) is gone: the sequence rules make `unresolved` final.
++- Unchanged: the best-effort removals (helper_gone, s2b_teardown, cleanup(), the watchdog's) and the stop path (exit 6;
++  the session's `finally` restores HOLD_START and stops the VM).
++- **Limit (CLAIMED):** a coordinated rollback of both files to an earlier valid prefix is caught on the launcher's path
++  (its own copy) but not by a watchdog whose launcher is gone, which has nothing else to compare with.
++
++**Sync hygiene (`box/operator/SYNC_FILES.txt`).** The whole-packet line `serving/m0e_20261110_v22/` is replaced by the
++packet's top-level files (`PREREG_m0e.md`, `PINS_m0e.md5`, `MD5SUMS_m0e`, `REPORT.md`, `patch.diff`, `PR_DESCRIPTION.md`,
++`DESIGN_m0e_selftest.md`), its directories `box/`, `manifest/`, `offline/` and `tools/`, and its 16 `tests/*` files one by
++one. The generated, unsealed `tests/out/` outputs (rewritten by every local run, which made the operator's sync hashes
++stale twice) are therefore no longer synced. Nothing on the VM reads them: the VM runs only `box/`, and its pins check
++reads `PINS_m0e.md5` and `MD5SUMS_m0e`, whose files are all listed. The seal checks that the packet lines expand to
++exactly MD5SUMS_m0e's files plus `MD5SUMS_m0e` and `REPORT.md`. The dependency lines are unchanged.
++
++**Time and budget: unchanged.** No deadline moves (`stop_plan.py` is v17's bytes). The gate's checks read two small
++files. Rows a-e 78.25 to 84.67 GPU-min and the session's last local command by S+5,170 = **86.17 GPU-min** are v17's
++(v16's); expected 21.4 to 32.4 GPU-min (CLAIMED, v17's estimate).
++
++**Offline proof (`tools/run_tests_v22.sh`, 36 suites, run from a private copy of the repo paths so the packet's files
++stay unchanged):** v21's 35 with `tests/test_helper_cleanup.py` at 26 cases:
++- G0 to G8: the exact gate on faulted records. G1 one deleted after resolution, G2 one unreadable, G3 both deleted after
++  rc 124, G4 both unreadable, G5 both truncated, G6 both rolled back, G7 a forged resolution; G0 and G8 are controls.
++- R5 and R6: Sol's launcher-path and watchdog-only cases, with real Docker and the delayed-create relay.
++- N1 and N2: no-false-failure controls, a normal fully resolved session verified by the launcher and, its launcher gone,
++  by the watchdog.
++
++One fail-first control is added on v21 (`ff_b1_records_on_v21`: exactly G1 to G7, R5 and R6 fail there).
++
++---
++
++## v21's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
++**v21 title:** M0e v21 box job, stage 2b (tiny model) then stage 3 (real weights) ONLY, on the one-build patch rebased onto SGLang 297e54fd, md5 79ee7d9d (written 2026-11-11, `date -u` 08:30 UTC: v20 with its create rule extended to every container start; NOT RUN)
+ 
+ ## 0. v21: what changes against v20 (this section governs; the sections 0 of v20, v19 and v18 and v17's text below govern everything else)
+--- v21/box/operator/SESSION_DIFF.md
++++ v22/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v21 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v22 job (stage 2b + stage 3 only, the one-build patch rebased onto SGLang 297e54fd, 79ee7d9d; judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -247,4 +247,13 @@
+   v20's bytes (packet path aside); `stop_plan.py` is v17's.
+ 
++## 22. v22 (Sol's v21 re-check, B1, and the sync list, 2026-11-11; NOT RUN)
++
++- **`SYNC_FILES.txt`:** the whole-packet line is replaced by the packet's top-level files, `box/`, `manifest/`,
++  `offline/`, `tools/` and the 16 `tests/*` files one by one, so the generated `tests/out/` outputs are no longer synced
++  (nothing on the VM reads them). The operator's expansion (directories = everything under them) is unchanged. The packet
++  lines expand to exactly `MD5SUMS_m0e`'s files plus `MD5SUMS_m0e` and `REPORT.md`, which the seal checks.
++- **No session code change.** The launcher's create gate is default-deny (PREREG section 0); `session.py`,
++  `remote_preflight.sh` and `stop_plan.py` are v21's bytes (packet path aside).
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -278,5 +287,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14, v16, v17, v18, v19, v20 and v21 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14 and v16 to v22 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v21/box/operator/SYNC_FILES.txt
++++ v22/box/operator/SYNC_FILES.txt
+@@ -1,5 +1,35 @@
+ # Repo-relative paths the box needs for the M0e smoke test (directories = everything under them, minus __pycache__).
+ # Nothing outside the repo (no token, no ~/.cache). PINS_m0e.md5 checks every input the launcher reads.
+-serving/m0e_20261110_v22/
++# v22: the packet without its generated, unsealed tests/out outputs (fixtures_cpu.json, dryrun_probe_cpu.json, run logs):
++# every local test run rewrites them, which made the operator's sync hashes stale twice, and nothing on the VM reads
++# them (the VM runs only box/; its pins check reads PINS_m0e.md5 and MD5SUMS_m0e, whose files are all listed here).
++# tools/seal_v22.py checks that these lines expand to exactly MD5SUMS_m0e's files plus MD5SUMS_m0e and REPORT.md.
++serving/m0e_20261110_v22/PREREG_m0e.md
++serving/m0e_20261110_v22/PINS_m0e.md5
++serving/m0e_20261110_v22/MD5SUMS_m0e
++serving/m0e_20261110_v22/REPORT.md
++serving/m0e_20261110_v22/patch.diff
++serving/m0e_20261110_v22/PR_DESCRIPTION.md
++serving/m0e_20261110_v22/DESIGN_m0e_selftest.md
++serving/m0e_20261110_v22/box/
++serving/m0e_20261110_v22/manifest/
++serving/m0e_20261110_v22/offline/
++serving/m0e_20261110_v22/tools/
++serving/m0e_20261110_v22/tests/dryrun_flow.py
++serving/m0e_20261110_v22/tests/dryrun_probe_cpu.py
++serving/m0e_20261110_v22/tests/fixtures_cpu.py
++serving/m0e_20261110_v22/tests/fixtures_scorer.py
++serving/m0e_20261110_v22/tests/fixtures_stage2b.py
++serving/m0e_20261110_v22/tests/image_dryrun.py
++serving/m0e_20261110_v22/tests/make_tree.sh
++serving/m0e_20261110_v22/tests/mutation_scorers.py
++serving/m0e_20261110_v22/tests/prove_device_code.py
++serving/m0e_20261110_v22/tests/schema_vs_dryrun.py
++serving/m0e_20261110_v22/tests/test_helper_cleanup.py
++serving/m0e_20261110_v22/tests/test_idle_guard.py
++serving/m0e_20261110_v22/tests/test_image_section.py
++serving/m0e_20261110_v22/tests/test_operator_paths.py
++serving/m0e_20261110_v22/tests/test_stage2b_arm.py
++serving/m0e_20261110_v22/tests/test_stop_plan.py
+ serving/m0_20261104_realprobe/box/rp_lib.sh
+ serving/m0_20261104_realprobe/box/hfrange.py
+--- v21/box/run_m0e.sh
++++ v22/box/run_m0e.sh
+@@ -19,4 +19,6 @@
+ # "create gate" below: no detection, no wait); while it is, no caller may write a verified receipt or .cleanup_done.
+ # v21: the same rule for EVERY container start of the job: the two helpers, stage 2b's container and stage 3's.
++# v22 (Sol's v21 QA, B1): the records are default-deny: verified cleanup needs both of them present, readable, well
++# formed, complete, identical and resolved; a lost, unreadable, truncated or inconsistent record counts as unresolved.
+ # No VM, price, git-repository or okc action. Derived from serving/m0e_20261105_v2/box/run_m0e.sh: the same preflight, pinned
+ # rp_lib.sh (clip / bounded / cap_for, identity-bound signals, watchdog, rp_verify_cleanup) and pinned hfrange.py fetcher.
+@@ -80,5 +82,5 @@
+ # shellcheck source=flow.sh
+ source "$M0E/box/flow.sh"
+-# >>> create gate (v20: Sol's v19 QA, B1; v21: every container start)
++# >>> create gate (v20: Sol's v19 QA, B1; v21: every container start; v22: default-deny records)
+ # A container start whose docker client timed out or was killed (rc 124 or >= 128), or got no result from the daemon
+ # (125), may have left its create request in flight: the daemon can still create the container after every check has
+@@ -95,13 +97,35 @@
+ # the launcher exits 6, the watchdog never stands down, and the session's stop follows (HOLD_START restored, VM stopped).
+ # Every docker rm -f still runs (helper_gone, s2b_teardown, cleanup(), the watchdog).
+-create_state() {  # STATE WHAT: pending | resolved | unresolved, appended to both records; unresolved is final
+-  [[ "$(wd_get CREATE_STATE)" == unresolved || "$(tail -n 1 "$RESULTS/create_state.txt" 2>/dev/null)" == unresolved* ]] && return 0
+-  echo "CREATE_STATE=$1" >> "$WD_STATE" && echo "$1 $(date -u +%Y-%m-%dT%H:%M:%SZ) $2" >> "$RESULTS/create_state.txt"
+-}
+-create_resolved() {  # 0 only if neither record names a pending or unresolved start (both empty: none has started)
+-  local w f
+-  w="$(wd_get CREATE_STATE)"
+-  f="$(tail -n 1 "$RESULTS/create_state.txt" 2>/dev/null || true)"
+-  [[ ( -z "$w" || "$w" == resolved ) && ( -z "$f" || "$f" == "resolved "* ) ]]
++# v22 (Sol's v21 QA, B1), DEFAULT DENY: "no start yet" is a record of its own (CREATE_STATE=none in the watchdog's state
++# file before the watchdog is forked; "none ... session" as the first line of create_state.txt when the results dir is
++# made), and the launcher keeps its own copy of the sequence (CREATE_SEQ). Verified cleanup needs: both records present,
++# readable and well formed; both state sequences identical, starting with none, every start pending then resolved (a
++# trailing pending is incomplete; one unresolved anywhere is final, since nothing can remove it but losing the record,
++# which is itself a denial); for the launcher, the sequence equal to its own copy; the container of the last recorded
++# start equal to the receipt's container (CNAME); and the receipt's inputs known (CNAME in the launcher's scheme, SCRATCH,
++# DOCKER), so the shared rp_lib.sh reads (wd_get turns a failed read into an empty value) cannot turn a loss into
++# "absent". The records are read once each; no read error becomes an empty value (no || true on these reads).
++# Limit (CLAIMED): a coordinated rollback of both files to an earlier valid prefix is caught on the launcher's path (its
++# own copy) but not by a watchdog whose launcher is gone, which has nothing else to compare with.
++CREATE_TS='[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z'
++create_state() {  # STATE WHAT: pending | resolved | unresolved, appended to both records, then to the launcher's own copy
++  echo "CREATE_STATE=$1" >> "$WD_STATE" && echo "$1 $(date -u +%Y-%m-%dT%H:%M:%SZ) $2" >> "$RESULTS/create_state.txt" && CREATE_SEQ+="$1 "
++}
++create_resolved() {  # BY: 0 only when everything above holds; anything else (missing, unreadable, malformed, truncated,
++  # inconsistent, pending, unresolved, unknown inputs) is UNRESOLVED
++  local w f s1 s2 last
++  [[ -n "${WD_STATE:-}" && -f "$WD_STATE" && -r "$WD_STATE" ]] || return 1
++  [[ -n "${RESULTS:-}" && -f "$RESULTS/create_state.txt" && -r "$RESULTS/create_state.txt" ]] || return 1
++  w="$(grep -a '^CREATE_STATE=' "$WD_STATE")" || return 1
++  f="$(cat "$RESULTS/create_state.txt")" || return 1
++  grep -qavE '^CREATE_STATE=(none|pending|resolved|unresolved)$' <<< "$w" && return 1
++  grep -qavE "^none $CREATE_TS session\$|^(pending|resolved|unresolved) $CREATE_TS (helper|stage2b|stage3) m0e(2b)?_[0-9]+_[0-9]+\$" <<< "$f" && return 1
++  s1="$(sed 's/^CREATE_STATE=//' <<< "$w" | tr '\n' ' ')"
++  s2="$(cut -d' ' -f1 <<< "$f" | tr '\n' ' ')"
++  [[ "$s1" == "$s2" && "$s1" =~ ^none\ (pending\ resolved\ )*$ ]] || return 1
++  [[ "${1:-}" != launcher || "$s1" == "${CREATE_SEQ:-}" ]] || return 1
++  last="$(tail -n 1 <<< "$f")"
++  [[ "$last" == none\ * || "${last##* }" == "${CNAME:-}" ]] || return 1
++  [[ "${CNAME:-}" =~ ^m0e(2b)?_[0-9]+_[0-9]+$ && -n "${SCRATCH:-}" && -n "${DOCKER[*]:-}" ]]
+ }
+ create_run() {  # WHAT CMD...: one container start (CMD: its bounded client); returns CMD's exit code (125: not started)
+@@ -116,5 +140,5 @@
+ rp_verify_cleanup() {  # BY: the shared check when every create is resolved; else an unverified receipt and no marker
+   local sj=false
+-  if create_resolved; then rp_shared_verify_cleanup "$@"; return; fi
++  if create_resolved "${1:-}"; then rp_shared_verify_cleanup "$@"; return; fi
+   rm -f "$RESULTS/.cleanup_done" 2>/dev/null || true
+   [[ -z "${SCRATCH:-}" || ! -e "${SCRATCH:-}" ]] && sj=true
+@@ -129,4 +153,5 @@
+ STAGE_END=$(( HARD_END - 120 ))
+ WD_STATE="$(mktemp /tmp/m0e_wd_XXXXXX)"
++echo "CREATE_STATE=none" >> "$WD_STATE"; CREATE_SEQ="none "   # v22: "no start yet", recorded before the watchdog is forked
+ watchdog $$ "$(proc_start $$)" "$WD_STATE" > /dev/null 2>&1 < /dev/null &
+ WD_PID=$!
+@@ -195,4 +220,5 @@
+ CNAME="$C2B"
+ echo "CNAME=$CNAME" >> "$WD_STATE"
++echo "none $(date -u +%Y-%m-%dT%H:%M:%SZ) session" > "$RESULTS/create_state.txt"   # v22: "no start yet", before any start
+ # v19 (Sol's v18 QA, B1): section 2a's helpers run under C2B itself, so the receipt's, the watchdog's and the session's
+ # checks of C2B cover them; helper_gone removes one by name and requires the daemon to list it no more (gone, not
+--- v21/tests/test_helper_cleanup.py
++++ v22/tests/test_helper_cleanup.py
+@@ -37,7 +37,23 @@
+   S3  stage 3's start (s3_run; its own bounded 120 s), create completion delayed 130 s: as S1 for the stage 3 container
+   S4  zero-delay control for S3
++  v22 (Sol's v21 QA, B1): the records are default-deny. G cases run the packet's exact gate (with the real daemon behind
++  the shared check) on records faulted after the starts; every G case but the controls must leave the receipt NOT
++  verified and no .cleanup_done:
++  G0  control: one start resolved, records intact: verified (no false failure)
++  G1  one record deleted after the start resolved          G2  one record unreadable (mode 000) after it resolved
++  G3  both deleted after an rc-124 start                     G4  both unreadable after an rc-124 start
++  G5  both truncated to nothing after an rc-124 start        G6  both rolled back to their resolved prefix after rc 124
++  G7  an rc-124 start followed by a forged "resolved" in both records
++  G8  control: a start left pending (the launcher died meanwhile): not verified
++  R5  Sol's launcher-path case: stage 2b's start, create delayed 14 s past its 8-s cap, both creation records lost just
++      before cleanup: exit 6, receipt false, no marker; the watchdog acts and stays unverified; the late C2B is listed
++  R6  Sol's watchdog-only case: as R5 with a 25-s delay and the records lost after the launcher's own (unverified) exit,
++      before the watchdog acts: the watchdog must not publish verified cleanup before the late container appears
++  N1  no false failure: a normal session (both helpers, stage 2b's start, its teardown, stage 3's start), all resolved:
++      exit 0, verified, marker, nothing left
++  N2  no false failure, watchdog path: as N1, the launcher then KILLed before its cleanup: the watchdog alone verifies
+   python3 -I -B serving/m0e_20261110_v22/tests/test_helper_cleanup.py [--packet DIR] [--only H8,S1]
+-The last line names the failed cases and the H8 / S1 / S3 observations (expected failures: v20 S1, S3; v19 H1, H2, H6, H8;
+-v18 H1, H2, H3, H5, H6, H7, H8; v17 all H cases but H4). Every labelled container is force-removed afterwards (with the real docker, past the proxy) and
++The last line names the failed cases and the H8 / S1 / S3 / R5 / R6 observations (expected failures: v21 G1-G7, R5, R6;
++v20 S1, S3; v19 H1, H2, H6, H8; v18 H1, H2, H3, H5, H6, H7, H8; v17 all H cases but H4). Every labelled container is force-removed afterwards (with the real docker, past the proxy) and
+ its absence checked. `df -BG --output=avail` is stubbed to 250 GiB (this PC's free space is not the VM's; the floors are
+ tested by test_image_section I4 / I9); the real value is printed."""
+@@ -229,21 +245,36 @@
+ 
+ 
+-def script(pkt: Path, td: Path, stage: str = "") -> str:
++def s2b_block(sh: str) -> str:
++    k = sh.index('"${DOCKER[@]}" run -d --pull=never --name "$C2B"')
++    blk = sh[sh.rindex("\n", 0, k) + 1:sh.index("\n", sh.index("container_run.rc", k)) + 1]
++    c2a = next(ln for ln in sh.splitlines() if ln.startswith("c2a() {"))
++    return ('D2B="$RESULTS/02b_tiny"; S2B_RUN="${S2B_RUN_CAP:-120}"\nT2B_ARMS_END=$(( $(date +%s) + 600 ))\n' + c2a
++            + "\ns2b_start() {\n  local rc\n  set +e\n" + blk + "  set -e\n  return 0\n}\n")
++
++
++def s3_block(sh: str) -> str:
++    return sh[sh.index('  CNAME="m0e_$$_$(date +%s)"'):sh.index('  EXEC=("${DOCKER[@]}" exec "$CNAME")')]
++
++
++def script(pkt: Path, td: Path, stage: str = "", inject: str = "", self_kill: bool = False) -> str:
+     """The launcher text: its gate, names, helpers, cleanup() and traps, then section 2a (stage ""), or (v21) instead of
+-    section 2a the packet's own stage 2b or stage 3 container start statement."""
++    section 2a the packet's own stage 2b or stage 3 container start statement, or (v22) section 2a, the stage 2b start,
++    its teardown's removal and the stage 3 start in that order (stage "full"). INJECT runs where stage 2b's start has
++    failed, just before the exit (and so before cleanup); SELF_KILL ends the launcher by SIGKILL instead (no cleanup)."""
+     sh = (pkt / "box/run_m0e.sh").read_text()
++    wd_init = next((ln for ln in sh.splitlines() if ln.startswith('echo "CREATE_STATE=none"')), "")   # v22
+     head = [ln for ln in sh.splitlines() if ln.startswith(("IMAGE=", "IMAGE_INDEX=", "IMAGE_CONFIG=", "IMAGE_SRC=", "IMG_PULL=",
+                                                            "IMG_FREE_GB="))]
+     body = sh[sh.index('C2B="m0e2b_'):sh.index('echo "[m0e] image and base tree ready')]
++    pre = sh[sh.index('C2B="m0e2b_'):sh.index('chmod 0755 "$TREE"')]
+     if stage == "2b":   # s2b_setup's start statement and its rc line, in a function as there (S2B_RUN from the case)
+-        k = sh.index('"${DOCKER[@]}" run -d --pull=never --name "$C2B"')
+-        blk = sh[sh.rindex("\n", 0, k) + 1:sh.index("\n", sh.index("container_run.rc", k)) + 1]
+-        c2a = next(ln for ln in sh.splitlines() if ln.startswith("c2a() {"))
+-        body = (sh[sh.index('C2B="m0e2b_'):sh.index('chmod 0755 "$TREE"')] + 'D2B="$RESULTS/02b_tiny"; S2B_RUN="${S2B_RUN_CAP:-120}"\n'
+-                + 'T2B_ARMS_END=$(( $(date +%s) + 600 ))\n' + c2a + "\ns2b_start() {\n  local rc\n  set +e\n" + blk
+-                + "  set -e\n  return 0\n}\ns2b_start || exit 20\necho STAGE_STARTED\n")
++        body = pre + s2b_block(sh) + "s2b_start || { " + (inject + "; " if inject else "") + "exit 20; }\necho STAGE_STARTED\n"
+     elif stage == "3":  # s3_run's container name and start statement (its own bounded 120)
+-        blk = sh[sh.index('  CNAME="m0e_$$_$(date +%s)"'):sh.index('  EXEC=("${DOCKER[@]}" exec "$CNAME")')]
+-        body = sh[sh.index('C2B="m0e2b_'):sh.index('chmod 0755 "$TREE"')] + blk + "echo STAGE_STARTED\n"
++        body = pre + s3_block(sh) + "echo STAGE_STARTED\n"
++    elif stage == "full":   # v22: a whole normal sequence of starts, each resolved
++        body = (body + s2b_block(sh) + "s2b_start || exit 20\n" + '"${DOCKER[@]}" rm -f "$C2B" > /dev/null\n'
++                + s3_block(sh) + "echo STAGE_STARTED\n")
++    if self_kill:
++        body += "kill -KILL $$\n"
+     rel = pkt.relative_to(REPO)
+     # the watchdog state file as the launcher writes it: DOCKER (section 1), RESULTS / SCRATCH / KEEP / TREE (section 2),
+@@ -253,5 +284,6 @@
+             "STAGE_END=$(( HARD_END - 120 ))\n" + "\n".join(head) + "\n"
+             'IMG_WRITE="${WRITE_CAP:-$IMG_WRITE}"; IMG_TREE="${TREE_CAP:-$IMG_TREE}"\n'
+-            f'DOCKER=(docker)\nWD_STATE="{td}/wd_state"; : > "$WD_STATE"\nstop_watchdog() {{ :; }}\nKEEP=0\n'
++            f'DOCKER=(docker)\nWD_STATE="{td}/wd_state"; : > "$WD_STATE"\n' + (wd_init + "\n" if wd_init else "")
++            + 'stop_watchdog() { :; }\nKEEP=0\n'
+             'echo "DOCKER=${DOCKER[*]}" >> "$WD_STATE"\n'
+             f'RESULTS="{td}/res"; TREE="{td}/tree_dir"; SCRATCH="{td}/scratch"; S2B="$SCRATCH/stage2b"\n'
+@@ -380,5 +412,17 @@
+ 
+ 
+-def run_stage(pkt: Path, name: str, *, stage: str, delay: float, want: str):
++def drop_records(td: Path):
++    """Sol's injected record loss: both creation records gone (the CREATE_STATE lines of the watchdog's state file and
++    create_state.txt), every other watchdog line kept."""
++    w = td / "wd_state"
++    if w.exists():
++        w.write_text("".join(ln for ln in w.read_text().splitlines(keepends=True) if not ln.startswith("CREATE_STATE=")))
++    (td / "res/create_state.txt").unlink(missing_ok=True)
++
++
++LOSS = "sed -i '/^CREATE_STATE=/d' \"$WD_STATE\"; rm -f \"$RESULTS/create_state.txt\""
++
++
++def run_stage(pkt: Path, name: str, *, stage: str, delay: float, want: str, inject: str = "", wd_loss: bool = False):
+     """v21: one stage 2b / stage 3 container start through the proxy (only `docker run` goes through it), then the
+     launcher's cleanup, then the real watchdog with the packet's gate."""
+@@ -398,10 +442,16 @@
+                    "PROXY_SOCK": str(px.sock), "S2B_RUN_CAP": "8"}
+             env.pop("DOCKER_HOST", None)
+-            r = subprocess.run(["bash", "-c", script(pkt, td, stage)], env=env, capture_output=True, text=True, timeout=600)
++            r = subprocess.run(["bash", "-c", script(pkt, td, stage, inject)], env=env, capture_output=True, text=True, timeout=600)
+             launcher_receipt, launcher_marker = receipt_of(td)
++            if wd_loss:   # R6: the records lost after the launcher's exit; the watchdog acts before the late create
++                drop_records(td)
++                wd = watchdog(pkt, td, env, 999999999, "")
++                extra["watchdog_receipt_before_create"] = receipt_of(td)[0].get("verified")
++                extra["watchdog_marker_before_create"] = receipt_of(td)[1]
+             extra["create_completed"] = px.created.wait(delay + 40) and px.queued.is_set()
+             time.sleep(1)
+             left_launcher = labelled(token)
+-            wd = watchdog(pkt, td, env, 999999999, "")
++            if not wd_loss:
++                wd = watchdog(pkt, td, env, 999999999, "")
+             left = labelled(token)
+             receipt, marker = receipt_of(td)
+@@ -417,5 +467,11 @@
+         or (bool(left_launcher) and (launcher_receipt.get("verified") is True or launcher_marker)) \
+         or (skipped and (bool(left) or bool(left_launcher)))
+-    if want == "late_start":
++    if want == "watchdog_loss":   # R6: the watchdog with lost records must not publish verified cleanup
++        ok = extra["create_completed"] and bool(left) and r.returncode == 6 and launcher_receipt.get("verified") is False \
++            and not launcher_marker and not skipped and receipt.get("by") == "watchdog" and receipt.get("verified") is False \
++            and not marker
++        NOTES.append(f"{name.split()[0]} watchdog_verified={receipt.get('verified') is True} watchdog_marker={marker} "
++                     f"late_listed_after_watchdog={bool(left)}")
++    elif want == "late_start":
+         ok = extra["create_completed"] and bool(left_launcher) and r.returncode == 6 \
+             and launcher_receipt.get("verified") is False and not launcher_marker and not skipped \
+@@ -435,8 +491,70 @@
+ 
+ 
++def run_gate(pkt: Path, name: str, snippet: str, want_verified: bool):
++    """v22: the packet's exact gate, its names and record lines, one start (a real `true` or `exit 124` client through
++    create_run, or a bare pending record), then the record fault, then the gated rp_verify_cleanup as the launcher calls
++    it; the shared check asks the real daemon about a container that does not exist and finds no scratch, so its verdict
++    is the gate's alone."""
++    sh = (pkt / "box/run_m0e.sh").read_text()
++    wd_init = next((ln for ln in sh.splitlines() if ln.startswith('echo "CREATE_STATE=none"')), "")
++    names = sh[sh.index('C2B="m0e2b_'):sh.index("helper_gone() {")]
++    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
++        td = Path(td)
++        body = ("set -euo pipefail\n" f'cd "{REPO}"\nsource serving/m0_20261104_realprobe/box/rp_lib.sh\n' + gate(sh)
++                + "START=$(date +%s); HARD_END=$(( START + 120 )); STAGE_END=$(( HARD_END - 60 ))\n"
++                + f'DOCKER=(docker)\nWD_STATE="{td}/wd_state"; : > "$WD_STATE"\n' + (wd_init + "\n" if wd_init else "")
++                + f'KEEP=0; RESULTS="{td}/res"; SCRATCH="{td}/scratch_never_made"\nmkdir -p "$RESULTS"\n'
++                + "printf 'DOCKER=docker\\nRESULTS=%s\\nSCRATCH=%s\\nKEEP=0\\n' \"$RESULTS\" \"$SCRATCH\" >> \"$WD_STATE\"\n"
++                + names + snippet + "\n"
++                + 'if rp_verify_cleanup launcher; then echo VERIFY_RC=0; else echo VERIFY_RC=1; fi\n'
++                + '[[ -e "$RESULTS/.cleanup_done" ]] && echo MARKER=1 || echo MARKER=0\n'
++                + 'chmod -R u+rw "$RESULTS" "$WD_STATE" 2>/dev/null || true\n')
++        r = subprocess.run(["bash", "-c", body], capture_output=True, text=True, timeout=120)
++        rec = receipt_of(td)[0]
++    verified = "VERIFY_RC=0" in r.stdout and rec.get("verified") is True and "MARKER=1" in r.stdout
++    denied = "VERIFY_RC=1" in r.stdout and rec.get("verified") is not True and "MARKER=0" in r.stdout
++    ok = verified if want_verified else denied
++    check(name, ok and r.returncode == 0, {"rc": r.returncode, "out": r.stdout.split(), "receipt_verified": rec.get("verified"),
++                                           "err": r.stderr.strip().splitlines()[-1:] if r.stderr.strip() else []})
++
++
++def run_full(pkt: Path, name: str, *, self_kill: bool):
++    """v22 no-false-failure controls: a normal session's starts (both helpers, stage 2b's, its teardown's removal,
++    stage 3's), all resolved; then the launcher's own cleanup (N1) or, the launcher KILLed first, the watchdog's (N2)."""
++    token = secrets.token_hex(6)
++    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
++        td = Path(td)
++        bin_ = td / "bin"
++        bin_.mkdir()
++        (bin_ / "docker").write_text(WRAP)
++        (bin_ / "docker").chmod(0o755)
++        (bin_ / "df").write_text('#!/bin/bash\n[[ " $* " == *" --output=avail "* ]] && { printf " Avail\\n 250G\\n"; exit 0; }\nexec /usr/bin/df "$@"\n')
++        (bin_ / "df").chmod(0o755)
++        env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "TOKEN": token, "REAL_DOCKER": REAL, "LC_ALL": "C"}
++        env.pop("DOCKER_HOST", None)
++        r = subprocess.run(["bash", "-c", script(pkt, td, "full", self_kill=self_kill)], env=env, capture_output=True, text=True,
++                           timeout=900)
++        records = (td / "res/create_state.txt").read_text().split("\n") if (td / "res/create_state.txt").exists() else []
++        wd = watchdog(pkt, td, env, 999999999, "") if self_kill else ""
++        left = labelled(token)
++        receipt, marker = receipt_of(td)
++        for c in left:
++            subprocess.run([REAL, "rm", "-f", c], capture_output=True, timeout=30)
++        gone = not labelled(token)
++    states = [x.split(" ", 1)[0] for x in records if x]
++    head = ["none"] if 'echo "none $(date -u' in (pkt / "box/run_m0e.sh").read_text() else []   # v22's explicit record
++    ok = "STAGE_STARTED" in r.stdout and not left and receipt.get("verified") is True and marker \
++        and receipt.get("by") == ("watchdog" if self_kill else "launcher") and (self_kill or r.returncode == 0) \
++        and states == head + ["pending", "resolved"] * 4
++    check(name, ok and gone, {"rc": r.returncode, "left": len(left), "receipt_by": receipt.get("by"),
++                              "receipt_verified": receipt.get("verified"), "marker": marker, "states": states,
++                              "watchdog": [ln.split(": ", 1)[-1][:50] for ln in wd.splitlines()],
++                              "err": r.stderr.strip().splitlines()[-1:] if r.stderr.strip() else []})
++
++
+ def main() -> int:
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--packet", default=str(HERE.parent))
+-    ap.add_argument("--only", default="", help="comma-separated case ids (H1..H9, S1..S4); default: all")
++    ap.add_argument("--only", default="", help="comma-separated case ids (H1..H9, S1..S4, G0..G8, R5, R6, N1, N2); default: all")
+     a = ap.parse_args()
+     pkt = Path(a.packet).resolve()
+@@ -485,4 +603,37 @@
+         if not only or name.split(" ", 1)[0] in only:
+             run_stage(pkt, name, **kw)
++    ok1 = 'create_run "helper $C2B" true'
++    t124 = 'create_run "helper $C2B" bash -c "exit 124" || true'
++    gates = [
++        ("G0 control: one start resolved, records intact: verified", ok1, True),
++        ("G1 one record (create_state.txt) deleted after the start resolved: NOT verified", ok1 + '; rm "$RESULTS/create_state.txt"', False),
++        ("G2 one record unreadable (mode 000) after the start resolved: NOT verified", ok1 + '; chmod 000 "$RESULTS/create_state.txt"', False),
++        ("G3 both records deleted after an rc-124 start: NOT verified", t124 + '; rm "$WD_STATE" "$RESULTS/create_state.txt"', False),
++        ("G4 both records unreadable after an rc-124 start: NOT verified", t124 + '; chmod 000 "$WD_STATE" "$RESULTS/create_state.txt"', False),
++        ("G5 both records truncated to nothing after an rc-124 start: NOT verified",
++         t124 + '; : > "$WD_STATE"; : > "$RESULTS/create_state.txt"', False),
++        ("G6 both records rolled back to their resolved prefix after an rc-124 start: NOT verified",
++         ok1 + "; " + t124 + '; for f in "$WD_STATE" "$RESULTS/create_state.txt"; do head -n -2 "$f" > "$f.x"; cat "$f.x" > "$f"; rm "$f.x"; done', False),
++        ("G7 an rc-124 start followed by a forged resolved line in both records: NOT verified",
++         t124 + '; echo CREATE_STATE=resolved >> "$WD_STATE"; echo "resolved $(date -u +%Y-%m-%dT%H:%M:%SZ) helper $C2B" >> "$RESULTS/create_state.txt"', False),
++        ("G8 control: a start left pending (its launcher died meanwhile): NOT verified", 'create_state pending "helper $C2B"', False),
++    ]
++    for name, snippet, want in gates:
++        if not only or name.split(" ", 1)[0] in only:
++            run_gate(pkt, name, snippet, want)
++    rcases = [
++        ("R5 Sol's launcher path: stage 2b's start, create held 14 s past its 8-s cap, both creation records lost just before "
++         "cleanup: exit 6, receipt false, no marker; the watchdog acts and stays unverified; the late C2B is listed",
++         dict(stage="2b", delay=14.0, want="late_start", inject=LOSS)),
++        ("R6 Sol's watchdog-only path: create held 25 s, the records lost after the launcher's unverified exit: the watchdog "
++         "does not publish verified cleanup before the late container appears", dict(stage="2b", delay=25.0, want="watchdog_loss", wd_loss=True)),
++    ]
++    for name, kw in rcases:
++        if not only or name.split(" ", 1)[0] in only:
++            run_stage(pkt, name, **kw)
++    for name, kill in (("N1 no false failure: a normal session's starts all resolved: exit 0, verified, marker, nothing left", False),
++                       ("N2 no false failure, watchdog path: as N1, the launcher KILLed before its cleanup: the watchdog verifies", True)):
++        if not only or name.split(" ", 1)[0] in only:
++            run_full(pkt, name, self_kill=kill)
+     n = sum(RESULTS)
+     print(f"M0E_HELPER_CLEANUP_TESTS {n}/{len(RESULTS)} OK" + (f" failed={','.join(FAILED)}" if FAILED else "")
