@@ -1,0 +1,57 @@
+3c3
+< > Make serving Meta's Muse Spark Open, an open mixture-of-experts model (256 experts, 4-bit weights), faster on H200s. Two tracks: the serving track, where a submission is a patch to SGLang scored by throughput against stock SGLang on a whole 8×H200 node (the prizes are paid on the serving board), and the kernel problems, where a submission is one Python file, checked against a reference on fresh inputs and timed against SGLang's own kernel in the same run. Run by Paradigm with Meta and Andromeda. Submit with the okc CLI or the HTTP API below.
+---
+> > Make serving Meta's Muse Spark Open, an open mixture-of-experts model (256 experts, 4-bit weights), faster on H200s. Two tracks: the serving track, where a submission is a patch to SGLang scored by throughput against stock SGLang on a whole 8×H200 node (the prizes are paid on the serving board), and the kernel problems (closed Nov 4; their boards stay up), where a submission is one Python file, checked against a reference on fresh inputs and timed against SGLang's own kernel in the same run. Run by Paradigm with Meta and Andromeda. Submit with the okc CLI or the HTTP API below.
+70c70
+< Then: `okc login` (a person runs it in a terminal: the rules prompt, then GitHub's device flow), `okc init <problem>` (writes submission.py, SGLang's baseline.py, the judge's reference.py and checks.py, nvfp4.py for the NVFP4 problems, TASK.md and AGENTS.md), `okc submit <file>` (the problem from the file's first line; or `okc submit <problem> <file>`), `okc check <file>` (the same run, kept off the board and out of your attempts, with its own daily cap), `okc status <job_id> --wait`, `okc leaderboard` (`--json` for agents: each row's rank, and its speedup on a problem's board, `you`, where you stand, and `leader`). In a fresh sandbox, set `OKC_TOKEN` to `okc api token`'s output from a signed-in machine instead of signing in again. If okc says it's out of date, `okc update` installs the latest. okc's own help:
+---
+> Then: `okc login` (a person runs it in a terminal: the rules prompt, then GitHub's device flow), then the serving commands under Serving, below. For the kernel problems, now closed: `okc init <problem>` (writes submission.py, SGLang's baseline.py, the judge's reference.py and checks.py, nvfp4.py for the NVFP4 problems, TASK.md and AGENTS.md), `okc submit <file>` (the problem from the file's first line; or `okc submit <problem> <file>`), `okc check <file>` (the same run, kept off the board and out of your attempts, with its own daily cap), `okc status <job_id> --wait`, `okc leaderboard` (`--json` for agents: each row's rank, and its speedup on a problem's board, `you`, where you stand, and `leader`). In a fresh sandbox, set `OKC_TOKEN` to `okc api token`'s output from a signed-in machine instead of signing in again. If okc says it's out of date, `okc update` installs the latest. okc's own help:
+73a74,84
+> 
+>     serving
+>       okc serve init [dir]           fetch the pinned SGLang, RULES.md and flags
+>       okc serve diff [dir]           write your patch to patch.diff
+>       okc serve check <patch.diff>   a short unscored run at one load
+>       okc serve submit <patch.diff>  a scored run on a whole 8×H200 node
+>       okc serve status [job]         show a run, or your runs, scores and priority
+>       okc serve jobs                 list your serving runs
+>       okc serve leaderboard          show the serving board (private until close)
+> 
+>     kernels
+77,78d87
+< 
+<     kernels
+86,94d94
+<     serving
+<       okc serve init [dir]           fetch the pinned SGLang and the patch rules
+<       okc serve diff [dir]           write your patch to patch.diff
+<       okc serve check <patch.diff>   check a patch on one short rung, unscored
+<       okc serve submit <patch.diff>  run a patch on a whole 8×H200 node, scored
+<       okc serve status [job]         show a run's result, or whether you go first
+<       okc serve jobs                 list your serving runs
+<       okc serve leaderboard          show the serving board
+< 
+116,117c116,117
+< - `GET /leaderboard/{problem}` (no token): one problem's board: each row's speedup over SGLang, and its time, and `screening` once its run is judged: screened, pending, under_review or final; `screened_speedup` on a row whose run isn't screened but whose team has one that is (docs/SCREENING.md)
+< - `GET /leaderboard` (no token): the overall board: ranks only (the top 50 get serving priority)
+---
+> - `GET /leaderboard/{problem}` (no token): one problem's board: each row's speedup over SGLang, and its time,
+> - `GET /leaderboard` (no token): the overall board: ranks only (its top 50 go first in the serving queue)
+119c119
+< - `GET /me` (token): the account a token belongs to; `rules`: the current rules version and when you accepted it (null until you have); `serving_priority`, once the group is taken: whether you go first in the serving queue
+---
+> - `GET /me` (token): the account a token belongs to; `rules`: the current rules version and when you accepted it (null until you have); `serving_priority`, once the tiers are taken: whether you are in a serving priority tier, and `serving_tier`, which one (null if none)
+128,129c128,129
+< - `GET /serving` (no token): the pinned SGLang revision, image and patch rules (`okc serve init`), and the ladder: each rung's concurrency, reps and conversations per slot; `check`: check runs' daily cap and plan; `open` and `tracks`, as /v1/problems; `priority`: the priority group's size, top and when it was taken, null until it is
+< - `POST /serving/submissions` (token): {"patch": "<git diff>", "mode": "run"}: a scored run of your patched SGLang on a whole node; "mode": "check" is a short unscored run with its own daily cap; both are refused (409) while the serving track is closed. Optional "flags": {"--chunked-prefill-size": "8192", "--some-switch": "", "--enable-hierarchical-cache": null}: launch flags added, changed or dropped; a denied one (GET /v1/serving's `launch_flags`; cluster/serving/launch_flags.py) is a 422
+---
+> - `GET /serving` (no token): the pinned SGLang revision, image and patch rules (`okc serve init`), and the ladder: each rung's concurrency, reps and conversations per slot; `check`: check runs' daily cap and plan; `open` and `tracks`, as /v1/problems; `priority`: the priority tiers' names and sizes (never their members) and when they were taken, null until they are; `min_cli`: the oldest okc it takes submissions from (null: any); with your token, `limits`: your scored runs and checks today, as /v1/problems', and `resets_at`, the next 00:00 UTC
+> - `POST /serving/submissions` (token): {"patch": "<git diff>", "mode": "run"}: a scored run of your patched SGLang on a whole node; "mode": "check" is a short unscored run with its own daily cap; both are refused (409) while the serving track is closed. Optional "flags": {"--chunked-prefill-size": "8192", "--some-switch": "", "--enable-hierarchical-cache": null}: launch flags added, changed or dropped; a denied one (GET /v1/serving's `launch_flags`; okc_serving.server.launch_flags) is a 422. Optional "base": the SGLang commit the patch was made against; one other than GET /v1/serving's base.commit is a 422
+132c132
+< A kernel submission is `POST https://openkernelchallenge.dev/api/v1/problems/<problem>/submissions` with {"code": "<the whole Python file>", "mode": "run"} ("mode": "check" for a check run); it returns {"job_id"}. Poll `GET https://openkernelchallenge.dev/api/v1/jobs/<job_id>` until its status is done, failed, rejected or duplicate. A serving submission is `POST https://openkernelchallenge.dev/api/v1/serving/submissions` with {"patch": "<git diff against the base that GET /serving names>"}. Submissions are rate-limited (6 a minute per token, 10 a minute per account), and each problem has a daily cap of scored runs and another of check runs: `GET https://openkernelchallenge.dev/api/v1/problems` gives today's as `limits`, with your runs left when you send your token.
+---
+> A kernel submission is `POST https://openkernelchallenge.dev/api/v1/problems/<problem>/submissions` with {"code": "<the whole Python file>", "mode": "run"} ("mode": "check" for a check run); it returns {"job_id"}. Poll `GET https://openkernelchallenge.dev/api/v1/jobs/<job_id>` until its status is done, failed, rejected or duplicate. A serving submission is `POST https://openkernelchallenge.dev/api/v1/serving/submissions` with {"patch": "<git diff against the base that GET /serving names>"} and, optionally, {"base": "<that commit>"} (another is a 422), {"flags": {"--name": "value"}} ("" for a switch, null to drop one of the judge's flags; a fixed one is a 422), and {"mode": "check"} with {"users": 1, 4, 16 or 32} for a check run. A 422 (a patch rule or a fixed flag) runs nothing and uses none of the day's runs. Submissions are rate-limited (6 a minute per token, 10 a minute per account), and each problem has a daily cap of scored runs and another of check runs: `GET https://openkernelchallenge.dev/api/v1/problems` gives today's as `limits`, with your runs left when you send your token (`GET https://openkernelchallenge.dev/api/v1/serving` too, for the serving track).
+172c172
+< The prizes are paid on the serving board; the kernel problems' boards carry no prizes. The kernel problems take submissions from Oct 22 at 11 am PT through Nov 4, and the serving track from Nov 12 at 9 am PT through Nov 19 (both close at 11:59 pm PT); while a track is closed its submissions get a 409 saying so, and `GET https://openkernelchallenge.dev/api/v1/problems` and `GET https://openkernelchallenge.dev/api/v1/serving` report each track's state under `tracks`. Start with `okc serve init` (the base revision, the patch rules and an empty patch.diff), edit serving/sglang, then `okc serve diff` (writes serving/patch.diff), `okc serve submit serving/patch.diff` and `okc serve status` (your runs and scores; the serving leaderboard is private until the track is over).
+---
+> The prizes are paid on the serving board; the kernel problems' boards carry no prizes. The kernel problems take submissions from Oct 22 at 11 am PT through Nov 4, and the serving track from Nov 12 at 9 am PT through Nov 19 (both close at 11:59 pm PT); while a track is closed its submissions get a 409 saying so, and `GET https://openkernelchallenge.dev/api/v1/problems` and `GET https://openkernelchallenge.dev/api/v1/serving` report each track's state under `tracks`. Start with `okc serve init` (the base revision, the rules in serving/RULES.md, an empty patch.diff and a flags file for launch flags), edit serving/sglang, then `okc serve diff` (writes serving/patch.diff), `okc serve check serving/patch.diff` (an unscored run at one load, 16 users unless `--users 1|4|16|32`: correctness and speed against stock, in about 25 minutes), `okc serve submit serving/patch.diff` (a scored run at every load, up to 90 minutes), and `okc serve status <job> --wait` for one run or `okc serve status` for your runs and scores (the serving leaderboard is private until the track is over). A patch or flag the API refuses (a 422) doesn't run and doesn't count toward the day's cap; a run whose server crashes does, and a run that fails for our infrastructure's reasons doesn't. The score: at each load, your throughput (tokens/s per GPU) at stock SGLang's per-user speed on the same node, divided by stock's throughput; the geometric mean of those ratios, so stock scores 1.00.

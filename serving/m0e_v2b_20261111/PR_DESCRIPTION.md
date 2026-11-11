@@ -1,0 +1,138 @@
+<!-- Draft, 2026-11-11, for patch md5 5714677bf872f1dbeb86b27713df7aa3 (serving/m0e_v2b_20261111/patch.diff, base SGLang
+297e54fd = v0.5.23). Not submitted. Not part of the patch. -->
+
+## Motivation
+
+On SM90 with `--moe-runner-backend marlin`, Muse Spark Open's NVFP4 routed experts run on stock Marlin, followed by a
+separate post-expert norm and top-8 weighted sum (`layers/muse_spark/muse_spark_fp4_moe.py`, the Triton finalize in
+`kernels/ops/moe/muse_spark_post_expert_finalize_triton.py`).
+
+This PR adds a fused path for one EP rank (32 local experts): an SM90 WGMMA NVFP4 W4A16 kernel that runs GEMM1, SiLU,
+GEMM2, the weight-first post-expert norm and the top-8 weighted sum in one cooperative launch.
+- **Numerics:** the same precision as stock at every step. BF16 x BF16 products accumulate in FP32; completed gate/up,
+  SiLU-product and down outputs are rounded to BF16 where Marlin rounds them (including Marlin's first rounding at its
+  own accumulator scale); the norm, the route weights and the slot sum stay FP32 with one final BF16 rounding. The SiLU
+  uses the same fast exp / divide approximations that stock's `silu_and_mul` gets from `--use_fast_math`. What differs
+  is FP32 summation order (the K permutation inside a stage, the stream-K split and its fixed-order merge) and one FP32
+  multiply's association in the finalize. Outputs are therefore close to stock, not bitwise equal.
+- **Lossless weights:** the codes and FP8 block scales are only permuted into one bank per layer, never requantized. An
+  independent inverse proves the repack byte-exact at load and again after the load-time checks.
+- **Load-time checks:** every layer is checked against an FP64 reference before it uses the fused path. A layer that
+  fails keeps stock Marlin.
+
+## Modifications
+
+- **`srt/layers/moe/muse_spark_wgs/`, a new package:**
+  - `csrc/`: the kernel in four `.cuh` / `.cu` parts plus the C++ declaration (`wgs_api.h`). `build.py` joins them into
+    one source and compiles it with torch's `load_inline`.
+  - `build.py`: source assembly; one define tuple per layer scale format (LUT, PRMT, SC6); the build runs in a child
+    process under a 1,200-s deadline, then the module is imported; extension names carry a hash of the CUDA text.
+  - `packing.py`: the bank layout and its independent inverse. The inverse proves the repack is a lossless bijection of
+    the native bytes; it does not prove the GPU reads that layout correctly (only the arithmetic checks test that).
+  - `runner.py`: the forward, in chunks of at most 384 tokens on a shared scratch. It refuses to run if the layer's bank
+    buffers were replaced after admission (a device move or offload is not supported).
+  - `selftest.py`: the load-time checks (below). `admission.py`: preconditions, the fault policy, orchestration, and one
+    summary log line per rank.
+- **`srt/layers/muse_spark/muse_spark_nvfp4_moe.py`:** the Marlin branch tries the fused path first (an import or
+  preparation failure keeps stock; detected damage stops loading); the online-update rule below.
+- **`srt/layers/muse_spark/muse_spark_fp4_moe.py`:** `fast_moe` dispatch in `_forward_marlin`, and a count of Marlin
+  experts layers for the summary line.
+- **`srt/environ.py`:** `SGLANG_ENABLE_MUSE_SPARK_FAST_MOE` (default on; `0` disables the path).
+
+**Where it runs.** CUDA only, compute capability 9.0 (ROCm reports gfx90a as 9.0 too and is refused before any
+attempt), Muse Spark's NVFP4 experts at their native shapes, EP with a contiguous expert block per rank, and no server
+mode that can run two MoE forwards at once (two-batch overlap, single-batch overlap, PD multiplexing). Everything else,
+including Blackwell's TRT-LLM path, other models and other quantization methods, is untouched.
+
+**One build per scale format.** The same compiled kernel serves every token count. Two schedule heuristics are kept
+from the upstream kernel this code derives from (`keell0renz/muse-open-kernel-challenge`, `kernels/muse_moe_w4a16.py`
+at commit 34352903): weight-ring pacing at `p.M <= 64` tokens, and per-stage cost tables that decide where stream-K
+splits the work, which upstream fitted at 96..256 tokens per launch. Both are copied unchanged and are not refitted
+here. They change the schedule and the FP32 grouping, never which work is done.
+
+**Weight lifecycle and online weight updates.**
+- The banks, the derived global scales and the norm weight are non-persistent buffers of the experts layer. The
+  checkpoint-layout parameters are freed after packing, as stock frees them after its Marlin repack. GPU memory per
+  GPU: one shared scratch of 164,685,344 B; SC6 banks are 25,165,824 B per layer smaller than Marlin's repack, other
+  formats the same size (source arithmetic, not a measured whole-server figure).
+- **Online weight updates are refused only where the fused path can run, and every rank decides alike.** SGLang
+  requires such refusals to be rank-uniform (`_unsupported_derived_weight_cache_error`, `weight_updater.py`). Admission
+  is per rank (a self-test, build, import or EP-context read can fail on one rank only), so the policy is decided
+  before it, in the hook, from facts every rank shares:
+  - `_fast_moe_eligible`: the switch, CUDA and not HIP, compute capability 9.0, the NVFP4 group size, and the layer's
+    configured geometry and EP size (gated, BF16, 32 local experts of at least 64, 4096 / 4096, top-8). It reads no
+    tensor, no runtime context and no admission result;
+  - an eligible layer gets `_derived_weight_cache_error` before admission, and nothing later changes it: a layer that
+    falls back on its own rank keeps it;
+  - admission's checks imply eligibility; a fused layer the policy calls ineligible fails loading;
+  - `restore_weights_before_loading` refuses on a marked layer and runs stock's restore on any other. This also covers
+    update sessions: `begin_weight_update` restores without asking the update guard.
+  Setups the fused path cannot take (other GPUs, ROCm, EP1, other shapes, switch off) keep stock's update behaviour
+  exactly. Conservative by design: Muse at EP8 with two-batch overlap, single-batch overlap or PD multiplexing also
+  refuses (the fused path never runs there; server modes are runtime context, which the policy does not read). Stock's
+  own Marlin path frees the checkpoint-layout names after its repack, so loading checkpoint-named expert weights into
+  a Marlin layer fails in stock too; re-admitting fused layers after an update would add a lifecycle the stock Marlin
+  path does not have, so this PR refuses instead.
+
+**Load-time checks, per layer** (details in the design note):
+- preconditions (above); the inverse repack, before and after the kernel runs;
+- a norm known answer against stock's own finalize (the Triton kernel);
+- exact zeros for rows without local routes, at T = 8 and T = 40;
+- per-expert block gates on a 1,024-token isolation batch (signed bias and excess against an FP64 reference), run as
+  32 runner calls of one expert's 32 rows and as one call (384 + 384 + 256), both with the bounds (0.130, 2.70e-3);
+- once per build and process, a loose mixed-route check: T = 784 (384 + 384 + 16), rows with 0 to 3 local routes, and a
+  threshold of 2^-4. A failed check is never repeated: later layers of that build keep stock, with the reason.
+
+**Faults:** a failed check keeps stock for that layer; a build or load failure or the startup deadline keeps every later
+layer stock; detected memory damage, or a CUDA error raised as `torch.AcceleratorError`, stops loading; a device hang
+during load exits the process after the deadline plus 300 s. The kernel's waits have no timeout: the cooperative launch
+guarantees that every CTA is resident, and a hang after load is bounded by SGLang's `--watchdog-timeout`.
+
+**License:** the derived files carry Apache-2.0 derivation notices pointing at the package's `__init__.py`, which names
+the upstream file and commit, states the changes, and keeps the upstream NOTICE's attribution notices that pertain to
+this code (Apache-2.0 section 4(d) lets a derivative leave out the ones that do not; the others cover upstream kernels
+this PR does not contain).
+
+## Accuracy Tests
+
+- **CPU, outside this diff:** 111 fixtures. They cover packing round trips and mutants; statistics equal to the
+  reference definitions; fault injection and the once-per-build mixed check; the weight lifecycle; online updates
+  through SGLang's real update guard on stock-only, mixed and all-fast layer sets and 14 kinds of simulated rank, each
+  local failure paired with a healthy rank of the same model; the ROCm refusal. A CPU dry run with a stand-in kernel checks the load-time launch order. Negative controls (mutants of
+  each new rule, and the previous version) must fail them, and do.
+- **Where the tests go:** registered tests belong under `test/registered/`, which this change does not touch. A
+  companion PR with registered tests is planned; its GPU cases need an SM90 GPU and have not been run.
+- **Blind spots of the load-time checks:** an error confined to one row; balanced one-step errors; token widths not run
+  at load; anything the kernel and the FP64 reference get wrong in the same way. Listed in `selftest.py`.
+- **Real weights, one H200:** not yet run on these bytes. The compiled CUDA and C++ input of this version is
+  byte-identical to the previous version's (same sha256, same extension names), and that version passed on the real
+  checkpoint: 20 of 20 held-out (layer, EP rank) items took the fused path, 200 of 200 planted block defects and 60 of
+  60 mixed-route mutants were caught, clean statistics at most 0.61 of the bounds. This version changes host code only,
+  so that run is the closest evidence; it is not a run of these bytes.
+- **End-to-end agreement with stock at serving scale:** not measured yet.
+
+## Speed Tests and Profiling
+
+- **Pending:** a full TP8 / EP8 serving run with TTFT at each load, and a startup and memory measurement over 60 layers
+  and 8 ranks.
+- **Startup per rank:** one cold build of the SC6 library took 53.0 s on one H200 in the v0.5.23 image; admission took
+  0.5 to 2.9 s per layer on 20 real-weight items (previous version, same compiled kernel).
+
+## Checklist
+
+- [x] Format code according to pre-commit, for the changed files: ruff (F401, F821, F823, UP037), ruff-format and isort
+  pass. codespell reports `ue` (a variable in `csrc/wgs_pipeline.cuh`, three times): renaming it would change the
+  compiled CUDA text, so the upstream PR would add `ue` to `.codespellrc`'s `ignore-words-list` (a repository-root
+  file). clang-format is disabled in the CUDA bodies by the line `build.py` uses as its header delimiter; it flags
+  only the header comments above it.
+- [ ] Add unit tests (companion PR; CPU fixtures exist outside the diff).
+- [ ] Update documentation.
+- [ ] Provide accuracy and speed benchmark results (pending, above).
+- [x] Follow the SGLang code style guidance for the new Python: files under 2k lines, keyword arguments, no new
+  dataclasses. Deviations: module-level registries for the shared scratch, the build latch, the mixed-check states and
+  the summary ledger.
+
+**Later work** (each changes GPU code or build inputs, so each needs the GPU checks again):
+- remove the layout-preserving unused fields and assignments in the CUDA (kept so the compiled kernel stays identical);
+- move the CUDA to `kernels/jit/csrc/muse_spark/` and the build to `sglang.kernels.jit.load_jit`;
+- refit the cost tables at serving widths, if measurements call for it.
