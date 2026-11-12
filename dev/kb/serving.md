@@ -408,3 +408,8 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - v2 -> v2b -> v2c, host-only, kernel bytes identical (device proof 17/17): online updates keep working where the fast path can never run; the update policy is decided once from config/env facts only, so it is identical on every rank by construction (v2 failed on local-failure divergence, v2b on a per-device SM90 fact); ROCm guard; attribution trimmed to Apache section 4; ruff fix. Cost: with the switch on, Muse NVFP4 EP8 refuses updates on any GPU (SGLANG_ENABLE_MUSE_SPARK_FAST_MOE=0 allows them).
 - v23 box job (v22 re-pinned): STAGE 2 PASS, STAGE 3 PASS, 12.53 GPU-min; all 20 stage 3 records identical to 79ee7d9d's run.
 - Lessons: "uniform across ranks" must mean uniform by construction (config/env only), not "uniform when nothing fails"; any per-device or per-process fact breaks it. okc CLI: the API's min_cli (0.8.0) can be ahead of the latest release (0.7.2): re-run okc update before every check.
+
+## 2026-11-12: companion GPU tests on v2c's bytes PASS (ev4)
+
+- Evidence job ev4 (report-only, v23 harness): cpu 72/0/0, gpu 141/0/0 (LUT, PRMT, SC6 47 each, cold builds), negative control (one E2M1 decode line flipping the sign of 2 of 8 codes) 14 passed / 33 failed = CAUGHT, as pre-registered. 7.43 GPU-min.
+- The memory half was split off after three FIX FIRST rounds on its scorer (ev1-ev3): reconciling summary peaks with per-item records kept admitting new contradictions. Lesson: a report-only scorer that re-checks derived summaries invites endless edge cases; derive the summary from raw records, or let the judge's own verdict answer the question.
