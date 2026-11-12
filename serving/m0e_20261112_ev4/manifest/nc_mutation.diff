@@ -1,0 +1,13 @@
+diff --git a/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_common.cuh b/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_common.cuh
+index 499168c..7ec4fe5 100644
+--- a/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_common.cuh
++++ b/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_common.cuh
+@@ -149,7 +149,7 @@ __device__ __forceinline__ int ld_acquire(const int* p) {
+ // r2 = rotl 10, r3 = word << 6 (6 bits) | rotl 14 (the two e1 bits); 7 ALU + 2 IMAD.SHL per 8 weights.
+ __device__ __forceinline__ void dq4(uint32_t q, uint32_t& r0, uint32_t& r1, uint32_t& r2, uint32_t& r3) {
+   constexpr uint32_t M = 0x81C081C0u;
+-  r0 = q & M;
++  r0 = (q & M) ^ 0x80008000u;  // ev1 negative control (never shipped): 2 of every 8 E2M1 codes decode with the wrong sign
+   // The next two values are overwritten below. They stay because removing them changes nvcc 13.0's instruction
+   // schedule of the whole kernel (same instruction count, different order); this cleanup keeps the compiled code.
+   r1 = __funnelshift_r(q, q, 6) & M;
