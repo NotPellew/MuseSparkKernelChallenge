@@ -1,0 +1,148 @@
+[
+  {
+    "case": "baseline",
+    "status": "COMPLETE",
+    "reasons": [],
+    "persistent": {
+      "stock": 54358179840,
+      "patched": 53012915744,
+      "delta": -1345264096,
+      "judged": "WITHIN"
+    }
+  },
+  {
+    "case": "empty capture inventories",
+    "status": "INCOMPLETE",
+    "reasons": [
+      "stock: captures are not the pre-registered 94 (phase, T) in order (0 recorded)",
+      "patched: captures are not the pre-registered 94 (phase, T) in order (0 recorded)"
+    ],
+    "persistent": {
+      "stock": 54358179840,
+      "patched": 53012915744,
+      "delta": -1345264096,
+      "judged": "WITHIN"
+    }
+  },
+  {
+    "case": "missing devices",
+    "status": "INCOMPLETE",
+    "reasons": [
+      "stock: device record missing or not an H200 ([9, 0], total): None",
+      "patched: device record missing or not an H200 ([9, 0], total): None"
+    ],
+    "persistent": {
+      "stock": 54358179840,
+      "patched": 53012915744,
+      "delta": -1345264096,
+      "judged": "WITHIN"
+    }
+  },
+  {
+    "case": "missing persistent bytes",
+    "status": "INCOMPLETE",
+    "reasons": [
+      "patched: layers_bytes_after_P2 None is not the per-layer held bytes' sum 52848230400"
+    ],
+    "persistent": {
+      "stock": 54358179840,
+      "patched": null,
+      "delta": null,
+      "judged": null
+    }
+  },
+  {
+    "case": "NVML peak smaller than current",
+    "status": "INCOMPLETE",
+    "reasons": [
+      "patched: phase P2: keys ['nvml_max'] differ from the recorded set"
+    ],
+    "persistent": {
+      "stock": 54358179840,
+      "patched": 53012915744,
+      "delta": -1345264096,
+      "judged": "WITHIN"
+    }
+  },
+  {
+    "case": "nonfinite list contradicts all=true",
+    "status": "INCOMPLETE",
+    "reasons": [
+      "patched: finite record missing or contradictory (want all true, no nonfinite entry, 189 checks): {'all': True, 'nonfinite': ['graph_prefill_16384']}"
+    ],
+    "persistent": {
+      "stock": 54358179840,
+      "patched": 53012915744,
+      "delta": -1345264096,
+      "judged": "WITHIN"
+    }
+  },
+  {
+    "case": "P3 null instead of an object",
+    "status": "INCOMPLETE",
+    "reasons": [
+      "patched: phase P3 missing or not an object",
+      "P3.allocated: missing or not an integer in an arm's record",
+      "P3.reserved: missing or not an integer in an arm's record",
+      "P3.max_allocated: missing or not an integer in an arm's record",
+      "P3.max_reserved: missing or not an integer in an arm's record",
+      "P3.nvml_used_now: missing or not an integer in an arm's record",
+      "P3.nvml_sampled_max: missing or not an integer in an arm's record"
+    ],
+    "persistent": {
+      "stock": 54358179840,
+      "patched": 53012915744,
+      "delta": -1345264096,
+      "judged": "WITHIN"
+    }
+  },
+  {
+    "case": "fallback without NVML or any samples",
+    "status": "INCOMPLETE",
+    "reasons": [
+      "stock: sampler source 'torch.cuda.mem_get_info (pynvml unavailable: ImportError)' / interval 0.05: want nvml at 0.05 s",
+      "stock: phase P1: sampler health (failed samples 0, samples 0)",
+      "stock: phase P2: sampler health (failed samples 0, samples 0)",
+      "stock: phase P3: sampler health (failed samples 0, samples 0)",
+      "stock: phase P4: sampler health (failed samples 0, samples 0)",
+      "patched: sampler source 'torch.cuda.mem_get_info (pynvml unavailable: ImportError)' / interval 0.05: want nvml at 0.05 s",
+      "patched: phase P1: sampler health (failed samples 0, samples 0)",
+      "patched: phase P2: sampler health (failed samples 0, samples 0)",
+      "patched: phase P3: sampler health (failed samples 0, samples 0)",
+      "patched: phase P4: sampler health (failed samples 0, samples 0)"
+    ],
+    "persistent": {
+      "stock": 54358179840,
+      "patched": 53012915744,
+      "delta": -1345264096,
+      "judged": "WITHIN"
+    }
+  },
+  {
+    "case": "real sampler with modeled 10ms external allocation pulse",
+    "timeline_bytes": [
+      [
+        0,
+        100
+      ],
+      [
+        0.01,
+        5000000100
+      ],
+      [
+        0.02,
+        100
+      ]
+    ],
+    "true_modeled_peak": 5000000100,
+    "recorded": {
+      "P2": {
+        "max": 100,
+        "min": 100,
+        "samples": 2,
+        "errors": 0,
+        "procs_max": 1
+      }
+    }
+  }
+]
