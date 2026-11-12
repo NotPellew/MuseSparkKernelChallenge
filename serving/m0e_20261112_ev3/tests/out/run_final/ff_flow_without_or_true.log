@@ -1,0 +1,7 @@
+OK   D1 all steps pass: companion setup, cpu, gpu, nc, teardown, handoff, memory, cleanup, verdicts  [['comp_setup', 'comp_run cpu', 'comp_run gpu', 'comp_run nc', 'comp_teardown', 'mem_handoff_ok', 'mem_run', 'final_cleanup', 'final_verdicts', 'END']]
+OK   D2 the companion container or its identity fails: no pytest run, not_run recorded, teardown, then Part 2 still runs  [['comp_setup', 'comp_not_run', 'comp_teardown', 'mem_handoff_ok', 'mem_run', 'final_cleanup', 'final_verdicts', 'END']]
+FAIL D3 every pytest run returns 1 (a FAIL is a result, not a stop): all three still run, Part 2 still runs  [['comp_setup', 'comp_run cpu', 'RC 1']]
+OK   D4 the handoff refuses (companion container not verified gone or GPU busy): no memory container, not_run recorded  [['comp_setup', 'comp_run cpu', 'comp_run gpu', 'comp_run nc', 'comp_teardown', 'mem_handoff_ok', 'mem_not_run', 'final_cleanup', 'final_verdicts', 'END']]
+OK   D5 both fail: nothing runs in either container; cleanup and verdicts still run  [['comp_setup', 'comp_not_run', 'comp_teardown', 'mem_handoff_ok', 'mem_not_run', 'final_cleanup', 'final_verdicts', 'END']]
+OK   D6 source: flow.sh names no gate between the parts (no PASS / verdict variable read before mem_run)
+EV1_FLOW_DRYRUN 5/6 OK
