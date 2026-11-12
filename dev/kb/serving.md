@@ -413,3 +413,9 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 
 - Evidence job ev4 (report-only, v23 harness): cpu 72/0/0, gpu 141/0/0 (LUT, PRMT, SC6 47 each, cold builds), negative control (one E2M1 decode line flipping the sign of 2 of 8 codes) 14 passed / 33 failed = CAUGHT, as pre-registered. 7.43 GPU-min.
 - The memory half was split off after three FIX FIRST rounds on its scorer (ev1-ev3): reconciling summary peaks with per-item records kept admitting new contradictions. Lesson: a report-only scorer that re-checks derived summaries invites endless edge cases; derive the summary from raw records, or let the judge's own verdict answer the question.
+
+## 2026-11-12: first scored serving run, v2c (75f5bab8): PASSED, 1.0988x
+
+- Job 8439879335a2402c (submitted 20:19Z, ran 22:41:01-23:27:24Z on an 8xH200 node). Score 1.0988x = frontier over c1 1.178, c4 1.125, c32 1.070; c16 (1.028) EXCLUDED: later-turn p90 TTFT 1.14 s > 2x stock's 0.34 s. Correctness and later-turn agreement passed at every rung; 220 tokens; gpu_memory over_stock 0 GB.
+- KEY FINDING (MEASURED, judge's launch_settings.derived): weight memory 82.16 GB/GPU vs stock 69.85 (+12.3 GB); SGLang then sizes the KV pool smaller (28.51 vs 37.64 GB; token capacity 1.20 M vs 1.89 M, -36 %). Total stays at the mem-fraction, so the +2 GB rule passes, but the smaller KV pool is a likely cause of the c16/c32 later-turn TTFT and of the small gains at high concurrency. Hypothesis (CLAIMED): freed original weights stay in torch's caching allocator after repack (no empty_cache before SGLang measures post-load memory), or the originals are not fully freed. This contradicts the audits' "-1.35 GB" estimate, which counted tensor bytes, not what SGLang measures.
+- The returned startup log (truncated at 'first request', 310 lines) shows no [fast-moe] lines, so the fast-layer count is unverified here; the c1 +17.8 % suggests the fast path ran.
