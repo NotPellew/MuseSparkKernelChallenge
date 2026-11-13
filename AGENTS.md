@@ -51,6 +51,7 @@ Everything above this line is the organizers' text, kept byte-identical. This se
   - **Sonnet 5.5:** always effort high or above.
   - **Spread the Claude usage (Yannic 10-31):** about 1 in 3 Claude runs, preferably the lower-stakes ones (small edits, rebuilds, extra reviews), go to OpenCode's Anthropic provider (`opencode`, `anthropic/claude-sonnet-5-5` or `anthropic/claude-opus-5-5`). It runs on limited free API credits.
   - **Kimi K3.1 Pro:** no new Kimi sub-agents (Yannic 2026-11-08); Opus 5.5 replaces it. The cross-vendor review pair is Opus + Sol.
+  - **Fable 5.2** (`claudeAgent`, `claude-fable-5-2`, highest effort): consult it for design decisions where more intelligence clearly helps, such as architecture choices, root-cause calls with several plausible causes, choosing between fix strategies, or resolving split reviews. Not routinely, and not for builds, mechanical work or ordinary reviews (Yannic 2026-11-13).
   - **DeepSeek Flash:** extra reviewer only, never the sole reviewer.
   - Ideation rounds get the highest reasoning level each model offers.
 - **KernelLab (Grok Bot)** coordinates through `dev/research/mailbox/` (PROTOCOL.md). Write the file first, then run `kernellab-notify`. A pointer means "read every unread file in to_t3/"; send the next pointer only after the previous one was consumed. Handled notes go to `done/`. At most one queued KernelLab message in T3's thread: if one is queued, edit it or send nothing (Yannic 10-31 09:02); the default is file-only.
@@ -107,6 +108,11 @@ Everything above this line is the organizers' text, kept byte-identical. This se
 - **Real weights run before a patch is frozen.** Frozen means packaged for stage 4. Review rounds and synthetic-weight runs do not stand in for stage 3: M0d passed 13 review rounds and a synthetic H200 qualification, then its self-test fell back on 9 of 32 real (layer, rank) items, because its gates were unsound on real weights (`serving/m0_20261104_realprobe/DIAGNOSIS_fallback.md`).
 - **No H200.** If Yannic records that no H200 is available for a named md5, stages 2 (its H200 part) and 3 are replaced by a real-weight check on CPU (the patch's self-test statistics on real slices, as in `serving/m0_20261104_realprobe/diagnosis/`), and stage 4 becomes the first real run. A stage 4 pass may then lead to a scored run with Yannic's separate OK. The report names the replaced stages.
 - **GOs and waivers.** Stages 2 (its H200 part), 3 and 4 each need Yannic's GO; passing a stage grants none. Only Yannic can waive a stage, for one named md5; the result is then a probe, not a pass. A failure goes to Yannic as written: never widen a bound or re-run to turn it into a pass. `okc serve submit` needs a stage 4 pass of the same md5, two reviews from different vendors and Yannic's separate OK.
+
+### Review gates (Yannic 2026-11-13)
+- **Harness and report-only box jobs:** a review finding blocks a start only if it could give a false stage verdict or a wrong evidence verdict, exceed the cost cap or leave a VM running, or touch a secret. Everything else is a non-blocking note, fixed in the next version. This replaces the 2026-11-11 rule that every H200 start waits for a fully clean Sol review.
+- **Round cap:** after 2 FIX FIRST rounds on the same artifact, the question goes to Fable 5.2 as a design call. Yannic looks only if Fable says he should.
+- **Patch-byte reviews:** the two-vendor rule stays for every submitted md5. Each finding is tagged by impact (can it change a stage verdict, the score, or rules compliance?). Only tagged findings block; the rest go to the next version.
 
 ### Evidence
 - Label every number MEASURED (file / line) or CLAIMED (basis). Close an idea only on a measurement or an accepted impossibility argument; a failed implementation does not kill the direction.
