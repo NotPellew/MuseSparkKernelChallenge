@@ -1,0 +1,613 @@
+# v24 (m0e_20261113_v24) -> v25 (m0e_20261113_v25): v24 plus the memory report's raw-snapshot consistency fix (Sol's v24 QA,
+# B1). Each changed file against v24's (its packet path read as v25's); every added file by md5.
+# REMOVED tools/prereg_v24_section0.md
+# REMOVED tools/repin_v24.py
+# REMOVED tools/run_tests_v24.sh
+# REMOVED tools/seal_v24.py
+# ADDED tools/prereg_v25_section0.md md5 7e74aa112dd4d63f8105f4e43f0f40e0
+# ADDED tools/repin_v25.py md5 09da85baabfa1d0cc691eb1163f091ba
+# ADDED tools/run_tests_v25.sh md5 de1e408092d722f7874746a2bc0974e4
+# ADDED tools/seal_v25.py
+# CHANGED PREREG_m0e.md: section 0 (tools/prereg_v25_section0.md, md5 filled in) ahead of v24's text kept as written
+# CHANGED box/mem_report.py: Sol's v24 QA B1: every raw snapshot of every arm consistent in itself and across phases, else INCOMPLETE
+# CHANGED tests/fixtures_mem_report.py: consistent fabricated snapshots, rebuilding bound setters, K0a-K0c, K1-K25, Sol's M23-M25
+# CHANGED tests/mem_dryrun_local.py: the report gets the run's synthetic plan (the residency check on real CUDA readings)
+# CHANGED tests/mutation_mem_report.py: part 2: counter mutants (zero / negate / swap in snapshot / swap across phases) on four non-PASS baselines
+# CHANGED tools/run_tests_v25.sh: v24's runner: its name, V24, two fail-first controls on v24's report, the count
+--- v24/box/mem_report.py
++++ v25/box/mem_report.py
+@@ -1,4 +1,4 @@
+ #!/usr/bin/env python3
+-"""v24 memory part: the plain report (REPORT ONLY: it never gates stage 2b or 3; stdlib only; on the box after the stage
++"""v24 memory part (v25: raw-snapshot consistency, Sol's v24 QA B1): the plain report (REPORT ONLY: it never gates stage 2b or 3; stdlib only; on the box after the stage
+ verdicts, and on the PC). DECISION_fable.md section 7: three pre-registered lines, every value derived here from the
+ probe's RAW snapshots (box/mem_probe.py); no derived summary is read or re-checked.
+@@ -15,9 +15,25 @@
+              stranded and 0 instead of -24 MiB); REPORT ONLY: the counts gate nothing beyond the fast-path rule below
+ Usable (else INCOMPLETE): each arm's record present and readable, no error, not stopped, cuBLAS pre-created, the four
+-snapshots each with non-negative integer allocated / reserved / free; the prepared layers equal the loaded and the planned ones, the
++snapshots consistent (v25, below); the prepared layers equal the loaded and the planned ones, the
+ same N consecutive layers in all three arms, N >= 12; each arm's 14 patch-touched files as imported are its tree's (stock:
+ 297e54fd's, the 11 added absent; v2c: manifest/tree_v2c.md5; v2d: manifest/tree_m0e.md5); the switch on in v2c and v2d;
+ every layer on the fast path in v2c and v2d and none in stock (a layer that fell back to stock Marlin would make v2d look
+ like stock, which would pass line 2 for the wrong reason).
++v25 (Sol's v24 QA, B1: zeroing P2e.reserved turned a FAIL into a PASS): before any value is derived, every raw snapshot
++of every arm must be consistent in itself and with the arm's other snapshots, else the arm is unusable (INCOMPLETE, never
++PASS or FAIL). Only raw readings are checked, never a derived summary. Per snapshot (all readings non-negative integers,
++nvml_used an integer or null):
++  0 <= allocated <= reserved;  0 <= free <= total, total > 0;  reserved <= total - free (the process's reserved bytes
++  are part of what the device reports used);  max_allocated >= allocated, max_reserved >= reserved, max_allocated <=
++  max_reserved;  0 <= inactive_split_bytes <= reserved - allocated;  nvml_used null, or >= reserved.
++Across the arm's snapshots, where the probe's phases fix the order (box/mem_probe.py: no peak reset, only empty_cache
++between P2 and P2e):
++  total the same in every snapshot (and in every arm);  the peaks never decrease P0 -> P1 -> P2 -> P2e;
++  P0 allocated > 0 (cuBLAS's workspace, created before P0, is live: MEASURED 32 MiB on torch 2.14.1+cu130);
++  residency: P1 allocated - P0 allocated >= the bytes of the arm's own rank slices of its layers in the sealed plan
++  (manifest/fetch_plan_mem.json: real_layer holds them on the GPU at P1), and the plan has slices for every layer;
++  memory outside the allocator (total - free - reserved: the context, loaded modules, other processes) never shrinks
++  P0 -> P1 -> P2 -> P2e by more than OUTSIDE_TOL (32 MiB of driver noise): nothing the probe does releases it;
++  P2e allocated = P2 allocated, P2e reserved <= P2 reserved, P2e free >= P2 free (empty_cache only returns memory).
+ The three lines, written down before the run (PREREG_m0e.md section 0.M):
+   1  v2c, the positive control: stranded within 10 % of (N - 1) x 232 MiB + 99 MiB. If not: the measurement is
+@@ -39,5 +55,7 @@
+ ARMS = ("stock", "v2c", "v2d")
+ SNAPS = ("P0", "P1", "P2", "P2e")
+-RAW = ("allocated", "reserved", "free")
++COUNTERS = ("allocated", "reserved", "inactive_split_bytes", "max_allocated", "max_reserved", "free", "total")
++PLAN = PKT / "manifest/fetch_plan_mem.json"
++OUTSIDE_TOL = 32 * MiB
+ N_MIN = 12
+ SC6_DEFINE = "-DWGS_SC6_SCALES=1"
+@@ -62,5 +80,53 @@
+ 
+ 
+-def arm_values(results: Path, arm: str, reasons: list):
++def snapshot_problems(name: str, s) -> list:
++    """One raw snapshot in itself: every reading an integer and the readings consistent with each other."""
++    if not (isinstance(s, dict) and all(is_int(s.get(k)) for k in COUNTERS) and "nvml_used" in s):
++        return [f"{name}: a reading is missing or not an integer"]
++    a, r, i, ma, mr, f, t = (s[k] for k in COUNTERS)
++    n = s["nvml_used"]
++    checks = ((0 <= a <= r, f"0 <= allocated {a} <= reserved {r}"), (t > 0 and 0 <= f <= t, f"0 <= free {f} <= total {t}"),
++              (r <= t - f, f"reserved {r} <= total - free {t - f}"),
++              (ma >= a and mr >= r and ma <= mr, f"peaks {ma} / {mr} >= current {a} / {r}, peak allocated <= peak reserved"),
++              (0 <= i <= r - a, f"0 <= inactive_split_bytes {i} <= reserved - allocated {r - a}"),
++              (n is None or (is_int(n) and n >= r), f"nvml_used {n} null or >= reserved {r}"))
++    return [f"{name}: not {why}" for ok, why in checks if not ok]
++
++
++def phase_problems(snaps: dict, layers: list, rank, plan: dict) -> list:
++    """The arm's snapshots against each other, where the probe's phases fix the order (box/mem_probe.py run())."""
++    p0, p1, p2, p2e = (snaps[s] for s in SNAPS)
++    out = []
++    if len({s["total"] for s in (p0, p1, p2, p2e)}) != 1:
++        out.append("total differs between snapshots")
++    for k in ("max_allocated", "max_reserved"):
++        if not p0[k] <= p1[k] <= p2[k] <= p2e[k]:
++            out.append(f"{k} decreases between phases (the probe never resets the peaks)")
++    if not p0["allocated"] > 0:
++        out.append("P0 allocated is 0, but cuBLAS's workspace is live from before P0")
++    per_layer = [sum(e - s for i, (s, e) in plan.items() if i.startswith(f"L{L}.r{rank}.")) for L in layers] if is_int(rank) else []
++    if not per_layer or min(per_layer) <= 0:
++        out.append(f"the sealed plan has no rank-{rank} slices for every layer")
++    elif not p1["allocated"] - p0["allocated"] >= sum(per_layer):
++        out.append(f"P1 - P0 allocated {p1['allocated'] - p0['allocated']} < the {len(layers)} layers' resident slices {sum(per_layer)}")
++    outside = [s["total"] - s["free"] - s["reserved"] for s in (p0, p1, p2, p2e)]
++    if any(b < a - OUTSIDE_TOL for a, b in zip(outside, outside[1:])):
++        out.append(f"memory outside the allocator shrank between phases: {outside}")
++    if not (p2e["allocated"] == p2["allocated"] and p2e["reserved"] <= p2["reserved"] and p2e["free"] >= p2["free"]):
++        out.append("P2 -> P2e is not empty_cache alone (allocated changed, reserved grew or free shrank)")
++    return out
++
++
++def load_plan(plan: Path):
++    try:
++        return {it["id"]: (int(it["start"]), int(it["end"])) for it in json.loads(plan.read_text())["items"]}
++    except (OSError, ValueError, KeyError, TypeError):
++        return None
++
++
++_SEALED = object()   # arm_values' default: read the sealed plan itself (an unreadable plan is passed on as None)
++
++
++def arm_values(results: Path, arm: str, reasons: list, plan=_SEALED):
+     """The arm's derived values from its raw readings, or None (with reasons) when they are not usable."""
+     try:
+@@ -78,8 +144,6 @@
+         bad.append("not this arm's record, or cuBLAS not pre-created")
+     snaps = r.get("snapshots") if isinstance(r.get("snapshots"), dict) else {}
+-    for s in SNAPS:
+-        v = snaps.get(s)
+-        if not (isinstance(v, dict) and all(is_int(v.get(k)) and v[k] >= 0 for k in RAW)):
+-            bad.append(f"snapshot {s} missing, or a reading not a non-negative integer")
++    snap_bad = [x for s in SNAPS for x in snapshot_problems(s, snaps.get(s))]
++    bad += snap_bad
+     pl = r.get("per_layer") if isinstance(r.get("per_layer"), list) else []
+     layers = [x.get("layer") if isinstance(x, dict) else None for x in pl]
+@@ -98,9 +162,15 @@
+     if not pl or fast != [arm != "stock"] * len(pl):
+         bad.append("not every layer on the fast path" if arm != "stock" else "a stock layer reports the fast path")
++    if plan is _SEALED:
++        plan = load_plan(PLAN)
++    if plan is None:
++        bad.append("the sealed fetch plan is unreadable")
++    elif not snap_bad and layers and all(is_int(L) for L in layers):
++        bad += phase_problems(snaps, layers, r.get("rank"), plan)
+     if bad:
+         reasons += [f"{arm}: {b}" for b in bad]
+         return None
+     s = snaps
+-    return {"layers": layers, "N": len(layers), "stranded": s["P2e"]["reserved"] - s["P2e"]["allocated"],
++    return {"layers": layers, "N": len(layers), "total": s["P0"]["total"], "stranded": s["P2e"]["reserved"] - s["P2e"]["allocated"],
+             "sglang": s["P0"]["free"] - s["P2e"]["free"], "hook": statistics.median(secs),
+             "hook_mean": sum(secs) / len(secs),
+@@ -123,11 +193,14 @@
+ 
+ 
+-def report(results: Path) -> dict:
++def report(results: Path, plan: Path = PLAN) -> dict:
+     reasons = []
+-    v = {a: arm_values(results, a, reasons) for a in ARMS}
++    items = load_plan(plan)
++    v = {a: arm_values(results, a, reasons, items) for a in ARMS}
+     lines, status = [], "INCOMPLETE"
+     if all(v.values()):
+         if not v["stock"]["layers"] == v["v2c"]["layers"] == v["v2d"]["layers"]:
+             reasons.append("the arms prepared different layers")
++        if len({x["total"] for x in v.values()}) != 1:
++            reasons.append("the arms report different device totals")
+     if not reasons:
+         s, c, d = v["stock"], v["v2c"], v["v2d"]
+--- v24/tests/fixtures_mem_report.py
++++ v25/tests/fixtures_mem_report.py
+@@ -3,4 +3,8 @@
+ stdlib only, no torch, no GPU: fabricated raw records in the probe's layout (box/mem_probe.py), one temp results dir each.
+ Every case states the expected status; the boundaries of the three pre-registered lines are tested from both sides.
++v25 (Sol's v24 QA, B1): the fabricated snapshots are consistent in the sense box/mem_report.py now checks (each snapshot
++in itself and against the arm's other phases), the bound setters rebuild consistent snapshots, and K1-K24 break one
++consistency rule each (INCOMPLETE, never PASS or FAIL). M23-M25 are Sol's three controls: PASS on v24's report,
++INCOMPLETE on v25's (the runner's fail-first control runs this file on v24's report, M0E_MEM_REPORT_PATH).
+   python3 -I -B serving/m0e_20261113_v25/tests/fixtures_mem_report.py"""
+ import copy
+@@ -8,4 +12,5 @@
+ import json
+ import math
++import os
+ import subprocess
+ import sys
+@@ -15,5 +20,6 @@
+ HERE = Path(__file__).resolve().parent
+ PKT = HERE.parent
+-spec = importlib.util.spec_from_file_location("mem_report", PKT / "box/mem_report.py")
++MR_PATH = Path(os.environ.get("M0E_MEM_REPORT_PATH") or PKT / "box/mem_report.py")   # the runner's fail-first: v24's
++spec = importlib.util.spec_from_file_location("mem_report", MR_PATH)
+ MR = importlib.util.module_from_spec(spec)
+ spec.loader.exec_module(MR)
+@@ -27,15 +33,32 @@
+ 
+ 
+-def snap(phase, alloc, res, free):
+-    return {"phase": phase, "utc": "2026-11-13T00:00:00Z", "allocated": alloc, "reserved": res, "inactive_split_bytes": 0,
+-            "max_allocated": res, "max_reserved": res, "free": free, "total": 150_000 * MiB, "nvml_used": None}
++TOTAL = 150_000 * MiB
++SLICES = 864 * MiB   # one layer's rank-0 slices in the sealed plan (905,969,664 B: 512 + 64 + 256 + 32 MiB)
++
++
++def snap(phase, alloc, res, free, inactive, max_a, max_r):
++    return {"phase": phase, "utc": "2026-11-13T00:00:00Z", "allocated": alloc, "reserved": res, "inactive_split_bytes": inactive,
++            "max_allocated": max_a, "max_reserved": max_r, "free": free, "total": TOTAL, "nvml_used": TOTAL - free}
++
++
++def snapshots(n_layers, stranded, sglang):
++    """Four snapshots consistent in every sense mem_report checks, with the given stranded bytes (P2e reserved - allocated)
++    and SGLang number (P0 free - P2e free). cuBLAS 40 MiB live at P0, 100 MiB of context growth while loading."""
++    a0, r0, f0, ctx = 40 * MiB, 42 * MiB, 140_000 * MiB, 100 * MiB
++    a1 = a0 + n_layers * SLICES
++    r1 = a1 + 2 * MiB
++    f1 = f0 - (r1 - r0) - ctx
++    r2e = r0 + sglang - ctx
++    a2 = r2e - stranded
++    r2, f2e = r2e + 64 * MiB, f0 - sglang
++    ma2, mr2 = max(a1, a2) + 512 * MiB, max(r1, r2) + 512 * MiB
++    return {"P0": snap("P0", a0, r0, f0, 0, 64 * MiB, 64 * MiB), "P1": snap("P1", a1, r1, f1, 0, a1, r1),
++            "P2": snap("P2", a2, r2, f2e - 64 * MiB, stranded + 64 * MiB, ma2, mr2),
++            "P2e": snap("P2e", a2, r2e, f2e, stranded, ma2, mr2)}
+ 
+ 
+ def record(arm, stranded, sglang, hooks, layers=None, fast=None):
+     layers = list(range(1, 13)) if layers is None else layers
+-    a0, f0 = 400 * MiB, 140_000 * MiB
+-    a2 = a0 + sglang - stranded   # P2e: what the tensors hold; reserved holds the stranded bytes on top
+-    s = {"P0": snap("P0", a0, a0, f0), "P1": snap("P1", a0 + 12 * 864 * MiB, a0 + 12 * 864 * MiB, f0 - 12 * 864 * MiB),
+-         "P2": snap("P2", a2, a2 + stranded + 64 * MiB, f0 - sglang - 64 * MiB), "P2e": snap("P2e", a2, a2 + stranded, f0 - sglang)}
++    s = snapshots(len(layers), stranded, sglang)
+     fast = [arm != "stock"] * len(layers) if fast is None else fast
+     r = {"stage": f"mem_{arm}", "arm": arm, "rank": 0, "layers_planned": list(layers), "layers_loaded": list(layers),
+@@ -50,5 +73,5 @@
+ 
+ SC6_DEFS = ("-DWGS_PRMT_SCALES=1", "-DWGS_SC6_SCALES=1")
+-STOCK_SG = 10_368 * MiB
++STOCK_SG = 10_600 * MiB
+ EXP_V2C = 11 * 232 * MiB + 99 * MiB     # 2,651 MiB for N = 12
+ 
+@@ -67,15 +90,19 @@
+ 
+ 
+-def run(recs, raw=None):
++def run(recs, raw=None, **kw):
+     with tempfile.TemporaryDirectory() as td:
+         write(Path(td), recs, raw)
+-        return MR.report(Path(td))
+-
+-
+-def case(name, want, mutate=None, raw=None, extra=None):
++        return MR.report(Path(td), **kw)
++
++
++def case(name, want, mutate=None, raw=None, extra=None, **kw):
+     recs = clean()
+     if mutate:
+         mutate(recs)
+-    rep = run(recs, raw)
++    try:
++        rep = run(recs, raw, **kw)
++    except Exception as exc:  # noqa: BLE001 - a crash is a failed case (e.g. an older report without an argument)
++        check(f"{name}: {want}", False, f"crash {type(exc).__name__}: {exc}")
++        return {"status": "CRASH", "lines": [], "reasons": [], "counts": {}, "counts_line": "", "arms": {}}
+     ok = rep["status"] == want and (extra is None or extra(rep))
+     check(f"{name}: {want}", ok, {"status": rep["status"], "lines": rep["lines"], "reasons": rep["reasons"]})
+@@ -89,15 +116,20 @@
+ 
+ 
++def current(r, arm):
++    s = r[arm]["snapshots"]
++    return s["P2e"]["reserved"] - s["P2e"]["allocated"], s["P0"]["free"] - s["P2e"]["free"]
++
++
+ def set_stranded(arm, b):
+-    def f(r):
+-        s = r[arm]["snapshots"]["P2e"]
+-        s["reserved"] = s["allocated"] + b
++    """v25: rebuild the arm's snapshots consistently with the new stranded bytes (its SGLang number kept)."""
++    def f(r):
++        r[arm]["snapshots"] = snapshots(len(r[arm]["layers_planned"]), b, current(r, arm)[1])
+     return f
+ 
+ 
+ def set_sglang(arm, b):
+-    def f(r):
+-        s = r[arm]["snapshots"]
+-        s["P2e"]["free"] = s["P0"]["free"] - b
++    """v25: rebuild the arm's snapshots consistently with the new SGLang number (its stranded bytes kept)."""
++    def f(r):
++        r[arm]["snapshots"] = snapshots(len(r[arm]["layers_planned"]), current(r, arm)[0], b)
+     return f
+ 
+@@ -112,5 +144,5 @@
+ def set_layers(arm, layers):
+     def f(r):
+-        r[arm] = record(arm, 20 * MiB if arm != "v2c" else EXP_V2C, r[arm]["snapshots"]["P0"]["free"] - r[arm]["snapshots"]["P2e"]["free"],
++        r[arm] = record(arm, current(r, arm)[0], current(r, arm)[1],
+                         [x["hook_s"] for x in r[arm]["per_layer"]][:1] * len(layers), layers=layers)
+     return f
+@@ -202,4 +234,62 @@
+          lambda r: (r["v2c"]["per_layer"][0].update(defines="-DWGS_SC6_SCALES=1"), r["v2c"]["per_layer"][1].update(defines=7)),
+          extra=lambda rep: rep["counts"]["v2c"]["sc6"] == 10)
++    # ---- v25: Sol's three B1 controls (fail-first: PASS on v24's report, INCOMPLETE here)
++    over_2b = set_stranded("v2d", 20 * MiB + GiB)
++    case("M23a Sol's B1 baseline: v2d stranded = stock's + 1 GiB", "FAIL", over_2b)
++    case("M23 Sol's B1: the same with v2d P2e reserved zeroed (stranded would read -11 GB)", "INCOMPLETE",
++         lambda r: (over_2b(r), set_snap("v2d", "P2e", "reserved", 0)(r)))
++    over_2a = set_sglang("v2d", STOCK_SG + GiB)
++    case("M24a baseline: v2d SGLang number = stock's + 1 GiB", "FAIL", over_2a)
++    case("M24 Sol's B1: the same with v2d P2e free = 10**15, above the device total", "INCOMPLETE",
++         lambda r: (over_2a(r), set_snap("v2d", "P2e", "free", 10**15)(r)))
++    case("M25 Sol's B1: P1 allocated = reserved = 0 in every arm, though twelve real layers are loaded", "INCOMPLETE",
++         lambda r: [(set_snap(a, "P1", "allocated", 0)(r), set_snap(a, "P1", "reserved", 0)(r)) for a in ("stock", "v2c", "v2d")])
++    # ---- v25: each consistency rule broken once, on the clean PASS record: INCOMPLETE
++    def bump(arm, phase, key, by):
++        return lambda r: r[arm]["snapshots"][phase].__setitem__(key, r[arm]["snapshots"][phase][key] + by)
++    P = lambda arm, ph, k: (lambda r: r[arm]["snapshots"][ph][k])  # noqa: E731
++    K = [
++        ("K1 v2c P1 allocated above its reserved", bump("v2c", "P1", "allocated", 3 * MiB)),
++        ("K2 v2d P2e free above the device total", lambda r: set_snap("v2d", "P2e", "free", TOTAL + 1)(r)),
++        ("K3 stock P2 reserved above total - free", bump("stock", "P2", "reserved", 200_000 * MiB)),
++        ("K4 v2d P2e max_reserved below its reserved", lambda r: set_snap("v2d", "P2e", "max_reserved", P("v2d", "P2e", "reserved")(r) - 1)(r)),
++        ("K5 v2c P1 max_allocated below its allocated", lambda r: set_snap("v2c", "P1", "max_allocated", P("v2c", "P1", "allocated")(r) - 1)(r)),
++        ("K6 stock P0 peak allocated above peak reserved", bump("stock", "P0", "max_allocated", 1 * GiB)),
++        ("K7 v2c P2e inactive_split_bytes above reserved - allocated", bump("v2c", "P2e", "inactive_split_bytes", 1)),
++        ("K8 v2d P2e inactive_split_bytes -1 (the stat missing in memory_stats)", lambda r: set_snap("v2d", "P2e", "inactive_split_bytes", -1)(r)),
++        ("K9 v2d P1 nvml_used below its reserved", lambda r: set_snap("v2d", "P1", "nvml_used", P("v2d", "P1", "reserved")(r) - 1)(r)),
++        ("K10 the nvml_used key missing in stock P0", lambda r: r["stock"]["snapshots"]["P0"].pop("nvml_used")),
++        ("K11 v2c P2 total differs from its other snapshots", bump("v2c", "P2", "total", 2 * MiB)),
++        ("K12 v2d max_reserved decreases P1 -> P2", lambda r: (set_snap("v2d", "P2", "max_reserved", P("v2d", "P1", "max_reserved")(r) - 1)(r),
++                                                            set_snap("v2d", "P2", "max_allocated", P("v2d", "P2", "allocated")(r))(r))),
++        ("K13 stock P0 allocated 0 (cuBLAS's workspace is live from before P0)", lambda r: set_snap("stock", "P0", "allocated", 0)(r)),
++        ("K14 v2c residency one byte short: P1 - P0 allocated = 12 layers' slices - 1", bump("v2c", "P0", "allocated", 1)),
++        ("K15 v2d recorded as rank 1 (the sealed plan has rank 0 only)", lambda r: r["v2d"].update(rank=1)),
++        ("K16 stock free + reserved grew P0 -> P1 (memory outside the allocator shrank by 200 MiB)", bump("stock", "P1", "free", 200 * MiB)),
++        ("K16b v2d free + reserved grew P1 -> P2 by 33 MiB (above the 32-MiB tolerance)",
++         lambda r: (bump("v2d", "P2", "free", 33 * MiB)(r), bump("v2d", "P2e", "free", 33 * MiB)(r))),
++        ("K17 v2d P2e allocated differs from P2's", bump("v2d", "P2e", "allocated", -2 * MiB)),
++        ("K18 v2c P2e reserved above P2's (empty_cache cannot grow it)", lambda r: (set_snap("v2c", "P2e", "reserved", P("v2c", "P2", "reserved")(r) + 2 * MiB)(r),
++                                                                                set_snap("v2c", "P2e", "inactive_split_bytes", 0)(r))),
++        ("K19 stock P2e free below P2's", lambda r: set_snap("stock", "P2e", "free", P("stock", "P2", "free")(r) - 1)(r)),
++        ("K20 the arms report different device totals (each consistent in itself)",
++         lambda r: [set_snap("v2d", ph, "total", TOTAL + 2 * MiB)(r) for ph in ("P0", "P1", "P2", "P2e")]),
++        ("K21 v2c P2 reserved negative", lambda r: set_snap("v2c", "P2", "reserved", -1)(r)),
++        ("K22 v2d P0 total 0", lambda r: [set_snap("v2d", ph, "total", 0)(r) for ph in ("P0", "P1", "P2", "P2e")]),
++        ("K23 stock P2e allocated above reserved (a swap of the two)",
++         lambda r: (lambda s: s.update(allocated=s["reserved"], reserved=s["allocated"]))(r["stock"]["snapshots"]["P2e"])),
++        ("K24 v2c P1 nvml_used a string", lambda r: set_snap("v2c", "P1", "nvml_used", "12 GiB")(r)),
++    ]
++    for name, mut in K:
++        case(name, "INCOMPLETE", mut)
++    case("K0a residency exactly the 12 layers' slices (P1 - P0 = 12 x 864 MiB): the bound is >=", "PASS",
++         extra=lambda rep: True)
++    case("K0c 31 MiB of driver noise P1 -> P2 is within the 32-MiB tolerance", "PASS",
++         lambda r: (bump("v2d", "P2", "free", 31 * MiB)(r), bump("v2d", "P2e", "free", 31 * MiB)(r),
++                    [set_snap("v2d", ph, "nvml_used", None)(r) for ph in ("P2", "P2e")]))
++    case("K0b nvml_used null (pynvml missing) is allowed", "PASS",
++         lambda r: [set_snap(a, ph, "nvml_used", None)(r) for a in ("stock", "v2c", "v2d") for ph in ("P0", "P1", "P2", "P2e")])
++    with tempfile.TemporaryDirectory() as td:
++        case("K25 the sealed plan unreadable", "INCOMPLETE", plan=Path(td) / "absent.json")
+     # the CLI: the files it writes, its exit codes, its refusals (the launcher records the code and goes on)
+     with tempfile.TemporaryDirectory() as td:
+@@ -212,5 +302,5 @@
+                 mut(recs)
+             write(res, recs)
+-            p = subprocess.run([sys.executable, "-I", "-B", str(PKT / "box/mem_report.py"), "--results", str(res), "--write"],
++            p = subprocess.run([sys.executable, "-I", "-B", str(MR_PATH), "--results", str(res), "--write"],
+                                capture_output=True, text=True)
+             md = (res / "60_memory/MEMORY.md").read_text() if (res / "60_memory/MEMORY.md").exists() else ""
+@@ -224,5 +314,5 @@
+         (td / "busy").mkdir()
+         (td / "busy/x").write_text("x")
+-        rcs = [subprocess.run([sys.executable, "-I", "-B", str(PKT / "box/mem_report.py"), *args], capture_output=True).returncode
++        rcs = [subprocess.run([sys.executable, "-I", "-B", str(MR_PATH), *args], capture_output=True).returncode
+                for args in (["--results", str(td / "pass"), "--out", str(td / "busy")], ["--results", str(td / "nonexistent"), "--write"],
+                             ["--results", str(td / "pass"), "--out", str(td / "pass/60_memory/sub")])]
+--- v24/tests/mem_dryrun_local.py
++++ v25/tests/mem_dryrun_local.py
+@@ -15,4 +15,6 @@
+ The stand-in v2c layers carry the SC6 define, v2d's fifth layer does not (so the fast / stock / SC6 counts, Opus N2, are
+ read back from the real layer attribute path: layer.fast_moe.defines).
++v25: the report gets this run's synthetic plan (report(..., plan=)), so its raw-snapshot consistency checks, the
++residency bound included, run on REAL CUDA readings of this GPU (Sol's v24 QA, B1).
+ Checks: every arm exits 0 and its record is usable by mem_report (all reasons empty: the trees, layers, snapshots,
+ switch, cuBLAS, fast flags); P1 - P0 allocated equals the slices' bytes exactly in every arm (the snapshot reads the
+@@ -159,5 +161,5 @@
+     mr = importlib.util.module_from_spec(spec)
+     spec.loader.exec_module(mr)
+-    rep = mr.report(res)
++    rep = mr.report(res, plan=plan)
+     recs = {arm: json.loads((res / "60_memory" / arm / "run" / f"mem_{arm}.json").read_text()) for arm in rcs}
+     exact = {arm: r["snapshots"]["P1"]["allocated"] - r["snapshots"]["P0"]["allocated"] == N_LAYERS * len(BIG) * BIG_BYTES
+@@ -167,5 +169,5 @@
+     reasons = []
+     stop_ok = (stop_rc == 0 and str(stop.get("stopped", "")).startswith("P1: budget passed")
+-               and mr.arm_values(out / "results_stop", "v2d", reasons) is None and reasons)
++               and mr.arm_values(out / "results_stop", "v2d", reasons, mr.load_plan(plan)) is None and reasons)
+     summary = {"rcs": rcs, "status": rep["status"], "lines": rep["lines"], "reasons": rep["reasons"], "p1_minus_p0_exact": exact,
+                "torch": recs["v2d"].get("torch_version"), "alloc_conf": recs["v2d"].get("pytorch_cuda_alloc_conf"),
+--- v24/tests/mutation_mem_report.py
++++ v25/tests/mutation_mem_report.py
+@@ -5,4 +5,11 @@
+ reorder an element. A mutant may PASS only when the field is one the report does not judge (REPORT_ONLY below); any other
+ PASS is a false PASS. No mutant may crash the report. CPU, stdlib only.
++v25 (Sol's v24 QA, B1: the catalogue above changes types and signs, not values, so it could not see a zeroed reserved):
++part 2, the COUNTER mutants. On four non-PASS baselines (line 2a FAIL, line 2b FAIL, line 3 FAIL, line 1 not shown =
++INCOMPLETE), every counter of every snapshot of every arm (allocated, reserved, inactive_split_bytes, max_allocated,
++max_reserved, free, total, nvml_used) is zeroed, negated (-1 if it was 0), swapped with every other counter of its
++snapshot, and swapped with the same counter of every other phase. None may read PASS; none may crash. The same mutants on
++the clean PASS records must not crash (their PASS / not-PASS split is printed, not judged: a counter no line uses may
++keep a PASS). With M0E_MEM_REPORT_PATH (the runner's fail-first) the same catalogue runs on another report.
+   python3 -I -B serving/m0e_20261113_v25/tests/mutation_mem_report.py"""
+ import copy
+@@ -19,12 +26,16 @@
+ spec.loader.exec_module(FX)
+ MR = FX.MR
+-# fields the report records but does not judge (a mutant of these may keep PASS): per snapshot, everything but the three
+-# raw readings it derives from; per record, the descriptive fields
+-REPORT_ONLY_SNAP = {"phase", "utc", "inactive_split_bytes", "max_allocated", "max_reserved", "total", "nvml_used"}
+-REPORT_ONLY_REC = {"stage", "rank", "torch_version", "pytorch_cuda_alloc_conf", "ended_utc"}
++# fields the report records but does not judge (a mutant of these may keep PASS): per snapshot only its labels (v25: every
++# counter is judged now); per record, the descriptive fields (v25: rank is judged, for the residency check)
++REPORT_ONLY_SNAP = {"phase", "utc"}
++REPORT_ONLY_REC = {"stage", "torch_version", "pytorch_cuda_alloc_conf", "ended_utc"}
++COUNTERS = ("allocated", "reserved", "inactive_split_bytes", "max_allocated", "max_reserved", "free", "total", "nvml_used")
++PHASES = ("P0", "P1", "P2", "P2e")
+ 
+ 
+-def is_report_only(path: tuple) -> bool:
++def is_report_only(path: tuple, label: str = "") -> bool:
+     if len(path) >= 4 and path[1] == "snapshots" and path[3] in REPORT_ONLY_SNAP:
++        return True
++    if len(path) == 4 and path[1] == "snapshots" and path[3] == "nvml_used" and label == "null":   # pynvml missing: allowed
+         return True
+     if len(path) >= 4 and path[1] == "per_layer" and path[3] == "defines":   # the SC6 count (Opus N2): report only
+@@ -102,9 +113,61 @@
+             if st != "PASS":
+                 not_pass += 1
+-            elif is_report_only(path):
++            elif is_report_only(path, label):
+                 pass_ok += 1
+             else:
+                 false_pass += 1
+                 bad.append(("FALSE PASS", path, label))
++    # ---- part 2 (v25): counter mutants on non-PASS baselines (none may read PASS) and on the PASS records (no crash)
++    baselines = {"line 2a FAIL": FX.set_sglang("v2d", FX.STOCK_SG + FX.GiB),
++                 "line 2b FAIL": FX.set_stranded("v2d", 20 * FX.MiB + FX.GiB),
++                 "line 3 FAIL": FX.set_hooks("v2d", [5.0] * 12),
++                 "line 1 not shown": FX.set_stranded("v2c", 100 * FX.MiB)}
++    want_base = {"line 2a FAIL": "FAIL", "line 2b FAIL": "FAIL", "line 3 FAIL": "FAIL", "line 1 not shown": "INCOMPLETE"}
++    n2 = fp2 = cr2 = 0
++    pass_split = {"PASS": 0, "not PASS": 0}
++    for bname, mk in list(baselines.items()) + [("clean PASS", None)]:
++        base_recs = FX.clean()
++        if mk:
++            mk(base_recs)
++        with tempfile.TemporaryDirectory() as td:
++            FX.write(Path(td), base_recs)
++            st0 = MR.report(Path(td))["status"]
++        if mk and st0 != want_base[bname]:
++            print(f"baseline {bname} is {st0}, not {want_base[bname]}: no counter mutation test")
++            return 1
++        for arm in ("stock", "v2c", "v2d"):
++            for ph in PHASES:
++                for c in COUNTERS:
++                    v = base_recs[arm]["snapshots"][ph][c]
++                    muts = [("zero", {(ph, c): 0}), ("negate", {(ph, c): -v if v else -1})]
++                    muts += [(f"swap {c} <-> {c2}", {(ph, c): base_recs[arm]["snapshots"][ph][c2], (ph, c2): v})
++                             for c2 in COUNTERS if c2 != c]
++                    muts += [(f"swap {ph} <-> {ph2}", {(ph, c): base_recs[arm]["snapshots"][ph2][c], (ph2, c): v})
++                             for ph2 in PHASES if ph2 != ph]
++                    for label, setv in muts:
++                        if all(base_recs[arm]["snapshots"][a][b] == x for (a, b), x in setv.items()):
++                            continue   # a no-op (e.g. zeroing a counter that is already 0)
++                        recs = copy.deepcopy(base_recs)
++                        for (a, b), x in setv.items():
++                            recs[arm]["snapshots"][a][b] = x
++                        n2 += 1
++                        try:
++                            with tempfile.TemporaryDirectory() as td:
++                                FX.write(Path(td), recs)
++                                st = MR.report(Path(td))["status"]
++                        except Exception:  # noqa: BLE001
++                            cr2 += 1
++                            bad.append(("CRASH", bname, arm, ph, c, label, traceback.format_exc()[-300:]))
++                            continue
++                        if mk is None:
++                            pass_split["PASS" if st == "PASS" else "not PASS"] += 1
++                        elif st == "PASS":
++                            fp2 += 1
++                            bad.append(("FALSE PASS", bname, arm, ph, c, label))
++    n += n2
++    crashes += cr2
++    false_pass += fp2
++    print(f"counter mutants {n2} on 4 non-PASS baselines and the PASS records: false PASS {fp2}, crashes {cr2}; "
++          f"on the PASS records (not judged): {pass_split}")
+     for b in bad[:20]:
+         print(*b)
+--- v24/tools/run_tests_v24.sh
++++ v25/tools/run_tests_v25.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# Every offline proof of the v24 box job (v23 re-pinned to the v2d patch 11cb23e8, plus the memory part) in one command, in order (CPU only; no VM, no GPU, no network:
++# Every offline proof of the v25 box job (v24 plus raw-snapshot consistency in the memory report, Sol's v24 QA B1) in one command, in order (CPU only; no VM, no GPU, no network:
+ # SGL_REPO must already hold commit 297e54fd; the judge image f832b5c3 must already be pulled locally for image_dryrun).
+-#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261113_v25/tools/run_tests_v24.sh <empty work dir> <empty log dir>
++#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261113_v25/tools/run_tests_v25.sh <empty work dir> <empty log dir>
+ # A suite passes only if its command exits 0 AND its log has its pass line. A fail-first control (ff_*) passes only if its
+@@ -11,3 +11,3 @@
+ WORK="$1"; LOG="$2"
+-REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261113_v25"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
++REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261113_v25"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
+ PY="${PY:-$REPO/.venv-judge/bin/python}"
+@@ -140,2 +140,7 @@
+ control ff_v24_tree_md5_refuses_v2c_tree 'FAILED' bash -c "cd '$TREE_V2C' && md5sum -c --quiet '$REPO/$P/manifest/tree_m0e.md5'"
++# v25 (Sol's v24 QA, B1): v24's memory report accepts inconsistent raw counters. On v24's report, Sol's three cases
++# (M23 zeroed P2e reserved on a line-2b FAIL record, M24 free above the total on a line-2a FAIL record, M25 P1 zeroed
++# in every arm) read PASS (each fixture fails), and the counter mutants find false PASSes; on v25's, neither (suites above)
++control ff_v24_mem_report_sol_b1 '^SOL_B1_ON_V24 3/3 PASS, not INCOMPLETE$' bash -c "env M0E_MEM_REPORT_PATH='$REPO/$V24/box/mem_report.py' python3 -I -B '$P/tests/fixtures_mem_report.py' > '$WORK/ff_sol_b1.log' 2>&1; cat '$WORK/ff_sol_b1.log'; n=\$(grep -cE \"^FAIL M2[345] Sol's B1.*'status': 'PASS'\" '$WORK/ff_sol_b1.log'); [ \"\$n\" = 3 ] && { echo 'SOL_B1_ON_V24 3/3 PASS, not INCOMPLETE'; exit 1; }; echo \"SOL_B1_ON_V24 \$n/3\"; exit 0"
++control ff_v24_mem_report_counter_mutants '^counter mutants [0-9]+ on 4 non-PASS baselines and the PASS records: false PASS [1-9][0-9]*, ' env M0E_MEM_REPORT_PATH="$REPO/$V24/box/mem_report.py" python3 -I -B "$P/tests/mutation_mem_report.py"
+ control ff_proof_one_cuda_byte '^ "verdict": "DIFFERENT",$' bash -c "cp -a '$TREE' '$WORK/tree_cuda1' && printf ' ' >> '$WORK/tree_cuda1/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_kernel.cuh' && env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun '$PY' -I -B '$P/tests/prove_device_code.py' --tree '$WORK/tree_cuda1' --ref-tree '$TREF' --out '$WORK/ff_proof.json'"
+@@ -146,3 +151,3 @@
+ cmp -s "$LOG/patch_md5_before.txt" "$LOG/patch_md5_after.txt" || { record "patch_unchanged FAIL"; FAILED=1; }
+-want=53
++want=55
+ (( N == want )) || { echo "only $N of $want suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
+@@ -150,4 +155,4 @@
+ date -u > "$LOG/finished_utc.txt"
+-if ((FAILED)); then echo "V24_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
+-echo "V24_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
++if ((FAILED)); then echo "V25_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
++echo "V25_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
+ exit 0
+--- /dev/null
++++ v25/tools/prereg_v25_section0.md
+@@ -0,0 +1,84 @@
++# PRE-REGISTRATION: M0e v25 box job = v24 with the memory report's raw-snapshot consistency fix (Sol's v24 QA, B1), on the v2d patch {{NEW8}} on SGLang 297e54fd (made by tools/repin_v25.py from this template; NOT RUN)
++
++## 0. v25: what changes against v24 (this section governs; v24's pre-registration below governs everything else)
++
++**Why v25.** Sol's QA of the sealed v24 (`serving/m0e_20261113_v24/REVIEW_v24_sol.md`, 2026-11-13 04:25 UTC) is FIX FIRST
++with one BLOCKING finding under the new review rule, a wrong evidence verdict. v24's memory report
++(`box/mem_report.py:82`) required only non-negative integer allocated / reserved / free, so inconsistent raw counters
++were accepted:
++- zeroing v2d's P2e `reserved` turned a FAIL into a PASS (stranded read -11 GB);
++- a P2e `free` above the device total read PASS;
++- P1 `allocated = reserved = 0` in every arm read PASS, although twelve real layers were loaded.
++
++All MEASURED by Sol. v24's sealed files are unchanged (PREREG e51fe962, PINS 8f56bd5b, MD5SUMS 9220fa05); v24 is not
++started.
++
++**The patch: unchanged.** md5 **{{NEW}}** (the v2d patch), as in v24.
++
++**The GO carries over (standing rule: a FIX FIRST-fixed version keeps its GO).** Yannic's GO of 2026-11-13 ~00:30 UTC
++(AskUserQuestion; ledger `dev/research/T3_TASKS.md` 2026-11-13T00:27:14Z) covers this version: the same patch md5
++{{NEW}} and the same conditions:
++- ONE H200 start of this job (stages 2b + 3 and the report-only memory part);
++- stage 1 of the v2d md5 recorded as passed, and Sol's review of this sealed v25 job clean by the new rule;
++- the eu-north1 spot price under $3/GPU-h;
++- Cap 60 GPU-min; the numerics-only exemption (section 9, as for v16); v16's 20 stage 3 items.
++
++As for every start, T3 also runs the operator prep; it is not a GO term. Under the round cap (Yannic 2026-11-13), if
++Sol's review of v25 is FIX FIRST again (the second round on this job), the question goes to Fable 5.2.
++
++**Status at sealing (corrects v24's section 0, Sol's NOTE N1).** v24's section 0 says that neither start condition
++existed at sealing. That was already wrong for v24: v2d's STAGE 1 PASS line exists
++(`serving/m0e_v2d_20261113/STAGES.log`, 2026-11-13T02:18Z, md5 {{NEW}}), and `tools/seal_v24.py` read it. For v25 the
++same holds: stage 1 is recorded as passed; the only open start condition is Sol's review of this sealed job.
++
++**What changes (the fix only).** The memory report must not certify a result from readings that do not fit together.
++Before any value is derived, every raw snapshot of every arm must be consistent; otherwise the arm is unusable, so the
++memory result is **INCOMPLETE, never PASS or FAIL**. Only raw readings are checked; no derived summary is read or
++re-checked, and no invalid value is clamped into a bound.
++
++Each snapshot in itself (every reading a non-negative integer; `nvml_used` an integer or null):
++- 0 <= allocated <= reserved;
++- 0 <= free <= total, and total > 0;
++- reserved <= total - free (the process's reserved bytes are part of what the device reports as used);
++- the peaks are >= the current values: max_allocated >= allocated, max_reserved >= reserved, and max_allocated <=
++  max_reserved;
++- 0 <= inactive_split_bytes <= reserved - allocated;
++- nvml_used null (pynvml missing), or >= reserved.
++
++The arm's snapshots against each other, where the probe's phases fix the order (`box/mem_probe.py`: no peak reset, only
++`empty_cache` between P2 and P2e):
++- total is the same in every snapshot, and in every arm;
++- the peaks never decrease P0 -> P1 -> P2 -> P2e;
++- P0 allocated > 0: cuBLAS's workspace, created before P0, is live (MEASURED: 32 MiB on torch 2.14.1+cu130);
++- **residency:** P1 allocated - P0 allocated >= the bytes of the arm's own rank slices of its layers in the sealed plan
++  (`manifest/fetch_plan_mem.json`; `real_layer` creates the parameters on the GPU and copies the slices in), and the
++  plan has slices for every layer;
++- memory outside the allocator (total - free - reserved) never shrinks P0 -> P1 -> P2 -> P2e by more than 32 MiB;
++- P2e allocated = P2 allocated, P2e reserved <= P2 reserved, P2e free >= P2 free.
++
++The three pre-registered lines, their bounds and the fast / stock / SC6 counts are v24's, unchanged.
++
++**MEASURED on this PC's GPU (sm_120, the local dry run on the three real trees):** real CUDA readings pass every check
++(all three records usable). Memory outside the allocator stayed exactly constant through the four phases. The NVML
++check is untested on real data (no pynvml in the local venv).
++
++**Files.**
++- By hand (recorded in `tools/v24_to_v25.diff`):
++  - `box/mem_report.py`: the checks above;
++  - `tests/fixtures_mem_report.py`: consistent fabricated snapshots; bound setters that rebuild them; K1-K25 (each rule
++    broken once: INCOMPLETE); K0a-K0c (the edges that must still PASS); Sol's three cases M23-M25 (PASS on v24's
++    report, INCOMPLETE on v25's);
++  - `tests/mutation_mem_report.py`: part 2, the counter mutants. Every counter of every snapshot of every arm is zeroed,
++    negated, swapped with each other counter of its snapshot, and swapped with the same counter of each other phase, on
++    four non-PASS baselines (none may read PASS) and on the PASS records (no crash);
++  - `tests/mem_dryrun_local.py`: it hands its synthetic plan to the report, so the checks run on real CUDA readings.
++- By `tools/repin_v25.py`: this PREREG; `tools/run_tests_v25.sh`. Everything else is v24's bytes (packet path read
++  as v25's).
++
++**Time and budget: unchanged** (v24's): bound 59.0 GPU-min (S+3,540), cap 60; expected about 17-20 GPU-min (CLAIMED).
++
++**Offline proof (`tools/run_tests_v25.sh`, 55 suites and controls, from a private copy of the repo paths, with TMPDIR
++under /var/tmp for v23's `ff_b2_symlink_on_v18`).** v24's 53, with the memory fixtures and mutation test at v25's
++content, plus two fail-first controls run on v24's report:
++- `ff_v24_mem_report_sol_b1`: Sol's three cases read PASS there (each fixture fails);
++- `ff_v24_mem_report_counter_mutants`: the counter mutants find false PASSes there.
