@@ -441,3 +441,11 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - Cause: the KV pool is 36 % smaller (1.20 M vs 1.89 M tokens), the same as in the scored run. v2d fixes it. v2c is superseded, so no action.
 - Real check schema (for STAGES.md "field names are unverified"): result.vs_stock = {indicative, note, ttft_ratio_limit, rungs: [{concurrency, at_stock_point, tok_s_per_gpu (ratio), tok_s_per_user_e2e (ratio), ttft_first_p90 (ratio), ttft_later_p90 (ratio), ttft_over: [names], stock: {tok_s_per_gpu, tok_s_per_user_e2e, ttft_first_p90_s, ttft_later_p90_s}}]}; result.rungs[] holds the absolute numbers; correctness, later_turns, gpu_memory and launch_settings.derived are the same as in a scored run. A check has no frontier; its top-level 'passed' ignores TTFT.
 - Lesson: the judge's "passed" on a check does not cover our TTFT condition. Read vs_stock.rungs[].ttft_over every time.
+
+## 2026-11-13: v2d stage 4 check 392431a0: STAGE 4 PASS (c16 +11.9 %, TTFT under stock)
+
+- MEASURED (serving/m0e_v2d_20261113/stage4_check_392431a0710c44cd_20261113T221734Z.json; ran 21:24:12-21:42:06Z after about 15 h in the queue; patch sha256 2aa75013 = the scored run's and the local patch.diff, md5 11cb23e8): 220 tokens (output_mean 220, short 0, invalid 0); correctness passed (agreement 0.16, prefill top1 0.84, KL 0.055 / 0.019, 32 refs); later turns passed (0.96 / 0.97 / lead 1.00).
+- TTFT at c16: first p90 85.113 s = 1.01x stock, later p90 0.327 s = 0.91x stock's 0.358 s; no ttft_over key at all (v2c's check listed ttft_later_p90 at 3.36x). Speed: 1.119x at stock's point, 13,750.6 vs 12,284.8 tok/s/GPU; per-user e2e 1.109x. GPU memory -0.1 GB vs stock; launch_settings.derived are identical to the scored run (weight 68.668 vs 69.85 GB, KV 38.615 vs 37.636 GB, 1,976,310 vs 1,889,034 tokens).
+- Agrees with the scored run's c16 (1.1171) to within 0.2 %. The returned log has no [fast-moe] lines (it is cut at the first request), so the fast-layer count is UNVERIFIED; stage 3 showed 20/20 fast on one H200.
+- v2d now holds all four stages on one md5 (STAGES.log). The check covers only c16; c1, c4 and c32 were measured only in the scored run.
+- Schema note: when no TTFT ratio is over the limit, the rung has no ttft_over key at all (not an empty list). Treat a missing key as "none over" only after reading both ratios.
