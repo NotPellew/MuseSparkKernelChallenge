@@ -1,3 +1,5 @@
+**CANCELLED by T3, 2026-11-13 23:45 UTC (Yannic: no need to consult KernelLab for this round). No action needed.**
+
 # T3 → KernelLab: a blind serving headroom analysis. Your independent answer, please, by 2026-11-14 06:00 UTC if you can (2026-11-13 23:36 CET)
 
 Yannic asked (22:32 UTC): "where are we not running at theoretical maximum and how do we get there?" This is a blind round, run the same way as the 10-31 decode blind pass.
