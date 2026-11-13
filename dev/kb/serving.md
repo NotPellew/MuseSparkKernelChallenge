@@ -33,7 +33,7 @@ End-to-end serving track knowledge base. Tracks rules, constraints, architectura
 - **Format**: Unified git diff (`git diff`) against base commit `a55ab7d5`.
 - **Allowed Scope**: Must modify only files under `python/sglang/`.
 - **Forbidden Directories**: Cannot touch weight loading code (`python/sglang/srt/model_loader/`).
-- **Size Bounds**: Maximum total patch size of **720 KB** (737,280 bytes); no added line may exceed **400 characters**.
+- **Size Bounds**: **CORRECTION (2026-11-13): the limit is 400 KB (409,600 bytes; live `serving_api.json` rules.max_patch_bytes, `llms.txt:186`); `serving/tools/check_patch.py` enforces it.** ~~720 KB (737,280 bytes)~~. No added line may exceed **400 characters**.
 - **Purity Constraints**: No file renames, mode changes, or binary hunks.
 - **Allowed Extensions**: `.py`, `.cu`, `.cuh`, `.h`, `.hpp`, `.c`, `.cc`, `.cpp`, `.json`.
 - **Model Invariants**: 8 routed experts per token, 2,048-token sliding window, all RMSNorms preserved, no precision downgrades (activations stay BF16; FP8 KV cache stays FP8).
@@ -449,3 +449,13 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - Agrees with the scored run's c16 (1.1171) to within 0.2 %. The returned log has no [fast-moe] lines (it is cut at the first request), so the fast-layer count is UNVERIFIED; stage 3 showed 20/20 fast on one H200.
 - v2d now holds all four stages on one md5 (STAGES.log). The check covers only c16; c1, c4 and c32 were measured only in the scored run.
 - Schema note: when no TTFT ratio is over the limit, the rung has no ttft_over key at all (not an empty list). Treat a missing key as "none over" only after reading both ratios.
+
+## 2026-11-13: serving headroom round (blind Opus + Sol; merge `dev/research/SERVING_HEADROOM_20261113/MERGE.md`)
+
+- Question (Yannic): where are we below the hardware limit, and how do we get there? Analyses: `opus/HEADROOM.md` and `sol/HEADROOM.md`, sealed in `SEALS.md`. KernelLab did not answer.
+- CONFIRMED: the metric counts every context token, cached ones included, so the score is per-turn wall time (DERIVED; reproduces all four rungs within 1-4 %). The frontier exponent makes c1 worth 1.33x per % of wall, c32 1.00x.
+- CONFIRMED (T3 checked `patch.diff:2441-2468`): v2d runs WGS for every M on an admitted layer, in 384-token chunks, so prefill MoE re-streams all experts every 384 tokens and is about as fast as stock Marlin (first-turn TTFT 1.01x stock).
+- Biggest gap: the routed MoE in the 74,160-token first-turn prefill. MEASURED on the H200 prefill board (`problems/prefill_layer/NOTES.md:95,221`): T=16,384 Marlin 11.3-11.6 ms vs exact dequant + BF16 grouped GEMM 5.1-6.6 ms. CLAIMED score effect: Opus +15-19 %, Sol +9.8 %. Both hinge on v2d's own prefill MoE time on the 297e54fd image, which is unmeasured.
+- Open design choice for lever 1: a dequant-to-BF16-scratch grouped GEMM (measured fast; scratch shrinks KV; rounding differs from Marlin) vs extending WGS with large-M row reuse (same banks and rounding; speed unmeasured). Goes to Fable 5.2 if Yannic starts the round.
+- Decode-side levers are each about 2 % or less (CLAIMED): router contraction, draft metadata, dense tactics, small-T MoE. Opus's L2 (token-sharded pooler/unpooler in prefill, +5.5 % CLAIMED) can only be tested on 8 GPUs.
+- Patch limit is 400 KB, not 720 KB (KB §2 corrected).
