@@ -434,3 +434,10 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - Lesson: a 12 % memory regression became a 9 % c16 loss and a TTFT exclusion. Fable's predicted ~1.117 (CLAIMED) vs measured 1.1251. The single-H200 memory report (stranded 3.6 MiB, weight number below stock) predicted the direction correctly.
 - c1 1.162 vs v2c 1.178 is within the c1 spread (0.052); not a regression signal.
 - Fast-layer counts are not visible in the judge's returned log (cut at the first request).
+
+## 2026-11-13: v2c stage 4 check f3f3a12f: STAGE 4 FAIL (TTFT 3.36x stock at c16)
+
+- MEASURED (serving/m0e_v2c_20261111/stage4_check_f3f3a12fe49e4565_20261113T130758Z.json): the judge says "check run passed", but our condition 3 fails: c16 later-turn p90 TTFT 1.188 s vs stock 0.354 s (3.36x; listed under vs_stock.rungs[0].ttft_over). Speed +8.9 % at stock's point, agreement passed, 220 tokens, memory 0.1 GB under stock.
+- Cause: the KV pool is 36 % smaller (1.20 M vs 1.89 M tokens), the same as in the scored run. v2d fixes it. v2c is superseded, so no action.
+- Real check schema (for STAGES.md "field names are unverified"): result.vs_stock = {indicative, note, ttft_ratio_limit, rungs: [{concurrency, at_stock_point, tok_s_per_gpu (ratio), tok_s_per_user_e2e (ratio), ttft_first_p90 (ratio), ttft_later_p90 (ratio), ttft_over: [names], stock: {tok_s_per_gpu, tok_s_per_user_e2e, ttft_first_p90_s, ttft_later_p90_s}}]}; result.rungs[] holds the absolute numbers; correctness, later_turns, gpu_memory and launch_settings.derived are the same as in a scored run. A check has no frontier; its top-level 'passed' ignores TTFT.
+- Lesson: the judge's "passed" on a check does not cover our TTFT condition. Read vs_stock.rungs[].ttft_over every time.
