@@ -426,3 +426,11 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - MEASURED, H200 box job v25 (h200/results/m0e_20261113T051840Z/raw_results/60_memory/MEMORY.md), 12 real layers on one H200: stranded memory stock 97.7 MiB, v2c 2652.6 MiB, v2d 3.6 MiB; SGLang's weight number 10.223 / 12.592 / 10.006 GiB. Local M4 (4 layers) had predicted it: v2c 796.9 MiB, v2d 3.9 MiB.
 - Stages: 1 PASS (02:18Z), 2b PASS (not informative on output match, as always on the tiny model), 3 PASS (20/20 fast, 0 fallback, defects min 3.38x / mixed 6.02x) in one 14.7 GPU-min start. Reviews: Opus and Sol SUBMIT-READY.
 - Scored run d491aa678105471b submitted 06:30Z, stage 4 check 392431a0710c44cd alongside. Open question the run answers: does the judge's weight number drop to about stock's, does the KV pool return to stock's size, and does c16 now pass the 2x TTFT bound (v2c: excluded at 1.14 s vs 2x 0.34 s)? CLAIMED (Fable's reconstruction): about 1.117 with c16 counted.
+
+## 2026-11-13: v2d scored run d491aa67: PASSED, 1.1251x (v2c 1.0988x)
+
+- MEASURED (serving/m0e_v2d_20261113/scored_run_d491aa678105471b_20261113T084649Z.json): ratios vs stock c1 1.162, c4 1.1242, c16 1.1171, c32 1.0978; no load excluded. v2c had c16 excluded (later-turn p90 TTFT 1.144 s > 2x stock 0.34 s); v2d's is 0.302 s. c32 later-turn p90 TTFT 2.313 s (v2c 4.999).
+- Memory (judge, rank 0): weight 68.668 GB vs stock 69.85 (v2c 82.16); KV 38.615 vs 37.636 GB; token capacity 1,976,310 vs 1,889,034 (v2c 1,200,288). Every rank allocates the same 1,976,310-token KV pool. The allocator fix closed the gap entirely: the PR now uses slightly less memory than stock.
+- Lesson: a 12 % memory regression became a 9 % c16 loss and a TTFT exclusion. Fable's predicted ~1.117 (CLAIMED) vs measured 1.1251. The single-H200 memory report (stranded 3.6 MiB, weight number below stock) predicted the direction correctly.
+- c1 1.162 vs v2c 1.178 is within the c1 spread (0.052); not a regression signal.
+- Fast-layer counts are not visible in the judge's returned log (cut at the first request).
