@@ -1,0 +1,30 @@
+OK   C1 deadline order: box hard end < poll end < recovery end; attempt 1 timeout ends before attempt 2; attempt 2 ends before the fuse
+OK   F1 normal: one attempt at S+3031, STOPPED observed by S+3066  [('STOPPED', 1, 3060.2, [(3031, 3060.0)])]
+OK   F2 slow vmctl: attempt 1 runs to its 120 s timeout, attempt 2 starts by S+3160 and ends by S+3205, STOPPED  [('STOPPED', [(3031, 3151), (3160.0, 3189.0)], 3189.2)]
+OK   F3 failing vmctl: two attempts, none running at or after S+3205; the fuse's stop is seen by S+3245  [('STOPPED', [(3031, 3033), (3160.0, 3162.0)], 3240.2)]
+OK   F4 cloud never stops: STOP_NOT_CONFIRMED, the session stops watching by S+3450, still exactly two attempts  [('RUNNING', 2, 3450.0)]
+OK   F5 hanging status and hanging stop: every status read <= 20 s, returns by S+3450  [(11, 3450)]
+OK   F6 early cleanup (exception at S+400, e.g. a stage 2b failure path): attempt 2 at attempt 1 + 130 s  [('STOPPED', [(400, 520), (530.0, 559.0)])]
+OK   F7 late cleanup at S+3190 (not reachable by the deadlines; defensive): attempt cut at S+3205, no second, fuse stop observed  [('STOPPED', [(3190, 3205)], 3241.6)]
+OK   F8 a raising vmctl call does not end the sequence; attempt 2 still runs  [('STOPPED', 2, [('STOP_ATTEMPT', {'n': 1, 'rel_start_s': 3031, 'timeout_s': 120, 'rc': 'exception OSError'}), ('STOP_ATTEMPT', {'n': 2, 'rel_start_s': 3160.0, 'timeout_s': 45.0, 'rc': 0})])]
+OK   F9 no session stop command overlaps the fuse window
+OK   F10 entry at S+3206, after STOP_SESSION_END: no session stop command (the fuse owns the stop); the fuse's stop is observed by S+3245  [('STOPPED', [], 3242.6)]
+OK   F11 entry at S+3460, after CONFIRM_END: no stop command and no status read at all; STOP_NOT_CONFIRMED  [('UNKNOWN', [])]
+OK   F12 entry at S+3440 with a hanging status: no stop command; every status read ends by S+3450  [([], 3450)]
+OK   C10 Sol's case: the launcher at its hard end, the box unreachable from S+4600 (every recovery command runs to its deadline) and the idle-flag release hanging to its cap: box commands end by S+3030, attempt 1 by S+3031, no stop at/after S+3205, no read past S+3450  [{'box': [(2970.0, 2990.0), (2995.2, 3010.0), (3010.2, 3030.0)], 'release': [(3010.2, 3030.0)], 'stops': [(3030.0, 3059.0)], 'reads': (3, [(3059.0, 3059.2)])}]
+OK   C11 entry after STOP_SESSION_END (S+E+1), box reachable: box commands end by S+3030, attempt 1 by S+3031, no stop at/after S+3205, no read past S+3450  [{'box': [], 'release': [], 'stops': [], 'reads': (8, [(3242.4, 3242.6)])}]
+OK   C12 entry after CONFIRM_END (S+CE+10), box reachable: box commands end by S+3030, attempt 1 by S+3031, no stop at/after S+3205, no read past S+3450  [{'box': [], 'release': [], 'stops': [], 'reads': (0, None)}]
+OK   C13 normal early cleanup at S+600 (regression): box commands end by S+3030, attempt 1 by S+3031, no stop at/after S+3205, no read past S+3450  [{'box': [(600.5, 601.0), (601.0, 601.5), (601.5, 602.0)], 'release': [(601.5, 602.0)], 'stops': [(602.0, 631.0)], 'reads': (1, [(631.0, 631.2)])}]
+OK   R1 retry deadline: 40 s left at S+2990, 0.5 at S+3029.5, 0 after S+3030, pre-launch steps by S+290, 180 s per step  [[40.0, 0.5, 0.0, 90.0, 180.0, 180.0]]
+OK   R2 retry deadline with the idle-release reserve (v4): retries end by S+R-20, so the release fits before S+R  [[20.0, 0.0]]
+OK   R3 the release call's cap is 20 s, clipped to end by S+R; 0 (skip) at or after S+R; 20 before any start  [[20, 5, 0, 20]]
+OK   C2 v3 deadlines are v2's offsets after BOX_HARD_END = 1050 + LAUNCH_WINDOW
+OK   C2b v24: LAUNCH_WINDOW 1890 and every deadline v2's offset after 2940 (2940 / 2970 / 3030 / 3160 / 3205 / 3210 / 3450)
+OK   C3 run_m0e.sh (source check): LAUNCH_WINDOW = stop_plan.LAUNCH_WINDOW; HARD_END = launch + LAUNCH_WINDOW + 960; its stage 2b step caps sum, with v16's formula, to 4420 (S2B_HEALTH 900, Yannic 2026-11-10); stage 2b is clipped to HARD_END - 960 and an arm with less than its minimum is not run  [(4420, {'LAUNCH_WINDOW': 1890}, {'S2B_SNAP': 20, 'S2B_RUN': 120, 'S2B_PROBE': 30, 'S2B_MAKE': 120, 'S2B_VERIFY': 60, 'S2B_MD5': 60, 'S2B_OVERLAY': 240, 'S2B_HEALTH': 900, 'S2B_CLIENT': 60, 'S2B_PROOF': 30, 'S2B_STOP': 90, 'S2B_ARM_MARGIN': 20, 'S2B_GATE': 20, 'S2B_TD_MD5': 60, 'S2B_TD_RM': 30, 'S2B_TD_DOCKER': 30, 'S2B_TD_SCRATCH': 20, 'S2B_TD_CHECK': 60, 'S2B_SCORE': 30})]
+OK   C3b v17 section 2a: every docker call bounded; its caps sum (worst case, every step at its cap) leaves stage 3's 960 s untouched even for a launch at S+300  [(1480, 3, 2, [], {'IMG_PULL': 600, 'IMG_INSPECT': 30, 'IMG_WRITE': 60, 'IMG_TREE': 180, 'IMG_TREE_MD5': 120, 'IMG_FREE_GB': 100})]
+OK   E1 envelope rows a-e (billed minutes from S)  [[51.08, 53.23, 53.98, 56.5, 57.5]]
+OK   E2 v24: the bounded watching bound 57.5 and the session's last local command (S + CONFIRM_END + 90 = S+3540, 59.0) are below Yannic's 60-GPU-min cap for this start  [(57.5, 3540)]
+OK   W1 session.py (source check): no hard-coded v2, v3 or v24 deadline number
+OK   W2 session.py (source check): the launch passes --hard-end-epoch S+BOX_HARD_END, retries use SP.retry_end, cleanup uses SP.stop_sequence, the fuse uses SP.FUSE_AT and its timeouts; the launcher is v3's
+OK   W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + LAUNCH_WINDOW + 960; stages end 120 s before it; stage 3 gets min(its start + 960, HARD_END)
+M0E_STOP_PLAN_TESTS 29/29 OK

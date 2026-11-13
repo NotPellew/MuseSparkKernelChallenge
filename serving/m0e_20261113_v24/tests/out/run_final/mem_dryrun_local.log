@@ -1,0 +1,71 @@
+{
+ "rcs": {
+  "stock": 0,
+  "v2c": 0,
+  "v2d": 0
+ },
+ "status": "INCOMPLETE",
+ "lines": [
+  "1 v2c positive control: stranded 17.0 MiB vs (N-1) x 232 + 99 = 2651 MiB (N = 12) +-10 %: NOT SHOWN (the measurement is INCOMPLETE, not a pass)",
+  "2 v2d: SGLang's number 0.156 GiB vs stock 0.117 + 0.25 (ok); stranded 16.0 MiB vs stock 24.0 MiB + 0.25 GiB (ok): PASS (expected about stock - N x 24 MiB + 157 MiB = -0.011 GiB)",
+  "3 load time: v2d's median hook 0.000 s/layer vs 1.15 x v2c's 0.000: PASS"
+ ],
+ "reasons": [],
+ "p1_minus_p0_exact": {
+  "stock": true,
+  "v2c": true,
+  "v2d": true
+ },
+ "torch": "2.14.1+cu130",
+ "alloc_conf": null,
+ "device": {
+  "name": "NVIDIA GeForce RTX 5070 Ti",
+  "capability": [
+   12,
+   0
+  ]
+ },
+ "stop_record": "P1: budget passed before layer 1",
+ "counts": {
+  "stock": {
+   "fast": 0,
+   "stock": 12,
+   "sc6": 0,
+   "other": 0
+  },
+  "v2c": {
+   "fast": 12,
+   "stock": 0,
+   "sc6": 12,
+   "other": 0
+  },
+  "v2d": {
+   "fast": 12,
+   "stock": 0,
+   "sc6": 11,
+   "other": 0
+  }
+ },
+ "counts_line": "layers fast / stock / SC6 (report only): stock 0 / 12 / 0; v2c 12 / 0 / 12; v2d 12 / 0 / 11 (a non-SC6 fast layer strands 224, not 232 MiB, and saves 0, not 24 MiB: Opus N2)",
+ "values": {
+  "stock": {
+   "stranded": 25165824,
+   "sglang": 125829120,
+   "hook": 0.0,
+   "inactive_split_P2e": 25165824
+  },
+  "v2c": {
+   "stranded": 17825792,
+   "sglang": 167772160,
+   "hook": 0.0,
+   "inactive_split_P2e": 17825792
+  },
+  "v2d": {
+   "stranded": 16777216,
+   "sglang": 167772160,
+   "hook": 0.0,
+   "inactive_split_P2e": 16777216
+  }
+ }
+}
+MEM_DRYRUN_LOCAL OK: arms {'stock': 0, 'v2c': 0, 'v2d': 0}, all three records usable True, report status INCOMPLETE (stand-in hook: no claim about the patch), counts stock 0 / 12 / 0; v2c 12 / 0 / 12; v2d 12 / 0 / 11, P1-P0 exact 3/3, budget stop recorded and refused True
