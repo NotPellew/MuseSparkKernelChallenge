@@ -9,8 +9,8 @@ Run every offline test of stage 1 in one command, from a private copy of the rep
 SGL_REPO=<git repo with commit 297e54fd> LINT_BIN=<bin dir of ruff 0.15.1, isort 7.0.0, codespell 2.4.1, clang-format 20.1.7> \
   bash serving/m0e_v2d_20261113/tools/run_tests_v2d.sh <empty work dir> <empty log dir>
 ```
-Its 16 suites are listed at the top of `../tools/run_tests_v2d.sh`. A suite passes only with exit 0 and its pass line in
-its log; the runner exits 0 only if all 16 pass. The negative controls are `../tools/negative_controls_v2d.sh` (each must
+Its 18 suites are listed at the top of `../tools/run_tests_v2d.sh`. A suite passes only with exit 0 and its pass line in
+its log; the runner exits 0 only if all 18 pass. The negative controls are `../tools/negative_controls_v2d.sh` (each must
 fail). Both trees are built from full git archives of 297e54fd: the v2d tree from `../patch.diff`, the reference tree from
 79ee7d9d (`../../m0e_rebase_297e54fd_20261110/patch.diff`).
 
@@ -69,3 +69,5 @@ strict, and the negative controls show that the 79ee7d9d tree fails every new or
 | `replay_alloc_gpu.py` (**new**, M4) | the GPU replay: 4 real-shape layers through the tree's real hook and admission, the kernel stubbed (it writes the self-test's own reference), the real caching allocator; `--expect v2d`: reserved minus allocated under 64 MiB and the allocated delta equal to the tensor arithmetic within 2 MiB (one segment-rounding unit); `--expect v2c`: 700-850 MiB stranded (the positive control) | the decision's M4 and confirm step |
 | `prove_device_code.py` item 9 (**superseded in part**) | `packing.py` leaves the byte-identity list (now 7 files); new item 12: every top-level statement of `packing.py` except `_expert_bytes`, `_fill_bank` and `build_banks` is AST-identical to the reference tree's, `verify_banks` included | v2d changes `packing.py` by design (the bank allocation); `packing.py` is not compiled, and M1b compares the bank bytes |
 | `prove_device_code.py`, `make_tree.sh`, usage lines, `box/m0e_score.py` | the v2d record (`evidence/compiled_input_rebase_vs_v2d.json`), paths and md5 | identity |
+| `companion/test/` (**new**, Sol's v2d review B1) | ev4's companion (`serving/m0e_20261112_ev4/companion/test/`, md5-listed in its `MD5SUMS_ev1`), copied unchanged except one stub: `test_admission._stubs` also patches `runner.shared_state`, with the stand-in the other companion tests already use (`lambda dev: {"scratch": [], "grid": 132}`). No assertion changed. | v2d allocates the scratch before the banks, so ev4's fixture, which stubbed only the later device work, reached `torch.cuda.current_device()` on CPU and `test_success_owns_banks_as_non_persistent_buffers` failed |
+| `../tools/companion_cpu.sh` (**new**) | runs the seven CPU companion files (72 cases) as ev4 did: the judge image by digest, `--network none`, CUDA hidden, PYTHONPATH = the tree's `python/`, cwd = `python/` plus the companion's `test/`; judged from pytest's JUnit (72 passed, or exactly one named failure for the negative control) | the stage 1 suites `companion_cpu` (v2d, this port) and `companion_cpu_v2c` (v2c, ev4's unchanged copy); negative control N12 (ev4's copy on v2d) |

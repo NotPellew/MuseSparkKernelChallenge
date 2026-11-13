@@ -24,7 +24,11 @@
 #   m4_replay_v2d         tests/replay_alloc_gpu.py --expect v2d --prewarm-blas on the v2d tree (local GPU): reserved minus
 #                         allocated under 64 MiB after 4 real-shape layers, allocated delta = tensor arithmetic
 #   m4_replay_v2c         the same replay --expect v2c on the v2c tree: the positive control (700-850 MiB stranded)
-# A suite passes only if its command exits 0 AND its log has its pass line. Exit 0 only if all 16 passed.
+#   companion_cpu         tools/companion_cpu.sh: the CPU companion (72 cases, seven files) on the v2d tree with this packet's
+#                         port (tests/companion/test: ev4's, plus the scratch stub in test_admission._stubs), in the judge
+#                         image as ev4 ran it (docker, --network none, CUDA hidden): 72 passed
+#   companion_cpu_v2c     ev4's unchanged companion (serving/m0e_20261112_ev4/companion/test) on the v2c tree: 72 passed
+# A suite passes only if its command exits 0 AND its log has its pass line. Exit 0 only if all 18 passed.
 set -uo pipefail
 W="$1"; LOG="$2"
 SRC="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -54,6 +58,7 @@ suite() {  # NAME PASS_REGEX CMD...: run CMD (log NAME.log), then require rc 0 a
   fi
 }
 PATHS=(serving/tools/check_patch.py serving/m0e_v2d_20261113 serving/m0e_v2c_20261111/patch.diff serving/m0e_v2c_20261111/evidence/tree_v2c.md5
+       serving/m0e_20261112_ev4/companion serving/m0e_20261112_ev4/MD5SUMS_ev1
        serving/m0e_v2_20261111/patch.diff serving/m0e_v2b_20261111/patch.diff serving/m0e_rebase_297e54fd_20261110
        serving/m0e_reshape_20261109_v4 serving/m0e_reshape_20261109_v3 serving/m0e_reshape_20261109_v2
        serving/m0e_20261109_v16 serving/m0e_20261110_v22 serving/release_m0d_20261104/patch.diff
@@ -66,6 +71,7 @@ copy() {
   mkdir -p "$R" && (cd "$SRC" && cp -a --parents "${PATHS[@]}" "$R/") && ln -s "$SRC/.venv-judge" "$R/.venv-judge" \
     && find "$R/serving/m0e_v2d_20261113/tests/out" -mindepth 1 -delete \
     && (cd "$V" && md5sum -c --quiet MD5SUMS) && (cd "$RB" && md5sum -c --quiet MD5SUMS) \
+    && (cd "$R/serving/m0e_20261112_ev4" && grep '  companion/' MD5SUMS_ev1 | md5sum -c --quiet) \
     && (cd "$R/problems/moe_w4a16/pubbase_20261102/keell" && md5sum -c --quiet --ignore-missing MD5SUMS) \
     && md5sum "$V/tools/run_tests_v2d.sh" "$SRC/serving/m0e_v2d_20261113/tools/run_tests_v2d.sh" && echo COPY_OK
 }
@@ -95,9 +101,12 @@ suite prove_device_code '^ "verdict": "IDENTICAL",$' env OKC_NOLOCK=1 OKC_MEM=6G
 suite lint '^LINT PASS$' bash "$V/tools/lint_v2.sh" "$TV" "$LOG/lint"
 suite m4_replay_v2d '^REPLAY v2d prewarm_blas=True PASS: 4/4 fast' env -u CUDA_VISIBLE_DEVICES OKC_MEM=8G dev/gpurun "$PY" -I -B "$V/tests/replay_alloc_gpu.py" --tree "$TV" --out "$LOG/m4_replay_v2d.json" --layers 4 --expect v2d --prewarm-blas
 suite m4_replay_v2c '^REPLAY v2c prewarm_blas=True PASS: 4/4 fast' env -u CUDA_VISIBLE_DEVICES OKC_MEM=8G dev/gpurun "$PY" -I -B "$V/tests/replay_alloc_gpu.py" --tree "$TC" --out "$LOG/m4_replay_v2c.json" --layers 4 --expect v2c --prewarm-blas
+mkdir -p "$W/comp_v2d" "$W/comp_v2c"
+suite companion_cpu '^COMPANION_CPU PASS expect=pass: 72 passed of 72' bash "$V/tools/companion_cpu.sh" "$TV" "$V/tests/companion" "$W/comp_v2d" "$LOG/companion_cpu"
+suite companion_cpu_v2c '^COMPANION_CPU PASS expect=pass: 72 passed of 72' bash "$V/tools/companion_cpu.sh" "$TC" "$R/serving/m0e_20261112_ev4/companion" "$W/comp_v2c" "$LOG/companion_cpu_v2c"
 n=$(wc -l < "$LOG/SUMMARY.txt")
-[[ $n == 16 ]] || { echo "only $n of 16 suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
+[[ $n == 18 ]] || { echo "only $n of 18 suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
 date -u > "$LOG/finished_utc.txt"
 if ((FAILED)); then echo "STAGE1_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
-echo "STAGE1_SUITES PASS (16 of 16)" | tee -a "$LOG/SUMMARY.txt"
+echo "STAGE1_SUITES PASS (18 of 18)" | tee -a "$LOG/SUMMARY.txt"
 exit 0

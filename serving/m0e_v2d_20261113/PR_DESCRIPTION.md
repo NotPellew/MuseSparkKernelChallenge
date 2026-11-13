@@ -118,7 +118,10 @@ this PR does not contain).
   previous packer. A CPU dry run with a stand-in kernel checks the load-time launch order. Negative controls (mutants of
   each new rule, and the previous version) must fail them, and do.
 - **Where the tests go:** registered tests belong under `test/registered/`, which this change does not touch. A
-  companion PR with registered tests is planned; its GPU cases need an SM90 GPU and have not been run.
+  companion PR with registered tests is planned (`test/registered/kernels/ops/moe/` and `test/registered/unit/layers/`).
+  - Its 141 GPU cases passed on one H200 for the previous version (same compiled kernel), and its corrupted-decode
+    negative control failed as intended.
+  - Its 72 CPU cases pass on this version in the release image; one stub was added for the earlier scratch allocation.
 - **Blind spots of the load-time checks:** an error confined to one row; balanced one-step errors; token widths not run
   at load; anything the kernel and the FP64 reference get wrong in the same way. Listed in `selftest.py`.
 - **Real weights, one H200:** not yet run on these bytes. The compiled CUDA and C++ input of this version is

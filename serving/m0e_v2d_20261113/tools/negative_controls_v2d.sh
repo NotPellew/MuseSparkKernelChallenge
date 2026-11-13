@@ -12,6 +12,7 @@
 #   N7 the v2 tree (b581a51e) with its own patch: Sol's four sites S1-S4 (the fail-first cases), U4, U4b, U8, J13
 #   N8 the v2b tree (5714677b) with its own patch: Sol's mixed-architecture case X1 (fail-first), K2 on SM80, R1, J13
 #   N11 a string in packing.py's verify_banks changed: the proof's item 12 must report DIFFERENT (V2D)
+#   N12 ev4's unchanged CPU companion on the v2d tree: exactly the six test_admission cases past the scratch call fail (V2D)
 #   N9 the v2c tree (75f5bab8) with its own patch: the memory fix's fail-first cases M1a, M2, M3 (V2D)
 #   N10 the M4 replay's v2d criterion on the v2c tree (local GPU, via dev/gpurun): it must fail (V2D)
 #   MD1 / MD2 / MD3 v2d without the leading empty_cache / without the trailing one / with v2c's pack-before-allocate
@@ -161,6 +162,12 @@ expect_fail MR2_no_rocm_guard_admission '^FAIL R2 \(V2\)' fixtures "$W/mr2" "$V/
 # is unchanged, so only the proof's item 12 can see it
 mutate n11 "$PKG_PY" 'bytes, want {per * _LOCAL_EXPERTS}' 'bytes; want {per * _LOCAL_EXPERTS}'
 expect_fail N11_packing_outside_bank_allocation '"verdict": "DIFFERENT"|"packing_unchanged_but_the_bank_allocation": false|"cuda_sha256_pinned": true' proof "$W/n11" N11
+# V2D: N12 ev4's unchanged CPU companion (no stub for the scratch that v2d now allocates before the banks) on the v2d
+# tree: exactly the six test_admission cases that reach that allocation must fail, Sol's case among them (Sol's v2d
+# review, B1, ran that one case), on the unstubbed device query; the other 66 pass
+mkdir -p "$W/n12"
+expect_fail N12_unstubbed_companion_on_v2d '^COMPANION_CPU PASS expect=.*: 66 passed of 72' \
+  bash -c "bash '$V/tools/companion_cpu.sh' '$TV' '$R/serving/m0e_20261112_ev4/companion' '$W/n12' '$LOG/N12_companion' 'test_bank_damage_after_the_kernel_ran_fails_loudly[False],test_bank_damage_after_the_kernel_ran_fails_loudly[True],test_cuda_error_during_preparation_fails_loudly,test_mixed_check_runs_once_per_build_and_a_failure_sticks,test_numeric_rejection_keeps_stock_for_that_layer_only,test_success_owns_banks_as_non_persistent_buffers' && exit 1"
 # V2D: N9 the v2c tree (75f5bab8) with its own patch: the memory fix's fail-first cases M1a, M2, M3
 cp -a "$RW/tree_v2c" "$W/n9"
 expect_fail N9_fixtures_on_v2c '^FAIL M1a \(V2D\)|^FAIL M2 \(V2D\)|^FAIL M3 \(V2D\)' fixtures "$W/n9" "$R/serving/m0e_v2c_20261111/patch.diff"
