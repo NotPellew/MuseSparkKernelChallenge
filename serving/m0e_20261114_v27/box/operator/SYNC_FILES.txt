@@ -1,0 +1,58 @@
+# Repo-relative paths the box needs for the M0e smoke test (directories = everything under them, minus __pycache__).
+# Nothing outside the repo (no token, no ~/.cache). PINS_m0e.md5 checks every input the launcher reads.
+# v22: the packet without its generated, unsealed tests/out outputs (fixtures_cpu.json, dryrun_probe_cpu.json, run logs):
+# every local test run rewrites them, which made the operator's sync hashes stale twice, and nothing on the VM reads
+# them (the VM runs only box/; its pins check reads PINS_m0e.md5 and MD5SUMS_m0e, whose files are all listed here).
+# tools/seal_v22.py checks that these lines expand to exactly MD5SUMS_m0e's files plus MD5SUMS_m0e and REPORT.md.
+serving/m0e_20261114_v27/PREREG_m0e.md
+serving/m0e_20261114_v27/PINS_m0e.md5
+serving/m0e_20261114_v27/MD5SUMS_m0e
+serving/m0e_20261114_v27/REPORT.md
+serving/m0e_20261114_v27/patch.diff
+serving/m0e_20261114_v27/PR_DESCRIPTION.md
+serving/m0e_20261114_v27/DESIGN_m0e_selftest.md
+serving/m0e_20261114_v27/box/
+serving/m0e_20261114_v27/manifest/
+serving/m0e_20261114_v27/offline/
+serving/m0e_20261114_v27/tools/
+serving/m0e_20261114_v27/tests/dryrun_flow.py
+serving/m0e_20261114_v27/tests/dryrun_probe_cpu.py
+serving/m0e_20261114_v27/tests/fixtures_cpu.py
+serving/m0e_20261114_v27/tests/fixtures_mem_report.py
+serving/m0e_20261114_v27/tests/fixtures_scorer.py
+serving/m0e_20261114_v27/tests/fixtures_stage2b.py
+serving/m0e_20261114_v27/tests/fixtures_v2e_score.py
+serving/m0e_20261114_v27/tests/image_dryrun.py
+serving/m0e_20261114_v27/tests/make_tree.sh
+serving/m0e_20261114_v27/tests/mem_dryrun_local.py
+serving/m0e_20261114_v27/tests/mutation_mem_report.py
+serving/m0e_20261114_v27/tests/mutation_scorers.py
+serving/m0e_20261114_v27/tests/mutation_v2e_score.py
+serving/m0e_20261114_v27/tests/prove_device_code.py
+serving/m0e_20261114_v27/tests/schema_vs_dryrun.py
+serving/m0e_20261114_v27/tests/standin_v2e.py
+serving/m0e_20261114_v27/tests/test_ext_section.py
+serving/m0e_20261114_v27/tests/test_helper_cleanup.py
+serving/m0e_20261114_v27/tests/test_idle_guard.py
+serving/m0e_20261114_v27/tests/test_image_section.py
+serving/m0e_20261114_v27/tests/test_mem_section.py
+serving/m0e_20261114_v27/tests/test_operator_paths.py
+serving/m0e_20261114_v27/tests/test_stage2b_arm.py
+serving/m0e_20261114_v27/tests/test_stop_plan.py
+serving/m0e_20261114_v27/tests/v2e_dryrun_local.py
+serving/m0_20261104_realprobe/box/rp_lib.sh
+serving/m0_20261104_realprobe/box/hfrange.py
+serving/m0_20261104_realprobe/manifest/
+serving/m0_20261104_gate/box/gate_lib.py
+# v26: the P4 clock-log validator the extension's scorer imports (box/v2e_score.py; pinned in PINS_m0e.md5)
+dev/research/timing_table/tools/p4_validity.py
+# v17: no serving/sglang (the base tree comes from the pinned image) and no realprobe.py (its re-pinned copy for 297e54fd
+# is box/realprobe_297e54fd.py inside this packet)
+# stage 2b: the 297e54fd tiny-model tools and the reference files make_tiny reads, exactly the pinned bytes (PINS_m0e.md5);
+# client.py stays in the old tool dir (uncommitted, md5 9d00f2b1...)
+serving/tools/tiny_muse_297e54fd/make_tiny.py
+serving/tools/tiny_muse_297e54fd/st_io.py
+serving/tools/tiny_muse_297e54fd/verify_tiny.py
+serving/tools/tiny_muse_297e54fd/launch_tiny.sh
+serving/tools/tiny_muse_297e54fd/ref/
+serving/tools/tiny_muse/client.py

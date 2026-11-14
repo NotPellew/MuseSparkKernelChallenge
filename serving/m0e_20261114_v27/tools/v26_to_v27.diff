@@ -1,0 +1,1001 @@
+# v26 (m0e_20261114_v26) -> v27 (m0e_20261114_v27): v26 plus the fixes of Sol's v26 QA (B1-B4) on the same patch eaeb74070b41fcbaa84061d684799290.
+# Each re-pinned and hand-changed file against v26's (its packet path read as v27's); every added file by md5.
+# REMOVED tools/prereg_v26_section0.md
+# REMOVED tools/repin_v26.py
+# REMOVED tools/run_tests_v26.sh
+# REMOVED tools/seal_v26.py
+# ADDED tools/prereg_v27_section0.md md5 162eba0d8e88d84c8e39e4db148d38f4
+# ADDED tools/repin_v27.py md5 ed0bc66af5b36f079408aa0c5a57c467
+# ADDED tools/run_tests_v27.sh md5 8a3c4e898c2322afa38b5d58a50ddcf3
+# ADDED tools/seal_v27.py
+# CHANGED PREREG_m0e.md: section 0 (tools/prereg_v27_section0.md, md5 filled in) ahead of v26's text kept as written
+# CHANGED box/mem_probe.py: Fable's v25 call section 7: NVML's own total recorded
+# CHANGED box/mem_report.py: Sol's v26 B4 / Fable's v25 call section 7: E1, E2, the scope, the diagnostics table
+# CHANGED box/operator/SESSION_DIFF.md: title and section 27 (no session code change)
+# CHANGED box/v2e_probe.py: B1: the LL pair (L's second reading) and ref_den summed as pair_stats sums
+# CHANGED box/v2e_score.py: Sol's v26 B1 (shared references exact), B2 (per-stage read sets required), B3 (stock / num checked for speed / S3)
+# CHANGED tests/fixtures_mem_report.py: SOLM1-SOLM4, E2a, K0d, D1, D2, C3
+# CHANGED tests/fixtures_v2e_score.py: the world reads the probe's read sets; SOL1-SOL7, R1-R15, P1-P9, Q1-Q10
+# CHANGED tests/mutation_mem_report.py: PASS-record counter mutants judged for the three lines' inputs (noise-equivalent ones listed)
+# CHANGED tests/mutation_v2e_score.py: roots: loaded maps, stock inputs, identity fields; positive inconsistent denominators; other md5s
+--- v26/PREREG_m0e.md
++++ v27/PREREG_m0e.md
+@@ -1,2 +1,124 @@
++# PRE-REGISTRATION: M0e v27 box job, v26 plus the fixes of Sol's v26 QA (B1-B4), on the v2e patch eaeb7407 on SGLang 297e54fd (made by tools/repin_v27.py from this template; NOT RUN)
++
++## 0. v27: what changes against v26 (this section governs; v26's pre-registration below governs everything else)
++
++**Why v27.** Sol's QA of the sealed v26 job is FIX FIRST with four BLOCKING findings, each with a reproducer and a minimal
++fix: `serving/m0e_20261114_v26/REVIEW_v26_sol.md` (md5 8ed18d3a). B1-B3 are in the extension's scorer; B4 is the memory
++report's E1 / E2, which Fable 5.2 required for "a later box job (for example for a v2e patch)"
++(`dev/research/memory_gap_v2c_20261113/DECISION_v25_fable.md` section 7, md5 9a127e60). v26 (PREREG fa6d7eb6, PINS
++917dba17, MD5SUMS e4dbc3c3) is not used and stays sealed; its operator prep `h200/results/m0e_ops_20261114T153245Z` is not
++used either. T3's ruling (2026-11-14): this is round 1 for the extension's code, so it came back to the builder; a further
++BLOCKING finding after Sol's re-check goes to Fable 5.2 (AGENTS.md "Review gates").
++
++**Unchanged from v26:** the patch (v2e **eaeb74070b41fcbaa84061d684799290**, frozen by T3 2026-11-14 13:40 UTC; its STAGE 1 PASS is recorded in
++`serving/m0e_v2e_20261114/STAGES.log`), M1's bounds (446,595,635 and 335,880,934 B, the window as v26 states it), B2's
++2^-10, **Cap: 60 GPU-min** with the same budget (worst case **59.0 GPU-min**), the items, the stages, the order, every
++speed rule and every other rule of v26's sections 0 and 0.X. Expected use: about 22 to 28 GPU-min (CLAIMED, as v26).
++
++**The GO: none yet.** The H200 start needs Yannic's separate GO, which T3 asks for once this job is sealed and Sol's QA
++has passed it (the impact rule, AGENTS.md "Review gates"). Until then this job does not start.
++
++### 0.B1 Shared references (Sol's B1)
++
++Before N1-N4, N3's defects, K2 and B2 are applied, the statistics of one reference tensor must agree **exactly**; else
++the case or record is **INCOMPLETE** (no rule is applied to it). Each pair's `den` (the FP64 sum of squares of its
++reference), `rows`, `b_zero_rows` and `nonfinite_b` depend on the reference alone:
++- **M:** `GM` and `LM` (every numerics case and K2);
++- **L:** `GL`, the new `LL` (`pair_stats(L, L)`: a second reading of L's statistics, so K2, which has no defect pairs,
++  has one; it must be a self-comparison: num 0, bits equal) and every defect's `DL`;
++- **each B record's eager forward:** `ref_den[i]` and the `den` of its eager A/A pair on input i (B1 and B2; B2's bound
++  divides by `ref_den`).
++
++**Why exact, not a tolerance:** every one of these is computed by the same code on the same tensor (`pair_stats`; v27's
++probe sums `ref_den` as `pair_stats` does, row sums then their sum), and torch's CUDA sum reduction is deterministic for
++one tensor, shape and dtype. MEASURED in v26's dry run: GM / LM and GL / DL equal in every case. v26's `ref_den` was
++summed in one reduction and differed from the eager A/A den by 0 to 3.5e-16 relative, which is why v27's probe sums it
++the other way. Sol's controls (an N1 failure with only `GM.den` set to 4e6; an N3 failure with only the shifted defect's
++`DL.den` divided by 100) read PASS on v26's scorer and INCOMPLETE on v27's.
++
++### 0.B2 Provenance coverage (Sol's B2)
++
++Each stage's mandatory read set is derived from the sealed configuration (`box/v2e_score.py` `reads_num`, `reads_time`,
++mirroring `box/v2e_probe.py`):
++- **num:** x at the numerics, dispatch, B and K1 shapes; per item that took the fast path, its dispatch routes (U), its
++  numerics cases' routes and stock M outputs, K2's routes and M output (A), M1's routes (U, A); for the K / B item also
++  B1's and K1's routes (U) and B2's M outputs;
++- **each timing block:** x at every shape; per item whose two loads took the fast path, its routes of every set at every
++  shape.
++A missing or malformed `loaded` map, a missing or malformed digest (not 32 lower-case hex digits), a missing written
++digest, or a read outside the derived set is **INCOMPLETE, never PASS or GO**; a digest that differs from the written one
++is **INVALID**. Sol's controls (the loaded maps removed from num and the three timing blocks; only
++`num.loaded.m_L59.r0_16384_U` removed; a stock input changed with the proofs erased) read PASS / GO on v26's scorer and
++INCOMPLETE on v27's.
++
++### 0.B3 Speed provenance (Sol's B3)
++
++Speed and S3 read the stock and num records, so before they are evaluated both pass the checks the extension applies to
++them (`stage_checks`): identity (the tree map as imported, the stock stage's WGS package absent and its layers stock),
++configuration (every sealed key present and equal), completion (DONE, not stopped, the identity fields present: absent
++is not the sealed None) and num's input provenance (0.B2). **A wrong tree or configuration is INVALID; a missing or
++incomplete record is INCOMPLETE.** Speed stays independent of N1-N5 and of the other extension rules: an N1 or N5 failure
++gives EXTENSION FAIL and leaves SPEED as the timing says. Sol's controls `dispatch_from_stock_tree` and
++`stock_stage_has_patch_tree` gave SPEED GO on v26's scorer and give SPEED INVALID on v27's.
++
++### 0.B4 The memory report: E1 and E2 (Sol's B4; Fable's v25 design call, section 7)
++
++`box/mem_report.py` adds, before any value is derived:
++- **E1:** in every arm, P2e's `max_allocated` and `max_reserved` equal P2's (only `empty_cache` runs between the two
++  snapshots, and it allocates nothing);
++- **E2:** in every arm and every snapshot, `max_allocated <= max_reserved <= total`.
++Either failing makes the arm unusable, so the memory result is INCOMPLETE. Sol's four controls (v2d P2e `max_reserved`
++and `nvml_used` swapped; P2e `max_allocated` + 1; P2e `max_reserved` + 1; P2e `max_reserved` = 10^15) read PASS on v26's
++report and INCOMPLETE on v27's.
++
++**Scope:** the consistency rules protect the inputs of the three lines (allocated, reserved, free, total, the hook
++seconds); the peaks, the inactive split bytes and NVML are printed as diagnostics and are not certified. No further
++invariant on a diagnostic is added. The probe also records NVML's own total (`nvml_total`, printed with the other
++diagnostics in MEMORY.md, never checked).
++
++**N1's isolation assumption** (Sol's v25 NOTE N1): the rule "memory outside the allocator (total - free - reserved) never
++shrinks by more than 32 MiB between phases" assumes the probe's process is alone on its GPU. `mem_get_info()` reports
++device-wide free memory, so another context that releases memory during the part would make the result INCOMPLETE (a
++possible false INCOMPLETE, never a false PASS). The memory part runs alone on the H200: its three arms one after another,
++after stage 3's stages have ended, in the stage 3 container (v24's design). No bound is widened for it.
++
++The memory part stays report only: it gates neither stage.
++
++### 0.N Notes from Sol's v26 QA (non-blocking, done)
++
++- **N1, the image:** v26's "a missing image means exit 2 before any GPU work" is stronger than the code. Precisely: a
++  missing image triggers one bounded pull of at most **120 s**; **only if that pull fails or times out** does the launcher
++  exit 2, before any GPU work (**a lost start, not a verdict**). A pull that succeeds within 120 s continues after the
++  image's identity is verified. The operator prep checks that the image is present before the start.
++- **N2, the timing deliverable:** the per-operation table (each kernel, copy and host sync with its time, the waits before
++  and after with their reasons, the floor comparisons) and the lane diagram are produced after the run by a read-only
++  post-run reader from the retained nsys trace. Retained for it: `50_v2e/nsys/run/v2e.nsys-rep` and the `v2e.sqlite`
++  that `nsys stats` writes beside it (`-t cuda,nvtx`: kernels, memcpys and the CUDA API calls, so the host syncs and
++  their waits; MEASURED locally 0.43 MB and 1.35 MB, under the results pull's 200,000,000-B per-file cap), with NVTX
++  ranges for every call (`L|G T set rep`) and every regrouping step (`plan`, `launch <rows>`, `copy`, `finalize`). No
++  verdict reads them.
++
++### 0.F What changed in the files (`tools/v26_to_v27.diff`)
++
++- `box/v2e_score.py`: 0.B1-0.B3. `box/v2e_probe.py`: the `LL` pair and `ref_den` summed as `pair_stats` sums (0.B1).
++- `box/mem_report.py`: E1, E2, the diagnostics table. `box/mem_probe.py`: NVML's total (0.B4).
++- `tests/fixtures_v2e_score.py`: the fixture world reads exactly the probe's read sets; Sol's seven controls (SOL1-SOL7)
++  and the edges of every new rule (R1-R15, P1-P9, Q1-Q10).
++- `tests/mutation_v2e_score.py`: new roots (the loaded maps, the stock inputs, the stock / num / timing records'
++  identity fields), positive inconsistent denominators (x 4, / 100, one ulp up; a `ref_den` entry likewise) and other
++  well-formed md5s.
++- `tests/fixtures_mem_report.py`: Sol's four controls (SOLM1-SOLM4), E2's edge, the diagnostics' scope (D1, D2) and
++  MEMORY.md's diagnostics table (C3). `tests/mutation_mem_report.py`: on the PASS records the counter mutants that change
++  an input of the three lines are judged; one that keeps every derived value within the report's own 32-MiB tolerance
++  and the hook medians unchanged is listed as equivalent (it cannot be told from a real record), the rest may not PASS.
++- `tests/standin_v2e.py` and `tests/v2e_dryrun_local.py` are unchanged; the dry run exercises the new records.
++- The runner (`tools/run_tests_v27.sh`): v26's suites plus two fail-first controls on v26's sealed scorer and report
++  (`ff_v26_v2e_score_sol_controls`, `ff_v26_mem_report_sol_controls`).
++- `box/operator/SESSION_DIFF.md`: its title and section 27 (no session code change).
++
++---
++
++## v26's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
+ # PRE-REGISTRATION: M0e v26 box job, stage 2b (tiny model), stage 3 (real weights) with its v2e extension, then the report-only memory part, on the v2e patch eaeb7407 on SGLang 297e54fd (made by tools/repin_v26.py from this template; NOT RUN)
+ 
+--- v26/box/mem_probe.py
++++ v27/box/mem_probe.py
+@@ -17,6 +17,6 @@
+ Every snapshot is RAW readings only: torch memory_allocated, memory_reserved,
+ memory_stats()["inactive_split_bytes.all.current"], max_memory_allocated / max_memory_reserved (since the process
+-started), torch.cuda.mem_get_info() free and total, and one NVML read of the device's used memory (or null if pynvml is
+-missing). Per layer: the hook's seconds (perf_counter around process_weights_after_loading, after a synchronize on each
++started), torch.cuda.mem_get_info() free and total, and one NVML read of the device's used memory and (v27) its own total
++(both null if pynvml is missing). Per layer: the hook's seconds (perf_counter around process_weights_after_loading, after a synchronize on each
+ side), whether the fast path took it, and the fast path's kernel defines as the layer holds them
+ (layer.fast_moe.defines; "-DWGS_SC6_SCALES=1" there = the SC6 bank format; null on a stock layer). Also: torch.__version__, PYTORCH_CUDA_ALLOC_CONF as the process sees it, the
+@@ -97,5 +97,7 @@
+ 
+ 
+-def nvml_used():
++def nvml_mem():
++    """One NVML read of the device's memory: (used, total), or (None, None) if pynvml is missing. v27 (Fable's v25 design
++    call, section 7): NVML's own total is recorded too. Both are diagnostics: printed, never certified."""
+     try:
+         import pynvml
+@@ -103,7 +105,8 @@
+ 
+         pynvml.nvmlInit()
+-        return int(pynvml.nvmlDeviceGetMemoryInfo(pynvml.nvmlDeviceGetHandleByIndex(torch.cuda.current_device())).used)
++        m = pynvml.nvmlDeviceGetMemoryInfo(pynvml.nvmlDeviceGetHandleByIndex(torch.cuda.current_device()))
++        return int(m.used), int(m.total)
+     except Exception:  # noqa: BLE001 - reported as null; nothing is judged on it
+-        return None
++        return None, None
+ 
+ 
+@@ -115,9 +118,10 @@
+     st = torch.cuda.memory_stats()
+     free, total = torch.cuda.mem_get_info()
++    nv_used, nv_total = nvml_mem()
+     return {"phase": phase, "utc": now(), "allocated": int(torch.cuda.memory_allocated()),
+             "reserved": int(torch.cuda.memory_reserved()),
+             "inactive_split_bytes": int(st.get("inactive_split_bytes.all.current", -1)),
+             "max_allocated": int(torch.cuda.max_memory_allocated()), "max_reserved": int(torch.cuda.max_memory_reserved()),
+-            "free": int(free), "total": int(total), "nvml_used": nvml_used()}
++            "free": int(free), "total": int(total), "nvml_used": nv_used, "nvml_total": nv_total}
+ 
+ 
+--- v26/box/mem_report.py
++++ v27/box/mem_report.py
+@@ -41,4 +41,10 @@
+   2  v2d: sglang <= stock's sglang + 0.25 GiB, and stranded <= stock's stranded + 0.25 GiB.
+   3  load time: v2d's hook <= 1.15 x v2c's hook.
++v27 (Fable's v25 design call, DECISION_v25_fable.md section 7; Sol's v25 and v26 QA): E1 in every arm, P2e's peaks equal
++P2's (max_allocated and max_reserved: only empty_cache runs between the two snapshots, and it allocates nothing); E2 in every
++arm and every snapshot, max_allocated <= max_reserved <= total. Either failing makes the arm unusable (INCOMPLETE). Scope:
++the consistency rules protect the inputs of the three lines (allocated, reserved, free, total, the hook seconds); the
++peaks, the inactive split bytes and NVML (used and, v27, its own total) are printed as diagnostics (MEMORY.md) and are not
++certified. No further invariant on a diagnostic is added.
+ Memory: INCOMPLETE if any arm is unusable or line 1 fails; else PASS if lines 2 and 3 hold, else FAIL.
+ Exit: 0 PASS, 1 FAIL, 3 INCOMPLETE, 2 usage (the launcher records it and goes on: report only).
+@@ -92,4 +98,5 @@
+               (r <= t - f, f"reserved {r} <= total - free {t - f}"),
+               (ma >= a and mr >= r and ma <= mr, f"peaks {ma} / {mr} >= current {a} / {r}, peak allocated <= peak reserved"),
++              (mr <= t, f"E2: peak reserved {mr} <= total {t}"),
+               (0 <= i <= r - a, f"0 <= inactive_split_bytes {i} <= reserved - allocated {r - a}"),
+               (n is None or (is_int(n) and n >= r), f"nvml_used {n} null or >= reserved {r}"))
+@@ -118,4 +125,7 @@
+     if not (p2e["allocated"] == p2["allocated"] and p2e["reserved"] <= p2["reserved"] and p2e["free"] >= p2["free"]):
+         out.append("P2 -> P2e is not empty_cache alone (allocated changed, reserved grew or free shrank)")
++    if not (p2e["max_allocated"] == p2["max_allocated"] and p2e["max_reserved"] == p2["max_reserved"]):
++        out.append(f"E1: the peaks moved P2 -> P2e ({p2['max_allocated']} / {p2['max_reserved']} -> {p2e['max_allocated']} / "
++                   f"{p2e['max_reserved']}), though only empty_cache runs between them")
+     return out
+ 
+@@ -229,9 +239,26 @@
+                    + " (a non-SC6 fast layer strands 224, not 232 MiB, and saves 0, not 24 MiB: Opus N2)") if counts else ""
+     return {"part": "memory (report only)", "results": str(results), "status": status, "lines": lines, "reasons": reasons,
+-            "counts": counts, "counts_line": counts_line, "arms": v, "exit": {"PASS": 0, "FAIL": 1, "INCOMPLETE": 3}[status]}
++            "counts": counts, "counts_line": counts_line, "arms": v, "diagnostics": diagnostics(results),
++            "exit": {"PASS": 0, "FAIL": 1, "INCOMPLETE": 3}[status]}
++
++
++DIAG = ("max_allocated", "max_reserved", "inactive_split_bytes", "nvml_used", "nvml_total")
++
++
++def diagnostics(results: Path) -> dict:
++    """v27: the diagnostic readings as recorded (printed, never certified, never derived from), read tolerantly."""
++    out = {}
++    for a in ARMS:
++        try:
++            r = json.loads((results / "60_memory" / a / "run" / f"mem_{a}.json").read_text())
++        except (OSError, ValueError):
++            continue
++        snaps = r.get("snapshots") if isinstance(r, dict) and isinstance(r.get("snapshots"), dict) else {}
++        out[a] = {ph: {k: snaps[ph].get(k) for k in DIAG} for ph in SNAPS if isinstance(snaps.get(ph), dict)}
++    return out
+ 
+ 
+ def report_md(rep: dict) -> str:
+-    out = ["# v24 memory part (report only; box/mem_report.py)", "", f"Results: `{rep['results']}`", "",
++    out = ["# v27 memory part (report only; box/mem_report.py)", "", f"Results: `{rep['results']}`", "",
+            f"**Memory: {rep['status']}**", ""] + [f"- {x}" for x in rep["lines"]] + [f"- {x}" for x in rep["reasons"]]
+     if rep["counts_line"]:
+@@ -246,4 +273,11 @@
+         else:
+             out.append(f"| {a} | unusable | | | | | | |")
++    diag = rep.get("diagnostics") or {}
++    if diag:
++        out += ["", "Diagnostics (v27: printed, not certified; raw readings per arm and snapshot):", "",
++                "| arm | snapshot | max_allocated | max_reserved | inactive_split_bytes | nvml_used | nvml_total |", "|---|---|---|---|---|---|---|"]
++        for a, snaps in diag.items():
++            for ph, x in snaps.items():
++                out.append(f"| {a} | {ph} | " + " | ".join(str(x.get(k)) for k in DIAG) + " |")
+     return "\n".join(out) + "\n"
+ 
+--- v26/box/operator/SESSION_DIFF.md
++++ v27/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v26 job (stage 2b, stage 3 with the v2e extension, then the report-only memory part; the one-build patch rebased onto SGLang 297e54fd, v2e patch (v2d 11cb23e8 + the large-call path); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v27 job (stage 2b, stage 3 with the v2e extension, then the report-only memory part; the one-build patch rebased onto SGLang 297e54fd, v2e patch (v2d 11cb23e8 + the large-call path); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -301,4 +301,16 @@
+ - The operator's `check_pins.sh` takes v26's three seal md5s from REPORT.md, as before.
+ 
++## 27. v27 (v26 plus the fixes of Sol's v26 QA, B1-B4, 2026-11-14; NOT RUN)
++
++- **No session code change.** Every operator file is v26's bytes (packet path aside); the deadlines, the stop plan and
++  the budget are v26's (59.0 GPU-min worst case, cap 60). v26's operator prep `h200/results/m0e_ops_20261114T153245Z` is
++  not used: a new prep is made for v27's sealed bytes.
++- **The image (Sol's v26 NOTE N1, worded precisely):** a missing image triggers one bounded pull of at most 120 s; only if
++  that pull fails or times out does the launcher exit 2, before any GPU work (a lost start, not a verdict). The operator
++  prep confirms the image is present on the VM before the start, as it was in v23's and v25's runs.
++- **The results dir** is v26's layout. `50_v2e/nsys/run/v2e.nsys-rep` and the `v2e.sqlite` beside it are retained for the
++  post-run per-operation reader (Sol's v26 NOTE N2; each far below the fetch's 200,000,000-B per-file cap).
++- The operator's `check_pins.sh` takes v27's three seal md5s from REPORT.md, as before.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -332,5 +344,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14 and v16 to v26 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14 and v16 to v27 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v26/box/v2e_probe.py
++++ v27/box/v2e_probe.py
+@@ -721,4 +721,5 @@
+     rec = {"counts": local_counts(ids, lo), "launch_rows_L": seq_l, "launch_rows_G": seq_g, "plan_calls": len(plans), "plan_rows": plans,
+            "GM": pair_stats(g, m), "LM": pair_stats(lo_out, m), "GL": pair_stats(g, lo_out),
++           "LL": pair_stats(lo_out, lo_out),   # v27 B1: a second reading of L's own statistics (K2 has no defect pairs)
+            "zero_G": zero_route_record(g, ids, lo), "zero_L": zero_route_record(lo_out, ids, lo)}
+     if defects:
+@@ -793,5 +794,6 @@
+     g, flag = bcg_capture(layer, norm, x_s, tw_s, ids_s, res_s, pool, api)
+     rec = {"segments": len(g._segments), "breaks": len(g._break_fns), "replays": 0, "mismatch_replays": [0, 0, 0],
+-           "ref_den": [float((r.double() ** 2).sum()) for r in refs]}
++           "ref_den": [float((r.double() ** 2).sum(1).sum()) for r in refs]}   # v27 B1: summed as pair_stats sums (row sums,
++    # then their sum), so it equals each eager A/A pair's den bit for bit
+     bad = torch.zeros(3, dtype=torch.int64, device=x.device)
+     nums = torch.zeros(CFG["b_replays"], dtype=torch.float64, device=x.device)
+--- v26/box/v2e_score.py
++++ v27/box/v2e_score.py
+@@ -2,4 +2,7 @@
+ """v26 stage 3 extension scorer (PREREG_m0e.md section 0.X; DECISION_fable.md sections 4.3-4.6). Standard library only, on
+ the box after the cleanup (final_verdicts) and on the PC.
++v27 (Sol's v26 QA, B1-B3; PREREG section 0, v27): records that share a reference must agree on its statistics before N1-N3
++and B2 are applied (B1); every stage's input digests are required for its whole derived read set, not only for the keys
++present (B2); speed and S3 validate the stock and num records' identity, configuration, completion and provenance (B3).
+ 
+   python3 -I v2e_score.py --results DIR [--config dryrun.json]   -> 50_v2e/v2e_report.json, 50_v2e/V2E.md
+@@ -22,4 +25,5 @@
+ import json
+ import math
++import re
+ import statistics
+ import sys
+@@ -63,4 +67,10 @@
+     return None if a is None else min(a * 11 // 10, M1_CAP)
+ DEFECTS = ("pos_shift", "ybuf_skip", "slot_swap")
++# v27 B1: statistics of one reference tensor, computed by the same code (pair_stats; the B records' ref_den summed the same
++# way, row sums then their sum), must agree EXACTLY: GM / LM on M; GL / LL / every DL on L; each B record's ref_den and its
++# eager A/A pair's den. MEASURED in the v26 dry run: GM / LM and GL / DL equal in every case (torch's CUDA sum reduction is
++# deterministic for one tensor, shape and dtype); v26's ref_den was summed in one reduction and differed from the eager A/A
++# den by 0 to 3.5e-16 relative, which is why v27's probe sums it as pair_stats does. No tolerance is needed or allowed.
++MD5_RE = re.compile(r"[0-9a-f]{32}")
+ ORDER = ["INVALID", "FAIL", "INCOMPLETE", "PASS"]
+ CODES = {"PASS": 0, "FAIL": 1, "INCOMPLETE": 3, "INVALID": 7}
+@@ -156,9 +166,12 @@
+         return False
+     ok = True
++    if not all(k in rec for k in ("verdict", "stopped", "config_file", "cfg", "tree_files")):   # v27: absent is not None
++        book.add("INCOMPLETE", f"{name}: the record lacks its identity fields")
++        return False
+     if rec.get("verdict") != "DONE" or rec.get("stopped") is not None:
+         book.add("INCOMPLETE", f"{name}: not completed ({rec.get('verdict')}, stopped={rec.get('stopped')}, {str(rec.get('error'))[:120]})")
+         ok = False
+     rc = rec.get("cfg") if isinstance(rec.get("cfg"), dict) else {}
+-    if rec.get("config_file") != cfg_file or {k: rc.get(k) for k in CFG} != CFG:
++    if rec.get("config_file") != cfg_file or not all(k in rc for k in CFG) or {k: rc.get(k) for k in CFG} != CFG:
+         book.add("INVALID", f"{name}: its configuration is not this scorer's ({rec.get('config_file')!r})")
+         ok = False
+@@ -169,28 +182,120 @@
+ 
+ 
++def is_md5(v) -> bool:
++    return isinstance(v, str) and MD5_RE.fullmatch(v) is not None
++
++
++def case_sets(T) -> list:
++    """The routing sets the stock stage writes at T (box/v2e_probe.py case_sets): A only at K2's and M1's shape."""
++    return list(CFG["sets"]) + (["A"] if T in (CFG["k2_T"], CFG["m1_T"]) else [])
++
++
+ def input_names() -> list:
+     out = [f"x_{T}" for T in CFG["shapes"]]
+     for it in items():
+         for T in CFG["shapes"]:
+-            sets = list(CFG["sets"]) + (["A"] if T in (CFG["k2_T"], CFG["m1_T"]) else [])
+-            for rs in sets:
++            for rs in case_sets(T):
+                 out += [f"ids_{it['tag']}_{T}_{rs}", f"tw_{it['tag']}_{T}_{rs}"]
+     return out
+ 
+ 
+-def inputs_problems(stock, recs: dict, book: Book):
+-    """Every patched stage read exactly the bytes the stock stage wrote (md5 as written == md5 as read)."""
+-    written = stock.get("inputs") if isinstance(stock.get("inputs"), dict) else {}
+-    missing = [n for n in input_names() if not isinstance(written.get(n), str)]
++def reads_num(num) -> set:
++    """v27 B2: every input the num stage reads (box/v2e_probe.py stage_num), derived from the sealed configuration: x at its
++    shapes; per item that took the fast path (the probe reads nothing more for one that did not, and the extension FAILs it)
++    the dispatch routes (U), the numerics cases' routes and stock M outputs, K2's (A) and M1's (U, A) routes; for the K / B
++    item also B1's and K1's routes (U) and B2's M outputs."""
++    xs = set(CFG["num_shapes"]) | set(CFG["dispatch_shapes"]) | set(CFG["b_shapes"]) | {T for T, _ in CFG["k1"]}
++    need = {f"x_{T}" for T in xs}
++    k_item = special()[0]
++    for it in items():
++        tag = it["tag"]
++        if dig(num, "items", tag, "layer", "fast") is not True:
++            continue
++
++        def io(T, rs):
++            need.update({f"ids_{tag}_{T}_{rs}", f"tw_{tag}_{T}_{rs}"})
++
++        for T in CFG["dispatch_shapes"]:
++            io(T, "U")
++        for T in CFG["num_shapes"]:
++            for rs in CFG["num_sets"]:
++                io(T, rs)
++                need.add(f"m_{tag}_{T}_{rs}")
++        io(CFG["k2_T"], "A")
++        need.add(f"m_{tag}_{CFG['k2_T']}_A")
++        io(CFG["m1_T"], "U")
++        io(CFG["m1_T"], "A")
++        if tag == k_item:
++            for T in CFG["b_shapes"]:
++                io(T, "U")
++                need.add(f"m_{tag}_{T}_U")
++            for T, _ in CFG["k1"]:
++                io(T, "U")
++    return need
++
++
++def reads_time(rec) -> set:
++    """v27 B2: every input a timing block reads (box/v2e_probe.py stage_time): x at every shape; per item whose two loads
++    both took the fast path, its routes of every set at every shape."""
++    need = {f"x_{T}" for T in CFG["shapes"]}
++    for it in items():
++        tag = it["tag"]
++        if all(dig(rec, "layers", tag, a, "fast") is True for a in ("L", "L2")):
++            need |= {f"{k}_{tag}_{T}_{rs}" for k in ("ids", "tw") for T in CFG["shapes"] for rs in CFG["sets"]}
++    return need
++
++
++def written_md5(stock, key):
++    """The md5 the stock stage recorded for an input (inputs) or for one of its M outputs (m_<item>_<T>_<set>)."""
++    if key.startswith("m_"):
++        n = key[2:]
++        return dig(stock, "items", n.split("_")[0], "cases", n, "md5")
++    return dig(stock, "inputs", key)
++
++
++def provenance(stock, name, rec, need: set, book: Book):
++    """v27 B2: the stage read exactly its derived read set, each input with the bytes the stock stage wrote. A missing or
++    malformed loaded map, a missing or malformed digest, or a read outside the set is INCOMPLETE (never PASS or GO); a
++    digest that differs from the written one is INVALID."""
++    loaded = rec.get("loaded")
++    if not isinstance(loaded, dict):
++        book.add("INCOMPLETE", f"{name}: no record of the inputs it read (loaded)")
++        return
++    missing, extra = sorted(need - set(loaded)), sorted(set(loaded) - need)
+     if missing:
+-        book.add("INCOMPLETE", f"stock: inputs not written: {missing[:3]} ({len(missing)})")
+-    for name, rec in recs.items():
+-        if rec is None:
+-            continue
+-        loaded = rec.get("loaded") if isinstance(rec.get("loaded"), dict) else {}
+-        for k, v in loaded.items():
+-            src = written.get(k) if not k.startswith("m_") else dig(stock, "items", k[2:].split("_")[0], "cases", k[2:], "md5")
+-            if src is None or v != src:
+-                book.add("INVALID", f"{name}: input {k} read with md5 {v} but written as {src}")
++        book.add("INCOMPLETE", f"{name}: no digest for inputs it reads: {missing[:3]} ({len(missing)})")
++    if extra:
++        book.add("INCOMPLETE", f"{name}: digests of inputs outside its derived read set: {extra[:3]} ({len(extra)})")
++    for k in sorted(need & set(loaded)):
++        v, src = loaded[k], written_md5(stock, k)
++        if not (is_md5(v) and is_md5(src)):
++            book.add("INCOMPLETE", f"{name}: input {k}: a digest is missing or malformed (read {str(v)[:40]!r}, written {str(src)[:40]!r})")
++        elif v != src:
++            book.add("INVALID", f"{name}: input {k} read with md5 {v} but written as {src}")
++
++
++def stage_checks(results: Path, cfg_file, book: Book):
++    """v27 B3: the stock and num records' identity (tree, the stock stage's WGS package and layers), configuration,
++    completion and input provenance, for the extension and for speed / S3 alike (each with its own book). Returns
++    (stock, num, both complete)."""
++    stock_tree, patched_tree = expected_trees()
++    stock, num = stage(results, "stock"), stage(results, "num")
++    s_ok = common_problems(stock, "stock", cfg_file, stock_tree, book)
++    n_ok = common_problems(num, "num", cfg_file, patched_tree, book)
++    if stock is not None:
++        if stock.get("wgs_package_present") is not False:
++            book.add("INVALID", "stock: the WGS package is importable: not the stock tree")
++        missing = [n for n in input_names() if not is_md5(dig(stock, "inputs", n))]
++        if missing:
++            book.add("INCOMPLETE", f"stock: inputs not written: {missing[:3]} ({len(missing)})")
++        for it in items():
++            lay = dig(stock, "items", it["tag"], "layer")
++            if not isinstance(lay, dict):
++                book.add("INCOMPLETE", f"{it['tag']}: the stock record or its layer record is missing")
++            elif lay.get("fast") is not False:
++                book.add("INVALID", f"{it['tag']}: the stock stage's layer is not stock")
++    if stock is not None and num is not None:
++        provenance(stock, "num", num, reads_num(num), book)
++    return stock, num, s_ok and n_ok
+ 
+ 
+@@ -221,24 +326,13 @@
+ def score_extension(results: Path, cfg_file) -> dict:
+     book = Book(ORDER)
+-    stock_tree, patched_tree = expected_trees()
+-    stock, num = stage(results, "stock"), stage(results, "num")
+-    s_ok = common_problems(stock, "stock", cfg_file, stock_tree, book)
+-    n_ok = common_problems(num, "num", cfg_file, patched_tree, book)
+-    if stock is not None and stock.get("wgs_package_present") is not False:
+-        book.add("INVALID", "stock: the WGS package is importable: not the stock tree")
++    stock, num, complete = stage_checks(results, cfg_file, book)
+     if stock is None or num is None:
+         return {"status": book.verdict("PASS"), "findings": book.f, "checked": {}}
+-    inputs_problems(stock, {"num": num}, book)
+     k_item = special()[0]
+     checked = {"cases": 0, "items": 0}
+-    sitems = stock.get("items") if isinstance(stock.get("items"), dict) else {}
+     nitems = num.get("items") if isinstance(num.get("items"), dict) else {}
+     for it in items():
+         tag = it["tag"]
+-        srec, rec = sitems.get(tag), nitems.get(tag)
+-        if not (isinstance(srec, dict) and isinstance(srec.get("layer"), dict)):
+-            book.add("INCOMPLETE", f"{tag}: the stock record or its layer record is missing")
+-        elif srec["layer"].get("fast") is not False:
+-            book.add("INVALID", f"{tag}: the stock stage's layer is not stock")
++        rec = nitems.get(tag)
+         if not isinstance(rec, dict) or not isinstance(rec.get("layer"), dict):
+             book.add("INCOMPLETE", f"{tag}: no num record")
+@@ -303,5 +397,5 @@
+     if k_item not in nitems:
+         book.add("INCOMPLETE", f"the K / B item {k_item} has no record")
+-    if not (s_ok and n_ok):
++    if not complete:
+         book.add("INCOMPLETE", "a stage record is not complete")
+     return {"status": book.verdict("PASS"), "findings": book.f, "checked": checked}
+@@ -316,9 +410,26 @@
+         book.add("INCOMPLETE", f"{where}: no case record ({str(dig(c, 'error'))[:120]})")
+         return False
+-    pairs = ("GM", "LM", "GL")
+-    if (not all(pair_ok(c.get(p)) and c[p]["rows"] == T for p in pairs) or counts is None or c.get("counts") != counts
++    pairs = ("GM", "LM", "GL", "LL")
++    if (not all(pair_ok(c.get(p)) and c[p]["rows"] == T for p in pairs) or c["LL"]["num"] != 0 or c["LL"]["bits_equal"] is not True or counts is None or c.get("counts") != counts
+             or not (is_int(c.get("plan_calls")) and c["plan_calls"] >= 1 and isinstance(c.get("plan_rows"), list)
+                     and len(c["plan_rows"]) == c["plan_calls"])):
+         book.add("INCOMPLETE", f"{where}: a pair record is malformed or inconsistent, or its route counts differ from the stock stage's")
++        return False
++    dl = {}
++    if defects:   # v27: validated before any rule, since every DL shares GL's reference L
++        dd = c.get("defects") if isinstance(c.get("defects"), dict) else {}
++        for k in DEFECTS:
++            r = dd.get(k)
++            if not (isinstance(r, dict) and is_int(r.get("applied")) and pair_ok(r.get("DL")) and r["DL"]["rows"] == T):
++                book.add("INCOMPLETE", f"{where} N3 {k}: no defect record")
++                return False
++            if r["applied"] <= 0:
++                book.add("INCOMPLETE", f"{where} N3 {k}: the defect was not planted (applied {r['applied']})")
++                return False
++            dl[k] = r["DL"]
++    bad = (shared_ref({"GM": c["GM"], "LM": c["LM"]})
++           or shared_ref({"LL": c["LL"], "GL": c["GL"], **{f"DL {k}": v for k, v in dl.items()}}))
++    if bad:   # v27 B1: one reference cannot have two norms; no rule is applied to statistics that disagree
++        book.add("INCOMPLETE", f"{where}: pairs sharing a reference disagree on it ({bad})")
+         return False
+     z = c.get("zero_G")
+@@ -346,17 +457,22 @@
+         if not d(gl) <= N2_D * d(lm):
+             book.add("FAIL", f"{where} N2: d(G, L) {d(gl):.4g} > {N2_D} x d(L, M) {d(lm):.4g}")
+-    if defects:
+-        dd = c.get("defects") if isinstance(c.get("defects"), dict) else {}
+-        for k in DEFECTS:
+-            r = dd.get(k)
+-            if not (isinstance(r, dict) and is_int(r.get("applied")) and pair_ok(r.get("DL")) and r["DL"]["rows"] == T):
+-                book.add("INCOMPLETE", f"{where} N3 {k}: no defect record")
+-                return False
+-            if r["applied"] <= 0:
+-                book.add("INCOMPLETE", f"{where} N3 {k}: the defect was not planted (applied {r['applied']})")
+-                return False
+-            if not d(r["DL"]) >= N3_D * d(lm):
+-                book.add("FAIL", f"{where} N3 {k}: d(G_defect, L) {d(r['DL']):.4g} < {N3_D} x d(L, M) {d(lm):.4g}: not caught")
++    for k, p in dl.items():
++        if not d(p) >= N3_D * d(lm):
++            book.add("FAIL", f"{where} N3 {k}: d(G_defect, L) {d(p):.4g} < {N3_D} x d(L, M) {d(lm):.4g}: not caught")
+     return True
++
++
++SHARED = ("den", "rows", "b_zero_rows", "nonfinite_b")   # what a pair's statistics say about its reference alone
++
++
++def shared_ref(pairs: dict):
++    """v27 B1: pairs computed against one reference must agree exactly on everything that depends on the reference alone
++    (its FP64 sum of squares, rows, zero rows and nonfinite count). None, or what disagrees."""
++    first = next(iter(pairs))
++    for name, p in pairs.items():
++        for k in SHARED:
++            if pairs[first][k] != p[k]:
++                return f"{first}.{k} {pairs[first][k]} vs {name}.{k} {p[k]}"
++    return None
+ 
+ 
+@@ -382,4 +498,12 @@
+             book.add("INCOMPLETE", f"{name} {T}: the replay distances are missing, malformed, or inconsistent with the bit counts")
+             continue
++        aa = r.get("eager_aa")
++        if not (isinstance(aa, list) and len(aa) == 3 and all(pair_ok(p) and p["rows"] == T for p in aa)):
++            book.add("INCOMPLETE", f"{name} {T}: the eager A/A pairs (the reference norms' second reading) are missing or malformed")
++            continue
++        bad = next((f"input {i}: ref_den {den[i]} vs eager A/A den {p['den']}" for i, p in enumerate(aa) if den[i] != p["den"]), None)
++        if bad:   # v27 B1: the bound divides by ref_den; it must be the reference's own norm
++            book.add("INCOMPLETE", f"{name} {T}: the reference norms disagree ({bad})")
++            continue
+         if r["replays"] != CFG["b_replays"]:
+             book.add("INCOMPLETE", f"{name} {T}: {r['replays']} replays, not {CFG['b_replays']}")
+@@ -410,6 +534,6 @@
+ def score_speed(results: Path, cfg_file) -> dict:
+     book = Book(["INCOMPLETE", "INVALID"])
+-    stock_tree, patched_tree = expected_trees()
+-    stock, num = stage(results, "stock"), stage(results, "num")
++    stock, num, _ = stage_checks(results, cfg_file, book)   # v27 B3: speed / S3 read both records
++    patched_tree = expected_trees()[1]
+     pool = {}
+     clocks = {}
+@@ -419,5 +543,5 @@
+         if rec is None:
+             continue
+-        inputs_problems(stock or {}, {name: rec}, book)
++        provenance(stock or {}, name, rec, reads_time(rec), book)
+         if rec.get("order") != order:
+             book.add("INVALID", f"{name}: order {rec.get('order')} is not the sealed {order}")
+@@ -544,5 +668,5 @@
+ def report_md(rep: dict) -> str:
+     e, s = rep["extension"], rep["speed"]
+-    out = ["# v26 stage 3 extension (box/v2e_score.py)", "", f"**EXTENSION (stage 3): {e['status']}**  (cases evaluated: "
++    out = ["# v27 stage 3 extension (box/v2e_score.py)", "", f"**EXTENSION (stage 3): {e['status']}**  (cases evaluated: "
+            f"{e['checked'].get('cases')}, items: {e['checked'].get('items')})", "", f"**SPEED: {s['status']}**  S1 {s['S1']}, "
+            f"S2 {s['S2']}, S3 {s['S3']}, S-STOP {s['S_STOP']}; clocks {s['clocks']}", ""]
+--- v26/tests/fixtures_mem_report.py
++++ v27/tests/fixtures_mem_report.py
+@@ -7,4 +7,6 @@
+ consistency rule each (INCOMPLETE, never PASS or FAIL). M23-M25 are Sol's three controls: PASS on v24's report,
+ INCOMPLETE on v25's (the runner's fail-first control runs this file on v24's report, M0E_MEM_REPORT_PATH).
++v27 (Fable's v25 design call, section 7): SOLM1-SOLM4 are Sol's four v25 controls (PASS on v26's report: the runner's
++fail-first control); E1 / E2 must make each INCOMPLETE. K0d / D1 / D2 show E2's edge and the diagnostics' scope.
+   python3 -I -B serving/m0e_20261114_v27/tests/fixtures_mem_report.py"""
+ import copy
+@@ -39,5 +41,6 @@
+ def snap(phase, alloc, res, free, inactive, max_a, max_r):
+     return {"phase": phase, "utc": "2026-11-13T00:00:00Z", "allocated": alloc, "reserved": res, "inactive_split_bytes": inactive,
+-            "max_allocated": max_a, "max_reserved": max_r, "free": free, "total": TOTAL, "nvml_used": TOTAL - free}
++            "max_allocated": max_a, "max_reserved": max_r, "free": free, "total": TOTAL, "nvml_used": TOTAL - free,
++            "nvml_total": TOTAL}   # v27: the probe records NVML's own total (a diagnostic)
+ 
+ 
+@@ -292,4 +295,21 @@
+     with tempfile.TemporaryDirectory() as td:
+         case("K25 the sealed plan unreadable", "INCOMPLETE", plan=Path(td) / "absent.json")
++    # v27: E1 / E2 (Fable's v25 design call, section 7) on Sol's four v25 controls, then their edges and the diagnostics' scope
++    P2e = lambda k: (lambda r: r["v2d"]["snapshots"]["P2e"][k])  # noqa: E731
++    case("SOLM1 Sol's v25 B1: v2d P2e max_reserved and nvml_used swapped", "INCOMPLETE",
++         lambda r: (lambda a, b: (set_snap("v2d", "P2e", "max_reserved", b)(r), set_snap("v2d", "P2e", "nvml_used", a)(r)))(
++             P2e("max_reserved")(r), P2e("nvml_used")(r)))
++    case("SOLM2 Sol's v25 B1: v2d P2e max_allocated + 1 B", "INCOMPLETE", lambda r: bump("v2d", "P2e", "max_allocated", 1)(r))
++    case("SOLM3 Sol's v25 / v26 B1 / B4: v2d P2e max_reserved + 1 B", "INCOMPLETE", lambda r: bump("v2d", "P2e", "max_reserved", 1)(r))
++    case("SOLM4 Sol's v25 / v26 B1 / B4: v2d P2e max_reserved = 10**15, above the device total", "INCOMPLETE",
++         set_snap("v2d", "P2e", "max_reserved", 10**15))
++    case("E2a v2c P1 max_reserved above the total in P1 only (peaks then decrease too)", "INCOMPLETE",
++         set_snap("v2c", "P1", "max_reserved", TOTAL + 1))
++    case("K0d E2's edge: stock's peak reserved equal to the total from P1 on (<=): PASS", "PASS",
++         lambda r: [set_snap("stock", ph, "max_reserved", TOTAL)(r) for ph in ("P1", "P2", "P2e")])
++    case("D1 nvml_total = 10**15 in every snapshot (a diagnostic, not certified): the status is unchanged", "PASS",
++         lambda r: [set_snap(a, ph, "nvml_total", 10**15)(r) for a in ("stock", "v2c", "v2d") for ph in ("P0", "P1", "P2", "P2e")])
++    case("D2 nvml_total missing or null (pynvml missing, or a v26 record): the status is unchanged", "PASS",
++         lambda r: ([r["stock"]["snapshots"][ph].pop("nvml_total") for ph in ("P0", "P1")], set_snap("v2c", "P2", "nvml_total", None)(r)))
+     # the CLI: the files it writes, its exit codes, its refusals (the launcher records the code and goes on)
+     with tempfile.TemporaryDirectory() as td:
+@@ -318,4 +338,8 @@
+                             ["--results", str(td / "pass"), "--out", str(td / "pass/60_memory/sub")])]
+         check("C2 usage refusals exit 2: --out not empty, --results not a directory, --out inside the results", rcs == [2, 2, 2], rcs)
++        md = (td / "pass/60_memory/MEMORY.md").read_text() if (td / "pass/60_memory/MEMORY.md").exists() else ""
++        check("C3 MEMORY.md prints the diagnostics (peaks, inactive split bytes, NVML used and total) per arm and snapshot, "
++              "marked not certified", "printed, not certified" in md and f"| v2d | P2e | " in md and str(TOTAL) in md
++              and md.count("| P0 |") == 3, md[-600:])
+     n = sum(RESULTS)
+     print(f"M0E_MEM_REPORT_FIXTURES {n}/{len(RESULTS)} OK")
+--- v26/tests/fixtures_v2e_score.py
++++ v27/tests/fixtures_v2e_score.py
+@@ -77,5 +77,5 @@
+     c = {"counts": counts(T, rs), "launch_rows_L": chunk(T), "launch_rows_G": g_rows(counts(T, rs)), "plan_calls": 1,
+          "plan_rows": [sum(64 * math.ceil(x / 64) for x in counts(T, rs))],
+-         "GM": pair(0.0105, 0.06, T), "LM": pair(0.01, 0.05, T), "GL": pair(0.004, 0.02, T),
++         "GM": pair(0.0105, 0.06, T), "LM": pair(0.01, 0.05, T), "GL": pair(0.004, 0.02, T), "LL": pair(0.0, 0.0, T),
+          "zero_G": {"tokens_no_local": 100, "rows_not_plus_zero": 0, "nonfinite": 0},
+          "zero_L": {"tokens_no_local": 100, "rows_not_plus_zero": 0, "nonfinite": 0}}
+@@ -120,8 +120,19 @@
+         rec["m1"] = {rs: {"allocated_before": 10**10, "max_allocated": 10**10 + 300_000_000, "allocated_after": 10**10} for rs in ("U", "A")}
+         num["items"][tag] = rec
+-    for k in list(inputs):
+-        num["loaded"][k] = inputs[k]
++    # v27 B2: exactly what the num stage reads (box/v2e_probe.py stage_num), enumerated here, not with the scorer's reads_num
++    for T in sorted(set(CFG["num_shapes"]) | set(CFG["dispatch_shapes"]) | set(CFG["b_shapes"]) | {T for T, _ in CFG["k1"]}):
++        num["loaded"][f"x_{T}"] = inputs[f"x_{T}"]
++    for it in ITEMS["items"]:
++        tag = it["tag"]
++        reads = ([(T, "U") for T in CFG["dispatch_shapes"]] + [(T, rs) for T in CFG["num_shapes"] for rs in CFG["num_sets"]]
++                 + [(16384, "A"), (16384, "U")])
++        if tag == K_ITEM:
++            reads += [(T, "U") for T in CFG["b_shapes"]] + [(T, "U") for T, _ in CFG["k1"]]
++        for T, rs in reads:
++            for k in ("ids", "tw"):
++                num["loaded"][f"{k}_{tag}_{T}_{rs}"] = inputs[f"{k}_{tag}_{T}_{rs}"]
+     num["b1"] = {str(T): {"segments": 2, "breaks": 1, "replays": 200, "mismatch_replays": [0, 0, 0], "ref_den": [1.0e6] * 3,
+-                          "replay_num": [0.0] * 200, "replay_rowmax": [0.0] * 200} for T in CFG["b_shapes"]}
++                          "replay_num": [0.0] * 200, "replay_rowmax": [0.0] * 200,
++                          "eager_aa": [pair(0.0, 0.0, T) for _ in range(3)]} for T in CFG["b_shapes"]}
+     num["b2"] = {str(T): {"segments": 2, "breaks": 1, "replays": 200, "mismatch_replays": [67, 67, 66], "ref_den": [1.0e6] * 3,
+                           "replay_num": [(5e-5) ** 2 * 1.0e6] * 200, "replay_rowmax": [3e-4] * 200,
+@@ -132,5 +143,5 @@
+     for name, order in SC.BLOCKS:
+         b = dict(copy.deepcopy(base), stage="time", tree_files=dict(patched_tree), order=list(order), cells={}, layers={},
+-                 loaded={k: v for k, v in inputs.items()})
++                 loaded={k: v for k, v in inputs.items() if not k.endswith("_A")})   # v27: x and the U / S / R routes
+         for it in ITEMS["items"]:
+             tag = it["tag"]
+@@ -297,4 +308,81 @@
+     SC.M1_ANALYTIC = saved
+     run("M1c an inconsistent record (peak below the allocation before)", "INCOMPLETE", mut=lambda w: first(w)[0]["m1"]["U"].update(max_allocated=10))
++    # ---- v27: Sol's v26 QA controls (SOL1-SOL7: PASS or GO on v26's scorer, the runner's fail-first control) and the edges
++    def gm_fail(w):   # Sol's n1_fail_consistent_denominators: d(G, M) 0.02 against 1.25 x 0.01
++        c = first(w)[0]["cases"]["16384_U"]
++        c["GM"]["num"] = 0.02 ** 2 * c["GM"]["den"]
++
++    def pos_fail(w):  # Sol's n3_fail_consistent_denominators: the shifted defect at d 0.1 against 25 x 0.01
++        p_ = first(w)[0]["cases"]["16384_U"]["defects"]["pos_shift"]["DL"]
++        p_["num"] = 0.1 ** 2 * p_["den"]
++
++    def mul(fn, *muts):
++        return lambda w: [fn(w)] + [m(w) for m in muts]
++
++    run("SOL1a baseline: N1 fails on consistent denominators", "FAIL", mut=gm_fail)
++    run("SOL1 Sol's B1: the same with only GM.den set to 4e6 (M cannot have two norms)", "INCOMPLETE",
++        mut=mul(gm_fail, lambda w: first(w)[0]["cases"]["16384_U"]["GM"].update(den=4.0e6)))
++    run("SOL2a baseline: N3 pos_shift not caught on consistent denominators", "FAIL", mut=pos_fail)
++    run("SOL2 Sol's B1: the same with only the shifted defect's DL.den divided by 100", "INCOMPLETE",
++        mut=mul(pos_fail, lambda w: first(w)[0]["cases"]["16384_U"]["defects"]["pos_shift"]["DL"].update(den=1.0e4)))
++    run("SOL3 Sol's B2: the loaded maps removed from num and the three timing blocks", "INCOMPLETE", "INCOMPLETE",
++        mut=lambda w: [w[k].pop("loaded") for k in ("num", "time_b1", "time_b2", "time_b3")])
++    run(f"SOL4 Sol's B2: only num.loaded.m_{first(world())[1]}_16384_U removed", "INCOMPLETE", "INCOMPLETE",
++        mut=lambda w: w["num"]["loaded"].pop(f"m_{first(w)[1]}_16384_U"))
++    run("SOL5 Sol's B2: a stock input changed and the loaded proofs erased", "INCOMPLETE", "INCOMPLETE",
++        mut=lambda w: [w["stock"]["inputs"].update(x_16384="0" * 32)] + [w[k].pop("loaded") for k in ("num", "time_b1", "time_b2", "time_b3")])
++    run("SOL6 Sol's B3 dispatch_from_stock_tree: num's tree map is the stock tree's", "INVALID", "INVALID",
++        mut=lambda w: w["num"].update(tree_files=dict(w["stock"]["tree_files"])))
++    run("SOL7 Sol's B3 stock_stage_has_patch_tree: the stock stage's tree map is the patched one", "INVALID", "INVALID",
++        mut=lambda w: w["stock"].update(tree_files=dict(w["num"]["tree_files"])))
++    # B1 edges: every shared-reference group, exactness, and the B records' summation-order tolerance
++    run("R1 LM.den alone changed (one byte of a float: x (1 + 2^-52))", "INCOMPLETE",
++        mut=lambda w: first(w)[0]["cases"]["8192_S"]["LM"].update(den=1.0e6 * (1 + 2.0 ** -52)))
++    run("R2 GL.den alone changed: GL and every DL share L", "INCOMPLETE", mut=lambda w: first(w)[0]["cases"]["8192_U"]["GL"].update(den=2.0e6))
++    run("R3 a DL's b_zero_rows differs from GL's (the same L)", "INCOMPLETE",
++        mut=lambda w: first(w)[0]["cases"]["8192_U"]["defects"]["slot_swap"]["DL"].update(b_zero_rows=101))
++    run("R4 GM.nonfinite_b differs from LM's (the same M)", "INCOMPLETE", mut=lambda w: first(w)[0]["cases"]["16384_S"]["GM"].update(nonfinite_b=1))
++    run("R5 K2: GM.den differs from LM.den (the same M)", "INCOMPLETE", mut=lambda w: first(w)[0]["k2"]["GM"].update(den=3.0e6))
++    run("R6 a consistent scaling of M's norm in GM and LM together is consistent: PASS", "PASS",
++        mut=lambda w: [first(w)[0]["cases"]["16384_U"][k].update(den=4.0e6, num=first(w)[0]["cases"]["16384_U"][k]["num"] * 4) for k in ("GM", "LM")])
++    run("R7 B2 ref_den x 4 against its eager A/A norm", "INCOMPLETE", mut=lambda w: w["num"]["b2"]["8192"]["ref_den"].__setitem__(1, 4.0e6))
++    run("R8 B2 ref_den one ulp above its eager A/A pair's den (summed the same way: exact)", "INCOMPLETE",
++        mut=lambda w: w["num"]["b2"]["8192"]["ref_den"].__setitem__(0, math.nextafter(1.0e6, math.inf)))
++    run("R9 B1 an eager A/A pair's den one ulp below ref_den", "INCOMPLETE",
++        mut=lambda w: w["num"]["b1"]["16384"]["eager_aa"][2].update(den=math.nextafter(1.0e6, 0.0)))
++    run("R13 K2: GL.den x 4 (LL is L's second reading)", "INCOMPLETE", mut=lambda w: first(w)[0]["k2"]["GL"].update(den=4.0e6))
++    run("R14 the LL pair missing", "INCOMPLETE", mut=lambda w: first(w)[0]["cases"]["8192_S"].pop("LL"))
++    run("R15 the LL pair is not a self-comparison (num > 0)", "INCOMPLETE", mut=lambda w: first(w)[0]["cases"]["8192_S"]["LL"].update(num=1.0, bits_equal=False))
++    run("Q9 num's record without config_file (absent is not the sealed None)", "INCOMPLETE", "INCOMPLETE", mut=lambda w: w["num"].pop("config_file"))
++    run("Q10 a timing block's cfg without the items key", None, "INVALID", mut=lambda w: w["time_b1"]["cfg"].pop("items"))
++    run("R10 B1's eager A/A pairs missing", "INCOMPLETE", mut=lambda w: w["num"]["b1"]["16384"].pop("eager_aa"))
++    run("R11 B2's eager A/A pair with rows != T", "INCOMPLETE", mut=lambda w: w["num"]["b2"]["16384"]["eager_aa"][0].update(rows=8192))
++    run("R12 B2 fails on its distances with consistent norms (d 2^-9 > 2^-10)", "FAIL",
++        mut=lambda w: w["num"]["b2"]["16384"]["replay_num"].__setitem__(5, (2.0 ** -9) ** 2 * 1.0e6))
++    # B2 edges: per-stage read sets
++    run("P1 a loaded map that is a list", "INCOMPLETE", mut=lambda w: w["num"].update(loaded=[]))
++    run("P2 a num digest malformed", "INCOMPLETE", mut=lambda w: w["num"]["loaded"].update({"x_8192": "x"}))
++    run("P3 a num read outside its derived set (an R route)", "INCOMPLETE",
++        mut=lambda w: w["num"]["loaded"].update({f"ids_{first(w)[1]}_8192_R": w["stock"]["inputs"][f"ids_{first(w)[1]}_8192_R"]}))
++    run("P4 a num digest that differs from the written one", "INVALID", mut=lambda w: w["num"]["loaded"].update({f"tw_{first(w)[1]}_753_U": "0" * 32}))
++    run("P5 a timing block without one route digest", None, "INCOMPLETE",
++        mut=lambda w: w["time_b2"]["loaded"].pop(f"ids_{ITEMS['items'][-1]['tag']}_12288_R"))
++    run("P6 a timing block that read A routes (outside its set)", None, "INCOMPLETE",
++        mut=lambda w: w["time_b3"]["loaded"].update({f"ids_{first(w)[1]}_16384_A": w["stock"]["inputs"][f"ids_{first(w)[1]}_16384_A"]}))
++    run("P7 the stock M output's md5 missing for a case num read", "INCOMPLETE", "INCOMPLETE",
++        mut=lambda w: w["stock"]["items"][first(w)[1]]["cases"][f"{first(w)[1]}_8192_S"].pop("md5"))
++    run("P8 the K / B item's B2 M read missing (m of 8192 U is read twice; one key)", "INCOMPLETE", "INCOMPLETE",
++        mut=lambda w: w["num"]["loaded"].pop(f"m_{K_ITEM}_8192_U"))
++    run("P9 a non-K item without K1's routes is fine (it reads none): PASS", "PASS", "GO",
++        extra=lambda r: f"ids_{ITEMS['items'][-1]['tag']}_8192_U" in world()["num"]["loaded"])
++    # B3 edges: speed reads the stock and num records; speed stays independent of N1-N5
++    run("Q1 num's configuration differs (reps 6)", "INVALID", "INVALID", mut=lambda w: w["num"]["cfg"].update(reps=6))
++    run("Q2 num not completed (stopped by its budget)", "INCOMPLETE", "INCOMPLETE", mut=lambda w: w["num"].update(stopped="budget passed"))
++    run("Q3 no num record", "INCOMPLETE", "INCOMPLETE", mut=lambda w: w.update(num=None))
++    run("Q4 the stock stage's WGS package importable", "INVALID", "INVALID", mut=lambda w: w["stock"].update(wgs_package_present=True))
++    run("Q5 a stock layer on the fast path", "INVALID", "INVALID", mut=lambda w: w["stock"]["items"][first(w)[1]]["layer"].update(fast=True))
++    run("Q6 a stock input not written", "INCOMPLETE", "INCOMPLETE", mut=lambda w: w["stock"]["inputs"].pop("x_753"))
++    run("Q7 an N1 failure leaves speed alone: EXT FAIL, SPEED GO", "FAIL", "GO", mut=gm_fail)
++    run("Q8 an N5 failure leaves speed alone", "FAIL", "GO", mut=lambda w: first(w)[0]["n5"].update(stat=0.05))
+     # ---- consistency, INVALID, INCOMPLETE
+     run("I1 an input read with another md5 than written", "INVALID", mut=lambda w: w["num"]["loaded"].update({"x_8192": "0" * 32}))
+--- v26/tests/mutation_mem_report.py
++++ v27/tests/mutation_mem_report.py
+@@ -12,4 +12,11 @@
+ the clean PASS records must not crash (their PASS / not-PASS split is printed, not judged: a counter no line uses may
+ keep a PASS). With M0E_MEM_REPORT_PATH (the runner's fail-first) the same catalogue runs on another report.
++v27 (Fable's v25 design call, section 7): on the PASS records the counter mutants are now judged for the inputs of the
++three lines only: a mutant that changes allocated, reserved, free or total may not read PASS, unless it is equivalent
++within the report's own pre-registered noise tolerance: every derived value of every arm (stranded, SGLang's number, the
++device total) within OUTSIDE_TOL (32 MiB) of the clean record's and the hook medians unchanged. Such a mutant cannot be told
++from a real record by any rule, and it cannot move a line by more than the tolerance; each is listed and counted, never
++hidden. A mutant that changes only diagnostics (the peaks, inactive_split_bytes, nvml_used, nvml_total) is printed, not
++judged: they are not certified.
+   python3 -I -B serving/m0e_20261114_v27/tests/mutation_mem_report.py"""
+ import copy
+@@ -28,7 +35,10 @@
+ # fields the report records but does not judge (a mutant of these may keep PASS): per snapshot only its labels (v25: every
+ # counter is judged now); per record, the descriptive fields (v25: rank is judged, for the residency check)
+-REPORT_ONLY_SNAP = {"phase", "utc"}
++REPORT_ONLY_SNAP = {"phase", "utc", "nvml_total"}   # v27: NVML's own total is a diagnostic (printed, not certified)
+ REPORT_ONLY_REC = {"stage", "torch_version", "pytorch_cuda_alloc_conf", "ended_utc"}
+-COUNTERS = ("allocated", "reserved", "inactive_split_bytes", "max_allocated", "max_reserved", "free", "total", "nvml_used")
++COUNTERS = ("allocated", "reserved", "inactive_split_bytes", "max_allocated", "max_reserved", "free", "total", "nvml_used",
++            "nvml_total")
++INPUTS = {"allocated", "reserved", "free", "total"}   # v27: the counters the three lines are derived from
++NOISE_TOL = getattr(MR, "OUTSIDE_TOL", 32 * FX.MiB)   # the report's own pre-registered noise tolerance (v24's report has none)
+ PHASES = ("P0", "P1", "P2", "P2e")
+ 
+@@ -59,4 +69,15 @@
+         o = o[k]
+     return o
++
++
++def max_move(clean_arms: dict, arms: dict):
++    """v27: the largest move of a derived value (stranded, SGLang's number, total) over the arms against the clean record,
++    or None if an arm is unusable or a hook median moved (then nothing is equivalent)."""
++    if not all(arms.get(a) and clean_arms.get(a) for a in ("stock", "v2c", "v2d")):
++        return None
++    if any(arms[a]["hook"] != clean_arms[a]["hook"] for a in arms):
++        return None
++    # the values both reports derive (v24's, which the runner's fail-first control runs this on, has no total per arm)
++    return max(abs(arms[a][k] - clean_arms[a][k]) for a in arms for k in ("stranded", "sglang", "total") if k in arms[a] and k in clean_arms[a])
+ 
+ 
+@@ -126,4 +147,8 @@
+     n2 = fp2 = cr2 = 0
+     pass_split = {"PASS": 0, "not PASS": 0}
++    equivalent = []   # v27: input mutants on the PASS records that read PASS within the noise tolerance (listed)
++    with tempfile.TemporaryDirectory() as td:
++        FX.write(Path(td), FX.clean())
++        clean_arms = MR.report(Path(td))["arms"]
+     for bname, mk in list(baselines.items()) + [("clean PASS", None)]:
+         base_recs = FX.clean()
+@@ -155,19 +180,27 @@
+                             with tempfile.TemporaryDirectory() as td:
+                                 FX.write(Path(td), recs)
+-                                st = MR.report(Path(td))["status"]
++                                rep = MR.report(Path(td))
++                                st = rep["status"]
+                         except Exception:  # noqa: BLE001
+                             cr2 += 1
+                             bad.append(("CRASH", bname, arm, ph, c, label, traceback.format_exc()[-300:]))
+                             continue
+-                        if mk is None:
+-                            pass_split["PASS" if st == "PASS" else "not PASS"] += 1
++                        if mk is None and not any(b in INPUTS for (_, b) in setv):
++                            pass_split["PASS" if st == "PASS" else "not PASS"] += 1   # diagnostics only: not judged
++                        elif mk is None and st == "PASS" and (moved := max_move(clean_arms, rep["arms"])) is not None \
++                                and moved <= NOISE_TOL:
++                            equivalent.append((arm, ph, c, label, moved))
+                         elif st == "PASS":
+                             fp2 += 1
+                             bad.append(("FALSE PASS", bname, arm, ph, c, label))
++    print(f"input counter mutants on the PASS records reading PASS within the {NOISE_TOL // FX.MiB}-MiB noise tolerance "
++          f"(equivalent, listed): {len(equivalent)}; the largest derived-value move {max((e[4] for e in equivalent), default=0)} B")
++    for e in equivalent:
++        print("  EQUIVALENT", *e)
+     n += n2
+     crashes += cr2
+     false_pass += fp2
+     print(f"counter mutants {n2} on 4 non-PASS baselines and the PASS records: false PASS {fp2}, crashes {cr2}; "
+-          f"on the PASS records (not judged): {pass_split}")
++          f"on the PASS records, diagnostics only (not judged): {pass_split}")
+     for b in bad[:20]:
+         print(*b)
+--- v26/tests/mutation_v2e_score.py
++++ v27/tests/mutation_v2e_score.py
+@@ -6,4 +6,8 @@
+ repeat or reverse an element, or become empty. A mutant may keep EXTENSION PASS only when the extension does not judge its field, and SPEED GO only when
+ the speed verdict does not (judged(): REPORT_ONLY fields neither); any other is a false PASS / GO. No mutant may crash the scorer. CPU, stdlib only.
++v27 (Sol's v26 QA, B1-B3): the roots also cover the loaded maps (num's whole; each timing block's for x and the first item),
++the stock inputs (x and the first item), and the stock / num / timing records' provenance fields (tree map, configuration,
++completion); a positive "den" is also scaled (x 4, / 100, one ulp up), a B record's ref_den entry likewise, and an md5
++string replaced by another well-formed md5. The stock and num records now gate speed too (B3).
+   python3 -I -B serving/m0e_20261114_v27/tests/mutation_v2e_score.py [--jobs 6]"""
+ import argparse
+@@ -29,6 +33,15 @@
+                ("num", "items", TAG, "cases", "*", "zero_L"), ("num", "items", TAG, "k2", "zero_L"), ("num", "items", TAG, "seconds"),
+                ("num", "items", TAG, "m1", "*", "allocated_after_report"), ("num", "b1", "*", "replay_rowmax"), ("num", "b2", "*", "replay_rowmax"),
+-               ("num", "b2", "*", "eager_aa"), ("num", "b1", "*", "eager_aa"),
+                ("num", "b2", "*", "mismatch_replays"))   # B2 is judged on the distances; its bit counts must only be well formed
++# v27: the eager A/A pairs are judged (their norms must be the reference's, B1); their distances stay report only
++REPORT_ONLY += (("num", "b1", "*", "eager_aa", "*", "num"), ("num", "b2", "*", "eager_aa", "*", "num"),
++                ("num", "b1", "*", "eager_aa", "*", "rowmax"), ("num", "b2", "*", "eager_aa", "*", "rowmax"),
++                ("num", "b1", "*", "eager_aa", "*", "rowmax_token"), ("num", "b2", "*", "eager_aa", "*", "rowmax_token"),
++                ("num", "b1", "*", "eager_aa", "*", "b_zero_rows_a_nonzero"), ("num", "b2", "*", "eager_aa", "*", "b_zero_rows_a_nonzero"),
++                ("num", "b1", "*", "eager_aa", "*", "nonfinite_a"), ("num", "b2", "*", "eager_aa", "*", "nonfinite_a"),
++                ("num", "b1", "*", "eager_aa", "*", "bits_equal"), ("num", "b2", "*", "eager_aa", "*", "bits_equal"))
++PROV = ("loaded", "tree_files", "cfg", "config_file", "verdict", "stopped")
++NUM_READS = FX.SC.reads_num(FX.world()["num"])
++TIME_READS = FX.SC.reads_time(FX.world()["time_b1"])
+ 
+ 
+@@ -40,8 +53,12 @@
+         return {"speed"}
+     if path[0] == "num":
+-        return {"speed"} if path[1:4] == ("num_items_dispatch_never",) or (len(path) >= 4 and path[1:4] == ("items", TAG, "dispatch")) else {"ext"}
++        if path[1] in PROV or (len(path) >= 4 and path[1:4] == ("items", TAG, "layer") and (len(path) == 4 or path[4] == "fast")):
++            return {"ext", "speed"}   # v27 B3: num's identity and provenance (its read set follows the layer's fast flag) gate both
++        return {"speed"} if len(path) >= 4 and path[1:4] == ("items", TAG, "dispatch") else {"ext"}
+     if path[0] == "stock":
+         if path[1] == "wgs_package_present":
+             return {"ext"}
++        if len(path) == 3 and path[1] == "inputs":   # v27: an input is judged by each verdict whose stages read it
++            return {v for v, reads in (("ext", NUM_READS), ("speed", NUM_READS | TIME_READS)) if path[2] in reads}
+         if len(path) <= 3:
+             return {"ext", "speed"}
+@@ -56,5 +73,5 @@
+             return {"ext", "speed"} if numcase else {"speed"}
+         if sub in ("cases", "layer"):
+-            return {"ext"}
++            return {"ext", "speed"}   # v27 B3: the stock layers' identity and the M outputs' md5s (num's provenance) gate both
+     return {"ext", "speed"}
+ 
+@@ -81,9 +98,10 @@
+     num, stock = w["num"], w["stock"]
+     yield ("num", "items", TAG), num["items"][TAG]
+-    for k in ("b1", "b2", "b2_layer", "k1"):
++    for k in ("b1", "b2", "b2_layer", "k1") + PROV:
+         yield ("num", k), num[k]
+     yield ("stock", "items", TAG), stock["items"][TAG]
+-    for k in ("wgs_package_present",):
++    for k in ("wgs_package_present", "tree_files", "cfg", "config_file", "verdict", "stopped"):
+         yield ("stock", k), stock[k]
++    yield ("stock", "inputs"), {k: v for k, v in stock["inputs"].items() if k.startswith("x_") or f"_{TAG}_" in k}
+     for name, _ in FX.SC.BLOCKS:
+         for cell in (f"{TAG}|U|16384", f"{TAG}|S|8192"):
+@@ -91,8 +109,17 @@
+         yield (name, "layers", TAG), w[name]["layers"][TAG]
+         yield (name, "order"), w[name]["order"]
+-
+-
+-def mutations(v):
++        yield (name, "loaded"), {k: v for k, v in w[name]["loaded"].items() if k.startswith("x_") or f"_{TAG}_" in k}
++        for k in ("tree_files", "cfg", "config_file", "verdict", "stopped"):
++            yield (name, k), w[name][k]
++
++
++def mutations(v, key=None):
+     out = [("delete", None), ("null", None), ("string", "x"), ("bool", True), ("list", [1])]
++    if key == "den" and isinstance(v, float) and v > 0:   # v27 B1: positive, well-formed, inconsistent with the reference
++        out += [("scale x4", v * 4), ("scale /100", v / 100), ("one ulp up", math.nextafter(v, math.inf))]
++    if key == "ref_den" and isinstance(v, list) and v:
++        out += [("first x4", [v[0] * 4] + v[1:]), ("last /100", v[:-1] + [v[-1] / 100])]
++    if isinstance(v, str) and FX.SC.MD5_RE.fullmatch(v):   # v27 B2 / B3: another well-formed digest
++        out.append(("other md5", "0" * 32 if v != "0" * 32 else "1" * 32))
+     if isinstance(v, bool):
+         out.append(("flip", not v))
+@@ -121,5 +148,5 @@
+         parent = get(w, path[:-1])
+         v = parent[path[-1]]
+-        new = dict(mutations(v))[label] if label != "delete" else None
++        new = dict(mutations(v, path[-1]))[label] if label != "delete" else None
+         if label == "delete":
+             if isinstance(parent, dict):
+@@ -152,5 +179,5 @@
+             if path == rpath and len(path) < 3:
+                 pass
+-            for label, _ in mutations(v):
++            for label, _ in mutations(v, path[-1]):
+                 work.append((path, label))
+     with Pool(a.jobs) as pool:
+--- v26/tools/run_tests_v26.sh
++++ v27/tools/run_tests_v27.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# Every offline proof of the v26 box job (v25 re-pinned to the v2e patch eaeb7407, plus the stage 3 extension) in one command, in order (CPU only; no VM, no GPU, no network:
++# Every offline proof of the v27 box job (v26 plus the fixes of Sol's v26 QA, B1-B4, on the v2e patch eaeb7407) in one command, in order (CPU only; no VM, no GPU, no network:
+ # SGL_REPO must already hold commit 297e54fd; the judge image f832b5c3 must already be pulled locally for image_dryrun).
+-#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261114_v27/tools/run_tests_v26.sh <empty work dir> <empty log dir>
++#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261114_v27/tools/run_tests_v27.sh <empty work dir> <empty log dir>
+ # A suite passes only if its command exits 0 AND its log has its pass line. A fail-first control (ff_*) passes only if its
+@@ -11,3 +11,3 @@
+ WORK="$1"; LOG="$2"
+-REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261114_v27"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; V25="serving/m0e_20261113_v25"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
++REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261114_v27"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; V25="serving/m0e_20261113_v25"; V26="serving/m0e_20261114_v26"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
+ PY="${PY:-$REPO/.venv-judge/bin/python}"
+@@ -151,2 +151,7 @@
+ control ff_v26_tree_md5_refuses_v2d_tree 'FAILED' bash -c "mkdir '$WORK/tree_v2d' && bash '$P/tests/make_tree.sh' '$WORK/tree_v2d' '$REPO/serving/m0e_v2d_20261113/patch.diff' '$REPO/serving/m0e_v2d_20261113/evidence/tree_v2d.md5' && cd '$WORK/tree_v2d' && md5sum -c --quiet '$REPO/$P/manifest/tree_m0e.md5'"
++# v27 (Sol's v26 QA, B1-B4): on v26's sealed scorer Sol's seven extension controls (SOL1-SOL7) read PASS or GO, and on
++# v26's sealed report Sol's four memory controls (SOLM1-SOLM4) read PASS (each fixture fails); on v27's, INCOMPLETE or
++# INVALID (the suites fixtures_v2e_score and fixtures_mem_report)
++control ff_v26_v2e_score_sol_controls '^SOL_ON_V26 7/7 PASS or GO$' bash -c "env M0E_V2E_SCORE_PATH='$REPO/$V26/box/v2e_score.py' python3 -I -B '$P/tests/fixtures_v2e_score.py' > '$WORK/ff_sol_v26.log' 2>&1; cat '$WORK/ff_sol_v26.log'; n=\$(grep -cE '^FAIL SOL[1-7] ' '$WORK/ff_sol_v26.log'); [ \"\$n\" = 7 ] && { echo 'SOL_ON_V26 7/7 PASS or GO'; exit 1; }; echo \"SOL_ON_V26 \$n/7\"; exit 0"
++control ff_v26_mem_report_sol_controls '^SOLM_ON_V26 4/4 PASS$' bash -c "env M0E_MEM_REPORT_PATH='$REPO/$V26/box/mem_report.py' python3 -I -B '$P/tests/fixtures_mem_report.py' > '$WORK/ff_solm_v26.log' 2>&1; cat '$WORK/ff_solm_v26.log'; n=\$(grep -cE '^FAIL SOLM[1-4] ' '$WORK/ff_solm_v26.log'); [ \"\$n\" = 4 ] && { echo 'SOLM_ON_V26 4/4 PASS'; exit 1; }; echo \"SOLM_ON_V26 \$n/4\"; exit 0"
+ # v26: the stage 3 extension (section 0.X): its plan, its scorer's fixtures and mutation test, the launcher's extension
+@@ -165,3 +170,3 @@
+ cmp -s "$LOG/patch_md5_before.txt" "$LOG/patch_md5_after.txt" || { record "patch_unchanged FAIL"; FAILED=1; }
+-want=64
++want=66
+ (( N == want )) || { echo "only $N of $want suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
+@@ -169,4 +174,4 @@
+ date -u > "$LOG/finished_utc.txt"
+-if ((FAILED)); then echo "V26_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
+-echo "V26_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
++if ((FAILED)); then echo "V27_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
++echo "V27_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
+ exit 0
