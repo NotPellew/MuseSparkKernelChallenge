@@ -1,0 +1,1201 @@
+# v25 (m0e_20261113_v25) -> v26 (m0e_20261114_v26): v25 re-pinned to the v2e patch eaeb74070b41fcbaa84061d684799290 by tools/repin_v26.py, plus the
+# stage 3 extension by hand. Each re-pinned and hand-changed file against v25's (its packet path read as v26's) or,
+# for the v2e packet's files, against that packet's; every added file by md5.
+# REMOVED tools/prereg_v25_section0.md
+# REMOVED tools/repin_v25.py
+# REMOVED tools/run_tests_v25.sh
+# REMOVED tools/seal_v25.py
+# ADDED box/v2e_probe.py md5 9fd9f2bda81cf93bb1782b45551f00cb
+# ADDED box/v2e_score.py md5 a8dd1182e345aa21b982f3a11df37b8a
+# ADDED manifest/fetch_plan_ext.json md5 286dbbd80c060ac6dd6a35ba2179f34a
+# ADDED manifest/items_ext.json md5 f41172ff06803b637a385a303e3f218b
+# ADDED tests/fixtures_v2e_score.py md5 3c7eee79432e07171abd5865d32f9bb4
+# ADDED tests/mutation_v2e_score.py md5 562a0c82215937b18f3c73f7997536cf
+# ADDED tests/standin_v2e.py md5 a156a433dcf40411779a3740b97b5f92
+# ADDED tests/test_ext_section.py md5 36936953b9b4457d5bd79b459036b49d
+# ADDED tests/v2e_dryrun_local.py md5 0adf25807bffd02ec611af6162dc7486
+# ADDED tools/make_plan_ext.py md5 d199bd7e70647eee2f887bd92294bde0
+# ADDED tools/prereg_v26_section0.md md5 26484096a85a279339d3c33ecb9756c5
+# ADDED tools/repin_v26.py md5 cdc5f83ae83b9a29bf9d3f744baabfdf
+# ADDED tools/run_tests_v26.sh md5 25c0bc6e78f1612da0dd32c1d1344fab
+# ADDED tools/seal_v26.py
+# CHANGED PREREG_m0e.md: section 0 (tools/prereg_v26_section0.md, values filled in) ahead of v25's text kept as written
+# CHANGED box/m0e_score.py: EXPECTED_PATCH_MD5
+# CHANGED box/mem_report.py: expected_tree for 17 recorded paths (v2c's untouched paths: base md5 or absent)
+# CHANGED box/operator/SESSION_DIFF.md: title and section 26 (no session code change)
+# CHANGED box/operator/SYNC_FILES.txt: the extension's tests and p4_validity.py
+# CHANGED box/operator/stop_plan.py: S3_WINDOW, LAUNCH_WINDOW 1350, BOX_HARD_END = 90 + LW + S3_WINDOW (v24's numbers)
+# CHANGED box/run_m0e.sh: S3_WINDOW 1500, LAUNCH_WINDOW 1350, IMG_PULL 120; the extension section (4x) and its call; v2e_score.py and --ext-exit in final_verdicts
+# CHANGED box/stage2b_score.py: PATCH_MD5; BASE_MODIFIED's five base files from manifest/base_297e54fd.md5; the docstring's counts
+# CHANGED box/verdicts.py: stage 3 takes the extension's verdict when Part B passes; SPEED reported
+# CHANGED manifest/proof_dependencies.md5: v25's list with the v2e packet's records
+# CHANGED manifest/tree_m0e.md5: the v2e packet's tree md5s (17 paths)
+# CHANGED patch.diff: the v2e patch
+# CHANGED tests/dryrun_flow.py: V3 with the extension and V3b-V3h; S1 excludes the extension section, S1x checks it, S1m after it
+# CHANGED tests/fixtures_cpu.py: the v2e packet's fixtures; its usage path
+# CHANGED tests/fixtures_scorer.py: X17a the v2e literal; X17e 11cb23e8 refused
+# CHANGED tests/fixtures_stage2b.py: P0's literal; L4d an overlay of 11cb23e8 refused; BASE3's five base files
+# CHANGED tests/image_dryrun.py: the overlay's patch literal
+# CHANGED tests/make_tree.sh: the expected file set from a tree md5 list (third argument)
+# CHANGED tests/prove_device_code.py: the v2e packet's proof; item 10 read from that packet
+# CHANGED tests/test_mem_section.py: the call-site cut skips the extension's call between `S3_RAN=1` and `mem_part || true`; S0 checks that order
+# CHANGED tests/test_stop_plan.py: S3_WINDOW wiring; C2 / C2b / C3 / C3b / W3
+# patch.diff = serving/m0e_v2e_20261114/patch.diff (md5 eaeb74070b41fcbaa84061d684799290); manifest/tree_m0e.md5 = its evidence/tree_v2e.md5
+--- v25/PREREG_m0e.md
++++ v26/PREREG_m0e.md
+@@ -1,2 +1,242 @@
++# PRE-REGISTRATION: M0e v26 box job, stage 2b (tiny model), stage 3 (real weights) with its v2e extension, then the report-only memory part, on the v2e patch eaeb7407 on SGLang 297e54fd (made by tools/repin_v26.py from this template; NOT RUN)
++
++## 0. v26: what changes against v25 (this section governs; v25's pre-registration below governs everything else)
++
++**Why v26.** v25's job ran CLEAN on the H200 on 2026-11-13, 06:08:51-06:23:00 UTC (14.667 GPU-min, MEASURED by the
++operator): STAGE 2 PASS, STAGE 3 PASS and the memory part PASS for v2d 11cb23e8 (`h200/results/m0e_20261113T051840Z/`).
++v2e is v2d plus the large-call path of `serving/m0e_v2e_20261114/DECISION_fable.md` (Fable 5.2, md5 5c73b1e5): for calls
++of at least 8,192 tokens, the routes are regrouped by expert in front of the unchanged WGS kernel, as an eager node of
++SGLang's breakable prefill graph. This job is DECISION section 4: the one H200 start for v2e. v25's sealed files are
++unchanged (PREREG 251a51ec, PINS b7c3c603, MD5SUMS 4fddb513).
++
++**The patch.** `serving/m0e_v2e_20261114/patch.diff`, md5 **eaeb74070b41fcbaa84061d684799290**, 180,364 B, 17 files (5 modified base
++files, 12 new), from the v2e packet (its MD5SUMS md5 begins 4d083708; the full md5 is in
++`manifest/proof_dependencies.md5`). The compiled CUDA is v2d's (sha256 b3a158ce, tag 738f2613): MEASURED by the v2e
++builder, re-checked here by `tests/prove_device_code.py --ref-tree` and by the v2e packet's own stage 1.
++**Frozen** by T3 on 2026-11-14 13:40 UTC (packet MD5SUMS 4d083708). Its stage-1 evidence is `evidence/stage1/` (23 of 23
++suites, 34 of 34 negative controls caught; MEASURED by the v2e builder). T3 records STAGE 1 after the two byte reviews
++(Sol and Opus), which run in parallel with this seal; if either forces a byte change, v26 is re-pinned as a new version
++and this job does not run.
++
++**The GO: none yet.** Yannic gave the GO for the v2e round on 2026-11-13 23:42 UTC (ledger `dev/research/T3_TASKS.md`):
++"v2d + large-M prefill MoE path + fast-layer summary log line; ... H200 start for stages 2b+3 is a separate later GO".
++T3 asks Yannic for that GO once this job is sealed and Sol's QA has passed it. Until then this job does not start.
++The QA rule (Yannic 2026-11-13, AGENTS.md "Review gates"): a harness finding blocks the start only if it could give a
++false stage or evidence verdict, exceed the cost cap, leave a VM running, or touch a secret. After 2 FIX FIRST rounds
++on this job, Fable 5.2 decides.
++
++**Cap: 60 GPU-min** (T3, 2026-11-14 ~12:00 UTC: Fable's 45 does not fit the extension's window; the cap must be at most
++60). `stop_plan.py`: stage 3's own window S3_WINDOW 960 -> **1,500 s**, LAUNCH_WINDOW 1,890 -> **1,350 s**, so
++BOX_HARD_END = 90 + 1,350 + 1,500 = 2,940 s is v24's. Every deadline and every bound is v24's:
++- recovery by S+3,030; the fuse at S+3,210; watching ends at S+3,450;
++- rows a-e: 51.08 / 53.23 / 53.98 / 56.50 / 57.50 GPU-min;
++- the session's last local command by S+3,540 = **59.0 GPU-min**, below the cap.
++
++The launcher's image pull cap drops from 600 to **120 s**: the judge image must already be on the VM (it was in v23's
++and v25's runs: `00_image/pull.txt` "present", MEASURED). **If it is missing,** the bounded pull fails and the launcher
++exits 2 in section 2a, before any GPU work. That is **a lost start, not a verdict**: no stage verdict is written, and the
++start does not count as evidence for or against the patch. With the 120-s pull, section 2a's worst case (every step at
++its cap) still leaves stage 3's window untouched for a launch at S+300 (`tests/test_stop_plan.py` C3b).
++Expected use: about 22 to 28 GPU-min (CLAIMED: v25's 14.67 MEASURED, plus the extension, estimated at 7 to 12 min).
++
++**What changes (1): the re-pin**, made by `tools/repin_v26.py` from v25's files and the v2e packet's md5-listed files (the
++seal checks each byte for byte):
++- `patch.diff`; `manifest/tree_m0e.md5` (the v2e packet's `evidence/tree_v2e.md5`: 17 paths, v25's 14 among them);
++- `box/m0e_score.py` (`EXPECTED_PATCH_MD5`) and `box/stage2b_score.py` (`PATCH_MD5`): eaeb7407;
++- `box/stage2b_score.py` `BASE_MODIFIED`: the 297e54fd md5s of all 5 modified base files, read from
++  `manifest/base_297e54fd.md5` (v25 listed v2d's 3; v2e also modifies `srt/models/muse_spark.py` and
++  `srt/managers/scheduler.py`; without them the package proof would call those two "new files in the image");
++- `tests/fixtures_scorer.py` (X17a the v2e literal; X17e new: 11cb23e8 as the run identity is INVALID),
++  `tests/fixtures_stage2b.py` (P0; L4d new: an overlay built from 11cb23e8 fails), `tests/image_dryrun.py`;
++- `tests/fixtures_cpu.py` (117 cases) and `tests/prove_device_code.py`: the v2e packet's files, usage path only
++  (item 10's record read from that packet);
++- `manifest/proof_dependencies.md5`; `tools/run_tests_v26.sh`; this section.
++
++**Stage 2b: v25's rules, unchanged.** The tiny server's `[fast-moe]` lines stay exactly v25's two forms (the two
++per-layer refusals by `_check_ep` and the per-rank ledger line). v2e's one new line, the startup summary
++(`admission.SUMMARY_FORMAT`), is **not logged on the tiny model**: the model's `log_startup_summary` returns before
++logging when no experts layer is eligible (`patch.diff`, `MuseSparkTextForCausalLM.log_startup_summary`), and
++`_fast_moe_eligible` is false on the tiny model (32 global experts at EP1; it needs at least 64), as stage 2b's "STAGES 3"
++rule already states. So the scorer's rule "any other `[fast-moe]` line fails" stays, and that line would fail it too
++(DECISIONS.log.t3: stricter than the agreed default of accepting it, because it cannot legitimately appear). The
++package proof checks 17 paths (re-pin above). The tiny model does not exercise the node (DECISION F10).
++For the record (the frozen packet's REPORT.md section 3): the summary line's literal is `"[fast-moe] %d experts layers:
++%d fast, %d stock Marlin (reasons: %s); calls of %d tokens or more regroup routes by expert: %s"`, and the first fast
++layer's per-layer line gains a `regroup:<stat>` token. No scorer of this job pins a fast layer's line: stage 2b pins
++only the stock refusal line (`LAYER_LINE`) and the per-rank ledger line (`SUMMARY_RE`), both unchanged in v2e, and the
++tiny model has no fast layer; stage 3 and the extension match no `[fast-moe]` text. So no allowance is added for it.
++
++**Stage 3: v25's Part B on the 20 held-out items, unchanged**, then the extension (0.X) inside stage 3's window. **Stage
++3 PASS needs both**: `box/verdicts.py` takes the extension's verdict when Part B passes (below).
++
++**The memory part: v25's, report only, unchanged** apart from one consequence of the larger file set: its v2c arm's
++expected file md5s now cover all 17 recorded paths (a path v2c does not touch has 297e54fd's bytes or is absent,
++`box/mem_report.py` `expected_tree`). Its arm named "v2d" (v24's name) runs **this job's patch**, v2e, which contains
++v2d's allocator fix. It runs after the extension and only if time is left.
++
++### 0.X The stage 3 extension (DECISION_fable.md section 4; part of stage 3)
++
++**4.1 Order.** Inside `s3_run`, after Part B and `S3_RAN=1`, as `ext_part "$wrc" || true` (`box/run_m0e.sh` 4x), only
++after a clean warm-up; it ends by EXT_END = stage 3's STAGE_END - 180 s, every step clipped to it; a step with less than
++60 s left does not run. Then the memory part. Steps, each probe stage a fresh process in the stage 3 container
++(`box/v2e_probe.py`):
++1. the stock tree under `$TREE/ext/stock` (the patched tree with this job's patch reversed, checked against 297e54fd's
++   file list and every md5);
++2. the extension's own fetch (`manifest/fetch_plan_ext.json`, from `tools/make_plan_ext.py`: layer 59's five small
++   tensors and its six ranks' slices, and the routers of layers 6, 38 and 59; 35 ranges, 5,461,001,216 B; cap 90 s; its
++   own state dir `50_v2e/fetch` and scratch `$SCRATCH/ext`);
++3. `stock` (the stock tree; cap 240 s): writes every input, the stock Marlin outputs M of the numerics cases, and times M;
++4. `num` (the patched tree; cap 300 s): 4.4, 4.5, 4.6 and S3's dispatch record;
++5. three timing blocks `time_b1` / `b2` / `b3` (cap 200 s each), each inside its own P4 100-ms clock log
++   (`rp_lib.sh` p4_start / p4_stop): the arm orders L-G-L2, G-L2-L, L2-L-G (a 3 x 3 Latin square: every arm once in
++   every position, a fresh process per block);
++6. `nsys` (cap 180 s, report only): L and G under `nsys profile`, then `nsys stats` (90 s).
++
++**4.2 Inputs.**
++- **Items (T3, 2026-11-14):** the six sampled ranks of layer 59 (r0, r1, r2, r4, r5, r6: the ranks the 2026-11-04 gate
++  job measured), L6.r3 (the early layer) and L38.r1 (`manifest/items_ext.json`). DECISION 4.2 asks for "8 of the
++  held-out items, including all sampled ranks of layer 59", but v16's 20 held-out items have no layer 59. L59.r2 and r6
++  were v12's Part A calibration items; no bound is fitted any more, so that is moot. B1, B2, K1 and the nsys pass run
++  on L59.r0.
++- **Shapes:** T = 753, 3,012, 4,096, 6,144, 8,192, 8,704, 12,288, 16,384.
++- **The experts' input x:** N(0, 1) as BF16, [T, 4096], seeded by T, the same for every item (it stands for the
++  pre-expert norm's output).
++- **Routing sets**, global ids, top-8, the rank's 32 experts local; route weights uniform in [0.05, 1.05) renormalised to
++  sum 1; every slot that is not local holds a distinct expert outside the rank; slot order shuffled:
++  - **U**: uniform top-8 over the 256 experts;
++  - **S**: the prefill board's judge-like per-expert counts at 16,384 (`problems/prefill_layer/NOTES.md:322-325`):
++    11,059 / 3,799 / 3,496 / 1,748 / 1,004 / 727 / 268 / 216 / 83 / 50 / 25 / 24 / 19 / 12 / 2 / 1 (22,533 local routes),
++    scaled to T (rounded), on 16 of the 32 local experts (a seeded permutation picks which); each expert takes distinct
++    tokens, largest first, no token more than 8 local routes;
++  - **R**: the real router of the item's layer (its `mlp.gate.weight` and `e_score_correction_bias`) on proxy activations
++    (N(0, 1) BF16, [T, 8192]), routed as `MuseSpark1xMoE._forward_experts` does: the split-BF16 router when
++    `_use_split_bf16_router(T)`, else the FP32 linear, then `FusedMuseSparkRouting`;
++  - **A** (K2 and M1 only, T = 16,384): all-local, 8 distinct local experts per token (the split path).
++  The stock stage writes every input once; every patched stage records the md5 of each input as it read it, and the
++  scorer requires them equal to the stock stage's (INVALID otherwise).
++- **Arms:** **L** v2d's chunk loop (`FastMoe.forward`), **G** regrouping (the layer's eager node `_large_call_node`),
++  **M** stock Marlin from the stock tree (the real `MuseSpark1xFp4Experts` and quantization hook), **L2** L of a second
++  load of the same item (its own banks: the A/A arm). Every patched layer is the real experts class through the real
++  quantization hook under EP8 (production admission, the v2e regroup check included).
++
++**4.3 Speed** (clean, unprofiled; RUN_TEMPLATE items 2 and 5-8).
++- L, L2 and M: CUDA-graph replays (one eager call, capture, 2 warm replays, then 7 timed replays per cell; CUDA events
++  with a sync on each side). G: replays of a real `BreakableCUDAGraphCapture` of [captured copy -> the node -> captured
++  copy], inside `enable_breakable_cuda_graph()`, on a shared pool and a capture stream after two eager warm-ups (2
++  segments, 1 break), and also eagerly with a sync on each side (Ge, report only). Per cell the arms run interleaved,
++  rep by rep, in the block's order.
++- `s(T, set)` = the median of every L sample / the median of every G sample (8 items x 3 blocks x 7 reps).
++- **INVALID** (no speed verdict; to Yannic): a block's P4 log is not VALID by
++  `dev/research/timing_table/tools/p4_validity.py` (SM and memory clocks constant over the busy samples, no slowdown
++  bit, at least 10 busy samples); the A/A ratio median L / median L2 is outside 1 +- 0.02 (the MoE band) at any T >=
++  8,192 and set; a cell's path is wrong (L or L2 not v2d's chunk launches of 384, G not whole 64-row slots summing to
++  sum_e 64 x ceil(n_e / 64) of the stock stage's route counts, or G's graph not 2 segments around 1 break); or a block's
++  inputs differ from the stock stage's.
++- **S1 GO:** s(16384, U) >= 1.60 and s(16384, S) >= 1.25.
++- **S2 no jump at the threshold:** s >= 0.97 at T = 8,192, 8,704, 12,288 and 16,384 on U, S and R.
++- **S3 dispatch** (both directions, from `num`'s plain eager forward of the real layer): at T = 753, 3,012, 4,096 and
++  6,144 the module takes v2d's chunk loop (its launch rows) and not the node; at T = 8,192, 8,704, 12,288 and 16,384 it
++  takes the node and its regrouped launches (stricter than DECISION's "small T" text: G is timed through the node
++  directly, so a GO also needs the module itself to take it).
++- **S-STOP:** s(16384, U) < 1.30, or s(16384, S) < 1.10, or S2 fails.
++- **Verdict:** INCOMPLETE (a record missing) > INVALID > **STOP** (S-STOP) > **GO** (S1 and S2 and S3) > **BETWEEN**
++  (anything else: to Yannic with the table; no check until he decides; T3 2026-11-14).
++- Report only: M at every shape and set (median ms; M(16384) is the headroom round's missing input), the crossover per set
++  (the smallest shape from which G is never slower than L), eager G against its replay (the host sync's cost), A/A
++  ratios, per-block medians, and the nsys pass's per-kernel and NVTX tables (plan, launch, copy, finalize; the sync is
++  in the CUDA API trace).
++
++**4.4 Numerics against stock** (per item, T = 8,192 and 16,384, sets U and S). For outputs a and b ([T, 4096] BF16):
++`d(a, b)` = sqrt(sum (a - b)^2 / sum b^2) in FP64 over the whole output; `rowmax(a, b)` = the largest per-token
++||a_t - b_t|| / ||b_t|| over tokens with b_t != 0.
++- **N1:** d(G, M) <= 1.25 x d(L, M) and rowmax(G, M) <= 1.5 x rowmax(L, M), every case.
++- **N2:** d(G, L) <= 2.5 x d(L, M), every case.
++- **N3 planted defects**, each through the patch's own module-global names that `run_regrouped` calls at run time (the
++  harness interface of the v2e packet's REPORT.md section 3): a shifted `pos` (every local (token, slot) one row further,
++  mod the pass's rows: `plan_routes`'s RoutePlan), one skipped `ybuf` copy (the second launch's `copy_route_rows` call)
++  and one swapped expert slot (the first 64-row slot runs the next local expert: RoutePlan `row_ids`). Each must give
++  d(G_defect, L) >= 25 x d(L, M); a defect that changed nothing is INCOMPLETE.
++- **N4:** no nonfinite value in G; tokens without a local route are exactly +0 (every bit 0) in G.
++- **N5:** `selftest.regroup_statistic` on every item is at most half `selftest.REGROUP_BOUND` (2^-4); a rejection by it
++  is a FAIL; a process whose load-time regroup check failed (`runner.REGROUP_FAILED`) is a FAIL.
++- Consistency (INCOMPLETE otherwise): every sum finite and non-negative, the reference's sum of squares positive, M's zero
++  rows exactly the tokens without a local route, the route counts equal to the stock stage's. Stock's own A/A
++  (d(M, M') of a second eager call) is report only.
++
++**4.5 The eager node in a real breakable graph** (L59.r0, T = 8,192 and 16,384, set U):
++- **B1:** capture [captured copy -> the layer's own forward (its dispatch takes the node) -> captured copy] with SGLang's
++  `BreakableCUDAGraphCapture` inside `enable_breakable_cuda_graph()`, on a shared pool and a capture stream, after two
++  eager warm-ups: 2 segments and 1 break; then 200 replays over 3 alternating inputs (U and two row-rotated copies), each
++  bit-identical to the layer's eager forward on the same input.
++- **B2** (T3, 2026-11-14): the same capture with the item's layer forced to stock (admission refuses it, as on a rank that
++  kept stock Marlin; it stays eligible, so the node still runs, with stock inside): 2 segments and 1 break, and **each of
++  the 200 replays within d <= 2^-10 of the layer's eager forward on the same input**. Not bit identity: **stock Marlin
++  is not bit-repeatable**. MEASURED in the local dry run (the judge image on this PC's RTX 5070 Ti, sm_120, synthetic
++  weights; not an H200 number): two eager forwards of the forced-stock layer on the same input differ by d = 4.9e-5 to
++  5.5e-5, and every replay differed from the eager forward in bits, by at most d = 4.8e-5. Its likely source (CLAIMED,
++  from the source): `moe_align_block_size` places tokens with atomics and Marlin's FP32 global reduce
++  (`use_fp32_reduce=True`) splits work at points that depend on a tile's position. **Why 2^-10 still catches a plumbing
++  error:** one garbled or zeroed token of typical norm among T tokens gives a relative L2 of about 1/sqrt(T): 7.8e-3 at
++  16,384 and 1.1e-2 at 8,192, 8x and 11x above 2^-10 = 9.8e-4; a wrong or stale buffer gives d near 1. The bound is
++  about 20x the measured stock noise. Report only: each replay's per-token maximum relative distance, the forced-stock
++  layer's eager A/A (d between two eager forwards), and its eager forward against the stock tree's eager M.
++
++**4.6 Soak and memory:**
++- **K1:** 2,000 regrouped calls at 8,192 and 300 at 16,384 (L59.r0, set U), back to back (no sync but the node's own count
++  read), each output compared on the device bit for bit with the first, synced, call.
++- **K2:** all-local routing (A) at 16,384 completes through the split (at least two plan passes; one pass is a FAIL), and
++  d(G, L) <= 2.5 x d(L, M) on it.
++- **M1** (T3, 2026-11-14 13:40 UTC: set from the frozen design, not from a guess). **The window:** one regrouped call at
++  16,384 tokens through the layer's node (`_large_call_node` -> `forward_regrouped` -> `runner.run_regrouped`), with the
++  call's `x`, `ids`, FP32 `tw` and **the caller's `out` ([16384, 4096] BF16, 134,217,728 B) allocated before the window**,
++  as in the server (`_forward_marlin` allocates `out` before the node; in a graph replay it is the graph's static
++  buffer). The probe (`box/v2e_probe.py` `m1_record`) allocates `out`, makes one warm-up call into it, syncs, empties the
++  allocator's cache, reads `memory_allocated()`, resets the peak (`reset_peak_memory_stats`), makes the measured call
++  into the same `out` and syncs; M1's value is `max_memory_allocated()` minus that reading. The persistent buffers
++  (`shared_state`'s scratch with `ybuf`, `xbuf`, `obuf`) are allocated at load and are outside the window.
++  **The bound** is 1.10 x the v2e builder's analytic bound for that call (rounded down to the byte), capped at
++  600,000,000 B (`box/v2e_score.py` `M1_ANALYTIC`, `m1_bound`), from the frozen packet's REPORT.md section 4b
++  (`serving/m0e_v2e_20261114/`, MD5SUMS 4d083708):
++  - **U:** analytic bound 405,996,032 B (any uniform realisation with at most 24,576 rows; the analytic peak at the builder's
++    seed is 405,456,384 B: Y 402,653,184 + the plan outputs + `pos` + `le`), so **M1 <= 446,595,635 B**;
++  - **A** (all-local, 8 passes of 2,048 tokens): analytic bound 305,346,304 B (analytic peak 305,284,096 B), so
++    **M1 <= 335,880,934 B**.
++  The builder MEASURED growth within 0.13 MB above the analytic peaks on this PC's GPU, with a stand-in launch that has
++  its own small temporaries; the real kernel allocates nothing. DECISION 4.6's 450,000,000 B is replaced. With `out`
++  inside the window U would read about 540 MB and fail falsely, which is why the window excludes it. The dry run's own
++  M1 readings (563 MB and 463 MB) come from the stand-in kernel's temporaries and say nothing about the real call.
++
++**Why the bit-identity gates (B1, K1) are sound** (RUN_TEMPLATE item 11 forbids them on kernels that are not
++deterministic): they run only the fast path. Read from source (`patch.diff`): the WGS kernel's stream-K merge is
++fixed-order by design (two shares of a split unit commute under `red.add`, a middle share stores into its own slot, and
++the finisher adds the marked middle slots in a fixed order: `wgs_pipeline.cuh`, "Fixed-order (bit-repeatable) stream-K
++merge"); the regrouped plan uses one sort of unique keys and index writes without duplicate targets; the finalize sums
++slots in order 0..7. MEASURED in the local dry run, with the stand-in kernel: every B1 replay bit-identical, eager A/A
++d = 0. K1 measures the claim under the regrouped launch pattern with the real kernel. B2, with stock inside, uses the
++plumbing bound above instead, because stock Marlin is not bit-repeatable (measured; see B2).
++
++**Verdicts and stage 3** (`box/v2e_score.py`, every value derived from the raw records; `box/verdicts.py`):
++- **EXTENSION:** INVALID (the arms did not see the same inputs, trees or configuration) > FAIL (any rule of 4.4-4.6
++  broken; an extension item whose real layer is not admitted on the fast path; the patched node raising on a valid
++  input) > INCOMPLETE (a record or case missing, malformed or inconsistent) > PASS.
++- **Stage 3** = Part B's verdict when Part B is not PASS; when Part B passes, the extension's: PASS 0, FAIL 1, INCOMPLETE
++  3, INVALID 7; a missing extension result is INCOMPLETE. "Any failed rule in 4.4-4.6 is a stage 3 FAIL for this md5"
++  (DECISION 4.6). It goes to Yannic as written.
++- **SPEED** is reported beside the stage verdicts in `VERDICTS.md`; it never changes the exit code.
++
++**Offline proof** (`tools/run_tests_v26.sh`, run from a private copy, TMPDIR under /var/tmp for v23's
++`ff_b2_symlink_on_v18`): v25's suites, re-pinned, plus:
++- `v2_stage1`: the v2e packet's own stage 1, from its own private copy, must report `STAGE1_SUITES PASS (23 of 23)`;
++- four fail-first controls: v25's scorers refuse the v2e identity (X17a, P0), v25's tree md5s refuse the v2e tree, and
++  v26's refuse the v2d tree;
++- the extension: `ext_plan_regenerates`, `fixtures_v2e_score` (every rule at both sides of its bound, every INVALID and
++  INCOMPLETE path, the verdict precedence), `mutation_v2e_score` (field mutations of the PASS / GO records: 0 false PASS,
++  0 false GO, 0 crashes), `test_ext_section` (the launcher's extension section under stubs), and `v2e_dryrun_local`
++  (every probe stage in the judge image on this PC's GPU with a stand-in kernel: plumbing only).
++
++---
++
++## v25's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
+ # PRE-REGISTRATION: M0e v25 box job = v24 with the memory report's raw-snapshot consistency fix (Sol's v24 QA, B1), on the v2d patch 11cb23e8 on SGLang 297e54fd (made by tools/repin_v25.py from this template; NOT RUN)
+ 
+--- v25/box/m0e_score.py
++++ v26/box/m0e_score.py
+@@ -28,5 +28,5 @@
+ HERE = Path(__file__).resolve().parent
+ MAN = HERE.parent / "manifest"
+-EXPECTED_PATCH_MD5 = "11cb23e8d49abd6c166fbf2f553a08b0"  # v24: the v2d patch (v2c + the allocator fix; host-side only, CUDA text unchanged)
++EXPECTED_PATCH_MD5 = "eaeb74070b41fcbaa84061d684799290"  # v26: the v2e patch (v2d + the large-call path; host-side only, CUDA text unchanged)
+ CUDA_SHA256 = "b3a158cece92cfef99bc788c259fa288966034465a9573259c8c95c32bff1ab9"  # v14: build.cuda_source() of the patch
+ CUDA_SHA1_TAG = "738f2613"  # sha1(CUDA text)[:8], part of every extension name (tests/out/device_code_proof.json)
+--- v25/box/mem_report.py
++++ v26/box/mem_report.py
+@@ -67,10 +67,13 @@
+ 
+ def expected_tree(arm: str) -> dict:
++    """Each arm's md5 of every path the probe records (manifest/tree_m0e.md5's). v26: the patch (arm "v2d", v24's name,
++    now this job's patch) touches more files than v2c, so a path v2c does not touch has 297e54fd's bytes, or is absent."""
+     v2d = md5_map("manifest/tree_m0e.md5")
+     if arm == "v2d":
+         return v2d
++    base = md5_map("manifest/base_297e54fd.md5")
+     if arm == "v2c":
+-        return md5_map("manifest/tree_v2c.md5")
+-    base = md5_map("manifest/base_297e54fd.md5")
++        v2c = md5_map("manifest/tree_v2c.md5")
++        return {k: v2c.get(k, base.get(k)) for k in v2d}
+     return {k: base.get(k) for k in v2d}
+ 
+--- v25/box/operator/SESSION_DIFF.md
++++ v26/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v24 job (stage 2b + stage 3 only, then the report-only memory part; the one-build patch rebased onto SGLang 297e54fd, v2d patch 11cb23e8 (v2c 75f5bab8 + the allocator fix); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v26 job (stage 2b, stage 3 with the v2e extension, then the report-only memory part; the one-build patch rebased onto SGLang 297e54fd, v2e patch (v2d 11cb23e8 + the large-call path); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -284,4 +284,21 @@
+ - The operator's `check_pins.sh` takes v24's three seal md5s from REPORT.md, as before.
+ 
++## 26. v26 (v25 re-pinned to the v2e patch, plus the stage 3 extension, 2026-11-14; NOT RUN)
++
++- **No session code change.** `session.py`, `remote_preflight.sh`, `check_pins.template.sh` and the other operator files
++  are v25's bytes (packet path aside). `session.py` reads every deadline from `stop_plan.py`.
++- **The deadlines are v24's numbers** (`stop_plan.py`: S3_WINDOW 1,500, LAUNCH_WINDOW 1,350; BOX_HARD_END = 90 + 1,350 +
++  1,500 = 2,940, as v24's 1,050 + 1,890): the fuse at S+3,210, watching ends at S+3,450, the last local command by
++  S+3,540 (59.0 GPU-min); Yannic's cap for v2e is set at his GO (PREREG section 0: 60 GPU-min).
++- **The image must already be on the VM** (IMG_PULL 120 s): the operator prep should confirm it is present (it was in
++  v23's and v25's runs). Absent, the launcher exits 2 before any GPU work: a lost start, not a verdict.
++- **The results dir gains `50_v2e/`** (the extension's records, P4 logs, an nsys report of a few MB), which the final
++  exact-inventory fetch brings back like the rest. The launcher's exit code is still `verdicts.py`'s; stage 3 now
++  includes the extension (PREREG section 0.X).
++- **`SYNC_FILES.txt`** lists the extension's tests and `dev/research/timing_table/tools/p4_validity.py`, which the box's
++  scorer imports. The extension's box files (`box/v2e_probe.py`, `box/v2e_score.py`, `manifest/fetch_plan_ext.json`,
++  `manifest/items_ext.json`) are under the directories it already syncs, and they are in `PINS_m0e.md5`.
++- The operator's `check_pins.sh` takes v26's three seal md5s from REPORT.md, as before.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -315,5 +332,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14 and v16 to v24 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14 and v16 to v26 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v25/box/operator/SYNC_FILES.txt
++++ v26/box/operator/SYNC_FILES.txt
+@@ -22,4 +22,5 @@
+ serving/m0e_20261114_v26/tests/fixtures_scorer.py
+ serving/m0e_20261114_v26/tests/fixtures_stage2b.py
++serving/m0e_20261114_v26/tests/fixtures_v2e_score.py
+ serving/m0e_20261114_v26/tests/image_dryrun.py
+ serving/m0e_20261114_v26/tests/make_tree.sh
+@@ -27,6 +28,9 @@
+ serving/m0e_20261114_v26/tests/mutation_mem_report.py
+ serving/m0e_20261114_v26/tests/mutation_scorers.py
++serving/m0e_20261114_v26/tests/mutation_v2e_score.py
+ serving/m0e_20261114_v26/tests/prove_device_code.py
+ serving/m0e_20261114_v26/tests/schema_vs_dryrun.py
++serving/m0e_20261114_v26/tests/standin_v2e.py
++serving/m0e_20261114_v26/tests/test_ext_section.py
+ serving/m0e_20261114_v26/tests/test_helper_cleanup.py
+ serving/m0e_20261114_v26/tests/test_idle_guard.py
+@@ -36,8 +40,11 @@
+ serving/m0e_20261114_v26/tests/test_stage2b_arm.py
+ serving/m0e_20261114_v26/tests/test_stop_plan.py
++serving/m0e_20261114_v26/tests/v2e_dryrun_local.py
+ serving/m0_20261104_realprobe/box/rp_lib.sh
+ serving/m0_20261104_realprobe/box/hfrange.py
+ serving/m0_20261104_realprobe/manifest/
+ serving/m0_20261104_gate/box/gate_lib.py
++# v26: the P4 clock-log validator the extension's scorer imports (box/v2e_score.py; pinned in PINS_m0e.md5)
++dev/research/timing_table/tools/p4_validity.py
+ # v17: no serving/sglang (the base tree comes from the pinned image) and no realprobe.py (its re-pinned copy for 297e54fd
+ # is box/realprobe_297e54fd.py inside this packet)
+--- v25/box/operator/stop_plan.py
++++ v26/box/operator/stop_plan.py
+@@ -24,4 +24,7 @@
+ (box/run_m0e.sh; tests/test_stop_plan.py C3).
+ 
++v26 (PREREG_m0e.md section 0): stage 3's window S3_WINDOW 1500 (was 960, folded into v2's 1050) for the v2e extension,
++LAUNCH_WINDOW 1350 (was 1890): BOX_HARD_END = 90 + 1350 + 1500 = 2940 s is v24's, so every deadline below and the 59.0
++GPU-min bound are v24's numbers. The launcher's image pull cap drops to 120 s (the image must be on the VM already).
+ v24 (PREREG_m0e.md section 0): LAUNCH_WINDOW 1890 (was 3520), so that the session's last local command, S + CONFIRM_END
+ + 90 = S + 3540, is 59.0 GPU-min, inside Yannic's 60-GPU-min cap for the v2d start (2026-11-13). Every offset after the
+@@ -32,6 +35,7 @@
+ 
+ LAUNCH_CUTOFF = 300      # the single detached launch must start before S + 300 (unchanged)
+-LAUNCH_WINDOW = 1890     # v24: the launcher's window for the image, the base tree and stage 2b (v17-v23: 3520)
+-BOX_HARD_END = 1050 + LAUNCH_WINDOW  # 2940: --hard-end-epoch for run_m0e.sh (v2's 1050 = launch about S+90, + 960)
++LAUNCH_WINDOW = 1350     # v26: the launcher's window for the image, the base tree and stage 2b (v24-v25: 1890; v17-v23: 3520)
++S3_WINDOW = 1500         # v26: stage 3's own window from its start (v2-v25: 960), for the v2e extension
++BOX_HARD_END = 90 + LAUNCH_WINDOW + S3_WINDOW  # 2940: --hard-end-epoch for run_m0e.sh (launch about S+90; v2-v25: 1050 + LW)
+ POLL_END = BOX_HARD_END + 30        # 2970: the poll loop ends
+ RECOVERY_END = BOX_HARD_END + 90    # 3030: every retry / fetch / remote-cleanup command and its status read ends by then
+--- v25/box/run_m0e.sh
++++ v26/box/run_m0e.sh
+@@ -21,4 +21,7 @@
+ # v22 (Sol's v21 QA, B1): the records are default-deny: verified cleanup needs both of them present, readable, well
+ # formed, complete, identical and resolved; a lost, unreadable, truncated or inconsistent record counts as unresolved.
++# v26 (PREREG_m0e.md section 0): stage 3's window S3_WINDOW 1500 s (v2-v25: 960) for the v2e extension (section 4b),
++# LAUNCH_WINDOW 1350 and IMG_PULL 120: the image must already be on the VM (it was in v23 and v25, MEASURED); absent,
++# section 2a's bounded pull fails and the launcher exits 2 before any GPU work: a lost start, never a verdict.
+ # v24 (PREREG_m0e.md section 0): LAUNCH_WINDOW 1890 (was 3520) and IMG_PULL 600 (was 900), for the 60-GPU-min cap; and
+ # the memory part (section 0.M), REPORT ONLY: after stage 3's Part B, inside stage 3's own window (mem_part below), three
+@@ -66,7 +69,8 @@
+ # v17 section 2a caps (CLAIMED; PREREG_m0e.md section 0): the pull by digest (11.79 GB compressed / about 32.4 GB unpacked
+ # are new, MEASURED from the registry manifests and the image's layer sizes), its read-back, and the base tree from the image.
+-IMG_PULL=600 IMG_INSPECT=30 IMG_WRITE=60 IMG_TREE=180 IMG_TREE_MD5=120
++IMG_PULL=120 IMG_INSPECT=30 IMG_WRITE=60 IMG_TREE=180 IMG_TREE_MD5=120
+ IMG_FREE_GB=100   # /var/tmp before a pull: v16's 50 GB floor + 45 GB for the pull's new layers and their compressed downloads
+-LAUNCH_WINDOW=1890  # stop_plan.py LAUNCH_WINDOW: section 2a and stage 2b share it (v24: 1890, for the 60-GPU-min cap; v17-v23: 3520)
++LAUNCH_WINDOW=1350  # stop_plan.py LAUNCH_WINDOW: section 2a and stage 2b share it (v26: 1350; v24-v25: 1890; v17-v23: 3520)
++S3_WINDOW=1500     # stop_plan.py S3_WINDOW: stage 3's own window, from its start (v26: 1500 for the extension; v2-v25: 960)
+ # v24 memory part caps (s; CLAIMED, PREREG_m0e.md section 0.M): its fetch, its two extra trees, the three arms
+ MEM_FETCH=120 MEM_TREE=60 MEM_STOCK=150 MEM_V2C=180 MEM_V2D=180
+@@ -155,5 +159,5 @@
+ # <<< create gate
+ START=$(date +%s)
+-HARD_END=$(( START + LAUNCH_WINDOW + 960 ))   # v17: the window (v24: 1890 s; v16: STAGE2B_CAP, 3520 s)
++HARD_END=$(( START + LAUNCH_WINDOW + S3_WINDOW ))   # v17: the window (v26: 1350 + 1500 s; v24: 1890 + 960 s)
+ (( HARD_END_ARG > 0 && HARD_END_ARG < HARD_END )) && HARD_END=$HARD_END_ARG
+ STAGE_END=$(( HARD_END - 120 ))
+@@ -378,5 +382,5 @@
+ D2B="$RESULTS/02b_tiny"
+ T2B_END=$(( $(date +%s) + STAGE2B_CAP ))
+-(( T2B_END > HARD_END - 960 )) && T2B_END=$(( HARD_END - 960 ))
++(( T2B_END > HARD_END - S3_WINDOW )) && T2B_END=$(( HARD_END - S3_WINDOW ))
+ T2B_ARMS_END=$(( T2B_END - S2B_TEARDOWN - S2B_SCORE ))     # teardown and the final scorer keep their reserve
+ echo "t2b_end_epoch=$T2B_END" >> "$RESULTS/batch_env.txt"
+@@ -491,5 +495,5 @@
+   local T3S H3 rc
+   T3S=$(date +%s)
+-  H3=$(( T3S + 960 ))
++  H3=$(( T3S + S3_WINDOW ))
+   (( H3 < HARD_END )) && HARD_END=$H3
+   STAGE_END=$(( HARD_END - 120 ))
+@@ -545,4 +549,5 @@
+   echo "[m0e] fetcher: $(tail -1 "$RESULTS/fetch/fetcher.log" 2>/dev/null | cut -c1-240)"
+   S3_RAN=1
++  ext_part "$wrc" || true                        # v26: the stage 3 extension (section 0.X); it gates stage 3 through its records
+   mem_part || true                               # v24: report only (section 0.M); stage 3's records are complete by now
+ }
+@@ -563,4 +568,107 @@
+   if (( rc == 124 || rc == 137 )); then bounded 10 "${EXEC[@]}" pkill -9 -f wgs_build_child >/dev/null 2>&1 || true; fi
+   echo "[m0e] stage $name: exit $rc, end $(date -u +%H:%M:%S)"
++  return 0
++}
++
++# ------------------------------------------------------------------------------------------ 4x. v26: the stage 3 extension
++# PREREG_m0e.md section 0.X; serving/m0e_v2e_20261114/DECISION_fable.md section 4. Runs inside s3_run after Part B, as
++# `ext_part "$wrc" || true`, only after a clean warm-up (wrc 0), and ends by EXT_END = stage 3's STAGE_END - 180. It
++# GATES stage 3 through its records: box/v2e_score.py (final_verdicts) reads them, and a missing or cut-short record is
++# INCOMPLETE, never a pass. Nothing here exits; every step is clipped to EXT_END; a step left with less than 60 s is
++# recorded as skipped. The stock tree is $TREE/ext/stock (the patched tree with this job's patch reversed, checked
++# against 297e54fd's file list and md5s). The fetch is the pinned hfrange.py in the foreground (manifest/fetch_plan_ext.json:
++# layer 59's six ranks and three routers) into $SCRATCH/ext, its own state dir 50_v2e/fetch. The probe stages
++# (box/v2e_probe.py), each a fresh process in the stage 3 container, in this order: stock (stock tree), num, the three
++# timing blocks (a 3 x 3 Latin square of arm orders, each inside its own P4 clock log, rp_lib.sh p4_start / p4_stop),
++# then nsys (report only). Their work files (inputs, M outputs) live in the container's own /tmp/v2e_work.
++EXT_FETCH=90 EXT_TREE=60 EXT_STOCK=240 EXT_NUM=300 EXT_TIME=200 EXT_NSYS=180 EXT_NSYS_STATS=90
++EXT_BLOCKS="b1:L,G,L2 b2:G,L2,L b3:L2,L,G"
++xcap() {  # NOMINAL -> min(nominal, EXT_END - now - 30), 0 when < 60 s remain
++  local left=$(( EXT_END - $(rp_now) - 30 ))
++  if (( left < 60 )); then echo 0; elif (( left < $1 )); then echo "$left"; else echo "$1"; fi
++}
++
++xb() {  # NOMINAL_S cmd...: cmd under a KILL timeout clipped to EXT_END; skipped (rc 124) when no time is left
++  local s; s="$(clip "$1" "$EXT_END")"; shift; (( s > 0 )) || return 124; timeout --signal=KILL "$s" "$@"
++}
++
++ext_not_run() { echo "not run: $1" > "$DX/not_run" 2>/dev/null; echo "[m0e] extension: not run: $1"; return 0; }
++
++ext_tree() {  # the stock tree under $TREE/ext (host, each step bounded); 0 only when it verifies
++  local m="$TREE/ext"
++  rm -rf "$m" && mkdir -p "$m/stock" || return 1
++  xb "$EXT_TREE" cp -a "$TREE/python" "$m/stock/" || return 1
++  ( cd "$m/stock" && xb 60 git apply -R --whitespace=nowarn "$REPO/$M0E/patch.diff" ) || return 1
++  find "$m/stock/python/sglang" -name __pycache__ -prune -o \( -type f -o -type l \) -print | sed "s#^$m/stock/##" | LC_ALL=C sort > "$DX/tree_stock_files.txt" || return 1
++  cmp -s "$DX/tree_stock_files.txt" "$M0E/manifest/297e54fd_files.txt" || return 1
++  ( cd "$m/stock" && xb "$IMG_TREE_MD5" md5sum -c --quiet "$REPO/$M0E/manifest/base_297e54fd.md5" ) || return 1
++  return 0
++}
++
++ext_stage() {  # NAME TREE NOMINAL_CAP_S [PREFIX...] -- PROBE_ARGS...: one probe stage (TERM cap inside, KILL outside)
++  local name="$1" t="$2" nominal="$3" cap rc pre=()
++  shift 3
++  while (($#)) && [[ "$1" != -- ]]; do pre+=("$1"); shift; done
++  shift
++  mkdir -p "$DX/$name/run" || return 0
++  cap="$(xcap "$nominal")"
++  if (( cap == 0 )); then echo "skipped: no time left before the extension's end" > "$DX/$name/skipped"; echo "[m0e] extension $name: skipped"; return 0; fi
++  echo "$cap" > "$DX/$name/cap"
++  echo "[m0e] extension $name: cap ${cap}s, start $(date -u +%H:%M:%S)"
++  set +e
++  timeout --signal=KILL $(( cap + 25 )) "${EXEC[@]}" env PYTHONPATH="$t/python" RP_SCRATCH="$SCRATCH" RP_EXT_SCRATCH="$SCRATCH/ext" \
++    V2E_WORK=/tmp/v2e_work timeout --signal=TERM --kill-after=15s "${cap}s" "${pre[@]}" python3 -u "$M0E/box/v2e_probe.py" "$@" \
++    --out "$DX/$name/run" --budget-s $(( cap - 30 )) > "$DX/$name/$name.log" 2>&1
++  rc=$?
++  set -e
++  echo "$rc" > "$DX/$name/exitcode"
++  if (( rc == 124 || rc == 137 )); then bounded 10 "${EXEC[@]}" pkill -9 -f wgs_build_child >/dev/null 2>&1 || true; fi
++  echo "[m0e] extension $name: exit $rc, end $(date -u +%H:%M:%S) | $(tail -1 "$DX/$name/$name.log" 2>/dev/null | cut -c1-160)"
++  return 0
++}
++
++ext_part() {  # WARM_SCORER_EXIT: the extension; returns 0 on every path (its records decide, in final_verdicts)
++  local rc b o
++  DX="$RESULTS/50_v2e"
++  mkdir -p "$DX/fetch" || return 0
++  EXT_END=$(( STAGE_END - 180 ))
++  { echo "ext_start_epoch=$(date +%s)"; echo "ext_end_epoch=$EXT_END"; } >> "$RESULTS/batch_env.txt"
++  echo "[m0e] extension: start $(date -u +%H:%M:%S), end by $(date -u -d "@$EXT_END" +%H:%M:%S)"
++  [[ "${1:-}" == 0 ]] || { ext_not_run "the warm-up was not clean (scorer exit ${1:-none})"; return 0; }
++  set +e
++  ext_tree > "$DX/tree.log" 2>&1
++  rc=$?
++  set -e
++  (( rc == 0 )) || { ext_not_run "the stock tree did not verify (50_v2e/tree.log)"; return 0; }
++  rc="$(xcap "$EXT_FETCH")"
++  (( rc > 0 )) || { ext_not_run "no time left for the extension's fetch"; return 0; }
++  mkdir -p "$SCRATCH/ext" || { ext_not_run "cannot make the extension's scratch"; return 0; }
++  set +e
++  timeout --signal=KILL "$rc" python3 -I "$RPB/box/hfrange.py" fetch --plan "$M0E/manifest/fetch_plan_ext.json" --manifest "$RPB/manifest/PINNED_MANIFEST.json" \
++    --scratch "$SCRATCH/ext" --state-dir "$DX/fetch" --cap-bytes 6500000000 --deadline-epoch $(( $(date +%s) + rc - 10 )) --workers 8 --rps 6 \
++    > "$DX/fetch/fetcher.log" 2>&1
++  rc=$?
++  set -e
++  echo "$rc" > "$DX/fetch/fetcher.exitcode"
++  echo "[m0e] extension fetch: exit $rc, $(tail -1 "$DX/fetch/fetcher.log" 2>/dev/null | cut -c1-200)"
++  (( rc == 0 )) || { ext_not_run "the extension's fetch did not complete (exit $rc; 50_v2e/fetch/fetcher.log)"; return 0; }
++  ext_stage stock "$TREE/ext/stock" "$EXT_STOCK" -- stock
++  ext_stage num "$TREE" "$EXT_NUM" -- num
++  for b in $EXT_BLOCKS; do
++    o="${b#*:}"; b="${b%%:*}"
++    mkdir -p "$DX/time_$b"
++    p4_start "$DX/time_$b/clk.csv"
++    ext_stage "time_$b" "$TREE" "$EXT_TIME" -- time --order "$o"
++    p4_stop
++  done
++  ext_stage nsys "$TREE" "$EXT_NSYS" nsys profile -t cuda,nvtx --capture-range=cudaProfilerApi --capture-range-end=stop -o "$DX/nsys/run/v2e" -- nsys
++  if [[ -f "$DX/nsys/run/v2e.nsys-rep" ]]; then   # report only
++    set +e
++    xb "$EXT_NSYS_STATS" "${EXEC[@]}" nsys stats --report cuda_gpu_kern_sum,nvtx_sum --format csv -o "$DX/nsys/stats" "$DX/nsys/run/v2e.nsys-rep" \
++      > "$DX/nsys/stats.log" 2>&1
++    set -e
++  fi
++  xb 30 rm -rf "$SCRATCH/ext" 2>/dev/null || true   # else cleanup() removes it with $SCRATCH
++  echo "ext_end_actual_epoch=$(date +%s)" >> "$RESULTS/batch_env.txt"
+   return 0
+ }
+@@ -665,5 +773,5 @@
+ 
+ final_verdicts() {
+-  local src=none vrc
++  local src=none xrc=none vrc
+   set +e
+   if ((S3_RAN)); then
+@@ -671,5 +779,9 @@
+     src=${PIPESTATUS[0]}
+   fi
+-  bounded 30 python3 -I "$M0E/box/verdicts.py" --results "$RESULTS" --stage3-exit "$src" 2>&1 | tee "$RESULTS/verdicts.log"
++  if ((S3_RAN)) && [[ -d "$RESULTS/50_v2e" ]]; then   # v26: the extension's records (they gate stage 3: verdicts.py)
++    bounded 120 python3 -I "$M0E/box/v2e_score.py" --results "$RESULTS" 2>&1 | tee "$RESULTS/v2e_score.log"
++    xrc=${PIPESTATUS[0]}
++  fi
++  bounded 30 python3 -I "$M0E/box/verdicts.py" --results "$RESULTS" --stage3-exit "$src" --ext-exit "$xrc" 2>&1 | tee "$RESULTS/verdicts.log"
+   vrc=${PIPESTATUS[0]}
+   if [[ -d "$RESULTS/60_memory" ]]; then   # v24: report only, after the verdicts; its exit code is recorded, never used
+--- v25/box/stage2b_score.py
++++ v26/box/stage2b_score.py
+@@ -30,6 +30,6 @@
+           [fast-moe] line at all.
+   package each server's own mapped files (/proc/<pid>/maps) lie under the image's package for stock arms and under the
+-          overlay for the patched arm, never the other; the 14 patched files have tree_m0e.md5's bytes in the overlay; in
+-          the image the 3 modified ones have 297e54fd's bytes (v17; v16: a55ab7d5's) and the 11 new ones are absent;
++          overlay for the patched arm, never the other; the 17 patched files have tree_m0e.md5's bytes in the overlay; in
++          the image the 5 modified ones have 297e54fd's bytes (v26; v16: a55ab7d5's) and the 12 new ones are absent;
+           PYTHONPATH as given.
+   hygiene every server started on a free port and an idle GPU, was stopped (no process of its session left, port closed,
+@@ -57,5 +57,5 @@
+ _spec.loader.exec_module(SC)
+ REJ = SC.REJ
+-PATCH_MD5 = "11cb23e8d49abd6c166fbf2f553a08b0"   # v24: the v2d patch (v2c + the allocator fix; host-side only)
++PATCH_MD5 = "eaeb74070b41fcbaa84061d684799290"   # v26: the v2e patch (v2d + the large-call path; host-side only)
+ # v17: the 297e54fd tiny-model tools (serving/tools/tiny_muse_297e54fd/MD5SUMS and REPORT.md section 6); client.py unchanged
+ TOOLS = {"serving/tools/tiny_muse_297e54fd/make_tiny.py": "f1b882799ca7582aae2b4dcfefddbe0d",
+@@ -80,7 +80,11 @@
+ SUMMARY_LINE = "[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)"
+ SUMMARY_RE = re.compile(r"\[fast-moe\] (.+?): (\d+) experts layers prepared: (\d+) fast, (\d+) stock Marlin \(reasons: (.*)\)")
+-BASE_MODIFIED = {"srt/environ.py": "6a95b0468100af02be6bdc4f011c0509",   # v17: 297e54fd's three base files (moved paths)
++BASE_MODIFIED = {  # v26: 297e54fd's md5s of the base files the patch modifies (manifest/tree_m0e.md5's paths present in
++                 # manifest/base_297e54fd.md5; tools/repin_v26.py), v2e's five
++                 "srt/environ.py": "6a95b0468100af02be6bdc4f011c0509",
+                  "srt/layers/muse_spark/muse_spark_fp4_moe.py": "3800ab7c0086a0d76f2e24748b2cd983",
+-                 "srt/layers/muse_spark/muse_spark_nvfp4_moe.py": "6d1485fb472a4ebdc251bd040b5ab474"}
++                 "srt/layers/muse_spark/muse_spark_nvfp4_moe.py": "6d1485fb472a4ebdc251bd040b5ab474",
++                 "srt/managers/scheduler.py": "f135314ef93971662bd89cbebe8b9298",
++                 "srt/models/muse_spark.py": "b78b5898ba116da155317bf6f63663a6"}
+ TURN_RE = re.compile(r"^  req (\d+) turn (\d+): (.*)$")
+ PKG_RE = re.compile(r"/(?:python|site-packages|dist-packages)/sglang/")  # the producer's own selection (stage2b_arm.py)
+--- v25/box/verdicts.py
++++ v26/box/verdicts.py
+@@ -2,5 +2,5 @@
+ """The job's two verdicts, kept apart (PREREG_m0e.md section 4). Standard library only.
+ 
+-  python3 -I verdicts.py --results DIR --stage3-exit CODE|none   -> VERDICTS.md, verdicts.json; exit = the job's code
++  python3 -I verdicts.py --results DIR --stage3-exit CODE|none [--ext-exit CODE|none]   -> VERDICTS.md, verdicts.json; exit = the job's code
+ 
+ Stage 2b: 02b_tiny/score.json from stage2b_score.py ("STAGE 2 PASS" / "STAGE 2 FAIL"); a missing or unreadable record is
+@@ -10,4 +10,9 @@
+ otherwise m0e_score.py's code (0 PASS smoke, 1 FAIL, 3 INCOMPLETE, 4 FETCH FAILED CLOSED, 7 INVALID; v13: no 5, Part A
+ is gone); a stage 3 record that contradicts its exit code is 7.
++v26 (PREREG_m0e.md section 0.X): stage 3 also needs its extension (50_v2e/v2e_report.json from box/v2e_score.py, whose
++verdict and exit code must agree, as summary.json's). When m0e_score.py says PASS, stage 3 is the extension's verdict:
++PASS 0, FAIL 1, INCOMPLETE 3, INVALID 7; a missing extension result (the extension never started, or no --ext-exit) is
++INCOMPLETE, never a pass. Any other m0e_score.py verdict stands. The extension's SPEED verdict (GO / BETWEEN / STOP /
++INVALID / INCOMPLETE) is reported beside the two, and never changes the exit code.
+ """
+ from __future__ import annotations
+@@ -28,5 +33,24 @@
+ 
+ 
+-def decide(results: Path, s3_exit: str) -> dict:
++EXT_CODES = {"PASS": 0, "FAIL": 1, "INCOMPLETE": 3, "INVALID": 7}
++
++
++def extension(results: Path, ext_exit: str) -> tuple:
++    """(verdict, why, speed) of the v26 extension, fail closed."""
++    r = read_json(results / "50_v2e" / "v2e_report.json") or {}
++    e = r.get("extension") if isinstance(r.get("extension"), dict) else {}
++    sp = r.get("speed") if isinstance(r.get("speed"), dict) else {}
++    speed = sp.get("status") if sp.get("status") in ("GO", "BETWEEN", "STOP", "INVALID", "INCOMPLETE") else "NOT RUN"
++    try:
++        rc = int(ext_exit)
++    except ValueError:
++        return "INCOMPLETE", "the stage 3 extension gave no result (50_v2e/not_run, or no score)", speed
++    v = e.get("status")
++    if v in EXT_CODES and EXT_CODES[v] == rc and r.get("exit") == rc:
++        return v, "", speed
++    return "INVALID", f"extension record {v!r} / exit {r.get('exit')!r} contradicts the scorer's exit {ext_exit}", speed
++
++
++def decide(results: Path, s3_exit: str, ext_exit: str = "none") -> dict:
+     s2 = read_json(results / "02b_tiny" / "score.json") or {}
+     v2b = s2.get("verdict") if s2.get("verdict") in ("STAGE 2 PASS", "STAGE 2 FAIL") else "STAGE 2 FAIL"
+@@ -51,10 +75,15 @@
+         if v in S3_CODES and S3_CODES[v] == rc and s.get("exit") == rc:
+             v3, code, why = v, rc, ""
++            if v == "PASS":   # v26: the extension decides
++                ev, ewhy, _ = extension(results, ext_exit)
++                if ev != "PASS":
++                    v3, code, why = ev, EXT_CODES[ev], f"Part B PASS; the extension: {ev}" + (f" ({ewhy})" if ewhy else "")
+         else:
+             v3, code, why = "INVALID", 7, f"stage 3 record {v!r} / exit {s.get('exit')!r} contradicts the scorer's exit {s3_exit}"
+     agr = s2.get("agreement_status") or "no record"
+     note = s2.get("agreement_note") or "Stage 2b is not agreement evidence (STAGES.md)."
++    speed = extension(results, ext_exit)[2]
+     return {"stage2b": v2b, "stage2b_output_match": agr, "stage2b_note": note, "stage2b_findings": findings2,
+-            "stage3": v3, "stage3_note": why, "job_exit": code}
++            "stage3": v3, "stage3_note": why, "speed": speed, "job_exit": code}
+ 
+ 
+@@ -63,11 +92,13 @@
+     ap.add_argument("--results", required=True)
+     ap.add_argument("--stage3-exit", required=True)
++    ap.add_argument("--ext-exit", default="none")
+     a = ap.parse_args()
+     results = Path(a.results)
+-    r = decide(results, a.stage3_exit)
++    r = decide(results, a.stage3_exit, a.ext_exit)
+     (results / "verdicts.json").write_text(json.dumps(r, indent=1) + "\n")
+     lines = ["# M0e job (the one-build patch, PREREG_m0e.md): two verdicts", "",
+              f"STAGE 2B (tiny model): {r['stage2b']} (condition 2, output match: {r['stage2b_output_match']}). {r['stage2b_note']}",
+-             f"STAGE 3 (real weights): {r['stage3']}" + (f" - {r['stage3_note']}" if r["stage3_note"] else ""), "",
++             f"STAGE 3 (real weights): {r['stage3']}" + (f" - {r['stage3_note']}" if r["stage3_note"] else ""),
++             f"SPEED (the extension, section 4.3; no exit code): {r['speed']}", "",
+              f"job exit {r['job_exit']}", ""]
+     lines += [f"- 2b {k}: {why}" for k, why in r["stage2b_findings"]]
+@@ -75,4 +106,5 @@
+     print(f"STAGE 2B {r['stage2b']} (output match: {r['stage2b_output_match']}; not agreement evidence)")
+     print(f"STAGE 3 {r['stage3']}")
++    print(f"SPEED {r['speed']}")
+     return r["job_exit"]
+ 
+--- v25/manifest/proof_dependencies.md5
++++ v26/manifest/proof_dependencies.md5
+@@ -2,12 +2,4 @@
+ 11cb23e8d49abd6c166fbf2f553a08b0  serving/m0e_v2d_20261113/patch.diff
+ a58889e5387708f079e62fb35927e48c  serving/m0e_v2d_20261113/evidence/tree_v2d.md5
+-59f99515aa7d87f5adfe689140e2781b  serving/m0e_v2d_20261113/evidence/compiled_input_rebase_vs_v2d.json
+-338e703dfc0922703ee96ef900676838  serving/m0e_v2d_20261113/evidence/stage1/suites/fixtures_cpu.log
+-faa6c4d3ba1c579b0c14ef950a26913e  serving/m0e_v2d_20261113/tests/fixtures_cpu.py
+-9c26e91516cbb226af3e80c86d27785f  serving/m0e_v2d_20261113/tests/prove_device_code.py
+-798bfa32ca8f61a7726f650274ca789d  serving/m0e_v2d_20261113/tests/replay_alloc_gpu.py
+-e6e0c6d03779014be54da09d94096252  serving/m0e_v2d_20261113/tools/run_tests_v2d.sh
+-d44b3d1c7346b0b3840f5084fb2eeb51  serving/m0e_v2d_20261113/tools/negative_controls_v2d.sh
+-66cdfde4c542cff1d3fa456665ee1e46  serving/m0e_v2d_20261113/tools/prove_compiled_input.py
+ 26d8a9588bef4d958ca27ab34a118c3b  serving/m0e_v2c_20261111/MD5SUMS
+ 75f5bab8c5508f7b3e2645d2ce5fa42a  serving/m0e_v2c_20261111/patch.diff
+@@ -32,4 +24,19 @@
+ 96e8655d754f5e3fcd46cadb04ee0c96  problems/moe_w4a16/pubbase_20261102/keell/NOTICE
+ 5eb2d6d7479458918e2132f1f90cb23c  problems/moe_w4a16/pubbase_20261102/keell/cand_keell_orig.py
+-ddb7f6b06a1f723637c20e3597937533  serving/m0e_v2d_20261113/tools/companion_cpu.sh
+ d8286bceb37907d1f186a170159f2051  serving/m0e_20261112_ev4/MD5SUMS_ev1
++4d08370809d31845f2a6f1e8c303171c  serving/m0e_v2e_20261114/MD5SUMS
++eaeb74070b41fcbaa84061d684799290  serving/m0e_v2e_20261114/patch.diff
++a040f7f73b8cd7fdf72a2098d504b59f  serving/m0e_v2e_20261114/evidence/tree_v2e.md5
++9e79315e3779d42cf9dfd8987789d143  serving/m0e_v2e_20261114/evidence/compiled_input_rebase_vs_v2e.json
++faa6c4d3ba1c579b0c14ef950a26913e  serving/m0e_v2e_20261114/tests/fixtures_cpu.py
++7e00be220875749f5aeba7f87825aea0  serving/m0e_v2e_20261114/tests/prove_device_code.py
++4c48c1a966270304da11dd1a948770d9  serving/m0e_v2e_20261114/tools/run_tests_v2e.sh
++9efb831cfe55d56a65c54c0bb1db75a9  serving/m0e_v2e_20261114/tools/negative_controls_v2e.sh
++66cdfde4c542cff1d3fa456665ee1e46  serving/m0e_v2e_20261114/tools/prove_compiled_input.py
++8ca32cb68f2c9c7c1a2cf381609cd310  serving/m0e_v2e_20261114/tools/companion_cpu.sh
++374f131c8e659f130b854e62804f58b0  serving/m0e_v2e_20261114/tests/replay_alloc_gpu.py
++f7de2631ba6a193d986c60381f97d20b  serving/m0e_v2e_20261114/tests/regroup_cpu.py
++d6b1817c0a229ee044fbb0d26720f79d  serving/m0e_v2e_20261114/tests/finalize_gpu.py
++6dfe8768e28145101f0cbec0d7f3c999  serving/m0e_v2e_20261114/tests/standin_wgs.py
++272d21d27753e463bcacfd5eb23928c3  serving/m0e_v2e_20261114/tests/node_image.py
++f0f6647f061f073b89f9783c50127f39  serving/m0e_v2e_20261114/evidence/stage1/suites/fixtures_cpu.log
+--- v25/manifest/tree_m0e.md5
++++ v26/manifest/tree_m0e.md5
+@@ -1,6 +1,4 @@
+ bab14aabab6cbbfa598ba7c7c19d080c  python/sglang/srt/environ.py
+-f02042a23b29ee07528046ba400402a1  python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
+-bcfdde467d9102b85e6e31453db38a8f  python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
+-60e31daff3e22c2d4625444a25c0d304  python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
++724c64802d9decc4d827932573f8bfc4  python/sglang/srt/layers/moe/muse_spark_wgs/admission.py
+ e72270485d871cae4fd9553b52a39668  python/sglang/srt/layers/moe/muse_spark_wgs/build.py
+ 691f40c170eaedd7cc0b4ad221c18e0a  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_api.h
+@@ -9,6 +7,11 @@
+ 8bba14c507e281301b7789f1449ced36  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_launch.cu
+ 93fb58ddaebc216ed98c0371bfafe4ec  python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_pipeline.cuh
+-15ed22e6c2dced60470bc1efeb06978b  python/sglang/srt/layers/moe/muse_spark_wgs/__init__.py
++686baa2a4fe539d0da643cfe1b4c9e57  python/sglang/srt/layers/moe/muse_spark_wgs/finalize.py
++bf10c867239d16f9adb7320126ddc37a  python/sglang/srt/layers/moe/muse_spark_wgs/__init__.py
+ c3a02456d63a43923e83ca5a48464055  python/sglang/srt/layers/moe/muse_spark_wgs/packing.py
+-a3afe1fd627a7f91c81ba2ac79f03378  python/sglang/srt/layers/moe/muse_spark_wgs/runner.py
+-2720ac80954e1879ac112a226b0c4bcf  python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
++dd8937c2bb16545290bf92c070ee13cf  python/sglang/srt/layers/moe/muse_spark_wgs/runner.py
++5068534827027286e0ee811a8447ea54  python/sglang/srt/layers/moe/muse_spark_wgs/selftest.py
++83677873df6a54238cb2fb8261a4e019  python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
++07dc302f5f21311e497dca42b300f281  python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py
++20611593ef40fd09678898386e2a71d9  python/sglang/srt/managers/scheduler.py
++6f8f8bb90f03d3e92d58153e5015bf8e  python/sglang/srt/models/muse_spark.py
+--- v25/tests/dryrun_flow.py
++++ v26/tests/dryrun_flow.py
+@@ -100,6 +100,7 @@
+             return root
+ 
+-        def verdicts(root, s3):
+-            r = subprocess.run([sys.executable, "-I", "-B", str(M0E / "box/verdicts.py"), "--results", str(root), "--stage3-exit", s3],
++        def verdicts(root, s3, ext=None):
++            extra = ["--ext-exit", ext] if ext is not None else []
++            r = subprocess.run([sys.executable, "-I", "-B", str(M0E / "box/verdicts.py"), "--results", str(root), "--stage3-exit", s3] + extra,
+                                capture_output=True, text=True, timeout=30)
+             return r.returncode, r.stdout, json.loads((root / "verdicts.json").read_text())
+@@ -133,8 +134,37 @@
+         subprocess.run([sys.executable, "-I", "-B", str(M0E / "box/stage2b_score.py"), "final", "--results", str(root)], capture_output=True,
+                        timeout=30)
++        def ext(root, verdict, code, speed="GO", exit_=None):   # v26: the extension's report (box/v2e_score.py's shape)
++            (root / "50_v2e").mkdir(exist_ok=True)
++            (root / "50_v2e" / "v2e_report.json").write_text(json.dumps({"extension": {"status": verdict}, "speed": {"status": speed},
++                                                                         "exit": code if exit_ is None else exit_}))
++
+         s3(root, "PASS", 0)
+-        rc, out, v = verdicts(root, "0")
+-        check("V3 stage 2b PASS and stage 3 PASS (smoke): exit 0, both verdicts printed",
+-              rc == 0 and v["stage2b"] == "STAGE 2 PASS" and v["stage3"] == "PASS", (rc, v))
++        ext(root, "PASS", 0)
++        rc, out, v = verdicts(root, "0", "0")
++        check("V3 stage 2b PASS and stage 3 PASS (smoke) with the v26 extension PASS: exit 0, the verdicts and SPEED printed",
++              rc == 0 and v["stage2b"] == "STAGE 2 PASS" and v["stage3"] == "PASS" and v["speed"] == "GO" and "SPEED GO" in out, (rc, v))
++        # v26: the extension folds into stage 3 (box/verdicts.py); a missing result fails closed
++        cases = [("V3b Part B PASS, no extension result (no --ext-exit): INCOMPLETE (3)", None, None, 3, "INCOMPLETE"),
++                 ("V3c Part B PASS, extension FAIL: stage 3 FAIL (1)", ("FAIL", 1), "1", 1, "FAIL"),
++                 ("V3d Part B PASS, extension INCOMPLETE: 3", ("INCOMPLETE", 3), "3", 3, "INCOMPLETE"),
++                 ("V3e Part B PASS, extension INVALID: 7", ("INVALID", 7), "7", 7, "INVALID"),
++                 ("V3f Part B PASS, an extension record PASS with exit 1: INVALID (7)", ("PASS", 0), "1", 7, "INVALID"),
++                 ("V3g Part B PASS, extension PASS, SPEED STOP: stage 3 PASS, exit 0 (the speed verdict never changes the exit)",
++                  ("PASS", 0, "STOP"), "0", 0, "PASS")]
++        for name, e, ee, want_rc, want_v in cases:
++            r3 = results("ext_" + name.split()[0])
++            subprocess.run([sys.executable, "-I", "-B", str(M0E / "box/stage2b_score.py"), "final", "--results", str(r3)],
++                           capture_output=True, timeout=30)
++            s3(r3, "PASS", 0)
++            if e is not None:
++                ext(r3, *e)
++            rc, out, v = verdicts(r3, "0", ee)
++            check(name, rc == want_rc and v["stage3"] == want_v, (rc, v.get("stage3"), v.get("stage3_note"), v.get("speed")))
++        r3 = results("ext_V3h")
++        subprocess.run([sys.executable, "-I", "-B", str(M0E / "box/stage2b_score.py"), "final", "--results", str(r3)], capture_output=True, timeout=30)
++        s3(r3, "FAIL", 1)
++        ext(r3, "PASS", 0)
++        rc, out, v = verdicts(r3, "1", "0")
++        check("V3h Part B FAIL, extension PASS: stage 3 stays FAIL (1)", rc == 1 and v["stage3"] == "FAIL", (rc, v.get("stage3")))
+         for verdict, code in (("FAIL", 1), ("INCOMPLETE", 3), ("FETCH FAILED CLOSED", 4), ("INVALID", 7)):
+             s3(root, verdict, code)
+@@ -188,21 +218,38 @@
+     # v24: the memory part's section (4m.) is reachable only through s3_run (S1m); it is excluded from "outside" and
+     # checked on its own: no stage 3 command of v23's list but the fetcher, and that only with its own plan and state dir
++    x0 = next(i for i, ln in enumerate(sh) if ln.startswith("# ------------------------------------------------------------------------------------------ 4x."))
+     m0 = next(i for i, ln in enumerate(sh) if ln.startswith("# ------------------------------------------------------------------------------------------ 4m."))
+     m1 = next(i for i, ln in enumerate(sh) if ln.startswith("# ------------------------------------------------------------------------------------------ 5. cleanup"))
+-    inside, outside = "\n".join(sh[i0:i1 + 1]), "\n".join(sh[:i0] + sh[i1 + 1:m0] + sh[m1:])
++    inside, outside = "\n".join(sh[i0:i1 + 1]), "\n".join(sh[:i0] + sh[i1 + 1:x0] + sh[m1:])
+     memsec = "\n".join(sh[m0:m1])
++    extsec = "\n".join(sh[x0:m0])
+     s3_cmds = ['box/hfrange.py" fetch', "--format=csv,noheader -lms 500", "m0e_stage 01_warm",
+                "m0e_stage 20_part_b", 'm0e_score.py" warm', '--name "$CNAME" --gpus all']
+-    check("S1 run_m0e.sh (source check): every stage 3 command is inside s3_run and nowhere else (v24: the memory section "
+-          "aside, S1m)", all(c in inside for c in s3_cmds) and not any(c in outside for c in s3_cmds),
++    check("S1 run_m0e.sh (source check): every stage 3 command is inside s3_run and nowhere else (v24 / v26: the memory and "
++          "extension sections aside, S1m / S1x)", all(c in inside for c in s3_cmds) and not any(c in outside for c in s3_cmds),
+           [c for c in s3_cmds if c not in inside or c in outside])
+     calls = [i for i, ln in enumerate(sh) if re.search(r"\bmem_part\b", ln) and not ln.startswith(("mem_part() {", "#"))
+              and not ln.lstrip().startswith("#")]
++    xcalls = [i for i, ln in enumerate(sh) if re.search(r"\bext_part\b", ln) and not ln.startswith(("ext_part() {", "#"))
++              and not ln.lstrip().startswith("#")]
+     s3_lines = sh[i0:i1 + 1]
+     k = s3_lines.index("  S3_RAN=1") if "  S3_RAN=1" in s3_lines else -1
+     fetch_lines = [ln for ln in memsec.splitlines() if 'box/hfrange.py" fetch' in ln]
+-    check("S1m v24 (source check): mem_part is called once, inside s3_run, on the line after S3_RAN=1, as `mem_part || true`; "
++    xfetch = [ln for ln in extsec.splitlines() if 'box/hfrange.py" fetch' in ln]
++    check("S1x v26 (source check): ext_part is called once, inside s3_run, on the line after S3_RAN=1, as `ext_part \"$wrc\" || "
++          "true`; its section holds no stage 3 command but one fetch, with its own plan (fetch_plan_ext.json), state dir and scratch, "
++          "the probe stages in the order stock, num, three timing blocks each inside p4_start / p4_stop, nsys, and no exit",
++          len(xcalls) == 1 and i0 < xcalls[0] < i1 and k >= 0 and xcalls[0] == i0 + k + 1
++          and sh[xcalls[0]].split("#")[0].strip() == 'ext_part "$wrc" || true'
++          and not any(c in extsec for c in s3_cmds[1:]) and len(xfetch) == 1 and "fetch_plan_ext.json" in xfetch[0]
++          and '--state-dir "$DX/fetch"' in extsec and '--scratch "$SCRATCH/ext"' in extsec
++          and extsec.index("ext_stage stock ") < extsec.index("ext_stage num ") < extsec.index('ext_stage "time_$b"') < extsec.index("ext_stage nsys ")
++          and extsec.index('p4_start "$DX/time_$b/clk.csv"') < extsec.index('ext_stage "time_$b"') < extsec.index("    p4_stop")
++          and 'EXT_BLOCKS="b1:L,G,L2 b2:G,L2,L b3:L2,L,G"' in extsec
++          and not re.search(r"(^\s*|(\|\||&&|;|\{|\bthen|\belse|\bdo)\s*)exit\b", extsec, re.M),
++          {"calls": xcalls, "s3_run": (i0, i1), "S3_RAN": k, "fetch_lines": len(xfetch)})
++    check("S1m v24 (source check): mem_part is called once, inside s3_run, after S3_RAN=1 and ext_part (v26), as `mem_part || true`; "
+           "its section holds no stage 3 command but one fetch, with its own plan (fetch_plan_mem.json), and no exit",
+-          len(calls) == 1 and i0 < calls[0] < i1 and k >= 0 and calls[0] == i0 + k + 1
++          len(calls) == 1 and i0 < calls[0] < i1 and k >= 0 and calls[0] == i0 + k + 2
+           and sh[calls[0]].split("#")[0].strip() == "mem_part || true"
+           and not any(c in memsec for c in s3_cmds[1:]) and len(fetch_lines) == 1
+--- m0e_v2e_20261114/tests/fixtures_cpu.py
++++ v26/tests/fixtures_cpu.py
+@@ -1,8 +1,10 @@
+ #!/usr/bin/env python3
++# v26: the v2e packet's file (serving/m0e_v2e_20261114/tests/fixtures_cpu.py, md5 faa6c4d3ba1c579b0c14ef950a26913e); v26 changes only its usage path; its ../tests/README.md
++# is that packet's.
+ """CPU fixtures for M0e (no GPU, no compiler, no weights): packing, statistics, mixed routes, norm known answer,
+ fault injection, weight lifecycle, EP checks and static patch properties.
+ 
+   CUDA_VISIBLE_DEVICES= OKC_NOLOCK=1 OKC_MEM=10G dev/gpurun .venv/bin/python -I -B \
+-      serving/m0e_v2d_20261113/tests/fixtures_cpu.py --tree <tree from make_tree.sh> [--patch <patch.diff>] [--quick]
++      serving/m0e_20261114_v26/tests/fixtures_cpu.py --tree <tree from make_tree.sh> [--patch <patch.diff>] [--quick]
+ 
+ Prints one OK / FAIL line per fixture and a final count (capture it as tests/out/fixtures_cpu.log); writes
+--- v25/tests/fixtures_scorer.py
++++ v26/tests/fixtures_scorer.py
+@@ -376,5 +376,6 @@
+     case("X7 M0d's CUDA 2db4a3d2 as the run identity", "INVALID", cuda=V12_CUDA)
+     # v17: literal identities (never the scorer's own constant): the rebased patch passes, v16's 8c74d628 is refused
+-    case("X17a v24: the v2d patch 11cb23e8 as the run identity (literal)", "PASS", patch_md5="11cb23e8d49abd6c166fbf2f553a08b0")
++    case("X17a v26: the v2e patch eaeb7407 as the run identity (literal)", "PASS", patch_md5="eaeb74070b41fcbaa84061d684799290")
++    case("X17e v26: the v25 job's patch 11cb23e8 (v2d; stages 2-3 PASS, not this job's) as the run identity", "INVALID", patch_md5="11cb23e8d49abd6c166fbf2f553a08b0")
+     case("X17b v17: v16's patch 8c74d628 (base a55ab7d5) as the run identity", "INVALID", patch_md5="8c74d628c594bf6cc44854312005b360")
+     case("X17c v23: the v22 job's patch 79ee7d9d (stages 2-3 PASS, not this job's) as the run identity", "INVALID", patch_md5="79ee7d9d931d8658f699fa49fed5a5e9")
+--- v25/tests/fixtures_stage2b.py
++++ v26/tests/fixtures_stage2b.py
+@@ -41,7 +41,10 @@
+ LAYER = "[fast-moe] experts@0: stock Marlin (AdmissionRejected: 32 global experts: the self-test needs experts outside the rank)"
+ SUMMARY = "[fast-moe] EP rank 0 of 1: 2 experts layers prepared: 0 fast, 2 stock Marlin (reasons: precondition: 2)"
+-BASE3 = {"srt/environ.py": "6a95b0468100af02be6bdc4f011c0509",   # v17: 297e54fd (git archive, MEASURED)
++BASE3 = {  # v26: 297e54fd's md5s of every base file the patch modifies (manifest/base_297e54fd.md5; tools/repin_v26.py)
++         "srt/environ.py": "6a95b0468100af02be6bdc4f011c0509",
+          "srt/layers/muse_spark/muse_spark_fp4_moe.py": "3800ab7c0086a0d76f2e24748b2cd983",
+-         "srt/layers/muse_spark/muse_spark_nvfp4_moe.py": "6d1485fb472a4ebdc251bd040b5ab474"}
++         "srt/layers/muse_spark/muse_spark_nvfp4_moe.py": "6d1485fb472a4ebdc251bd040b5ab474",
++         "srt/managers/scheduler.py": "f135314ef93971662bd89cbebe8b9298",
++         "srt/models/muse_spark.py": "b78b5898ba116da155317bf6f63663a6"}
+ NVFP4 = "srt/layers/muse_spark/muse_spark_nvfp4_moe.py"   # v17: the quantization hook's new path (was layers/quantization/)
+ TINY8 = {"config.json", "generation_config.json", "hf_quant_config.json", "processor_config.json", "special_tokens_map.json",
+@@ -132,5 +135,5 @@
+          "tiny_before": {n: "2" * 32 for n in TINY8}, "tiny_after": None,
+          "overlay": {"ok": True, "patch": "/home/okc/MuseSparkKernelChallenge/serving/m0e_20261114_v26/patch.diff",
+-                     "patch_md5": "11cb23e8d49abd6c166fbf2f553a08b0", "compare_errors": [], "compare_error_count": 0, "image_pkg": IMG,
++                     "patch_md5": "eaeb74070b41fcbaa84061d684799290", "compare_errors": [], "compare_error_count": 0, "image_pkg": IMG,
+                      "image_root": str(Path(IMG).parents[1]), "overlay_pkg": OVL,
+                      "so_image": dict(SO), "so_overlay": dict(SO),
+@@ -467,4 +470,6 @@
+     run_case("L4b v23: the overlay built from the v22 job's patch 79ee7d9d", "STAGE 2 FAIL",
+              lambda w, d: w["overlay"].update(patch_md5="79ee7d9d931d8658f699fa49fed5a5e9"), need="overlay built from patch")
++    run_case("L4d v26: the overlay built from the v25 job's patch 11cb23e8 (v2d)", "STAGE 2 FAIL",
++             lambda w, d: w["overlay"].update(patch_md5="11cb23e8d49abd6c166fbf2f553a08b0"), need="overlay built from patch")
+     run_case("L4c v24: the overlay built from the v23 job's patch 75f5bab8 (v2c)", "STAGE 2 FAIL",
+              lambda w, d: w["overlay"].update(patch_md5="75f5bab8c5508f7b3e2645d2ce5fa42a"), need="overlay built from patch")
+--- v25/tests/image_dryrun.py
++++ v26/tests/image_dryrun.py
+@@ -165,5 +165,5 @@
+           "names the overlay and the moved muse_spark_nvfp4_moe; the record passes stage2b_score's overlay schema",
+           r.returncode == 0 and "OVERLAY_OK" in r.stdout and rec.get("ok") is True and rec.get("compare_error_count") == 0
+-          and rec.get("patch_md5") == "11cb23e8d49abd6c166fbf2f553a08b0" and len(rec.get("so_image", {})) == 5
++          and rec.get("patch_md5") == "eaeb74070b41fcbaa84061d684799290" and len(rec.get("so_image", {})) == 5
+           and rec.get("so_image") == rec.get("so_overlay") and rec.get("image_pkg") == "/sgl-workspace/sglang/python/sglang"
+           and rec.get("import_line", "").endswith(" True") and got not in (None, S2.REJ) and not probs,
+--- v25/tests/make_tree.sh
++++ v26/tests/make_tree.sh
+@@ -1,34 +1,25 @@
+ #!/usr/bin/env bash
+ # Build a scratch tree: a FULL git archive of SGLang 297e54fd (v0.5.23) + this patch, applied with
+-# git apply --whitespace=error-all (after --check). Refuses unless the patch touches exactly the expected files:
+-# the 3 base files (modified, present in 297e54fd) and the 11 package files (new, absent from 297e54fd).
++# git apply --whitespace=error-all (after --check). Refuses unless the patch touches exactly the expected files: the
++# paths of a tree md5 list (v26: given as the third argument, default this packet's manifest/tree_m0e.md5), each one
++# modified if 297e54fd has it (manifest/base_297e54fd.md5) and new otherwise (v2-v25 named v2d's 3 + 11 files here).
+ #   SGL_REPO=<git repo that has commit 297e54fd> \
+-#     bash serving/m0e_20261114_v26/tests/make_tree.sh <empty dir> [patch]   (prints nothing on success)
++#     bash serving/m0e_20261114_v26/tests/make_tree.sh <empty dir> [patch] [tree md5 list]   (prints nothing on success)
+ set -euo pipefail
+ BASE=297e54fd105e974cdf401e5b4d20253a22c16f90
+ REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
+ OUT="$1"; PATCH="$(realpath "${2:-$REPO/serving/m0e_20261114_v26/patch.diff}")"
++LIST="$(realpath "${3:-$REPO/serving/m0e_20261114_v26/manifest/tree_m0e.md5}")"
++BASEMD5="$REPO/serving/m0e_20261114_v26/manifest/base_297e54fd.md5"
+ [ -d "$OUT" ] && [ -z "$(ls -A "$OUT")" ] || { echo "want an empty directory: $OUT" >&2; exit 2; }
+ : "${SGL_REPO:?set SGL_REPO to a git repo that has commit $BASE}"
+ [ "$(git -C "$SGL_REPO" rev-parse "$BASE^{commit}")" = "$BASE" ] || { echo "SGL_REPO lacks $BASE" >&2; exit 2; }
+-MODIFIED="python/sglang/srt/environ.py
+-python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py
+-python/sglang/srt/layers/muse_spark/muse_spark_nvfp4_moe.py"
+-P=python/sglang/srt/layers/moe/muse_spark_wgs
+-ADDED="$P/__init__.py
+-$P/admission.py
+-$P/build.py
+-$P/csrc/wgs_api.h
+-$P/csrc/wgs_common.cuh
+-$P/csrc/wgs_kernel.cuh
+-$P/csrc/wgs_launch.cu
+-$P/csrc/wgs_pipeline.cuh
+-$P/packing.py
+-$P/runner.py
+-$P/selftest.py"
++want="$(cut -d' ' -f3- "$LIST" | LC_ALL=C sort)"
++[ -n "$want" ] || { echo "empty tree list: $LIST" >&2; exit 2; }
++MODIFIED="$(LC_ALL=C comm -12 <(printf '%s\n' "$want") <(cut -d' ' -f3- "$BASEMD5" | LC_ALL=C sort))"
++ADDED="$(LC_ALL=C comm -23 <(printf '%s\n' "$want") <(cut -d' ' -f3- "$BASEMD5" | LC_ALL=C sort))"
+ git -C "$SGL_REPO" archive "$BASE" | tar -x -C "$OUT"
+ cd "$OUT"
+-want="$(printf '%s\n%s\n' "$MODIFIED" "$ADDED" | sort)"
+-got="$(git apply --numstat "$PATCH" | cut -f3 | sort)"
++got="$(git apply --numstat "$PATCH" | cut -f3 | LC_ALL=C sort)"
+ [ "$got" = "$want" ] || { echo "patch touches other files than expected:"; diff <(echo "$want") <(echo "$got") || true; exit 3; } >&2
+ for f in $MODIFIED; do [ -f "$f" ] || { echo "base file missing in $BASE: $f" >&2; exit 3; }; done
+--- m0e_v2e_20261114/tests/prove_device_code.py
++++ v26/tests/prove_device_code.py
+@@ -1,8 +1,10 @@
+ #!/usr/bin/env python3
++# v26: the v2e packet's file (serving/m0e_v2e_20261114/tests/prove_device_code.py, md5 7e00be220875749f5aeba7f87825aea0); v26 changes its usage path and reads item 10's record from that packet (V2PKT), not from this one; its ../tests/README.md
++# is that packet's.
+ """v13/v14: prove that the tree compiles exactly the pinned one-build identities (CPU only; no compiler or GPU is run).
+ REBASE-297: v16's proof (serving/m0e_20261109_v16/tests/prove_device_code.py, md5 801956ab...), ported to the patch rebased
+ onto SGLang 297e54fd. Every v16 check and expected value is kept; the additions are marked REBASE-297 below.
+ 
+-  .venv-judge/bin/python -I -B serving/m0e_v2e_20261114/tests/prove_device_code.py --tree <v2e tree> --ref-tree <79ee7d9d tree> [--out FILE]
++  .venv-judge/bin/python -I -B serving/m0e_20261114_v26/tests/prove_device_code.py --tree <v2e tree> --ref-tree <79ee7d9d tree> [--out FILE]
+ 
+ v2-v12 compared the tree's sources with frozen M0d's. The one-build patch changes the CUDA text on purpose: the
+@@ -81,4 +83,5 @@
+ HARNESS22 = REPO / "serving/m0e_20261110_v22"  # V2: the box harness of the last stage 2-3 job (item 11)
+ V2_CI = "evidence/compiled_input_rebase_vs_v2e.json"  # V2-V2E: this packet's 79ee7d9d -> v2e record (item 10)
++V2PKT = REPO / "serving/m0e_v2e_20261114"  # v26: the packet that holds item 10's record and its MD5SUMS
+ SAME_BYTES = ("build.py", "csrc/wgs_api.h", "csrc/wgs_common.cuh", "csrc/wgs_kernel.cuh",
+               "csrc/wgs_launch.cu", "csrc/wgs_pipeline.cuh")  # V2 (item 9); V2D: packing.py is item 12; V2E: runner.py is item 13
+@@ -358,6 +361,6 @@
+         and rec["ref_cpp_sha256"] == rec["cpp_sha256"]
+     # V2 (item 10): this packet's 79ee7d9d -> v2 record (g++ -E token streams included), md5-listed here
+-    sums_v2 = md5sums(M0E / "MD5SUMS")
+-    cv_b = (M0E / V2_CI).read_bytes()
++    sums_v2 = md5sums(V2PKT / "MD5SUMS")
++    cv_b = (V2PKT / V2_CI).read_bytes()
+     cv = json.loads(cv_b)
+     rec["compiled_input_rebase_vs_v2"] = {"md5": hashlib.md5(cv_b).hexdigest(), "md5_listed": sums_v2.get(V2_CI) == hashlib.md5(cv_b).hexdigest(),
+--- v25/tests/test_mem_section.py
++++ v26/tests/test_mem_section.py
+@@ -5,5 +5,6 @@
+ fetcher, a fake probe, a logging stand-in for `docker exec` and a fake nvidia-smi. No Docker, no GPU, no network.
+ The section's text and the two call-site lines of s3_run (`S3_RAN=1`, `mem_part || true`) are cut from the launcher;
+-nothing of them is rewritten.
++nothing of them is rewritten. (v26: the extension's call `ext_part "$wrc" || true` sits between those two lines; S0
++checks exactly that order, and the cut leaves it out: tests/test_ext_section.py runs it.)
+   T1 a clean run: both trees verify (stock = the patched tree with the patch reversed; v2c = stock + v2c's patch), one
+      fetch into $SCRATCH/mem with its own state dir, then the arms in the order stock, v2c, v2d, each with its own tree as
+@@ -57,5 +58,19 @@
+     lines = s3.splitlines()
+     k = lines.index("  S3_RAN=1")
+-    return "\n".join(lines[k:k + 2]) + "\n"
++    rest = lines[k + 1:k + 3]
++    if rest and rest[0].split("#")[0].strip() == EXT_CALL:   # v26: the extension's call sits between them (S0 checks it;
++        rest = rest[1:]                                      # tests/test_ext_section.py runs it), so it is not cut here
++    return "\n".join([lines[k]] + rest[:1]) + "\n"
++
++
++EXT_CALL = 'ext_part "$wrc" || true'
++
++
++def s3_after_ran() -> list:
++    """The two lines of s3_run after `S3_RAN=1`, comments stripped."""
++    s3 = SH[SH.index("\ns3_run() {"):]
++    lines = s3[:s3.index("\n}\n")].splitlines()
++    k = lines.index("  S3_RAN=1")
++    return [ln.split("#")[0].strip() for ln in lines[k + 1:k + 3]]
+ 
+ 
+@@ -198,6 +213,8 @@
+ 
+ def main() -> int:
+-    check("S0 the section and the call site are cut from the launcher: s3_run's `S3_RAN=1` is followed by `mem_part || true`",
+-          call_site().splitlines()[0] == "  S3_RAN=1" and call_site().splitlines()[1].split("#")[0].strip() == "mem_part || true"
++    check("S0 the section and the call site are cut from the launcher: s3_run's `S3_RAN=1` is followed by the extension's call "
++          "(v26), then `mem_part || true`",
++          s3_after_ran() == [EXT_CALL, "mem_part || true"]
++          and call_site().splitlines()[0] == "  S3_RAN=1" and call_site().splitlines()[1].split("#")[0].strip() == "mem_part || true"
+           and "mem_part() {" in cut_section() and "mem_arm() {" in cut_section() and "mem_trees() {" in cut_section())
+     with tempfile.TemporaryDirectory() as td:
+--- v25/tests/test_stop_plan.py
++++ v26/tests/test_stop_plan.py
+@@ -6,4 +6,6 @@
+ pull by digest, base tree from the image) and stage 2b, whose caps (4420 s with Yannic's 900-s health cap) no longer fit
+ inside it: C2/C3/W3 check that wiring, C2b that the deadlines equal v16's, C3b that section 2a cannot reach stage 3's 960 s.
++v26: S3_WINDOW 1500 (stage 3's window, was 960), LAUNCH_WINDOW 1350 and IMG_PULL 120: BOX_HARD_END = 90 + 1350 + 1500 =
++2940 is v24's, so every deadline is; C2 / C2b / C3 / C3b / W3 check the new wiring (S3_WINDOW replaces the 960).
+ v24: LAUNCH_WINDOW 1890 (was 3520) and IMG_PULL 600 (was 900), for Yannic's 60-GPU-min cap (2026-11-13): C1 / C2b / E1 /
+ E2 / W1 carry the new numbers (every offset after the box hard end is v2's, C2, unchanged); C3b holds with the 600-s pull.
+@@ -314,10 +316,10 @@
+     # v3: every deadline is v2's offset after the box hard end, which moves out by exactly the launcher's window (v17:
+     # LAUNCH_WINDOW, v16's STAGE2B_CAP, the same 3520 s)
+-    check("C2 v3 deadlines are v2's offsets after BOX_HARD_END = 1050 + LAUNCH_WINDOW",
++    check("C2 v26: deadlines are v2's offsets after BOX_HARD_END = 90 + LAUNCH_WINDOW + S3_WINDOW",
+           (c.BOX_HARD_END, c.POLL_END - c.BOX_HARD_END, R - c.BOX_HARD_END, A2 - c.BOX_HARD_END, E - c.BOX_HARD_END,
+-           F - c.BOX_HARD_END, CE - F) == (1050 + c.LAUNCH_WINDOW, 30, 90, 220, 265, 270, 240))
++           F - c.BOX_HARD_END, CE - F) == (90 + c.LAUNCH_WINDOW + c.S3_WINDOW, 30, 90, 220, 265, 270, 240))
+     # v17: the deadlines are v16's numbers (a literal: v16's stop_plan.py, serving/m0e_20261109_v16, had these values)
+-    check("C2b v24: LAUNCH_WINDOW 1890 and every deadline v2's offset after 2940 (2940 / 2970 / 3030 / 3160 / 3205 / 3210 / 3450)",
+-          (c.LAUNCH_WINDOW, c.BOX_HARD_END, c.POLL_END, R, A2, E, F, CE) == (1890, 2940, 2970, 3030, 3160, 3205, 3210, 3450)
++    check("C2b v26: LAUNCH_WINDOW 1350, S3_WINDOW 1500 and every deadline v24's (2940 / 2970 / 3030 / 3160 / 3205 / 3210 / 3450)",
++          (c.LAUNCH_WINDOW, c.S3_WINDOW, c.BOX_HARD_END, c.POLL_END, R, A2, E, F, CE) == (1350, 1500, 2940, 2970, 3030, 3160, 3205, 3210, 3450)
+           and not hasattr(c, "STAGE2B_CAP"))
+     sh = (V2 / "box/run_m0e.sh").read_text()
+@@ -327,12 +329,12 @@
+     td = sum(caps[k] for k in ("S2B_TD_MD5", "S2B_TD_RM", "S2B_TD_DOCKER", "S2B_TD_SCRATCH", "S2B_TD_CHECK"))
+     total = setup + 3 * (arm + caps["S2B_ARM_MARGIN"] + caps["S2B_GATE"]) + td + caps["S2B_SCORE"]
+-    win = {k: int(v) for k, v in re.findall(r"\b(LAUNCH_WINDOW)=(\d+)\b", sh)}
+-    check("C3 run_m0e.sh (source check): LAUNCH_WINDOW = stop_plan.LAUNCH_WINDOW; HARD_END = launch + LAUNCH_WINDOW + 960; its "
++    win = {k: int(v) for k, v in re.findall(r"\b(LAUNCH_WINDOW|S3_WINDOW)=(\d+)\b", sh)}
++    check("C3 run_m0e.sh (source check): LAUNCH_WINDOW and S3_WINDOW = stop_plan's; HARD_END = launch + LAUNCH_WINDOW + S3_WINDOW; its "
+           "stage 2b step caps sum, with v16's formula, to 4420 (S2B_HEALTH 900, Yannic 2026-11-10); stage 2b is clipped to "
+-          "HARD_END - 960 and an arm with less than its minimum is not run",
+-          win == {"LAUNCH_WINDOW": c.LAUNCH_WINDOW} and total == 4420 and caps["S2B_HEALTH"] == 900
++          "HARD_END - S3_WINDOW and an arm with less than its minimum is not run",
++          win == {"LAUNCH_WINDOW": c.LAUNCH_WINDOW, "S3_WINDOW": c.S3_WINDOW} and total == 4420 and caps["S2B_HEALTH"] == 900
+           and "STAGE2B_CAP=$(( S2B_SETUP + 3 * (S2B_ARM + S2B_ARM_MARGIN + S2B_GATE) + S2B_TEARDOWN + S2B_SCORE ))" in sh
+           and "S2B_ARM=$(( S2B_HEALTH + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP ))" in sh
+-          and "(( T2B_END > HARD_END - 960 )) && T2B_END=$(( HARD_END - 960 ))" in sh
++          and "(( T2B_END > HARD_END - S3_WINDOW )) && T2B_END=$(( HARD_END - S3_WINDOW ))" in sh
+           and "(( s >= S2B_ARM_MARGIN + 2 * S2B_CLIENT + S2B_PROOF + S2B_STOP + 60 ))" in sh, (total, win, caps))
+     # v17: section 2a's commands are each bounded (rp_lib's `bounded`, clipped to HARD_END) and their caps sum to well below
+@@ -351,7 +353,7 @@
+     unbounded = [ln.strip() for ln in sec.splitlines() if re.search(r'"\$\{DOCKER\[@\]\}" (pull|run|image)', ln)
+                  and "bounded " not in ln]
+-    check("C3b v17 section 2a: every docker call bounded; its caps sum (worst case, every step at its cap) leaves stage 3's 960 s "
++    check("C3b v17 section 2a: every docker call bounded; its caps sum (worst case, every step at its cap) leaves stage 3's S3_WINDOW s "
+           "untouched even for a launch at S+300",
+-          not unbounded and n_insp == 3 and n_help == 2 and 300 + worst + 120 < 1050 + c.LAUNCH_WINDOW - 960
++          not unbounded and n_insp == 3 and n_help == 2 and 300 + worst + 120 < 90 + c.LAUNCH_WINDOW and img["IMG_PULL"] == 120
+           and 'timeout --signal=KILL "$s" "${DOCKER[@]}" run --rm --pull=never --network none --name "$name"' in sh
+           and 'timeout --signal=KILL $(( s - 5 )) "$@"' in sh and "helper_gone" not in sh[sh.index("\ncleanup() {"):sh.index("on_signal()")],
+@@ -369,5 +371,5 @@
+     tree = ast.parse(src)
+     old = (1080, 1140, 1200, 1270, 1320, 1560, 4570, 4600, 4660, 4790, 4835, 4840, 5080,
+-           1890, 2940, 2970, 3030, 3160, 3205, 3210, 3450, 3540)   # v24: and none of v24's
++           1890, 1350, 1500, 2940, 2970, 3030, 3160, 3205, 3210, 3450, 3540)   # v24 / v26: and none of theirs
+     nums = sorted({n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and n.value in old})
+     check("W1 session.py (source check): no hard-coded v2, v3 or v24 deadline number", not nums, nums)
+@@ -377,9 +379,9 @@
+           and "start_epoch+SP.FUSE_AT" in src and "str(SP.FUSE_STOP_TIMEOUT)" in src and "str(SP.FUSE_STATUS_TIMEOUT)" in src
+           and "serving/m0e_20261114_v26/box/detached.sh" in src and "m0e_20261105_v2" not in src and "m0e_20261105_v3" not in src and "m0e_20261105_v4" not in src and "m0e_20261105_v5" not in src and "m0e_20261105_v6" not in src and "m0e_20261105_v7" not in src and "m0e_20261105_v8" not in src)
+-    check("W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + LAUNCH_WINDOW + 960; stages end 120 s "
+-          "before it; stage 3 gets min(its start + 960, HARD_END)",
++    check("W3 run_m0e.sh (source check): --hard-end-epoch only lowers HARD_END = launch + LAUNCH_WINDOW + S3_WINDOW; stages end "
++          "120 s before it; stage 3 gets min(its start + S3_WINDOW, HARD_END)",
+           bool(re.search(r"\(\( HARD_END_ARG > 0 && HARD_END_ARG < HARD_END \)\) && HARD_END=\$HARD_END_ARG", sh))
+-          and "HARD_END=$(( START + LAUNCH_WINDOW + 960 ))" in sh and "STAGE_END=$(( HARD_END - 120 ))" in sh
+-          and "H3=$(( T3S + 960 ))" in sh and "(( H3 < HARD_END )) && HARD_END=$H3" in sh)
++          and "HARD_END=$(( START + LAUNCH_WINDOW + S3_WINDOW ))" in sh and "STAGE_END=$(( HARD_END - 120 ))" in sh
++          and "H3=$(( T3S + S3_WINDOW ))" in sh and "(( H3 < HARD_END )) && HARD_END=$H3" in sh)
+     n = sum(RESULTS)
+     print(f"M0E_STOP_PLAN_TESTS {n}/{len(RESULTS)} OK")
+--- v25/tools/run_tests_v25.sh
++++ v26/tools/run_tests_v26.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# Every offline proof of the v25 box job (v24 plus raw-snapshot consistency in the memory report, Sol's v24 QA B1) in one command, in order (CPU only; no VM, no GPU, no network:
++# Every offline proof of the v26 box job (v25 re-pinned to the v2e patch eaeb7407, plus the stage 3 extension) in one command, in order (CPU only; no VM, no GPU, no network:
+ # SGL_REPO must already hold commit 297e54fd; the judge image f832b5c3 must already be pulled locally for image_dryrun).
+-#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261114_v26/tools/run_tests_v25.sh <empty work dir> <empty log dir>
++#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261114_v26/tools/run_tests_v26.sh <empty work dir> <empty log dir>
+ # A suite passes only if its command exits 0 AND its log has its pass line. A fail-first control (ff_*) passes only if its
+@@ -11,6 +11,6 @@
+ WORK="$1"; LOG="$2"
+-REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261114_v26"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
++REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261114_v26"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; V25="serving/m0e_20261113_v25"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
+ PY="${PY:-$REPO/.venv-judge/bin/python}"
+ RUFF="${RUFF:-/home/yannic/Documents/Repos/EmailMan/.venv/bin/ruff}"
+-PATCH_MD5=11cb23e8d49abd6c166fbf2f553a08b0
++PATCH_MD5=eaeb74070b41fcbaa84061d684799290
+ BASE=297e54fd105e974cdf401e5b4d20253a22c16f90
+@@ -57,9 +57,9 @@
+ suite check_patch '^result +CLEAN$' python3 -I serving/tools/check_patch.py "$P/patch.diff"
+-suite make_tree '^TREE_MD5_OK 14$' bash -c "bash '$P/tests/make_tree.sh' '$TREE' '$P/patch.diff' && cd '$TREE' && md5sum -c --quiet '$REPO/$P/manifest/tree_m0e.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$P/manifest/tree_m0e.md5')"
++suite make_tree '^TREE_MD5_OK 17$' bash -c "bash '$P/tests/make_tree.sh' '$TREE' '$P/patch.diff' && cd '$TREE' && md5sum -c --quiet '$REPO/$P/manifest/tree_m0e.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$P/manifest/tree_m0e.md5')"
+ # v24: the v2c tree (the memory part's positive-control arm), from manifest/v2c_patch.diff, against manifest/tree_v2c.md5
+ TREE_V2C="$WORK/tree_v2c"; mkdir "$TREE_V2C"
+-suite make_tree_v2c '^TREE_MD5_OK 14$' bash -c "bash '$P/tests/make_tree.sh' '$TREE_V2C' '$P/manifest/v2c_patch.diff' && cd '$TREE_V2C' && md5sum -c --quiet '$REPO/$P/manifest/tree_v2c.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$P/manifest/tree_v2c.md5')"
++suite make_tree_v2c '^TREE_MD5_OK 14$' bash -c "bash '$P/tests/make_tree.sh' '$TREE_V2C' '$P/manifest/v2c_patch.diff' '$REPO/$P/manifest/tree_v2c.md5' && cd '$TREE_V2C' && md5sum -c --quiet '$REPO/$P/manifest/tree_v2c.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$P/manifest/tree_v2c.md5')"
+ # v23: the 79ee7d9d tree (the rebase packet's patch, the same 14 files), checked against that packet's tree md5s;
+ # prove_device_code.py --ref-tree compares the build and launch inputs of both trees
+-suite make_tree_ref '^TREE_MD5_OK 14$' bash -c "bash '$P/tests/make_tree.sh' '$TREF' '$REPO/$RB/patch.diff' && cd '$TREF' && md5sum -c --quiet '$REPO/$RB/evidence/tree_m0e.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$RB/evidence/tree_m0e.md5')"
++suite make_tree_ref '^TREE_MD5_OK 14$' bash -c "bash '$P/tests/make_tree.sh' '$TREF' '$REPO/$RB/patch.diff' '$REPO/$RB/evidence/tree_m0e.md5' && cd '$TREF' && md5sum -c --quiet '$REPO/$RB/evidence/tree_m0e.md5' && echo TREE_MD5_OK \$(wc -l < '$REPO/$RB/evidence/tree_m0e.md5')"
+ # v23 (Sol's v2 stage-1 review, N1): every file outside this packet that the proofs read, as manifest/proof_dependencies.md5 pins
+@@ -74,4 +74,4 @@
+ # ---- v16's scorer, flow, operator and guard suites on v17's bytes
+-suite fixtures_scorer '^M0E_SCORER_FIXTURES 128/128 OK$' python3 -I -B "$P/tests/fixtures_scorer.py"
+-suite fixtures_stage2b '^M0E_STAGE2B_FIXTURES 117/117 OK$' python3 -I -B "$P/tests/fixtures_stage2b.py"
++suite fixtures_scorer '^M0E_SCORER_FIXTURES 129/129 OK$' python3 -I -B "$P/tests/fixtures_scorer.py"
++suite fixtures_stage2b '^M0E_STAGE2B_FIXTURES 118/118 OK$' python3 -I -B "$P/tests/fixtures_stage2b.py"
+ memok mutation_scorers
+@@ -79,3 +79,3 @@
+ suite test_stage2b_arm '^M0E_STAGE2B_ARM_TESTS 14/14 OK$' python3 -I -B "$P/tests/test_stage2b_arm.py"
+-suite dryrun_flow '^M0E_FLOW_DRYRUN 30/30 OK$' python3 -I -B "$P/tests/dryrun_flow.py"
++suite dryrun_flow '^M0E_FLOW_DRYRUN 38/38 OK$' python3 -I -B "$P/tests/dryrun_flow.py"
+ suite test_stop_plan '^M0E_STOP_PLAN_TESTS 29/29 OK$' python3 -I -B "$P/tests/test_stop_plan.py"
+@@ -90,6 +90,6 @@
+ suite image_dryrun '^M0E_IMAGE_DRYRUN 6/6 OK$' python3 -I -B "$P/tests/image_dryrun.py" --out "$WORK/imgdry"
+-# v23: the v2 packet's own stage 1, from its own private copy (serving/m0e_v2d_20261113/tools/run_tests_v2d.sh: its 13 suites,
+-# this PC's GPU through dev/gpurun: M4 on v2d and on v2c; its fixtures, compiled-input record, device proof) must pass 18 of 18
++# v23: the v2 packet's own stage 1, from its own private copy (serving/m0e_v2e_20261114/tools/run_tests_v2e.sh: its 13 suites,
++# this PC's GPU through dev/gpurun: M4 on v2d and on v2c; its fixtures, compiled-input record, device proof) must pass 23 of 23
+ mkdir "$WORK/v2_stage1"
+-suite v2_stage1 '^STAGE1_SUITES PASS \(18 of 18\)$' env SGL_REPO="$SGL_REPO" LINT_BIN="$LINT_BIN" PY="$PY" bash "serving/m0e_v2d_20261113/tools/run_tests_v2d.sh" "$WORK/v2_stage1" "$LOG/v2_stage1"
++suite v2_stage1 '^STAGE1_SUITES PASS \(23 of 23\)$' env SGL_REPO="$SGL_REPO" LINT_BIN="$LINT_BIN" PY="$PY" bash "serving/m0e_v2e_20261114/tools/run_tests_v2e.sh" "$WORK/v2_stage1" "$LOG/v2_stage1"
+ suite qualify_offline_cli '^usage: qualify_offline.py ' python3 -I -B "$P/offline/qualify_offline.py" --help
+@@ -105,3 +105,3 @@
+ control ff_stage2b_fixtures_on_v16_scorer '^FAIL P0 a complete clean run' env M0E_SCORER_PACKET="$V16" python3 -I -B "$P/tests/fixtures_stage2b.py"
+-control ff_scorer_fixtures_on_v16_scorer '^FAIL X17a v24: the v2d patch 11cb23e8' env M0E_SCORER_PACKET="$V16" python3 -I -B "$P/tests/fixtures_scorer.py"
++control ff_scorer_fixtures_on_v16_scorer '^FAIL X17a v26: the v2e patch eaeb7407' env M0E_SCORER_PACKET="$V16" python3 -I -B "$P/tests/fixtures_scorer.py"
+ mkdir "$WORK/ff_tree16"
+@@ -130,3 +130,3 @@
+ # the same runs show X17c / L4b, 79ee7d9d refused by v23, accepted by v22) and the launcher's tree md5s
+-control ff_v22_scorer_refuses_v2 '^FAIL X17a v24: the v2d patch 11cb23e8' env M0E_SCORER_PACKET="$V22" python3 -I -B "$P/tests/fixtures_scorer.py"
++control ff_v22_scorer_refuses_v2 '^FAIL X17a v26: the v2e patch eaeb7407' env M0E_SCORER_PACKET="$V22" python3 -I -B "$P/tests/fixtures_scorer.py"
+ control ff_v22_stage2b_scorer_refuses_v2 '^FAIL P0 a complete clean run' env M0E_SCORER_PACKET="$V22" python3 -I -B "$P/tests/fixtures_stage2b.py"
+@@ -136,3 +136,3 @@
+ # v2c refused by v24, accepted by v23) and the launcher's tree md5s both ways
+-control ff_v23_scorer_refuses_v2d '^FAIL X17a v24: the v2d patch 11cb23e8' env M0E_SCORER_PACKET="$V23" python3 -I -B "$P/tests/fixtures_scorer.py"
++control ff_v23_scorer_refuses_v2d '^FAIL X17a v26: the v2e patch eaeb7407' env M0E_SCORER_PACKET="$V23" python3 -I -B "$P/tests/fixtures_scorer.py"
+ control ff_v23_stage2b_scorer_refuses_v2d '^FAIL P0 a complete clean run' env M0E_SCORER_PACKET="$V23" python3 -I -B "$P/tests/fixtures_stage2b.py"
+@@ -145,2 +145,16 @@
+ control ff_v24_mem_report_counter_mutants '^counter mutants [0-9]+ on 4 non-PASS baselines and the PASS records: false PASS [1-9][0-9]*, ' env M0E_MEM_REPORT_PATH="$REPO/$V24/box/mem_report.py" python3 -I -B "$P/tests/mutation_mem_report.py"
++# v26: v25's pins refuse the v2e patch and v26's refuse v2d: the scorers (X17a and P0; the same runs show X17e / L4d,
++# v2d refused by v26, accepted by v25) and the launcher's tree md5s both ways
++control ff_v25_scorer_refuses_v2e '^FAIL X17a v26: the v2e patch eaeb7407' env M0E_SCORER_PACKET="$V25" python3 -I -B "$P/tests/fixtures_scorer.py"
++control ff_v25_stage2b_scorer_refuses_v2e '^FAIL P0 a complete clean run' env M0E_SCORER_PACKET="$V25" python3 -I -B "$P/tests/fixtures_stage2b.py"
++control ff_v25_tree_md5_refuses_v2e_tree 'FAILED' bash -c "cd '$TREE' && md5sum -c --quiet '$REPO/$V25/manifest/tree_m0e.md5'"
++control ff_v26_tree_md5_refuses_v2d_tree 'FAILED' bash -c "mkdir '$WORK/tree_v2d' && bash '$P/tests/make_tree.sh' '$WORK/tree_v2d' '$REPO/serving/m0e_v2d_20261113/patch.diff' '$REPO/serving/m0e_v2d_20261113/evidence/tree_v2d.md5' && cd '$WORK/tree_v2d' && md5sum -c --quiet '$REPO/$P/manifest/tree_m0e.md5'"
++# v26: the stage 3 extension (section 0.X): its plan, its scorer's fixtures and mutation test, the launcher's extension
++# section under stubs, and the probe's stages in the judge image on this PC's GPU with the stand-in kernel (plumbing only)
++suite ext_plan_regenerates '^fetch_plan_ext.json and items_ext.json match the generator$' python3 -I -B "$P/tools/make_plan_ext.py" --check
++suite fixtures_v2e_score '^M0E_V2E_SCORE_FIXTURES [0-9]+/[0-9]+ OK$' python3 -I -B "$P/tests/fixtures_v2e_score.py"
++suite mutation_v2e_score '^M0E_V2E_SCORE_MUTATION OK: [0-9]+ mutants, 0 false PASS, 0 false GO, 0 crashes$' python3 -I -B "$P/tests/mutation_v2e_score.py"
++suite test_ext_section '^M0E_EXT_SECTION_TESTS [0-9]+/[0-9]+ OK$' python3 -I -B "$P/tests/test_ext_section.py"
++memok v2e_dryrun_local
++suite v2e_dryrun_local '^V2E_DRYRUN_LOCAL OK' env -u CUDA_VISIBLE_DEVICES OKC_MEM=8G dev/gpurun python3 -I -B "$P/tests/v2e_dryrun_local.py" --base "$BASEPKG" --tree "$TREE" --out "$WORK/v2edry"
+ control ff_proof_one_cuda_byte '^ "verdict": "DIFFERENT",$' bash -c "cp -a '$TREE' '$WORK/tree_cuda1' && printf ' ' >> '$WORK/tree_cuda1/python/sglang/srt/layers/moe/muse_spark_wgs/csrc/wgs_kernel.cuh' && env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun '$PY' -I -B '$P/tests/prove_device_code.py' --tree '$WORK/tree_cuda1' --ref-tree '$TREF' --out '$WORK/ff_proof.json'"
+@@ -151,3 +165,3 @@
+ cmp -s "$LOG/patch_md5_before.txt" "$LOG/patch_md5_after.txt" || { record "patch_unchanged FAIL"; FAILED=1; }
+-want=55
++want=64
+ (( N == want )) || { echo "only $N of $want suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
+@@ -155,4 +169,4 @@
+ date -u > "$LOG/finished_utc.txt"
+-if ((FAILED)); then echo "V25_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
+-echo "V25_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
++if ((FAILED)); then echo "V26_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
++echo "V26_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
+ exit 0

@@ -1,0 +1,21 @@
+FAIL S0 the section and the call site are cut from the launcher: s3_run's `S3_RAN=1` is followed by `mem_part || true`
+FAIL T1 clean run: trees verified (stock = patch reversed, v2c = stock + v2c's patch), one fetch into $SCRATCH/mem with its own state dir and plan, arms stock -> v2c -> v2d on their own trees, $SCRATCH/mem removed, the caller goes on  [{'rc': 1, 'not_run': None, 'arms': [], 'fetch': [], 'out': 'STAGE_END=1794666605\nbash: line 108: wrc: unbound variable\n'}]
+OK   T1b nothing outside 60_memory/, $SCRATCH/mem and $TREE/mem changed (stage 3's fetch state and weight file, the patched tree)
+FAIL T2 v2c's tree md5s do not match: not run, no fetch, no arm; the caller goes on  [{'rc': 1, 'not_run': None, 'out': 'STAGE_END=1794666605\nbash: line 108: wrc: unbound variable\n'}]
+FAIL T2b the stock tree's md5s do not match 297e54fd's: not run, no fetch, no arm; the caller goes on  [{'rc': 1, 'not_run': None, 'out': 'STAGE_END=1794666605\nbash: line 108: wrc: unbound variable\n'}]
+FAIL T3 the fetch exits 3: not run (exit 3 named), no arm; the caller goes on  [(None, 'STAGE_END=1794666605\nbash: line 108: wrc: unbound variable\n')]
+FAIL T4 the fetch hangs: KILLed at its 5-s cap (timeout's exit 124), not run, no arm  [(None, 0.0)]
+Traceback (most recent call last):
+  File "/home/yannic/.local/state/dev-job/jobs/20261114T115256-m0e-v26-build-03a0d392dec9/scratch/mirror_final1/serving/m0e_20261114_v26/tests/test_mem_section.py", line 315, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/yannic/.local/state/dev-job/jobs/20261114T115256-m0e-v26-build-03a0d392dec9/scratch/mirror_final1/serving/m0e_20261114_v26/tests/test_mem_section.py", line 251, in main
+    pk = [ln for ln in (w["log"] / "exec_calls.txt").read_text().splitlines() if ln.startswith("pkill")]
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 788, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 772, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/m0e_v26_runner_tmp_pQwXK6/tmpt03uoz9u/log/exec_calls.txt'
