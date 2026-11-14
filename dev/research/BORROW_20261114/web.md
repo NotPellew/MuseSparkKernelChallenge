@@ -1,0 +1,108 @@
+# Borrow search `web` (2026-11-14)
+
+All claims are CLAIMED unless marked MEASURED. I measured nothing: this is a desk survey. Fetched text was treated as data. No code was copied into the repo.
+Upstream SGLang was inspected with a blobless clone in dev-job scratch (`git log 297e54fd..origin/main`; origin/main was `6de483b326`, 2026-11-15, 1,470 commits ahead). X and Grok were not searched (the web search tool does not index X).
+
+## Answer first: top 5
+
+| # | Item | License | What it gives us | Effort / risk |
+|---|------|---------|------------------|---------------|
+| 1 | **FlashInfer SM90 CuTe-DSL BF16 fused MoE** (`flashinfer/fused_moe/cute_dsl/sm90_fused_moe.py` plus `cute_dsl/hopper/*`) | Apache-2.0 | A ready contiguous-grouped BF16 MoE for Hopper (gather + grouped GEMM + SwiGLU in GEMM1, grouped GEMM + fused finalize in GEMM2). It fits Opus's D2 design "dequant touched experts to a BF16 scratch, then BF16 grouped GEMM" as a replacement for our Triton board kernels. EP is supported (`num_local_experts`, `local_expert_offset`), it is CUDA-graph safe, and the dense `[E,N,K]` weight is the TMA L-coordinate. The same files exist in the **v0.7.2 tag**, the version SGLang `297e54fd` pins, so the judge image probably has them. | Medium. The scratch must hold gate/up and down BF16 weights for the touched experts, and the +2 GB cap is tight. Fused finalize is atomic, not bitwise reproducible (`use_fused_finalize=False` is the deterministic two-stage path). Only 8-wide `tile_tokens_dim`-style tile sizing is documented. BF16 rounding of weights is exact for FP4*E4M3*FP32 only if we dequant to BF16 as the stock Marlin does. Not benchmarked by us (CLAIMED). |
+| 2 | **Frost low-latency W4A16 NVFP4 MoE on Hopper** (`flashinfer/fused_moe/backends/frost_low_latency/…`, esp. `tc/hopper.py` 40 KB, `tc/block_scale.py`, `fp4_weight_only.py`, `fma/nvfp4/*`) | `hopper.py` is BSD-3-Clause (adapted from CUTLASS); the other files are Apache-2.0 | A weight-only NVFP4 path with BF16 activations: packed E2M1 weights, E4M3 K16 scales, FP32 global scale, kept packed, with WGMMA on Hopper and FP32 accumulation. Each CTA takes up to 8 live routes of one expert, so it is a decode/verify design. It is a reference for our WGS kernel and for a tensor-core W4A16 verify path. The file header says it was tested on SM90 (H100) with `nvidia-cutlass-dsl` 4.8.0, the same pin as SGLang `297e54fd`. | High. It is main-branch only (not in 0.7.2) and is a large CuTe DSL tree, which would be copied and trimmed under the 400 KB cap. It states BF16 rounding of preactivation/intermediate, which may differ from Marlin's rounding (agreement gate). Not large-M. Use as an idea source for the per-CTA route grouping and K16 scale promotion. |
+| 3 | **`--layernorm-sp-min-tokens`** (`a8ff994853`, #48947, 2026-11-12) | Apache-2.0 (SGLang) | The base already has `layernorm_sp` (sequence-parallel layer norm, scatter at layer entry / gather at exit) wired into `muse_spark.py`. This commit adds a token threshold so small extend passes run replicated. It is a pure launch flag: no patch bytes. **Check which of the two our judge launch uses.** It is the only Muse-specific prefill SP lever upstream. Whether `layernorm_sp` is on in the judge launch is UNKNOWN to me. | Low as a flag. If the launch is fixed by the organizers, it only matters if the SP path is on. We could port the 3-file diff (`layernorm_sp.py`, `muse_spark.py`, `parallel.py` fields) into our patch, but it is a behavior change on the 753-token turns, so it would need an A/B. |
+| 4 | **DFlash host-side trims** (`e32f88502e` #47678 "Fill decode-prep length buffers in bulk"; `3830fb0713` #47685 "Top up decode KV pages for the whole batch on allocation steps"; `91fd917a66` #47765 fused simulated-acceptance kernel) | Apache-2.0 | `dflash_info_v2.py` loses a per-request Python loop (committed lens, top-k, uniform-top-k) in favour of list comprehensions plus bulk numpy writes. #47685 adds `add_spec_decode_headroom_pages` and the env `SGLANG_OPT_SPEC_DECODE_HEADROOM_PAGES` (capped at 8): on any step that allocates anyway, extend every request by N pages in one allocation. Both are small and portable. They line up with the "host-free draft metadata" idea in MERGE.md D3, but they only trim Python; they do not remove the device sync. | Low effort (about 40 lines of diff for #47678; about 60 for #47685). Gain is small (CLAIMED 0.5-1.5 %, host-bound at c16/c32). #47685 changes KV allocation, so check the +2 GB / free-slot interaction. |
+| 5 | **Marlin `block_size_m` EP bug** (hariappi `serving/patch.diff`; upstream `origin/main` `muse_spark_fp4_moe.py:410-412` still divides by `num_local_experts`) | Apache-2.0 (hariappi repo, SGLang) | One line: `routes_per_expert = num_tokens*topk/global_num_experts`. hariappi MEASURED on one H100 NVL a single-layer 1.34-1.80x for 64-768 tokens with identical outputs (`serving/moe_harness/ab_blocksize.json`, e.g. 128 tokens: 978 us to 606 us). At 753 tokens the stock formula picks 64-row blocks, the fix 32-row blocks. **Already known to us** (`problems/moe_w4a16/PLAN.md:29`, `serving/m0e_v2e_20261114/DECISION_fable.md` F4). It matters for any T that v2e hands back to Marlin (753-token turns, mid sizes), not at 16K. Confirm that it is in v2e's fallback path. | Trivial. Risk: Marlin numerics with a different `block_size_m` are not bit-identical to stock (rel L2 about 0.006 vs FP32 in hariappi's harness, same as stock). |
+
+Not in the top 5 but worth a look: #6 CUTLASS example 69 (mixed-dtype grouped GEMM) and #7 TRT-LLM PR #14009 (the same dequant-to-BF16 idea), below.
+
+## What I did NOT find
+
+- **No public large-M (8K-16K) NVFP4 W4A16 grouped GEMM for Hopper with a published H200 number.** Everything public either dequantizes to BF16 (TRT-LLM #14009, NeMo AutoModel, our own board kernels), or runs FP8 activations (FlashInfer MegaMoE SM90 NVFP4, W4A8: disallowed for us).
+- **No SGLang commit after `297e54fd` changes the Hopper Marlin MoE, `moe_wna16_marlin`, `fused_marlin_moe.py` or `muse_spark_fp4_moe.py`'s Marlin path** (empty `git log` for those paths). Our v2d/v2e patch base is therefore not made obsolete by upstream.
+- **No public write-up of a serving-track patch by another team.** hariappi's repo is the only serving content found, and its Triton NVFP4 MoE ran at 0.36-0.39x of Marlin on H100 NVL (their JSON; theirs, not ours).
+- **X posts: not searched** (no X access from this tool). KernelLab/Grok owns that.
+
+## 1. Large-M NVFP4/E2M1 weight-only MoE on Hopper
+
+| Candidate | License | Paths | Formats / shapes | Hopper? | Notes |
+|---|---|---|---|---|---|
+| FlashInfer SM90 CuTe-DSL BF16 MoE | Apache-2.0 | `flashinfer/fused_moe/cute_dsl/sm90_fused_moe.py`; `.../hopper/contiguous_gather_grouped_gemm_act_fusion.py`; `.../hopper/contiguous_grouped_gemm_finalize_fusion.py`; doc `docs/design_docs/cute_dsl_moe_sm90.md` | BF16/FP16 act and weights, FP32 accumulate; `hidden % 8 == 0`; `I % 32 == 0` (gated SwiGLU needs `w1` interleaved at 32-column up/gate granularity); pre-routed (`token_selected_experts` + `token_final_scales`); EP via `num_local_experts` + `local_expert_offset`; `top_k` compile-time | Yes, SM90 only. Present at tag v0.7.2 (published 2026-10-15), v0.7.4 and main. Needs `nvidia-cutlass-dsl` (SGLang pins 4.8.0) | Persistent producer WG (cp.async gather for A, TMA for B) + 1-2 consumer WGs, "persistent-walk swizzle" so each expert's weight tile is streamed from HBM once per M-tile row. Last change 2026-11-10 (#9246, host overhead). A **GEMM1 weight pre-interleave** costs a second BF16 layout, so build it per call in the scratch, not as a persistent layout (one-layout-per-layer rule). |
+| FlashInfer Frost low-latency W4A16 | Apache-2.0 / BSD-3 (hopper.py) | `flashinfer/fused_moe/backends/frost_low_latency/` (`fp4_weight_only.py`, `tc/hopper.py`, `tc/warp.py` 49 KB, `tc/ampere.py`, `fma/nvfp4/*`); bench `benchmarks/bench_frost_low_latency_w4a16.py`, `bench_frost_low_latency_grouped_tc.py`; data `benchmarks/data/frost_four_bit_cumulative_20261024.json` | NVFP4 (E4M3 K16 scale) and MXFP4/MXINT4 (K32); `H % 128 == 0`, `I % 32 == 0`; packed weights kept packed; BF16 activations | SM90 tested ("402 passed" on sm90 per the JSON) | Small-T grouped design (up to 8 live routes per CTA). Useful ideas for our WGS kernel and for the verify path; not large-M. Main-branch only (commits 2026-10-24..26); not in v0.7.2. |
+| FlashInfer MegaMoE SM90 NVFP4 | Apache-2.0 | `csrc/megamoe/megamoe_sm90_nvfp4_*.cu`; `moe_ep/backends/mega/kernel/sm90/fp8_nvfp4_bf16_pull_cutedsl`; doc `docs/design_docs/moe_ep_sm90_nvfp4.md` | **FP8 E4M3 activations** x NVFP4 weights, BF16 out; capacities 8..32768 tokens, EP2/EP4 H200 reference | Yes | **Disallowed for us**: FP8 activations (W4A8). The doc says the kernel forms `RN_E4M3(q*s/8)`, so it also adds E4M3 rounding of the weights. Useful only for its weight layout (`nvfp4_kperm=64`) and the "single-promotion" fragment decode. Idea only. |
+| CUTLASS example 69 (Hopper mixed-dtype grouped GEMM) | BSD-3-Clause (CUTLASS; the API returns NOASSERTION because of mixed headers, so verify per file before copying) | `examples/69_hopper_mixed_dtype_grouped_gemm/69_hopper_int4_bf16_grouped_gemm.cu`, `..._int4_fp8_...`, `..._mixed_dtype_...`, `grouped_mixed_dtype_utils.hpp` | INT4 x BF16 with group scales, grouped (MoE-style) | Yes (SM90 TMA+WGMMA, converts INT4 in registers) | **Not NVFP4**: INT4 with BF16 scales. E2M1 with an E4M3 scale and a global FP32 would need a custom converter (a LUT convert exists in the FP8 variant, per the vLLM W4A8 PR). vLLM PR #29691 (W4A8 grouped GEMM) builds on it (idea for the SwapAB scheduling). Compiling CUTLASS C++ inside the patch is a JIT dependency (CUTLASS headers must be on the image). |
+| TensorRT-LLM PR #14009 | Apache-2.0 (TRT-LLM; the repo license API shows NOASSERTION) | `NVFP4W4A16LinearMethod`; Hopper MoE: expert weights dequantized to BF16 at **load time** | NVFP4 to BF16 on sm < 100 | Yes | OPEN, not merged. Dequant at load time gives a permanent BF16 copy (about 4x the memory): impossible under our +2 GB cap. Confirms the "dequant on Hopper" pattern only. |
+| NeMo AutoModel NVFP4 grouped GEMM | Apache-2.0 | `nemo_automodel/components/quantization/nvfp4` | NVFP4 dequant on the fly + BF16 grouped GEMM, no FP4 tensor cores | Hopper-capable | Training/LoRA oriented, not measured for prefill. Reference only. |
+| HF `LegumMagister/nf4-grouped-gemm` | not checked | Triton | NF4 (not E2M1), grouped | Hopper | "3-14x over per-expert bnb", weights read far below HBM peak (their statement). Reference only. |
+| vLLM Triton `fused_moe` | Apache-2.0 | `vllm/model_executor/layers/fused_moe/fused_moe.py` | `use_int4_w4a16`, `use_mxfp4_w4a4` flags (INT4 weight-only with scale/zp, MXFP4 W4A4). I did not find a NVFP4 W4A16 Triton path | n/a | Idea source for block-config tables. Marlin FP4 is the same code as SGLang's (`dequant.h`, `marlin_template.h`). |
+| `Aravind-11/muse-moe-w4a16-kernels` | NO LICENSE | README + `docs/v07..v35` write-ups, `submission.py` | decode-size MoE with in-CTA split-K, PDL, early weight prefetch, router-in-GEMM | H200 | **Ideas only** (no license). Docs read like a staged optimization log for T <= 256. |
+
+**Design implication (CLAIMED):** items 1-2 say the same as the Opus/Sol analyses: the public state of the art for Hopper NVFP4 weight-only is "dequant to BF16, then BF16 grouped GEMM". FlashInfer's BF16 CuTe MoE is the only maintained, EP-aware, graph-safe Apache-2.0 BF16 grouped-MoE I found for SM90, which gives a second implementation to cross-check our measured Triton board kernels (5.1-6.6 ms/layer at 16,384 tokens). Nothing public reduces the dequant cost itself.
+
+## 2. Upstream SGLang after `297e54fd` (28 Oct) that touches our areas
+
+Base `297e54fd` dated 2026-10-28; `origin/main` `6de483b326` 2026-11-15. Pins moved from `flashinfer_python 0.7.2` + `sglang-kernel 0.4.10` to `0.7.4` + `0.4.11` (+ `sgl-fa3 0.1.0` as a separate wheel).
+
+| Commit | Date | What | Portable to us? |
+|---|---|---|---|
+| `a8ff994853` #48947 | 11-12 | `--layernorm-sp-min-tokens` (see top 5 #3). Files: `layernorm_sp.py`, `muse_spark.py`, `arg_groups/fields/parallel.py`, `arg_groups/layernorm_sp_hook.py`, `layer_boundary/stage.py`. `runs_sp(forward_mode, num_tokens)` now requires the token count. | Yes in principle; check that our patch does not already call `runs_sp` without a count. |
+| `1c1166ad04` #46724 | 10-31 | Muse Spark Open: fuse MoE finalize with the `2shot_push` all-reduce (CuTe DSL; files `muse_spark_moe_finalize_all_reduce_cutedsl.py` 590 lines, `muse_spark_finalize_workspace.py`) | **Likely Blackwell-only** (CuTe DSL, NVLink-multicast style). Not verified for SM90; unknown. Our rules forbid norm sums before a TP all-reduce, but this one fuses finalize and AR, not a norm. |
+| `0ced08c3db` #47129 | 11-06 | Bound B200 projection dispatch / allocator compilation; adds a small change to `muse_spark_all_gather.py` and `muse_spark.py` | B200 only. |
+| `4494d68237` #47641 | 11-03 | One-warp-per-token CUDA MoE router (`route_warp.cuh`, `moe_route_warp.py`), replaces `muse_spark/routing.cuh` and `moe_topk_softmax.cuh`, touches `muse_spark_routing.py` and `layers/moe/topk.py` | Possible: MERGE.md lists router contraction (+0.4 %) as a small stackable. It rewrites the routing JIT, which is a big diff (about 540 lines of CUDA). Our router must stay FP32 and keep the Muse hi/lo split; check before porting. |
+| `e32f88502e`, `3830fb0713`, `91fd917a66`, `353cd07596` (#47678, #47685, #47765, #47267) | 11-05..12 | DFlash host trims, headroom pages, fused simulated accept, top-k over the target lm_head's own shard group | See top 5 #4. #47267 is a correctness fix; check that our patch does not change that gather. |
+| `c69fb82a56` #48871 | 11-09 | Skip allocating swizzled NVFP4 MoE block scales on Marlin / auto / lora-marlin backends (`modelopt_quant.py`) | **Memory lever.** On Marlin the swizzled scale copies are dead weight at load. Whether the base already frees them is unknown to me; the original code allocated them for Marlin (the old `if` only skipped flashinfer_trtllm/megamoe). That could be +GBs per GPU in the KV pool for stock too. Worth checking in the real image: if stock still holds them, a 12-line patch frees memory (counts toward our +2 GB budget in our favour). |
+| `46aa131b7b` #48295 | 11-12 | Quantize block-FP8 MTP draft experts to NVFP4 for MIXED_PRECISION checkpoints | Not our checkpoint; the drafter must stay unchanged. |
+| `410e64bb84` #49382, `2f209ae034` #49365 | 11-13, 11-11 | Custom all-reduce v2: one symmetric workspace per group; single-word push epoch | Possible all-reduce latency; not Muse-specific, unclear if the base uses carv2 on H200 (UNKNOWN). |
+| `74cb973d78` #49943 | 11-11 | Replay prefix hits under breakable prefill graphs (DCP) | DCP-only; no. |
+| `884d29b207` #46186, `a8e1539ea6` #47512 | 11-11, 11-02 | Radix top-k for speculative verify target probabilities; JIT softmax/argmax | DFlash verify sampling. Small decode-side gain; CLAIMED. |
+| `ed037608a6`, `f85fef81a8` | 11-11, 11-05 | Fuse SiLU-and-mul with next-layer NVFP4 activation quant | Needs FP4 activations: the Marlin W4A16 path has BF16 activations; not applicable. |
+| `773fac6d3c` #48638, `51d8d1dbbc` #49091 | 11-07, 11-08 | Persistent MXFP4 decode MoE kernel (`moe/mxfp4_decode/moe_mxfp4.cuh`, 1,044 lines) | tcgen05 (Blackwell). Idea only. |
+| `ed15b28dcc` #49661 | 11-10 | JIT MXFP4 dequant kernel (`gemm/mxfp4_dequant.cuh`, 139 lines + python wrapper) | MXFP4 (E8M0), not NVFP4, but a short template for a JIT dequant kernel. Apache-2.0. |
+| `e54831471a` #49704, `418f4db7de` | 11-11, 11-10 | AMD Muse Spark | no |
+| `2ad35d4535` #48165 | 11-09 | Hopper group32 FP8 quantization with FP32 scales | FP8 act; no |
+
+**Not changed in the range** (empty log): `fused_marlin_moe.py`, `moe_runner/marlin.py`, `moe_wna16_marlin.py` ops, `muse_spark_gemm_ag.py`, the Marlin kernel files. So `gemm_ag` / pooler-unpooler SM90 and FA3 FP8 KV have no new upstream work for us. `sgl-fa3` was only split into its own wheel (#50260), and `a93e89fd4a` (FA4 SM90 FP8 e4m3 KV for head_dim 256/512) is for Gemma-4 shapes.
+
+Env knob seen in `arg_groups/muse_spark_hook.py:27`: the Muse launcher sets `SGLANG_OPT_UNIFIED_CACHE_FREE_OUT_OF_WINDOW_SLOTS=False` (the global default is True, `environ.py:788`). That answers MERGE.md's open question ("why off for Muse"): it is a deliberate launch default, so turning it on is a behavior change for sliding-window slot freeing, not a plain tune. Reason not stated in the code (UNKNOWN).
+
+## 3. Prefill levers
+
+- SGLang already has **`layernorm_sp`** (sequence-parallel norms around attention/MoE) wired into `muse_spark.py`; the upstream change since the base is only the min-tokens threshold (#48947). No upstream commit adds token-sharded pooler/unpooler GEMMs for Muse on SM90 (`muse_spark_gemm_ag.py` untouched), so MERGE.md's L2 idea (+5.5 %, shard the two 67 MB replicated GEMMs) has no upstream version to borrow.
+- Two-batch overlap: `git grep -i "two_batch|tbo" origin/main -- muse_spark.py` produced nothing (my command was cut off before printing it, so treat it as NOT CHECKED).
+- vLLM's blog notes smaller prefill chunks add kernel-launch overhead and GPU bubbles (CLAIMED). It supports why a 384-row chunk loop in v2d hurts at prefill.
+- FlashInfer all-reduce fusion: #5d78af0ca0 / `755783ebe1` are about auto-enable for Kimi-K3 / confidential computing. Not Muse-specific.
+
+## 4. Posts and repos about this challenge or Muse Spark serving
+
+Licenses via the GitHub API on 2026-11-14.
+
+| Repo / post | License | Content | Use |
+|---|---|---|---|
+| `hariappi/okc-muse-spark-kernels` | Apache-2.0 | `serving/patch.diff` (the `block_size_m` fix), `serving/moe_harness/*` (one-layer harness: FP32 reference, Marlin wrapper, CUDA-graph timing; `sweep_marlin.json`, `profile_marlin.py`, `baseline_h100nvl.json`), Triton NVFP4 MoE at 0.36-0.39x Marlin | Fix: top 5 #5. Harness is borrowable for our stage-3 self-test, with attribution. |
+| `alygg77/okc-muse-spark-kernels` | Apache-2.0 (has `NOTICE`) | `docs/H200_MEASURED_FACTS.md`, `docs/NEGATIVE_RESULTS.md`, kernels for all five problems; prefill 1.82x, MoE 2.40x | Facts and negative results; I did not read them in full (CLAIMED to contain H200 numbers). |
+| `trxphxle/okc-2026-muse-kernels` | Apache-2.0 | Large experiments log (`experiments/*/LOG.md`, `HANDOFF.md`): attn-overlap, dense, experts-sched | Kernel-track; `experts-sched` may hold MoE scheduling ideas. Not read in depth. |
+| `keell0renz/muse-open-kernel-challenge`, `vjeux/okc-2026`, `chenwainuo/okc` | Apache-2.0 per hariappi's credits (I did not verify each) | Kernel-track bases | Kernel track only. |
+| `yesthatwilly/open-kernel-challenge-2026` | NO LICENSE | Campaign notes, leaderboard snapshots, `nvfp4_engine_forensics.md` | Ideas only. |
+| `georgxzh/muse-kernel-challenge` | NO LICENSE | 35 attention attempts, `SUBMISSION_LOG.md`; reports 1.362x on the MoE board by "keeping SGLang's Marlin NVFP4 packing and changing the scheduling" | Ideas only. |
+| `lilaclilac09/…`, `GiulianoIntelligence/…`, `nibague/open-kernel-challenge` | none / none / Apache-2.0 | Starters, notes | Nothing for serving. |
+| `facebookresearch/sgl-muse-mega` | MIT | One-kernel-per-decoder-layer megakernel, **GB300 (sm103), batch 1**, 1,109 tok/s vs 517 baseline (their number) | Not usable on H200; the structure (early weight prefetch into L2/smem, PDL, polling instead of fences) is an idea. |
+| LMSYS "SGLang and Miles Add Day-0 Support for Muse Spark Open" (2026-10-15) | n/a | Launch recipe and benchmark sweep (34,509 tok/s/GPU at 73 tok/s/user at c48 on their hardware) | Context only. |
+| Paradigm "Muse Spark Open Kernel Challenge" | n/a | Challenge description | Context only. |
+
+No external serving-track write-up found on the web. The Guild forum and X were not searched by me.
+
+## 5. Other portable ideas
+
+- **Free memory by dropping dead swizzled scales** (`c69fb82a56`, see section 2): check the real image; this is the only item with a direct, small effect on the +2 GB budget and KV pool size.
+- **JIT dequant kernel shape** from `ed15b28dcc` (139-line CUDA + 50-line Python wrapper via `sglang.kernels.jit`) as a template for a JIT NVFP4 to BF16 dequant kernel with the same style as the patch's other JIT code.
+- **Persistent-walk swizzle** (FlashInfer doc §3): the persistent scheduler walks (M-tile, N-tile) N-fast, so an expert's weight tile is re-streamed once per M-tile row; swizzling `swizzle_size` 1/8/16 fixes the weight-reuse. Directly relevant to "decode each expert's weights only once per call" at large M.
+
+## Licence summary
+
+Reusable with attribution: SGLang (Apache-2.0), FlashInfer (Apache-2.0; `hopper.py` under BSD-3), vLLM (Apache-2.0), CUTLASS (BSD-3 per file headers), hariappi / alygg77 / trxphxle / nibague (Apache-2.0 per API), `facebookresearch/sgl-muse-mega` (MIT). Ideas only: yesthatwilly, georgxzh, Aravind-11, lilaclilac09, GiulianoIntelligence (no license). TensorRT-LLM: the repo license field returned NOASSERTION; the PR is open and not merged, ideas only.
+
+## Open questions (for the builder)
+
+1. Does the judge image's flashinfer (0.7.2 per the base pin; the Dockerfile may differ) import `flashinfer.fused_moe.cute_dsl.sm90_fused_moe`, and does CuTe DSL JIT compile fit in the judge's warm-up time? Check in the tiny-model image.
+2. Is `layernorm_sp` active in the judge launch? If yes, `a8ff994853` matters.
+3. Does stock still allocate `w13_blockscale_swizzled` on Marlin in the base image (the fix is `c69fb82a56`)?
+4. Two-batch overlap for Muse: NOT CHECKED.
