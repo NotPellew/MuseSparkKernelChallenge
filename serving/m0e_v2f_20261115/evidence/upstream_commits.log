@@ -1,0 +1,39 @@
+# upstream sgl-project/sglang commits named in the brief, read 2026-11-15T00:35:32Z; base 297e54fd105e974cdf401e5b4d20253a22c16f90
+
+e32f88502e8ca49eda64f6ccf2e775b84cfe2305 2026-11-05 [Perf] [NVIDIA] dflash: Fill decode-prep length buffers in bulk (#47678)
+
+ python/sglang/srt/speculative/dflash_info_v2.py | 31 ++++++++-----------------
+ 1 file changed, 10 insertions(+), 21 deletions(-)
+
+3830fb0713d2451d4e7a993ce7bef8c0490a15ed 2026-11-10 [Perf] [NVIDIA] dflash: Top up decode KV pages for the whole batch on allocation steps (#47685)
+
+ python/sglang/srt/environ.py                     |  4 ++
+ python/sglang/srt/mem_cache/allocation_sizing.py | 60 ++++++++++++++++++++++++
+ python/sglang/srt/speculative/dflash_info_v2.py  | 12 ++++-
+ test/registered/spec/dflash/test_dflash.py       |  5 ++
+ 4 files changed, 80 insertions(+), 1 deletion(-)
+
+91fd917a66c0005e45cc0c02bfcef72fa303d420 2026-11-11 [Perf] dflash: Fuse the simulated-acceptance overwrite into one kernel (#47765)
+
+ .../csrc/speculative/dflash_simulated_accept.cuh   | 178 +++++++++++++++++++++
+ python/sglang/kernels/ops/speculative/__init__.py  |   8 +
+ .../ops/speculative/dflash_simulated_accept.py     |  57 +++++++
+ python/sglang/srt/speculative/dflash_utils.py      |  52 ++++--
+ python/sglang/srt/speculative/dflash_worker_v2.py  |   9 +-
+ .../unit/spec/test_dflash_simulated_accept.py      | 166 +++++++++++++++++++
+ 6 files changed, 457 insertions(+), 13 deletions(-)
+
+a8ff99485354a12de61be8150b7ccd24b4de5eec 2026-11-12 [Perf] layernorm_sp: Add --layernorm-sp-min-tokens to run small extend passes replicated (#48947)
+
+ docs/docs/advanced_features/server_arguments.mdx   |  6 ++
+ python/sglang/srt/arg_groups/field_order.py        |  1 +
+ python/sglang/srt/arg_groups/fields/parallel.py    | 12 +++
+ python/sglang/srt/arg_groups/layernorm_sp_hook.py  | 40 ++++++++++
+ python/sglang/srt/layers/layer_boundary/stage.py   |  5 +-
+ python/sglang/srt/layers/layernorm_sp.py           | 26 ++++++-
+ python/sglang/srt/models/ernie55.py                |  2 +-
+ python/sglang/srt/models/muse_spark.py             | 16 ++--
+ .../unit/layer_boundary/test_layernorm_sp.py       | 90 +++++++++++++++++++---
+ 9 files changed, 176 insertions(+), 22 deletions(-)
+
+git apply --check of e32f88502e on the 297e54fd tree: OK
