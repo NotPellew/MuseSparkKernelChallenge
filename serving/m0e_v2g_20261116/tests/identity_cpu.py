@@ -261,8 +261,10 @@ def main() -> int:
                and any(isinstance(t, ast.Attribute) and t.attr == flag for t in n.targets)]
     helper = next((n for n in v2g.body if isinstance(n, ast.FunctionDef) and n.name == "_row_shard_gemm"), None)
     body = [ast.unparse(st) for st in (strip_docstrings(copy.deepcopy(helper)).body if helper else [])]
-    want_body = ["matmul = torch.backends.cuda.matmul", "allowed = matmul.allow_bf16_reduced_precision_reduction",
-                 "matmul.allow_bf16_reduced_precision_reduction = False",
+    want_body = ["matmul = torch.backends.cuda.matmul",  # V2G-R1: both policy fields (REVIEW_sol.md F1)
+                 "allowed = (matmul.allow_bf16_reduced_precision_reduction, "
+                 "matmul.allow_bf16_reduced_precision_reduction_split_k)",
+                 "matmul.allow_bf16_reduced_precision_reduction = (False, allowed[1])",
                  "try:\n    return bf16_gemm_dispatch(x, weight, None)\nfinally:\n"
                  "    matmul.allow_bf16_reduced_precision_reduction = allowed"]
     callers = []
@@ -279,7 +281,7 @@ def main() -> int:
           "the one dispatch call); the helper is called only in the two row_shard branches; those branches call "
           "bf16_gemm_dispatch nowhere directly; the patch names the flag only in the helper",
           body == want_body and len(writers) == 2 and sorted(callers) == ["_forward_experts", "_reduce_and_unpool"]
-          and len(branches) == 3 and not direct and len(added) == 3,
+          and len(branches) == 3 and not direct and len(added) == 4,
           {"body": body[:4], "writers": writers, "callers": callers, "direct": direct, "patch_lines": len(added)})
     n_ok = sum(1 for _, ok, _ in RESULTS if ok)
     print(f"IDENTITY_CPU {n_ok}/{len(RESULTS)} OK")

@@ -19,6 +19,9 @@
 #   NG9 _row_shard_gemm without the flag write: T3 fails (local GPU)
 #   NG10 _row_shard_gemm without the restore: T3's default-flag assertion fails (local GPU)
 #   NG11 the unpool branch calls bf16_gemm_dispatch directly: I9 fails
+# New for v2g-r1 (REVIEW_sol.md F1):
+#   NG12 the helper restores only the first policy field (047ddc3b's defect): T2's two-field check fails
+#   NG13 the helper loosens the caller's split-K restriction while the GEMM runs: T2's two-field check fails
 set -uo pipefail
 RW="$(cd "$1" && pwd)"; W="$2"; LOG="$3"
 mkdir -p "$W" "$LOG"
@@ -291,7 +294,7 @@ mutate ng8 "$LN_PY" '        group.reduce_scatter_tensor(output, full_partial)
 expect_fail NG8_capture_reduce_scatter_without_sum '^FAIL T7 bucket 4096: 6 replays|^FAIL T7 bucket 8192: 6 replays' cap "$W/ng8" NG8
 gshard() { mkdir -p "$W/$2_img" && env -u CUDA_VISIBLE_DEVICES OKC_MEM=4G dev/gpurun bash "$V/tools/image_run.sh" "$1" \
   "$W/$2_img" "$LOG/$2_t3" gpu gemm_shard_image.py; rc=$?; cat "$LOG/$2_t3/gemm_shard_image.log"; return $rc; }
-mutate ng9 "$MS_PY" '    matmul.allow_bf16_reduced_precision_reduction = False
+mutate ng9 "$MS_PY" '    matmul.allow_bf16_reduced_precision_reduction = (False, allowed[1])
 ' '    pass
 '
 expect_fail NG9_helper_without_flag_write '^FAIL T3 pooler: _row_shard_gemm|^FAIL T3 unpooler: _row_shard_gemm' gshard "$W/ng9" NG9
@@ -303,6 +306,14 @@ mutate ng11 "$MS_PY" '            output = _row_shard_gemm(output, self.post_exp
 ' '            output = bf16_gemm_dispatch(output, self.post_expert_proj.weight, None)
 '
 expect_fail NG11_unpool_branch_plain_dispatch '^FAIL I9 ' ident "$W/ng11" NG11
+mutate ng12 "$MS_PY" '        matmul.allow_bf16_reduced_precision_reduction = allowed
+' '        matmul.allow_bf16_reduced_precision_reduction = allowed[0]
+'
+expect_fail NG12_restore_first_field_only '^FAIL T2 _row_shard_gemm keeps both policy fields' ftp "$W/ng12" NG12
+mutate ng13 "$MS_PY" '    matmul.allow_bf16_reduced_precision_reduction = (False, allowed[1])
+' '    matmul.allow_bf16_reduced_precision_reduction = (False, True)
+'
+expect_fail NG13_split_k_loosened '^FAIL T2 _row_shard_gemm keeps both policy fields' ftp "$W/ng13" NG13
 # N5E, N6
 mutate n5e "$RUN_PY" 'REGROUP_JOBS_PER_EXPERT = 4
 ' 'REGROUP_JOBS_PER_EXPERT  =  4

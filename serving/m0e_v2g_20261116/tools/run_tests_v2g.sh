@@ -16,8 +16,8 @@
 #   identity_cpu      T5 identity (15 v2e files, the helpers = main 48e35583's bytes, environ) and I1, I2, I3-I5, I7, I9 (8)
 #   rows_cpu          T1 the helpers under a W-rank lockstep group, with 5 planted defects (9)
 #   sumorder_cpu      T4 report only (BF16 sum order of 8 sparse partials)
-#   forward_tp_image  T2 the patched forward on 8 lockstep ranks, the gate's truth table, _row_shard_gemm's flag handling, the
-#                     startup line (release image, 10)
+#   forward_tp_image  T2 the patched forward on 8 lockstep ranks, the gate's truth table, _row_shard_gemm's flag handling
+#                     (both policy fields, REVIEW_sol.md F1), the startup line (release image, 11)
 #   gemm_shard_image  T3 _row_shard_gemm on all 8 shards against the replicated rows, 25 buckets x 2 GEMMs, and its two
 #                     controls (DECISION_fable_t3.md 6; release image, local GPU, 5)
 #   gemm_capture_image T3c the same under torch and breakable CUDA-graph capture and replay, and its control (7)
@@ -26,8 +26,8 @@
 set -uo pipefail
 W="$1"; LOG="$2"
 SRC="$(cd "$(dirname "$0")/../../.." && pwd)"
-PATCH_MD5=047ddc3bebe3e41e4b6b57b5e1781580
-PATCH_SIZE=191232
+PATCH_MD5=b74ab50871dffaa5ac1d7f9aef3d05f4
+PATCH_SIZE=191520
 REF_MD5=79ee7d9d931d8658f699fa49fed5a5e9
 MIN_FIXTURES=117
 [[ -d "$W" && -z "$(ls -A "$W")" ]] || { echo "want an existing empty work dir: $W" >&2; exit 2; }
@@ -113,7 +113,7 @@ suite identity_cpu '^IDENTITY_CPU 8/8 OK' python3 -I -B "$V/tests/identity_cpu.p
   --patch "$V/patch.diff" --out "$LOG/identity_cpu.json"
 suite rows_cpu '^ROWS_CPU 9/9 OK' env OKC_NOLOCK=1 OKC_MEM=8G dev/gpurun "$PY" -I -B "$V/tests/rows_cpu.py" --tree "$TV" --out "$LOG/rows_cpu.json"
 suite sumorder_cpu '^SUMORDER_CPU REPORT ' env OKC_NOLOCK=1 OKC_MEM=6G dev/gpurun "$PY" -I -B "$V/tests/sumorder_cpu.py" --out "$LOG/sumorder_cpu.json"
-suite forward_tp_image '^FORWARD_TP_IMAGE 10/10 OK' bash "$V/tools/image_run.sh" "$TV" "$W/t2" "$LOG/forward_tp_image" cpu forward_tp_image.py
+suite forward_tp_image '^FORWARD_TP_IMAGE 11/11 OK' bash "$V/tools/image_run.sh" "$TV" "$W/t2" "$LOG/forward_tp_image" cpu forward_tp_image.py
 suite gemm_shard_image '^GEMM_SHARD_IMAGE 5/5 OK' env -u CUDA_VISIBLE_DEVICES OKC_MEM=4G dev/gpurun bash "$V/tools/image_run.sh" "$TV" "$W/t3" "$LOG/gemm_shard_image" gpu gemm_shard_image.py
 suite gemm_capture_image '^GEMM_CAPTURE_IMAGE 7/7 OK' env -u CUDA_VISIBLE_DEVICES OKC_MEM=4G dev/gpurun bash "$V/tools/image_run.sh" "$TV" "$W/t3c" "$LOG/gemm_capture_image" gpu gemm_capture_image.py
 suite capture_image '^CAPTURE_IMAGE 5/5 OK' env -u CUDA_VISIBLE_DEVICES OKC_MEM=4G dev/gpurun bash "$V/tools/image_run.sh" "$TV" "$W/t7" "$LOG/capture_image" gpu capture_image.py

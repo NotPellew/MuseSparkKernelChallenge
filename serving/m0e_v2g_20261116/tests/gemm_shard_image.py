@@ -43,14 +43,14 @@ def compare(gemm_shard, dispatch, layernorm_sp, x, w, wd, default):
     """All 8 shards of x against the replicated rows; returns the tally and whether the flag stayed at its default."""
     t = x.shape[0]
     full = dispatch(x, w, None)
-    flag_ok = torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction == default
+    flag_ok = policy() == default
     tally = {"differ": 0, "elements": 0, "over_1ulp": 0, "max_ulp": 0, "max_err_ratio": 0.0}
     c = -(-t // 8)
     g = Group()
     for r in range(8):
         g.rank_in_group = r
         sh = gemm_shard(layernorm_sp.shard_token_rows(x, group=g), w)
-        flag_ok &= torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction == default
+        flag_ok &= policy() == default
         lo, hi = r * c, min(t, (r + 1) * c)
         sh, fr = sh[: hi - lo], full[lo:hi]
         ref = x[lo:hi].double() @ wd.T
@@ -63,6 +63,11 @@ def compare(gemm_shard, dispatch, layernorm_sp, x, w, wd, default):
         e_sh, e_fr = (sh.double() - ref).norm().item(), (fr.double() - ref).norm().item()
         tally["max_err_ratio"] = max(tally["max_err_ratio"], e_sh / e_fr if e_fr else (0.0 if e_sh == 0 else float("inf")))
     return tally, flag_ok
+
+
+def policy():  # V2G-R1: both fields of PyTorch's BF16 reduction policy
+    mm = torch.backends.cuda.matmul
+    return (mm.allow_bf16_reduced_precision_reduction, mm.allow_bf16_reduced_precision_reduction_split_k)
 
 
 def within(tally):
@@ -78,7 +83,7 @@ def main() -> int:
     from sglang.srt.layers.quantization.unquant import bf16_gemm_dispatch
 
     dev = torch.device("cuda", 0)
-    default = torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction
+    default = policy()
     gen = torch.Generator(device=dev).manual_seed(2026)
     rec = {"device": torch.cuda.get_device_name(dev), "default_flag": default, "cases": []}
     plain = lambda x, w: bf16_gemm_dispatch(x, w, None)  # noqa: E731 - the helper without the flag write

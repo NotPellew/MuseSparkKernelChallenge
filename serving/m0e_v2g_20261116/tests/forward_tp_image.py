@@ -299,6 +299,47 @@ def main() -> int:
               and after_false is False, {"seen": seen, "after_return": after_return, "raised": raised,
                                          "after_raise": after_raise, "after_false": after_false})
 
+        # V2G-R1 (REVIEW_sol.md F1): PyTorch's BF16 policy has two fields, (reduced precision, split-K). For each
+        # policy the pinned PyTorch accepts, the helper must run the GEMM with (False, the caller's split-K) and
+        # restore the policy exactly, after a return and after an exception. (True, False) is refused by PyTorch
+        # itself ("allow_splitk=False is not supported when reduced precision reductions are enabled").
+        def policy():
+            return (mm.allow_bf16_reduced_precision_reduction, mm.allow_bf16_reduced_precision_reduction_split_k)
+
+        inside, bad = [], []
+        try:
+            for start in ((False, False), (True, True), (False, True)):
+                for dispatch in ("return", "raise"):
+                    mm.allow_bf16_reduced_precision_reduction = start
+
+                    def probe(x, w, bias, kind=dispatch):
+                        inside.append(policy())
+                        if kind == "raise":
+                            raise RuntimeError("planted")
+                        return x
+
+                    ms.bf16_gemm_dispatch = probe
+                    try:
+                        ms._row_shard_gemm(torch.ones(2, 2), torch.ones(2, 2))
+                    except RuntimeError:
+                        pass
+                    if inside[-1] != (False, start[1]) or policy() != start:
+                        bad.append({"start": start, "dispatch": dispatch, "inside": inside[-1], "after": policy()})
+        finally:
+            mm.allow_bf16_reduced_precision_reduction = (prev_flag, True)
+            ms.bf16_gemm_dispatch = exact_gemm
+        refused = False
+        try:
+            mm.allow_bf16_reduced_precision_reduction = (True, False)
+        except RuntimeError:
+            refused = True
+        finally:
+            mm.allow_bf16_reduced_precision_reduction = (prev_flag, True)
+        check("T2 _row_shard_gemm keeps both policy fields: for (False, False), (True, True) and (False, True) the GEMM "
+              "runs with (False, the caller's split-K) and the policy is restored exactly after a return and after an "
+              "exception (REVIEW_sol.md F1); PyTorch refuses (True, False)", not bad and len(inside) == 6 and refused,
+              {"bad": bad[:3], "true_false_refused": refused})
+
         # the startup line
         lines = []
         h = logging.Handler()

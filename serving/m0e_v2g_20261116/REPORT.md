@@ -1,5 +1,43 @@
 # M0e v2g (v2e + row-sharded MoE projections in prefill) on SGLang 297e54fd: report
 
+## r1 (2026-11-16, 19:15-19:56 UTC): md5 `b74ab50871dffaa5ac1d7f9aef3d05f4`, 191,520 B, supersedes `047ddc3b`
+
+T3's brief of ~19:10 UTC: Sol's review (`REVIEW_sol.md`, md5 `8abebea1…`) found one blocking [SCORE] defect F1, also
+Opus's note N1 (`REVIEW_final_opus.md`): `_row_shard_gemm` saved and restored only the first field of PyTorch's BF16
+policy `(allow_reduced_precision, allow_splitk)`; the bool setter writes `(value, True)`, so a caller's `(False, False)`
+came back as `(False, True)`.
+- **Fix (patch bytes):** `allowed = (allow_bf16_reduced_precision_reduction, allow_bf16_reduced_precision_reduction_split_k)`;
+  the GEMM runs with `(False, allowed[1])` (FP32 reductions, the caller's split-K restriction kept, never loosened); the
+  `finally` restores the tuple. Docstring: the two fields, and "keeps the shard's reductions in FP32, as the replicated
+  GEMM's are" (was "keeps a row's result independent of the sharding", Opus N1). Nothing else changed: the diff against
+  `047ddc3b` is this function only (MEASURED, `diff` of the two patches). The default `(True, True)` gives `(False,
+  True)` inside, as before, so every T3 / T3c / T7 number is unchanged in kind.
+- **Regression test (T2), fail-first:** for the policies `(False, False)`, `(True, True)` and `(False, True)`, after a
+  return and after an exception, the GEMM sees `(False, the caller's split-K)` and the policy is restored exactly. On
+  `047ddc3b`: FAIL (`FORWARD_TP_IMAGE 10/11`); on r1: `11/11` (`evidence/r1_failfirst/`, MEASURED).
+- **Deviation:** T3's brief listed `(True, False)`; the pinned PyTorch refuses to set it ("allow_splitk=False is not
+  supported when reduced precision reductions are enabled", MEASURED), so the test asserts the refusal and covers the
+  three policies PyTorch accepts.
+- **Other tests:** T3, T3c and T7 now assert both fields at their default after every call; I9 pins the new helper body.
+  New controls NG12 (restore only the first field: 047ddc3b's defect) and NG13 (split-K loosened inside); NG9 retargeted.
+- **Docs only:** PR_DESCRIPTION gets Opus's N2 (bit-identity holds where the dispatch reaches cuBLAS; the CuTe-DSL route on
+  Blackwell; the path runs on every non-CPU device) and N3 (NCCL's algorithm choice for the reduce-scatter).
+- **Not rerun:** T6 (the tiny model, stage 2a at TP1): the helper never runs at TP1; the `047ddc3b` arm stands.
+- **Stage 1 and controls on r1:** **`STAGE1_SUITES PASS (31 of 31)`** from a private copy, 19:24:32-19:35:53 UTC in dev-job
+  `20261116T192424-m0e-v2g-r1-stage1-2f7050a1eec1`, pinned (`evidence/stage1/suites/`; T2 11/11, T3 5/5 with 0 differing
+  elements, T3c 7/7, T7 5/5, identity 8/8, everything else as for `047ddc3b`); then **`NEGATIVE_CONTROLS ALL CAUGHT (47 of
+  47 run; 47 in this script)`** (`evidence/stage1/negative/`, NG12 and NG13 new). After the run the private copy and the
+  packet were byte-identical (0 differences). `047ddc3b`'s stage 1 evidence moved to `evidence/stage1_047ddc3b/`.
+- **Proposed line for T3** (after the reviews):
+  ```
+  STAGE 1 PASS md5=b74ab50871dffaa5ac1d7f9aef3d05f4 2026-11-16T19:36Z serving/m0e_v2g_20261116/evidence/stage1/ (v2g-r1 = 047ddc3b + REVIEW_sol.md F1's fix: _row_shard_gemm saves and restores both fields of PyTorch's BF16 reduction policy and keeps the caller's split-K restriction; tools/run_tests_v2g.sh from a private copy, exit 0, 31 of 31, as 047ddc3b's plus T2's two-field regression (fail-first: 10/11 on 047ddc3b, 11/11 on r1); negative controls 47 of 47 caught; T6 not rerun (TP1, the helper does not run); NCCL on 8 ranks not run locally)
+  ```
+
+---
+
+The sections below are the `047ddc3b` report; its numbers stand for r1 except where the r1 section above says otherwise.
+
+
 Written 2026-11-16 (16:35-18:45 UTC) by the implementation sub-agent (Opus 5.5) for T3, under Yannic's approval of
 the final round.
 - **Input:** `DECISION_fable.md` (Fable 5.2, md5 `fc14bdd26af3fd6dbcd8d59301903a4b`), built as its section 3; then

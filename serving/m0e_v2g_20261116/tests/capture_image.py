@@ -206,7 +206,9 @@ def main() -> int:
     experts_cls = make_experts(eager_on_graph)
     fb = types.SimpleNamespace(forward_mode=ForwardMode.EXTEND)
     rec = {"device": torch.cuda.get_device_name(dev)}
-    default_flag = torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction
+    mm = torch.backends.cuda.matmul
+    policy = lambda: (mm.allow_bf16_reduced_precision_reduction, mm.allow_bf16_reduced_precision_reduction_split_k)  # noqa: E731
+    default_flag = policy()  # V2G-R1: both fields
     try:
         with enable_breakable_cuda_graph():
             def run_bucket(t):  # V2G: a defect that raises fails the bucket's checks (it must print its lines)
@@ -250,7 +252,7 @@ def main() -> int:
                     torch.cuda.synchronize()
                     same.append(torch.equal(out, refs[k]))
                 segs, breaks = len(g._segments), len(g._break_fns)
-                flag_default = torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction == default_flag  # V2G-T3
+                flag_default = policy() == default_flag  # V2G-T3, V2G-R1
                 want_segs, want_breaks = (1, 0) if t < 8192 else (2, 1)
                 check(f"T7 bucket {t}: a real BreakableCUDAGraphCapture of the row-sharded MoE forward: {segs} segment(s), "
                       f"{breaks} break(s); the capture pass issued 2 gathers and 1 reduce-scatter, no all-reduce",

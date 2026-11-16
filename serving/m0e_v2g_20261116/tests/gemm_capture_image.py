@@ -59,7 +59,8 @@ def main() -> int:
 
     dev = torch.device("cuda", 0)
     mm = torch.backends.cuda.matmul
-    default = mm.allow_bf16_reduced_precision_reduction
+    policy = lambda: (mm.allow_bf16_reduced_precision_reduction, mm.allow_bf16_reduced_precision_reduction_split_k)  # noqa: E731
+    default = policy()  # V2G-R1: both fields
     gen = torch.Generator(device=dev).manual_seed(31)
     plain = lambda x, w: bf16_gemm_dispatch(x, w, None)  # noqa: E731
     rec = {"device": torch.cuda.get_device_name(dev), "default_flag": default, "cases": [], "timing_ms": {}}
@@ -91,14 +92,14 @@ def main() -> int:
                 for label, fn in (("helper", ms._row_shard_gemm), ("plain", plain)):
                     xs = inputs[0][:rows].clone()
                     g, out = capture(kind, fn, xs, w)
-                    flag_after_capture = mm.allow_bf16_reduced_precision_reduction
+                    flag_after_capture = policy()
                     results = []
                     for i in (0, 1, 2, 0, 1, 2):
                         xs.copy_(inputs[i][:rows])
                         g.replay()
                         torch.cuda.synchronize()
                         results.append(tally(out, fulls[i], refs[i]))
-                    flag_ok = flag_after_capture == default and mm.allow_bf16_reduced_precision_reduction == default
+                    flag_ok = flag_after_capture == default and policy() == default
                     ok = all(within(t) for t in results)
                     case = {"gemm": name, "rows": rows, "capture": kind, "fn": label, "flag_ok": flag_ok,
                             "max_differ": max(t["differ"] for t in results), "max_ratio": max(t["ratio"] for t in results)}

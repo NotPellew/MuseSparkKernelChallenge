@@ -38,7 +38,7 @@
   [
    "I9 the reduced-precision flag is written only in _row_shard_gemm (set False, then restored in a finally around the one dispatch call); the helper is called only in the two row_shard branches; those branches call bf16_gemm_dispatch nowhere directly; the patch names the flag only in the helper",
    false,
-   "{'body': ['matmul = torch.backends.cuda.matmul', 'allowed = matmul.allow_bf16_reduced_precision_reduction', 'matmul.allow_bf16_reduced_precision_reduction = False', 'try:\\n    return bf16_gemm_dispatch(x, weight, None)\\nfinally:\\n    matmul.allow_bf16_reduced_precision_reduction = allowed'], 'writers': ['matmul.allow_bf16_reduced_precision_reduction = False', 'matmul.allow_bf16_reduced_precision_reduction = allowed'], 'callers': ['_forward_experts'], 'direct': ['bf16_gemm_dispatch(output, self.post_expert_proj.weight, None)'], 'patch_lines': 3}"
+   "{'body': ['matmul = torch.backends.cuda.matmul', 'allowed = (matmul.allow_bf16_reduced_precision_reduction, matmul.allow_bf16_reduced_precision_reduction_split_k)', 'matmul.allow_bf16_reduced_precision_reduction = (False, allowed[1])', 'try:\\n    return bf16_gemm_dispatch(x, weight, None)\\nfinally:\\n    matmul.allow_bf16_reduced_precision_reduction = allowed'], 'writers': ['matmul.allow_bf16_reduced_precision_reduction = (False, allowed[1])', 'matmul.allow_bf16_reduced_precision_reduction = allowed'], 'callers': ['_forward_experts'], 'direct': ['bf16_gemm_dispatch(output, self.post_expert_proj"
   ]
  ]
 }

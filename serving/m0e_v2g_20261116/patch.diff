@@ -3625,7 +3625,7 @@ index a50c085..bd44794 100644
          if get_model().is_startup_weight_load_overlap:
              self.tp_worker.finalize_startup_weight_load()
 diff --git a/python/sglang/srt/models/muse_spark.py b/python/sglang/srt/models/muse_spark.py
-index 6b638e9..84a1709 100644
+index 6b638e9..cdf23bf 100644
 --- a/python/sglang/srt/models/muse_spark.py
 +++ b/python/sglang/srt/models/muse_spark.py
 @@ -89,7 +89,7 @@ from sglang.srt.layers.vocab_parallel_embedding import (
@@ -3637,7 +3637,7 @@ index 6b638e9..84a1709 100644
  from sglang.srt.model_executor.forward_context import (
      get_attn_backend,
      get_token_to_kv_pool,
-@@ -104,6 +104,29 @@ _is_cpu = is_cpu()
+@@ -104,6 +104,34 @@ _is_cpu = is_cpu()
  
  logger = logging.getLogger(__name__)
  
@@ -3652,12 +3652,17 @@ index 6b638e9..84a1709 100644
 +
 +    A shard has 1/tp_size of the rows. At some row counts cuBLAS then picks a split-K kernel that holds its
 +    partial sums in BF16 (PyTorch allows that by default), which it does not pick for the replicated GEMM at
-+    the full row count. Disallowing it here keeps a row's result independent of the sharding. PyTorch reads
-+    the flag when the GEMM is issued, so a captured graph keeps the choice made at capture.
++    the full row count. Disallowing it here keeps the shard's reductions in FP32, as the replicated GEMM's
++    are. PyTorch reads the flag when the GEMM is issued, so a captured graph keeps the choice made at capture.
++    The policy has two fields, (reduced precision, split-K): both are restored exactly, and the caller's
++    split-K setting is kept while the GEMM runs (never loosened).
 +    """
 +    matmul = torch.backends.cuda.matmul
-+    allowed = matmul.allow_bf16_reduced_precision_reduction
-+    matmul.allow_bf16_reduced_precision_reduction = False
++    allowed = (
++        matmul.allow_bf16_reduced_precision_reduction,
++        matmul.allow_bf16_reduced_precision_reduction_split_k,
++    )
++    matmul.allow_bf16_reduced_precision_reduction = (False, allowed[1])
 +    try:
 +        return bf16_gemm_dispatch(x, weight, None)
 +    finally:
@@ -3667,7 +3672,7 @@ index 6b638e9..84a1709 100644
  # FusedMoE shard ids that expert weight loaders expect per checkpoint projection.
  _EXPERT_SHARD_IDS = {"gate_proj": "w1", "up_proj": "w3", "down_proj": "w2"}
  
-@@ -463,6 +486,9 @@ class MuseSpark1xMLP(nn.Module):
+@@ -463,6 +491,9 @@ class MuseSpark1xMLP(nn.Module):
  
  
  class MuseSpark1xMoE(nn.Module):
@@ -3677,7 +3682,7 @@ index 6b638e9..84a1709 100644
      def __init__(
          self,
          config: MuseSparkTextConfig,
-@@ -613,6 +639,14 @@ class MuseSpark1xMoE(nn.Module):
+@@ -613,6 +644,14 @@ class MuseSpark1xMoE(nn.Module):
          self.finalize_ar_workspace = None
          self.unpool_gather_boundary: Optional[FusedPostNormResidualPreNorm] = None
          self.side_stream = None
@@ -3692,7 +3697,7 @@ index 6b638e9..84a1709 100644
  
      def set_sp_dispatcher(self, dispatcher) -> None:
          """Bind the model-scoped FlashInfer A2A workspace to this MoE layer."""
-@@ -705,16 +739,46 @@ class MuseSpark1xMoE(nn.Module):
+@@ -705,16 +744,46 @@ class MuseSpark1xMoE(nn.Module):
                  )
                  ar_workspace.fallback_logged = True
              ar_workspace = None
@@ -3741,7 +3746,7 @@ index 6b638e9..84a1709 100644
          # Expert TP already reduced across ranks, before its post-expert norm.
          if (
              self.tp_size > 1
-@@ -774,6 +838,7 @@ class MuseSpark1xMoE(nn.Module):
+@@ -774,6 +843,7 @@ class MuseSpark1xMoE(nn.Module):
          router_input: Optional[torch.Tensor] = None,
          *,
          ar_workspace=None,
@@ -3749,7 +3754,7 @@ index 6b638e9..84a1709 100644
      ) -> torch.Tensor:
          if hidden_states.shape[0] == 0:
              return hidden_states.new_zeros((0, self.expert_hidden_size))
-@@ -806,6 +871,15 @@ class MuseSpark1xMoE(nn.Module):
+@@ -806,6 +876,15 @@ class MuseSpark1xMoE(nn.Module):
              expert_input = hidden_states
          elif _is_cpu:
              expert_input, _ = self.pre_expert_proj(hidden_states)
@@ -3765,7 +3770,7 @@ index 6b638e9..84a1709 100644
          else:
              comm = get_parallel().tp_group.ca_comm if self.tp_size > 1 else None
              if (
-@@ -1359,6 +1433,55 @@ class MuseSparkTextForCausalLM(nn.Module):
+@@ -1359,6 +1438,55 @@ class MuseSparkTextForCausalLM(nn.Module):
      def get_layers(self):
          return self.model.language_model.layers
  

@@ -1,4 +1,4 @@
-<!-- Draft, 2026-11-16, for patch md5 047ddc3bebe3e41e4b6b57b5e1781580 (serving/m0e_v2g_20261116/patch.diff, base SGLang
+<!-- Draft, 2026-11-16, for patch md5 b74ab50871dffaa5ac1d7f9aef3d05f4 (serving/m0e_v2g_20261116/patch.diff, base SGLang
 297e54fd = v0.5.23). Not submitted. Not part of the patch. -->
 
 ## Motivation
@@ -117,12 +117,18 @@ here. They change the schedule and the FP32 grouping, never which work is done.
   `bf16_gemm_dispatch`; the gathers copy bytes, so all ranks hold identical tensors. Differences from stock are of the
   kind stock already has between batch shapes: the BF16 order of the cross-rank expert sum (NCCL picks it for the
   all-reduce too), and cuBLAS's choice of algorithm for T/8 rows instead of T (with PyTorch's default reduced-precision
-  BF16 reduction, cuBLAS may pick split-K with BF16 partial sums for some row counts). The shard GEMMs disallow cuBLAS's
-  reduced-precision reduction (`_row_shard_gemm` sets PyTorch's flag around the call and restores it), so a row's
-  projection does not depend on the shard's row count; measured bit-identical to the replicated GEMM at all 25 sizes on
-  an RTX 5070 Ti (sm_120), also under CUDA-graph capture and replay.
+  BF16 reduction, cuBLAS may pick split-K with BF16 partial sums for some row counts). Where the shard GEMMs reach
+  cuBLAS, they disallow its reduced-precision reduction: `_row_shard_gemm` saves PyTorch's two-field BF16 policy
+  (reduced precision, split-K), runs the GEMM with (False, the caller's split-K) and restores both fields exactly, also
+  after an exception. The shard's reductions are then in FP32, as the replicated GEMM's are; measured bit-identical to
+  the replicated GEMM at all 25 sizes on an RTX 5070 Ti (sm_120), also under CUDA-graph capture and replay. Split-K
+  with FP32 reductions stays allowed, so another GPU may differ from the replicated rows by FP32 summation order, at
+  full precision. On Blackwell the shard GEMMs take the CuTe-DSL route at T/8 rows, as upstream's SP prefill does; the
+  PyTorch flag does not reach those kernels. NCCL may also choose another algorithm for the reduce-scatter than for
+  stock's all-reduce, which changes the expert sum's BF16 order the way stock's own size-dependent choices do.
 - **Gate:** `forward_mode == EXTEND`, at least 4,096 tokens, BF16, TP > 1 with expert TP 1, a pooler present, no SP, not
-  under `torch.compile`; read only from values every rank shares. Below 4,096 tokens the expert reduction stays on the
+  under `torch.compile`; read only from values every rank shares. Unlike the fused experts (CUDA SM90 only), this path
+  runs on every non-CPU device. Below 4,096 tokens the expert reduction stays on the
   custom all-reduce or stock's NCCL all-reduce. Under the breakable prefill graph the choice is fixed per captured
   bucket; the three collectives are captured as graph nodes through `GroupCoordinator`, where stock's all-reduce is.
 - **Memory:** at most 64 MiB of shard buffers at 16,384 tokens (measured graph pool: +16 MiB on a local GPU).
