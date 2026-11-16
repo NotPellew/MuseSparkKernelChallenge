@@ -512,3 +512,15 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - Why (CLAIMED, consistent with v2f's own planning data): decode once fires only for experts with at least 2,048 routes per pass. On the real router (R) and on uniform routing no expert reaches that, so on the judge's real routing v2f runs essentially as v2e. The 0.90x first-turn TTFT was not a sign of S-like skew.
 - Lesson: before building a skew-specific lever, measure the real routing distribution (routes per expert per pass) on the real model, or at least estimate it with real router weights. R predicted "no hot experts" correctly here.
 - Final standing: v2e's scored run of 1.1705x is our best (the leaderboard is private until the end).
+
+## 2026-11-16: v2g (v2e + L2, token-sharded pooler/unpooler in prefill): judge check 1.235x at c16 (+6.8 % over v2e)
+
+- MEASURED (`serving/m0e_v2g_20261116/check_dec1e8f94b8f4db1_20261116T233104Z.json`, md5 047ddc3b, the pre-fix version):
+  - at_stock_point 1.235 (v2e 1.156); tok/s/GPU 1.249x;
+  - first-turn TTFT 0.82x (v2e 0.90x); later turns 0.91x;
+  - agreement passed (prefill KL 0.059, top-1 0.83);
+  - memory -0.8 GB; token capacity 1,951,265 (-1.2 % vs v2e, still above stock);
+  - prefill graph memory +0.33 GB;
+  - `[row-shard]` on at 25 sizes, TP8, all ranks.
+- L2 works on the real node. The 8-rank reduce-scatter / all-gather cost is clearly below the GEMM saving, in line with Opus's CLAIMED +5.5 % score, and the c16 gain is larger.
+- Only r1 (b74ab508; the same numerics, plus a complete restore of PyTorch's two-field reduction policy) can be scored. Its own check is eaba435e.
