@@ -1,0 +1,41 @@
+{
+ "results": [
+  [
+   "T7 setup: a full random 32-expert SC6 layer, banks verified against the checkpoint",
+   true,
+   "{'mismatch': None, 'prmt': True, 'sc6': True}"
+  ],
+  [
+   "T7 run_regrouped(min_routes=1) on iso1024 (every expert decoded once, real decoder, GEMMs and finalize) within v2d's block bounds against selftest._reference, all 32 experts; no kernel launch",
+   false,
+   "{'max_bias': 4936.288007025889, 'max_excess': 0.5071603876187862, 'worst_expert': 15, 'launches': 0}"
+  ],
+  [
+   "T7 run_regrouped(min_routes=1) on the mixed batch (0-3 local routes per token) against selftest._reference: mixed_statistic below MIXED_BOUND (0.0625)",
+   false,
+   "{'statistic': 0.5583998363329471}"
+  ],
+  [
+   "T7 S-set: run_regrouped(min_routes=1) on S's counts at T = 8192 (L59.r0's expert order, largest 5530, 15 experts routed; every one decoded once, real decoder, GEMMs and finalize) against selftest._reference: mixed_statistic below MIXED_BOUND (0.0625); no kernel launch",
+   false,
+   "{'statistic': 0.47925305204928675, 'launches': 0, 'seconds': 2.0}"
+  ],
+  [
+   "T7 S-set: run_regrouped(min_routes=1) on S's counts at T = 16384 (L38.r1's expert order, largest 11059, 16 experts routed; every one decoded once, real decoder, GEMMs and finalize) against selftest._reference: mixed_statistic below MIXED_BOUND (0.0625); no kernel launch",
+   false,
+   "{'statistic': 0.4434528429156116, 'launches': 0, 'seconds': 3.7}"
+  ],
+  [
+   "T7 selftest.check_decode passes on the layer (experts 0 and 31, both banks, bit for bit)",
+   true,
+   "decode:exact"
+  ]
+ ],
+ "local_config": {
+  "BLOCK_N": 64,
+  "BLOCK_K": 64,
+  "GROUP_M": 8,
+  "num_warps": 4,
+  "num_stages": 2
+ }
+}

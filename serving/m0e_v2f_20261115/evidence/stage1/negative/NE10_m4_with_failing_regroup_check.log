@@ -1,0 +1,34 @@
+gpurun: waiting for the shared GPU lock (/var/tmp/thalvi-gpu.lock), held by: thalvi-481 real app vulkan 2026-11-16T11:19:03+01:00 ~2GB 
+gpurun: got the shared GPU lock after 340s
+WARNING sglang.srt.layers.moe.muse_spark_wgs.admission: [fast-moe] experts@64: large calls keep the chunk loop (regroup check: AdmissionRejected: regrouped routes vs the chunk loop: worst row error 0.000489 of its route weight (bound 0.0))
+INFO sglang.srt.layers.moe.muse_spark_wgs.admission: [fast-moe] experts@64: fast path, prmt=1 sc6=1, build 0.0s, repack+verify 0.86s, checks 1.66s, norm:stub empty:0 t1024:b0/e0 t32:b0/e0 mixed:0 regroup:off decode:exact decode:0
+INFO sglang.srt.layers.moe.muse_spark_wgs.admission: [fast-moe] experts@64: fast path, prmt=1 sc6=1, build 0.0s, repack+verify 0.78s, checks 0.60s, norm:stub empty:0 t1024:b0/e0 t32:b0/e0
+INFO sglang.srt.layers.moe.muse_spark_wgs.admission: [fast-moe] experts@64: fast path, prmt=1 sc6=1, build 0.0s, repack+verify 0.78s, checks 0.61s, norm:stub empty:0 t1024:b0/e0 t32:b0/e0
+INFO sglang.srt.layers.moe.muse_spark_wgs.admission: [fast-moe] experts@64: fast path, prmt=1 sc6=1, build 0.0s, repack+verify 0.79s, checks 0.61s, norm:stub empty:0 t1024:b0/e0 t32:b0/e0
+{
+ "fast_layers": 4,
+ "allocated_delta": 71428608,
+ "allocated_delta_mib": 68.12,
+ "tensor_arithmetic_delta": 70313504,
+ "tensor_arithmetic_delta_mib": 67.06,
+ "reserved_minus_allocated_mib": 17.85,
+ "inactive_split_mib": 17.85,
+ "free_drop_mib": 88.0,
+ "regroup_check": [
+  "failed"
+ ],
+ "regroup_failed": [
+  "AdmissionRejected: regrouped routes vs the chunk loop: worst row error 0.000489 of its route weight (bound 0.0)"
+ ],
+ "decode_check": [
+  "passed"
+ ],
+ "decode_once_failed": [],
+ "decode_once_statistic_vs_standin": [
+  1.4482843507670333
+ ],
+ "expect": "v2f",
+ "prewarm_blas": true,
+ "pass": false
+}
+REPLAY v2f prewarm_blas=True FAIL: 4/4 fast, reserved-allocated 17.8 MiB, allocated delta 68.12 MiB (tensor arithmetic 67.06 MiB)

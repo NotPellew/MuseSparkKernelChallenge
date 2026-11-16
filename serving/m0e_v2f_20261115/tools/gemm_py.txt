@@ -1,0 +1,233 @@
+"""The BF16 expert GEMMs of the experts a large call decodes once (runner._decode_once), with the WGS kernel's epilogue.
+
+Weights come from decode.decode_experts (exact NVFP4 values as BF16, global scale not applied), activations are BF16,
+the accumulator FP32. The epilogue repeats the WGS kernel's operations in its order (wgs_epi_tile in
+csrc/wgs_pipeline.cuh, in true units): stock Marlin's first rounding of a completed GEMM output sfr(v) (BF16, or the
+2^-14 grid below 2^-7, round half to even), then x the BF16 global scale rounded to BF16;
+  gate/up:  g = bf16(sfr(acc_gate) x gs), u = bf16(sfr(acc_up) x gs) (gs: the gate column, for both halves, as
+            stock), out = bf16(g / (1 + exp(-g)) x u);
+  down:     y = bf16(sfr(acc) x gs), out = y x bf16(1 + w') in FP32, the row the kernel leaves in ybuf.
+What differs from the WGS rows: the order of the FP32 partial sums, and exp / division (Triton's against the kernel's
+__expf / __fdividef). One program per (row tile, column tile); each row tile belongs to one expert of the group.
+"""
+
+from __future__ import annotations
+
+import torch
+import triton
+import triton.language as tl
+
+# Tile configurations (the ones measured on the H200 for these shapes); GROUP_M row tiles of an expert take the same
+# weight tile one after another, so it is read from HBM once and then from L2.
+GATE_UP_CONFIG = {
+    "BLOCK_N": 128,
+    "BLOCK_K": 64,
+    "GROUP_M": 8,
+    "num_warps": 8,
+    "num_stages": 4,
+}
+DOWN_CONFIG = {
+    "BLOCK_N": 256,
+    "BLOCK_K": 64,
+    "GROUP_M": 8,
+    "num_warps": 8,
+    "num_stages": 3,
+}
+
+
+@triton.jit
+def _first_round(v):
+    """Stock's first rounding in true units: BF16, or the 2^-14 grid below 2^-7, rounded to the nearest integer with
+    ties to even and the sign of zero kept (PTX cvt.rni.f32.f32, what the kernel's rintf compiles to)."""
+    n = tl.inline_asm_elementwise(
+        "cvt.rni.f32.f32 $0, $1;",
+        "=f,f",
+        [v * 16384.0],
+        dtype=tl.float32,
+        is_pure=True,
+        pack=1,
+    )
+    return tl.where(
+        tl.abs(v) < 0.0078125, n * 0.00006103515625, v.to(tl.bfloat16).to(tl.float32)
+    )
+
+
+@triton.jit
+def _expert_gemm_kernel(
+    a_ptr,
+    rows_ptr,
+    w_ptr,
+    slot_ptr,
+    expert_ptr,
+    gs_ptr,
+    norm_ptr,
+    out_ptr,
+    num_m,
+    slot_base,
+    K: tl.constexpr,
+    N: tl.constexpr,
+    GATED: tl.constexpr,
+    BLOCK_M: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+    BLOCK_K: tl.constexpr,
+    GROUP_M: tl.constexpr,
+):
+    pid = tl.program_id(0)
+    width = GROUP_M * (N // BLOCK_N)
+    first_m = (pid // width) * GROUP_M
+    size_m = tl.minimum(num_m - first_m, GROUP_M)
+    pid_m = first_m + (pid % width) % size_m
+    pid_n = (pid % width) // size_m
+    slot = (tl.load(slot_ptr + pid_m) - slot_base).to(tl.int64)
+    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    offs_k = tl.arange(0, BLOCK_K)
+    if GATED:
+        arow = tl.load(rows_ptr + offs_m).to(tl.int64)
+        w_rows = 2 * N
+    else:
+        arow = offs_m.to(tl.int64)
+        w_rows = N
+    a_ptrs = a_ptr + arow[:, None] * K + offs_k[None, :]
+    w_ptrs = (
+        w_ptr + slot * w_rows * K + offs_n.to(tl.int64)[:, None] * K + offs_k[None, :]
+    )
+    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    if GATED:
+        acc_up = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    for _ in range(0, K, BLOCK_K):
+        a = tl.load(a_ptrs)
+        acc = tl.dot(a, tl.trans(tl.load(w_ptrs)), acc)
+        if GATED:
+            acc_up = tl.dot(a, tl.trans(tl.load(w_ptrs + N * K)), acc_up)
+        a_ptrs += BLOCK_K
+        w_ptrs += BLOCK_K
+    gs = tl.load(gs_ptr + tl.load(expert_ptr + pid_m))
+    dst = out_ptr + offs_m.to(tl.int64)[:, None] * N + offs_n[None, :]
+    if GATED:
+        gate = (_first_round(acc) * gs).to(tl.bfloat16).to(tl.float32)
+        up = (_first_round(acc_up) * gs).to(tl.bfloat16).to(tl.float32)
+        tl.store(dst, (gate / (1.0 + tl.exp(-gate)) * up).to(tl.bfloat16))
+    else:
+        y = (_first_round(acc) * gs).to(tl.bfloat16).to(tl.float32)
+        gain = (1.0 + tl.load(norm_ptr + offs_n).to(tl.float32)).to(tl.bfloat16)
+        tl.store(dst, y * gain.to(tl.float32)[None, :])
+
+
+def _launch(
+    a,
+    rows,
+    w,
+    tile_slot,
+    tile_expert,
+    gs,
+    norm,
+    out,
+    *,
+    slot_base,
+    block_m,
+    gated,
+    config,
+) -> None:
+    n = out.shape[1]
+    k = a.shape[1]
+    num_m = tile_slot.numel()
+    if not (
+        out.shape[0] == num_m * block_m
+        and a.dtype == torch.bfloat16
+        and w.dtype == torch.bfloat16
+        and a.is_contiguous()
+        and w.is_contiguous()
+        and out.is_contiguous()
+        and w.shape[2] == k
+        and w.shape[1] == (2 * n if gated else n)
+        and n % config["BLOCK_N"] == 0
+        and k % config["BLOCK_K"] == 0
+    ):
+        raise RuntimeError(
+            f"expert GEMM: want whole {block_m}-row tiles of bf16 rows [*, {k}] and weights [*, "
+            f"{2 * n if gated else n}, {k}]; got {tuple(a.shape)}, {tuple(w.shape)}, {tuple(out.shape)}, {num_m} tiles"
+        )
+    if num_m == 0:
+        return
+    _expert_gemm_kernel[(num_m * (n // config["BLOCK_N"]),)](
+        a,
+        rows,
+        w,
+        tile_slot,
+        tile_expert,
+        gs,
+        norm,
+        out,
+        num_m,
+        slot_base,
+        K=k,
+        N=n,
+        GATED=gated,
+        BLOCK_M=block_m,
+        BLOCK_N=config["BLOCK_N"],
+        BLOCK_K=config["BLOCK_K"],
+        GROUP_M=config["GROUP_M"],
+        num_warps=config["num_warps"],
+        num_stages=config["num_stages"],
+    )
+
+
+def gate_up_silu(
+    x: torch.Tensor,
+    rows: torch.Tensor,
+    w: torch.Tensor,
+    tile_slot: torch.Tensor,
+    tile_expert: torch.Tensor,
+    gs: torch.Tensor,
+    *,
+    out: torch.Tensor,
+    slot_base: int,
+    block_m: int,
+) -> None:
+    """out[r] = bf16(silu(g) x u) for the rows x[rows[r]]: gate/up weights w[tile_slot[r // block_m] - slot_base]
+    (BF16 [slots, 2 N, K], gate rows then up rows), global scale gs[tile_expert[r // block_m]] (FP32 [local experts])."""
+    _launch(
+        x,
+        rows,
+        w,
+        tile_slot,
+        tile_expert,
+        gs,
+        gs,
+        out,
+        slot_base=slot_base,
+        block_m=block_m,
+        gated=True,
+        config=GATE_UP_CONFIG,
+    )
+
+
+def down_gain(
+    a: torch.Tensor,
+    w: torch.Tensor,
+    tile_slot: torch.Tensor,
+    tile_expert: torch.Tensor,
+    gs: torch.Tensor,
+    norm_weight: torch.Tensor,
+    *,
+    out: torch.Tensor,
+    slot_base: int,
+    block_m: int,
+) -> None:
+    """out[r] = bf16(sfr(a[r] . w) x gs) x bf16(1 + w') in FP32 (the down output times the norm gain, as ybuf holds it):
+    down weights w[tile_slot[r // block_m] - slot_base] (BF16 [slots, N, K]), gs[tile_expert[r // block_m]]."""
+    _launch(
+        a,
+        a,
+        w,
+        tile_slot,
+        tile_expert,
+        gs,
+        norm_weight,
+        out,
+        slot_base=slot_base,
+        block_m=block_m,
+        gated=False,
+        config=DOWN_CONFIG,
+    )

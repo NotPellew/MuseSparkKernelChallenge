@@ -1,0 +1,29 @@
+{
+ "results": [
+  [
+   "T5 a real BreakableCUDAGraphCapture of [op -> fast layer's node -> stock layer's node -> op] at 8192 tokens: 3 segments, 2 breaks, 2 barriers, no launch in the capture pass",
+   true,
+   "{'segments': 3, 'breaks': 2, 'barriers': 2}"
+  ],
+  [
+   "T5 replays with fresh inputs (3 alternating sets, 6 replays) are bit-identical to the eager forward on the same inputs; the regrouped node launched whole 64-token jobs only",
+   true,
+   "[True, True, True, True, True, True]"
+  ],
+  [
+   "T5 the three input sets give different outputs (the replays read the fresh inputs)",
+   true,
+   ""
+  ],
+  [
+   "T5 a non-breakable capture (torch.cuda.graph, is_capture_mode) at the threshold takes the chunk-loop path, not the node",
+   true,
+   "['loop']"
+  ],
+  [
+   "T5 selftest.regroup_statistic returns a float (the real Triton finalize against the stand-in's chunk loop), below half of REGROUP_BOUND; check_regroup passes",
+   true,
+   "{'statistic': 0.0004893083498698135, 'bound': 0.0625, 'text': 'regroup:0.00049'}"
+  ]
+ ]
+}
