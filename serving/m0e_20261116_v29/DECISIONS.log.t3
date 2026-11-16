@@ -1,0 +1,22 @@
+# Owner decisions for the v29 job, recorded outside the seal (T3's log; PREREG_m0e.md section 0 carries the rules sealed).
+2026-11-16T10:00Z (T3): v28 ran (25.3 GPU-min): Part B PASS, the extension FAIL only on N3 ybuf_skip at 16,384 (16 of 16), SPEED INVALID (the power cap). The builder's analysis (serving/m0e_20261116_v28/ANALYSIS_n3_ybuf_skip.md) found class (a), a harness plant without effect. Fable's stop-rule call serving/m0e_v2e_20261114/DECISION_fable_stoprule.md (md5 fb6caef2) set the harness rules; v2e's scored run b304bc73 passed at 1.1705x and Yannic keeps it. New job v29 = v28 + the repairs H1-H8 and section 6.3 + the L / H row, for v2f; dry-run against v2e as a stand-in until v2f freezes; v2f's new rules per its DECISION_fable.md H200 plan.
+2026-11-16 (Yannic via the builder's question): keep cap 60 (v28's stop plan, windows and the 59.0 GPU-min worst case); the PREREG states that Fable's cap 50 is replaced, and why.
+2026-11-16T10:35Z (T3): v2f frozen: patch 8c6df265b37694a37d33a1cb352248d0 (209,676 B), packet MD5SUMS 424c919e; stage 1 27/27 suites, 45/45 negative controls; two reviews (Sol, a fresh Opus) running; T3 records STAGE 1 after them. Re-pin v29 to it; the start runs under Yannic's existing GO for v2f after Sol's QA of the seal.
+2026-11-16T11:25Z (builder): the dry run ran on the v2f tree from 8c6df265, not on v2e (v2e has no H or D arm); v2f froze at that md5, so the runner's v2e_dryrun_local runs on the frozen bytes.
+2026-11-16T11:25Z (builder): the dry run found four harness errors of mine, all fixed before the seal:
+  - K2 demanded H's hot path on all-local routing, which Fable's K2 does not; it is now report only (v2f's R8).
+  - Q-N5's check_decode was called on the loaded layer, which no longer holds the checkpoint tensors; it now gets the item's own.
+  - The synthetic slices gave gate/up and down one global scale, so gs2_gate_up had no effect; they now differ, as on real weights.
+  - A split pass's dropped hot choice made H's record look malformed; "idle" is now defined by the kernel calls, Fable's Q-S1 wording.
+2026-11-16T11:25Z (builder): the mutation test then found gaps, now closed:
+  - A plant's arm was never checked.
+  - `breaks: True` passed as 1.
+  - L's plan was never checked.
+  - H's and D's launches and hot sets were only loosely checked; they are now exact one-pass paths. These rules were checked against the real v2f planning code in the dry run's records: 66 num and 384 timing checks matched.
+  - The final mutation test: 20,362 mutants, 0 false PASS, 0 false GO, 0 crashes.
+2026-11-16T11:25Z (builder): v28's S3 is not a v2f rule, so in v29 speed reads no per-item num record. v28's SOLD4-SOLD7 rows leave SPEED GO (fixtures V9-V12); the extension still reads FAIL / INCOMPLETE. The runner's two controls on v26 / v27's extension scorers are dropped: those fixtures belong to v28's layout. Their cases are V1-V12; their fail-first evidence is v27's and v28's sealed runs.
+2026-11-16T11:25Z (builder): v2f's DECISION 4.1 harness items (a per-case stock record, a rate-based stock budget, later stages failing per case) are not built. v28 measured the stock stage at 64 s of its 240 s, and a missing case gives INCOMPLETE, never a false verdict, so under the 11-13 review gates they do not block.
+2026-11-16T11:25Z (builder): Q-S0 gates (v2e's own speed has no verdict: v28 INVALID); Q-N6 is report only (v2e's N1 / N2 passed in v28); v2e's three plants on G gate (H6). The optional 1,410 MHz block is not built.
+2026-11-16T13:40Z (builder): runner final1 (11:28:57-12:21:51 UTC) passed 69 of 70. v2_stage1 failed because my mirror lacked v2f's cross-compile helper problems/prefill_layer/tests/xcompile.py; the mirror now copies it, and the proof dependencies pin it (md5 12f11258). Runner final2 (12:42:14-13:37:47 UTC): V29_SUITES PASS (70 of 70); the mirror equals the packet.
+2026-11-16T13:40Z (builder): the first seal attempt was refused because the sync list lacked tests/v28_ybuf_cases.json. One line was added (a declared hand change, with SESSION_DIFF section 29). The four files that now differ from final2's bytes (SYNC_FILES.txt, SESSION_DIFF.md, seal_v29.py, v28_to_v29.diff) are read by no runner suite except syntax / ruff, which were re-run on the final bytes: PASS. No third full run.
+2026-11-16T13:39:22Z (builder): sealed: PREREG 8b207d72a31f65cb6ce72000ba87edf4, PINS 7f8fe58a825667fe78505519ebdd8667, MD5SUMS 138c89d6577e3ca18288448309f3a92a; seal negative control 27/27; v2f STAGE 1 PASS recorded (read by the seal).
