@@ -472,3 +472,17 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - Routing signal for v2f (Fable v2e §8): a first-turn TTFT of 0.90x falls in the 0.85-0.92 band, i.e. skewed routing, where "decode once" for hot experts should help (+5-8 % CLAIMED).
 - The judge-kept log now shows the fast-layer summary (the v2e line works). v2d's 0.60 realized c1 factor was not caused by fallbacks: 60/60 layers are fast on every rank.
 - Same window: the third H200 start (v27) gave stage 2b PASS and Part B PASS, but the extension was INCOMPLETE (its stock stage hit the 240 s cap), so no microbench speed yet. Two earlier spot starts were lost to orderly guest poweroffs (cause not established; likely preemption).
+
+## 2026-11-16: v2e H200 (v28): STAGE 3 FAIL on one planted defect; first measured regrouping speed
+
+- MEASURED (`h200/results/m0e_20261116T090449Z/raw_results/50_v2e/`, 25.3 GPU-min, v28 job):
+  - Part B PASS;
+  - the extension FAILed only on N3 `ybuf_skip` at T=16,384: the planted skipped-copy defect moved the output by about 3e-4, about the loop's own distance to stock, so it was "not caught". It was caught at 8,192;
+  - every real correctness rule passed: numerics vs stock N1/N2/N4/N5, graph replay B1/B2, soak K1/K2, memory M1.
+- SPEED is INVALID: the H200 power-capped during timing (sm clock 1,470-1,980 MHz, sw_power_cap in about 75 % of samples). Interleaved medians at T=16,384, v2d loop vs v2e regroup:
+  - uniform routing 11.59 vs 6.90 ms (1.68x);
+  - real router weights on proxy activations 10.71 vs 7.02 ms (1.53x);
+  - board-like skew 7.79 vs 8.56 ms (0.91x, regroup SLOWER).
+- Lesson: regrouping wins unless a few experts are very hot. There, hot experts are re-decoded once per 64-row job, which is the case v2f's "decode once" targets.
+- Lesson (harness): the stock Marlin JIT build takes 213 s on the H200. A timed stage must never include a first-call JIT compile. v28's warm-up stages fixed that.
+- The power cap appears in standalone MoE microbenchmarks too, so timing gates need either clock-locked runs below the cap or ratio rules that tolerate a common throttle.
