@@ -486,3 +486,11 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - Lesson: regrouping wins unless a few experts are very hot. There, hot experts are re-decoded once per 64-row job, which is the case v2f's "decode once" targets.
 - Lesson (harness): the stock Marlin JIT build takes 213 s on the H200. A timed stage must never include a first-call JIT compile. v28's warm-up stages fixed that.
 - The power cap appears in standalone MoE microbenchmarks too, so timing gates need either clock-locked runs below the cap or ratio rules that tolerate a common throttle.
+
+## 2026-11-16: v2e scored run b304bc73: PASSED, 1.1705x (v2d 1.1251x, +4.0 %)
+
+- MEASURED (`serving/m0e_v2e_20261114/scored_run_b304bc7313624747_20261116T095651Z.json`): per load c1 1.198, c4 1.1553, c16 1.1738, c32 1.1552 (v2d 1.162 / 1.1242 / 1.1171 / 1.0978); no load excluded.
+- Correctness and later-turn agreement passed at every load. Memory 0.9 GB under stock. 60 of 60 layers fast on every rank.
+- The regrouped prefill MoE lifted every load. Most at c16/c32 (+5 %), where the first-turn prefill is the largest share of the wall, as the headroom round predicted. Yet even c1 rose 3 %.
+- Stage status of eaeb7407: stage 1 PASS; stage 2b PASS; stage 3 FAIL as written (a no-op harness plant at 16K, class (a), not a v2e defect); probe check stage-4 conditions pass. The scored run went in with Yannic's OK, treating Part B as stage 3.
+- The serving leaderboard is private until the track is over, so we can't see our rank.
