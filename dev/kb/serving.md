@@ -459,3 +459,16 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - Open design choice for lever 1: a dequant-to-BF16-scratch grouped GEMM (measured fast; scratch shrinks KV; rounding differs from Marlin) vs extending WGS with large-M row reuse (same banks and rounding; speed unmeasured). Goes to Fable 5.2 if Yannic starts the round.
 - Decode-side levers are each about 2 % or less (CLAIMED): router contraction, draft metadata, dense tactics, small-T MoE. Opus's L2 (token-sharded pooler/unpooler in prefill, +5.5 % CLAIMED) can only be tested on 8 GPUs.
 - Patch limit is 400 KB, not 720 KB (KB §2 corrected).
+
+## 2026-11-15: v2e probe check 8b42cf39 (stage 3 waived): c16 1.156x, first-turn TTFT 0.90x stock
+
+- MEASURED (`serving/m0e_v2e_20261114/probe_check_8b42cf39f9df41f2_20261115T154617Z.json`, ran 15:08-15:25Z):
+  - at_stock_point 1.156; tok/s/GPU 1.162x (14,354.7 vs 12,419.4); per-user e2e 1.153x;
+  - TTFT first p90 0.90x (74.8 vs 83.2 s), later 0.88x;
+  - agreement passed (prefill KL 0.049, top-1 0.82; v2d 0.055 / 0.84);
+  - memory -0.9 GB vs stock; token capacity 1,975,006;
+  - the new summary line on all 8 ranks: 60 of 60 layers fast, regroup on.
+- Against v2d's check (1.119, another node): about +3.3 % at c16. Every STAGES.md stage-4 condition passes, but it misses Fable's C1 bar (1.16) by 0.004. Recorded as PROBE CHECK FAIL (C1 only); it is a probe, not a stage 4 pass.
+- Routing signal for v2f (Fable v2e §8): a first-turn TTFT of 0.90x falls in the 0.85-0.92 band, i.e. skewed routing, where "decode once" for hot experts should help (+5-8 % CLAIMED).
+- The judge-kept log now shows the fast-layer summary (the v2e line works). v2d's 0.60 realized c1 factor was not caused by fallbacks: 60/60 layers are fast on every rank.
+- Same window: the third H200 start (v27) gave stage 2b PASS and Part B PASS, but the extension was INCOMPLETE (its stock stage hit the 240 s cap), so no microbench speed yet. Two earlier spot starts were lost to orderly guest poweroffs (cause not established; likely preemption).
