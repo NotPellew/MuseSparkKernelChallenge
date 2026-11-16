@@ -1,0 +1,97 @@
+{
+ "device": "NVIDIA GeForce RTX 5070 Ti",
+ "cases": [
+  {
+   "gemm": "pooler",
+   "T": 4096,
+   "differ": 5986840,
+   "elements": 16777216,
+   "over_1ulp": 1401062,
+   "max_ulp": 30409,
+   "max_err_ratio": 1.416932189242307,
+   "rate": 0.3568434715270996
+  },
+  {
+   "gemm": "pooler",
+   "T": 8704,
+   "differ": 0,
+   "elements": 35651584,
+   "over_1ulp": 0,
+   "max_ulp": 0,
+   "max_err_ratio": 1.0,
+   "rate": 0.0
+  },
+  {
+   "gemm": "pooler",
+   "T": 16384,
+   "differ": 0,
+   "elements": 67108864,
+   "over_1ulp": 0,
+   "max_ulp": 0,
+   "max_err_ratio": 1.0,
+   "rate": 0.0
+  },
+  {
+   "gemm": "unpooler",
+   "T": 4096,
+   "differ": 12039447,
+   "elements": 33554432,
+   "over_1ulp": 2801188,
+   "max_ulp": 30397,
+   "max_err_ratio": 1.42491183241856,
+   "rate": 0.35880348086357117
+  },
+  {
+   "gemm": "unpooler",
+   "T": 8704,
+   "differ": 0,
+   "elements": 71303168,
+   "over_1ulp": 0,
+   "max_ulp": 0,
+   "max_err_ratio": 1.0,
+   "rate": 0.0
+  },
+  {
+   "gemm": "unpooler",
+   "T": 16384,
+   "differ": 0,
+   "elements": 134217728,
+   "over_1ulp": 0,
+   "max_ulp": 0,
+   "max_err_ratio": 1.0,
+   "rate": 0.0
+  }
+ ],
+ "results": [
+  [
+   "T3 pooler T = 4096: 8 shards against the replicated rows: 35.6843% of elements differ (max 30409 ulp; 1401062 over 1 ulp outside the 1e-3 x RMS band), shard error / replicated error vs FP64 at most 1.417",
+   false,
+   "{'differ': 5986840, 'elements': 16777216, 'over_1ulp': 1401062, 'max_ulp': 30409, 'max_err_ratio': 1.416932189242307}"
+  ],
+  [
+   "T3 pooler T = 8704: 8 shards against the replicated rows: 0.0000% of elements differ (max 0 ulp; 0 over 1 ulp outside the 1e-3 x RMS band), shard error / replicated error vs FP64 at most 1.000",
+   true,
+   "{'differ': 0, 'elements': 35651584, 'over_1ulp': 0, 'max_ulp': 0, 'max_err_ratio': 1.0}"
+  ],
+  [
+   "T3 pooler T = 16384: 8 shards against the replicated rows: 0.0000% of elements differ (max 0 ulp; 0 over 1 ulp outside the 1e-3 x RMS band), shard error / replicated error vs FP64 at most 1.000",
+   true,
+   "{'differ': 0, 'elements': 67108864, 'over_1ulp': 0, 'max_ulp': 0, 'max_err_ratio': 1.0}"
+  ],
+  [
+   "T3 unpooler T = 4096: 8 shards against the replicated rows: 35.8803% of elements differ (max 30397 ulp; 2801188 over 1 ulp outside the 1e-3 x RMS band), shard error / replicated error vs FP64 at most 1.425",
+   false,
+   "{'differ': 12039447, 'elements': 33554432, 'over_1ulp': 2801188, 'max_ulp': 30397, 'max_err_ratio': 1.42491183241856}"
+  ],
+  [
+   "T3 unpooler T = 8704: 8 shards against the replicated rows: 0.0000% of elements differ (max 0 ulp; 0 over 1 ulp outside the 1e-3 x RMS band), shard error / replicated error vs FP64 at most 1.000",
+   true,
+   "{'differ': 0, 'elements': 71303168, 'over_1ulp': 0, 'max_ulp': 0, 'max_err_ratio': 1.0}"
+  ],
+  [
+   "T3 unpooler T = 16384: 8 shards against the replicated rows: 0.0000% of elements differ (max 0 ulp; 0 over 1 ulp outside the 1e-3 x RMS band), shard error / replicated error vs FP64 at most 1.000",
+   true,
+   "{'differ': 0, 'elements': 134217728, 'over_1ulp': 0, 'max_ulp': 0, 'max_err_ratio': 1.0}"
+  ]
+ ]
+}

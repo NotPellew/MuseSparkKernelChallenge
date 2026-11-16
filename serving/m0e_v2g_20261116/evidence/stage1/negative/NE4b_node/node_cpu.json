@@ -1,0 +1,69 @@
+{
+ "results": [
+  [
+   "T4b the model's entry class imports with the patch (no import cycle)",
+   true,
+   ""
+  ],
+  [
+   "T4b breakable capture, admitted layer, 8192 tokens: one break with one barrier; the capture pass runs the stub (output zeroed, no body); the replay function runs the regrouped body into the captured output",
+   true,
+   "{'counts': (1, 1, 1, 1), 'during': []}"
+  ],
+  [
+   "T4b breakable capture, fallen back layer, 8192 tokens: one break with one barrier; the capture pass runs the stub (output zeroed, no body); the replay function runs the stock body into the captured output",
+   false,
+   "{'counts': (0, 0, 0, 0), 'during': ['stock']}"
+  ],
+  [
+   "T4b break counts equal for an admitted and a fallen-back layer",
+   false,
+   "{'admitted': (1, 1, 1, 1), 'fallen back': (0, 0, 0, 0)}"
+  ],
+  [
+   "T4b four experts layers at 16,384 tokens: the same 4 breaks and 4 barriers on a rank with all layers fast, all stock and mixed",
+   false,
+   "{'all fast': (4, 4), 'all stock': (0, 0), 'mixed': (2, 2)}"
+  ],
+  [
+   "T4b below the threshold, breakable capture: no break; the fast layer runs the chunk loop, the stock layer stock",
+   true,
+   "{'calls': ['loop'], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b ineligible layer, breakable capture: no break; the fast layer runs the chunk loop, the stock layer stock",
+   true,
+   "{'calls': ['loop'], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b non-breakable capture (is_capture_mode): no break; the fast layer runs the chunk loop, the stock layer stock",
+   true,
+   "{'calls': ['loop'], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b tc_piecewise capture: no break; the fast layer runs the chunk loop, the stock layer stock",
+   true,
+   "{'calls': ['loop'], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b plain eager forward: no break; the fast layer runs the regrouped body inline, the stock layer stock",
+   true,
+   "{'calls': [('regroup', 139639922880576)], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b breakable warm-up forward (flag set, no capture): no break; the fast layer runs the regrouped body inline, the stock layer stock",
+   true,
+   "{'calls': [('regroup', 139638312214592)], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b admission.log_summary writes exactly SUMMARY_FORMAT's line (DECISION 3.7's example text), its two off states, nothing without a prepared layer; the model's log_startup_summary passes regroup_min_tokens(8, 256) and logs nothing without an eligible experts layer",
+   true,
+   "['[fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on', '[fast-moe] 60 experts layers: 58 fast, 2 stock Marlin (reasons: repack: 2); calls of 8192 tokens or more regroup routes by expert: off (the load-time regroup check failed)', '[fast-moe] 2 experts layers: 0 fast, 2 stock Marlin (reasons: repack: 2); calls of 8192 tokens or more regroup routes by expert: off (no fast layer)', '[fast-moe] 60 experts layers: 60 fast, "
+  ],
+  [
+   "T4b the scheduler calls the model's optional log_startup_summary right after the post-capture KV sizing block (after init_all_cuda_graphs and post_capture_resize_kv_pool, once)",
+   true,
+   ""
+  ]
+ ]
+}
