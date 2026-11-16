@@ -499,3 +499,16 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - Why regrouping loses on the skew set (Fable §4.3): a hot expert with thousands of routes becomes many 64-row jobs, and each job re-decodes the same expert's weights. The loop's 384-token chunks already give large jobs on skew, so regrouping only adds launches. v2f's "decode once" removes exactly this.
 - REVISIT (Fable §5.6): a per-pass choice between loop and regrouping, by the pass's route-count distribution.
 - Harness lessons: a planted defect must WRITE wrong content (e.g. zeros) and record its own effect, and "no effect" is INVALID, never a pass. Never feed identical input twice in a row into reused memory when comparing. Speed ratios from interleaved arms stay valid under a common throttle; don't gate on a clock lock.
+
+## 2026-11-16: v2f ("decode once" for hot experts) judge check f8d6dc96: 1.163x at c16, +0.6 % over v2e: not scored
+
+- MEASURED (`serving/m0e_v2f_20261115/probe_check_f8d6dc96fbb84f95_20261116T144925Z.json`):
+  - at_stock_point 1.163 (v2e probe 1.156);
+  - first-turn TTFT 0.90x (the same as v2e);
+  - agreement passed (prefill KL 0.049, top-1 0.84);
+  - memory -0.9 GB, token capacity 1,974,875;
+  - 60/60 fast on all ranks, decode once on.
+- Under the 2 % bar Fable set for a scored run, so v2f was stopped: no H200 run; v30 was cancelled before its seal.
+- Why (CLAIMED, consistent with v2f's own planning data): decode once fires only for experts with at least 2,048 routes per pass. On the real router (R) and on uniform routing no expert reaches that, so on the judge's real routing v2f runs essentially as v2e. The 0.90x first-turn TTFT was not a sign of S-like skew.
+- Lesson: before building a skew-specific lever, measure the real routing distribution (routes per expert per pass) on the real model, or at least estimate it with real router weights. R predicted "no hot experts" correctly here.
+- Final standing: v2e's scored run of 1.1705x is our best (the leaderboard is private until the end).
