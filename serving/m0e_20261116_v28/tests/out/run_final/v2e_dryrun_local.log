@@ -1,0 +1,155 @@
+jit: rc 0 in 108.9 s
+jit_forced: rc 0 in 14.9 s
+stock: rc 0 in 23.2 s
+num: rc 0 in 27.4 s
+time_b1: rc 0 in 28.5 s
+time_b2: rc 0 in 28.2 s
+time_b3: rc 0 in 27.6 s
+nsys: rc 0 in 17.2 s
+V2E EXTENSION FAIL (exit 1); SPEED INVALID
+{
+ "stages": {
+  "jit": [
+   0,
+   108.9
+  ],
+  "jit_forced": [
+   0,
+   14.9
+  ],
+  "stock": [
+   0,
+   23.2
+  ],
+  "num": [
+   0,
+   27.4
+  ],
+  "time_b1": [
+   0,
+   28.5
+  ],
+  "time_b2": [
+   0,
+   28.2
+  ],
+  "time_b3": [
+   0,
+   27.6
+  ],
+  "nsys": [
+   0,
+   17.2
+  ]
+ },
+ "extension": "FAIL",
+ "extension_fail": [
+  "L59.r0 8192 U N3 pos_shift: d(G_defect, L) 1.273 < 25.0 x d(L, M) 1.623: not caught",
+  "L59.r0 8192 U N3 ybuf_skip: d(G_defect, L) 0.2221 < 25.0 x d(L, M) 1.623: not caught",
+  "L59.r0 8192 U N3 slot_swap: d(G_defect, L) 0.1776 < 25.0 x d(L, M) 1.623: not caught",
+  "L59.r0 8192 S N3 pos_shift: d(G_defect, L) 1.28 < 25.0 x d(L, M) 1.648: not caught",
+  "L59.r0 8192 S N3 ybuf_skip: d(G_defect, L) 0.1963 < 25.0 x d(L, M) 1.648: not caught",
+  "L59.r0 8192 S N3 slot_swap: d(G_defect, L) 0.2024 < 25.0 x d(L, M) 1.648: not caught",
+  "L59.r0 16384 U N3 pos_shift: d(G_defect, L) 1.27 < 25.0 x d(L, M) 1.627: not caught",
+  "L59.r0 16384 U N3 ybuf_skip: d(G_defect, L) 1.296e-05 < 25.0 x d(L, M) 1.627: not caught"
+ ],
+ "speed": "INVALID",
+ "speed_findings": {
+  "INCOMPLETE": [],
+  "INVALID": [
+   "time_b1: the P4 clock log is INVALID (SM clock not constant (202-2835 MHz); memory clock not constant (405-14001 MHz))",
+   "time_b2: the P4 clock log is INVALID (SM clock not constant (2265-2827 MHz); memory clock not constant (13801-14001 MHz))",
+   "time_b3: the P4 clock log is INVALID (SM clock not constant (802-2835 MHz))"
+  ]
+ },
+ "s": {
+  "753_U": 0.336547349197831,
+  "753_S": 0.40830680012973597,
+  "753_R": 0.3370914474433436,
+  "4096_U": 0.733416116931833,
+  "4096_S": 0.6095310228116899,
+  "4096_R": 0.7603340996857542,
+  "8192_U": 0.8309635731229897,
+  "8192_S": 0.6465715405632175,
+  "8192_R": 0.8351124364269782,
+  "16384_U": 0.8819657287261389,
+  "16384_S": 0.6615923997619672,
+  "16384_R": 0.871613838242883
+ },
+ "unexpected": [],
+ "nsys_tables": [
+  "stats_cuda_gpu_kern_sum.csv",
+  "stats_nvtx_sum.csv"
+ ],
+ "jit": {
+  "calls": [
+   {
+    "routes": "U",
+    "T": 753,
+    "route_s": 0.02,
+    "first_forward_s": 91.45,
+    "second_forward_s": 0.003
+   },
+   {
+    "routes": "R",
+    "T": 753,
+    "route_s": 0.11,
+    "first_forward_s": 0.0,
+    "second_forward_s": 0.002
+   },
+   {
+    "routes": "R",
+    "T": 16384,
+    "route_s": 0.56,
+    "first_forward_s": 0.02,
+    "second_forward_s": 0.021
+   }
+  ],
+  "jit": [
+   [
+    "moe_wna16_marlin",
+    85.64
+   ]
+  ],
+  "timed_load_jit": true,
+  "hook_s": 3.399
+ },
+ "jit_forced": {
+  "calls": [
+   {
+    "routes": "U",
+    "T": 8192,
+    "route_s": 0.12,
+    "first_forward_s": 1.69,
+    "second_forward_s": 0.011
+   }
+  ],
+  "jit": [
+   [
+    "moe_wna16_marlin",
+    0.0
+   ]
+  ],
+  "timed_load_jit": true,
+  "hook_s": 0.083
+ },
+ "stock_items": {
+  "L59.r0": {
+   "seconds": 6.17,
+   "phase_s": {
+    "routes": 1.005817174911499,
+    "m_cases": 1.6319520473480225,
+    "timing": 2.585697650909424
+   }
+  },
+  "L6.r3": {
+   "seconds": 3.37,
+   "phase_s": {
+    "routes": 0.8719561100006104,
+    "m_cases": 1.386758804321289,
+    "timing": 0.6017336845397949
+   }
+  }
+ }
+}
+V2E_DRYRUN_LOCAL OK: stages 8/8 exit 0, unexpected INVALID / INCOMPLETE findings 0; extension FAIL, speed INVALID (plumbing only: stand-in kernel)

@@ -1,0 +1,554 @@
+# v27 (m0e_20261114_v27) -> v28 (m0e_20261116_v28): v27 plus the stock-path JIT warm-up and the E-D fix, on the same patch eaeb74070b41fcbaa84061d684799290.
+# Each re-pinned and hand-changed file against v27's (its packet path read as v28's); every added file by md5.
+# REMOVED tools/prereg_v27_section0.md
+# REMOVED tools/repin_v27.py
+# REMOVED tools/run_tests_v27.sh
+# REMOVED tools/seal_v27.py
+# ADDED tools/prereg_v28_section0.md md5 5eba3683be2d49d8d3ca308fbe69a17e
+# ADDED tools/repin_v28.py md5 37d7ba624ac50d68a3e36ca7f7b30168
+# ADDED tools/run_tests_v28.sh md5 aa95b1939b17f6bd6aca1d47052b2ade
+# ADDED tools/seal_v28.py
+# CHANGED PREREG_m0e.md: section 0 (tools/prereg_v28_section0.md, md5 filled in) ahead of v27's text kept as written
+# CHANGED box/operator/SESSION_DIFF.md: title and section 28 (no session code change)
+# CHANGED box/run_m0e.sh: the jit and jit_forced stages before stock, their caps, SGLANG_JIT_CACHE_DIR=/tmp/v2e_jit for every extension stage
+# CHANGED box/v2e_probe.py: the jit stage (report only: the stock path's JIT builds, timed); load_jit calls recorded with their arguments
+# CHANGED box/v2e_score.py: E-D: S3 accepts an item's dispatch records only if num's layer record for it says fast (Fable's v27 call, section 8)
+# CHANGED tests/dryrun_flow.py: S1x: the jit stages before stock
+# CHANGED tests/fixtures_v2e_score.py: SOLD1-SOLD7 (Sol's v27 rows and the K / B item)
+# CHANGED tests/mutation_v2e_score.py: pair mutants: each item's layer flag / layer record / num record together with its digests
+# CHANGED tests/test_ext_section.py: the jit stages in T1 / T5 / T6, T7 (a hanging jit stage), the caps line read from the launcher
+# CHANGED tests/v2e_dryrun_local.py: the jit stages, one shared JIT cache, pinned containers (Yannic's CPU rule)
+--- v27/PREREG_m0e.md
++++ v28/PREREG_m0e.md
+@@ -1,2 +1,91 @@
++# PRE-REGISTRATION: M0e v28 box job, v27 plus the stock-path JIT warm-up and the E-D fix, on the v2e patch eaeb7407 on SGLang 297e54fd (made by tools/repin_v28.py from this template; NOT RUN)
++
++## 0. v28: what changes against v27 (this section governs; v27's pre-registration below governs everything else)
++
++**Why v28.** v27 (PREREG e0b2cd08, PINS 7647a186, MD5SUMS 65db7d58) ran on the H200 on 2026-11-14, 23:00:36-23:20:50 UTC
++(the third start; 20.2 GPU-min; `h200/results/m0e_20261114T203045Z/raw_results`, operator report
++`h200/results/m0e_ops_20261114T203045Z/ATTEMPT3_REPORT.md`): STAGE 2 PASS, Part B PASS, the memory part PASS, and the
++extension INCOMPLETE. Its stock stage hit its 240-s cap (exit 124), so every later extension process failed on the stock
++stage's missing outputs; SPEED INCOMPLETE; job exit 3. v28 repairs exactly that; v27 stays sealed and unused.
++
++**The cause (MEASURED).**
++- The stock record holds only the inputs written in its first 2.35 s: not one of the eight items finished. The stage
++  wrote T = 753's U routes (the timing blocks found them) and stalled in the first stock forward.
++- NVML (`raw_results/nvml_memory.csv`): from about 23:13:30 to the kill at 23:17:16 the GPU held a flat 3,007 MiB at 0 %
++  utilisation, for about 226 s: CPU work, not GPU work.
++- The stock path builds `sglang.kernels.jit`'s Marlin MoE GEMM (`moe_wna16_marlin`, nvcc, `load_jit`) on its first call.
++  On this PC (pinned to CPUs 6,7,14,15) v28's jit stage recorded exactly one build, `moe_wna16_marlin(bf16, is_ep=true,
++  no bias, ...)`, 87.4 s for sm_120, and the stock stage then took 25.7 s for both dry-run items (v27's dry run: 125-147 s).
++  The stock hook is not the cost: 0.014 s per layer on the H200 (v27's memory part, stock arm).
++- The cache works across processes in one container: stage 2b's first stock server spent 255.9 s in its first CUDA-graph
++  shape (the JIT builds), and the next server in the same container 0.9 s.
++
++**How long the build takes on the H200 (MEASURED inputs, derived estimate).** The patch's WGS module is the same kind of
++single-unit nvcc build, and both sides have timed it: the H200's warm-up built
++`sgl_muse_wgs_moe_738f2613_wgs_prmt_scales1_wgs_sc6_scales1_sm90a` in 55.7 s (60.0 and 62.7 s in earlier runs), and this
++PC, pinned, built the same module for sm_90a in 25.8 and 25.2 s. So the H200 VM compiles 2.18-2.46 times slower. This PC
++built `moe_wna16_marlin` for sm_90a (`override_jit_cuda_arch(9, 0)`, empty cache) in 108.5 and 104.3 s
++(`dev/research/v28_stock_jit_20261116/measure_compile.py`). **Estimate for the H200: 227-267 s**, consistent with the
++run's own lower bound (still building after 226 s).
++
++### 0.R The repair (`box/run_m0e.sh` section 4x, `box/v2e_probe.py` stage `jit`)
++
++- **Two report-only stages run before the stock stage**, each a fresh probe process in the stage 3 container under its own
++  cap:
++  - `jit` (the stock tree, `--kind stock`): the K / B item's real layer (L59.r0, from the extension's fetch), forwarded
++    with U routes at the smallest shape and with the real router's routes at the smallest and largest shapes (the stock
++    stage's paths);
++  - `jit_forced` (the patched tree, `--kind forced`): the same item forced to stock (num's B2 path), forwarded at B2's
++    first shape.
++- Every `load_jit` call is recorded with its arguments and seconds. No verdict reads these records. If they fail, the
++  stock stage builds under its own cap as in v27, so no verdict can pass that would otherwise fail.
++- **One JIT cache for every extension stage**: the launcher sets `SGLANG_JIT_CACHE_DIR=/tmp/v2e_jit` for each `docker exec`
++  of the extension. `/tmp` persists across them (MEASURED in v27's run: the timing blocks read the stock stage's files
++  there). The build key is the sources' content and the environment, not the tree's path. MEASURED locally:
++  `jit_forced` loaded the stock tree's build in 0.0 s, and num, whose B2 built again in v27's dry run, took 30.1 s, not
++  130 s.
++- **Caps:** `EXT_JIT=480` (1.8 x the estimate's upper end, 2.1 x the run's lower bound) and `EXT_JIT_FORCED=480` (a cache
++  hit takes about 15 s; the cap covers a full build should the cache ever miss, so that num would not build in its own
++  300 s). Every other cap is v27's: the stock stage keeps 240 s for its own work (25.7 s locally after the warm-up).
++- **The budget is v27's.** The stop plan, the deadlines, the stage windows, **Cap: 60 GPU-min** and the worst case of
++  **59.0 GPU-min** are unchanged: every extension step is still clipped to EXT_END (stage 3's STAGE_END - 180), and a
++  step left with less than 60 s is skipped.
++  - In v27's run, the extension's window was 1,064 s (Part B and the warm-up took 136 s) and the fetch with the stock
++    tree took 19 s.
++  - Expected use on the H200 (CLAIMED): about 19 + 300 (jit) + 20 (jit_forced) + 50 (stock) + 150 (num) + 3 x 100 (timing)
++    + 50 (nsys), about 890 s, within the window. Should the jit stage run near its cap, the timing blocks or nsys are cut,
++    which makes SPEED INCOMPLETE, never a verdict. Stage 3's extension rules need only the stages up to num.
++- Expected use of the whole job: about 25 to 30 GPU-min (CLAIMED: v27's 20.2 MEASURED, plus the extension's stages, which
++  now run).
++
++### 0.E The E-D fix (Fable's v27 design call, `serving/m0e_20261114_v27/DECISION_fable_v27.md` section 8)
++
++- **One precondition per item, shared by every reader of its records:** S3 (`dispatch_rule`) accepts an item's dispatch
++  records only if num's layer record for it says fast. That is the condition under which `reads_num` requires the item's
++  digests, so the read set and S3 cannot disagree about an item. The erratum E-D of v27 (`DECISIONS.log.t3`) is
++  therefore a rule of the sealed scorer here.
++- Sol's five rows (`REVIEW_v27_sol.md` B1) are fixtures SOLD1-SOLD5; SOLD6 is the same for the K / B item, SOLD7 for a
++  missing item record. Rows 4 and 5 read SPEED GO on v27's scorer and SPEED INCOMPLETE on v28's (the runner's fail-first
++  control `ff_v27_v2e_score_sold_controls`).
++- The mutation catalogue gains pair mutants for this coupling: every item's layer flag set false, its layer record
++  removed, or its whole num record removed, each together with all its digests (24 in all). None keeps EXTENSION PASS or
++  SPEED GO; on v27's scorer 16 of them read SPEED GO.
++- No further invariant is added.
++
++**Unchanged from v27:** the patch (v2e **eaeb74070b41fcbaa84061d684799290**; its STAGE 1 PASS is recorded in `serving/m0e_v2e_20261114/STAGES.log`),
++M1's bounds (446,595,635 and 335,880,934 B), B2's 2^-10, the items, the stages' rules, the memory part (E1 / E2) and
++every operator file.
++
++**The GO: none in this packet.** T3 reports Yannic's conditional GO for one start once v28 is sealed and Sol's light QA is
++clean; T3 records it and asks him again if the QA is not clean. Per T3's ruling, a further
++BLOCKING finding after Sol's re-check goes to Fable 5.2 (AGENTS.md "Review gates").
++
++**Local tests on this PC follow Yannic's CPU rule** (2026-11-14): pinned to CPUs 6,7,14,15 (`taskset`, `nice -n 19`,
++`ionice -c 3`; every container with `--cpuset-cpus=6,7,14,15 --cpu-shares=2`), one heavy job at a time.
++
++---
++
++## v27's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
+ # PRE-REGISTRATION: M0e v27 box job, v26 plus the fixes of Sol's v26 QA (B1-B4), on the v2e patch eaeb7407 on SGLang 297e54fd (made by tools/repin_v27.py from this template; NOT RUN)
+ 
+--- v27/box/operator/SESSION_DIFF.md
++++ v28/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v27 job (stage 2b, stage 3 with the v2e extension, then the report-only memory part; the one-build patch rebased onto SGLang 297e54fd, v2e patch (v2d 11cb23e8 + the large-call path); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v28 job (stage 2b, stage 3 with the v2e extension, then the report-only memory part; the one-build patch rebased onto SGLang 297e54fd, v2e patch (v2d 11cb23e8 + the large-call path); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -313,4 +313,14 @@
+ - The operator's `check_pins.sh` takes v27's three seal md5s from REPORT.md, as before.
+ 
++## 28. v28 (v27 plus the stock-path JIT warm-up and the E-D fix, 2026-11-16; NOT RUN)
++
++- **No session code change.** Every operator file is v27's bytes (packet path aside); the deadlines, the stop plan and the
++  budget are v27's (59.0 GPU-min worst case, cap 60). v27's operator prep is not used: a new prep is made for v28's sealed
++  bytes.
++- **The results dir gains** `50_v2e/jit/` and `50_v2e/jit_forced/` (report only: each JIT build and forward with its
++  seconds), fetched with the rest. The container's `/tmp/v2e_jit` (the extension's JIT cache) goes with the container at
++  cleanup, as `/tmp/v2e_work` does.
++- The operator's `check_pins.sh` takes v28's three seal md5s from REPORT.md, as before.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -344,5 +354,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14 and v16 to v27 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14 and v16 to v28 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v27/box/run_m0e.sh
++++ v28/box/run_m0e.sh
+@@ -582,5 +582,10 @@
+ # timing blocks (a 3 x 3 Latin square of arm orders, each inside its own P4 clock log, rp_lib.sh p4_start / p4_stop),
+ # then nsys (report only). Their work files (inputs, M outputs) live in the container's own /tmp/v2e_work.
+-EXT_FETCH=90 EXT_TREE=60 EXT_STOCK=240 EXT_NUM=300 EXT_TIME=200 EXT_NSYS=180 EXT_NSYS_STATS=90
++# v28 (PREREG section 0): in v27's run the stock stage spent its whole 240 s in the stock path's one-time JIT build
++# (sglang.kernels.jit's Marlin MoE GEMM, nvcc on first use: 0 % GPU, memory flat). Two report-only steps now make those
++# builds first, each under its own cap, into one JIT cache shared by every extension stage (SGLANG_JIT_CACHE_DIR=
++# /tmp/v2e_jit, in the container, which keeps /tmp across these docker exec calls): jit (the stock tree, as the stock
++# stage calls it) and jit_forced (the patched tree's forced-stock layer, as num's B2 calls it).
++EXT_FETCH=90 EXT_TREE=60 EXT_JIT=480 EXT_JIT_FORCED=480 EXT_STOCK=240 EXT_NUM=300 EXT_TIME=200 EXT_NSYS=180 EXT_NSYS_STATS=90
+ EXT_BLOCKS="b1:L,G,L2 b2:G,L2,L b3:L2,L,G"
+ xcap() {  # NOMINAL -> min(nominal, EXT_END - now - 30), 0 when < 60 s remain
+@@ -618,5 +623,5 @@
+   set +e
+   timeout --signal=KILL $(( cap + 25 )) "${EXEC[@]}" env PYTHONPATH="$t/python" RP_SCRATCH="$SCRATCH" RP_EXT_SCRATCH="$SCRATCH/ext" \
+-    V2E_WORK=/tmp/v2e_work timeout --signal=TERM --kill-after=15s "${cap}s" "${pre[@]}" python3 -u "$M0E/box/v2e_probe.py" "$@" \
++    V2E_WORK=/tmp/v2e_work SGLANG_JIT_CACHE_DIR=/tmp/v2e_jit timeout --signal=TERM --kill-after=15s "${cap}s" "${pre[@]}" python3 -u "$M0E/box/v2e_probe.py" "$@" \
+     --out "$DX/$name/run" --budget-s $(( cap - 30 )) > "$DX/$name/$name.log" 2>&1
+   rc=$?
+@@ -653,4 +658,6 @@
+   echo "[m0e] extension fetch: exit $rc, $(tail -1 "$DX/fetch/fetcher.log" 2>/dev/null | cut -c1-200)"
+   (( rc == 0 )) || { ext_not_run "the extension's fetch did not complete (exit $rc; 50_v2e/fetch/fetcher.log)"; return 0; }
++  ext_stage jit "$TREE/ext/stock" "$EXT_JIT" -- jit --kind stock          # v28: the stock path's JIT builds, report only
++  ext_stage jit_forced "$TREE" "$EXT_JIT_FORCED" -- jit --kind forced    # v28: B2's forced-stock path (a cache hit if shared)
+   ext_stage stock "$TREE/ext/stock" "$EXT_STOCK" -- stock
+   ext_stage num "$TREE" "$EXT_NUM" -- num
+--- v27/box/v2e_probe.py
++++ v28/box/v2e_probe.py
+@@ -1029,5 +1029,64 @@
+ 
+ 
+-STAGES = {"stock": stage_stock, "num": stage_num, "time": stage_time, "nsys": stage_nsys}
++def stage_jit(a, out: Path, res: dict) -> dict:
++    """v28 (PREREG section 0): the stock path's one-time JIT builds (sglang.kernels.jit: the Marlin MoE GEMM and its
++    helpers, built with nvcc on first use) in a process and cap of their own, BEFORE the stock stage. In v27's run they
++    took the stock stage's whole 240 s (0 % GPU, memory flat). The builds land in the extension's shared JIT cache
++    (SGLANG_JIT_CACHE_DIR, set by the launcher for every extension stage), where the later stages find them.
++    --kind stock: the K / B item's real layer on the stock tree, forwarded once per routing path the stock stage uses (U at
++    the smallest shape; the real router's routes at the smallest and largest); --kind forced: the same item forced to stock
++    on the patched tree (B2's path in num), forwarded at B2's first shape. Every load_jit call is recorded with its seconds.
++    REPORT ONLY: no verdict reads this record; a stage that finds the cache empty builds under its own cap."""
++    import torch
++
++    rp, tc, qc = common(res)
++    S = Scratch()
++    tag = special()[0]
++    it = next(i for i in items() if i["tag"] == tag)
++    res.update(item=tag, kind=a.kind, jit_cache_dir=os.environ.get("SGLANG_JIT_CACHE_DIR"), jit=[], calls=[], timed_load_jit=False)
++    try:   # diagnostics only: time every JIT build or cache load (the ops modules bind load_jit when first imported)
++        import sglang.kernels.jit.utils as jit_utils
++
++        orig = jit_utils.load_jit
++
++        def timed(*args, **kw):
++            t0 = time.time()
++            try:
++                return orig(*args, **kw)
++            finally:
++                res["jit"].append({"args": [str(x) for x in args], "cuda_files": [str(x) for x in (kw.get("cuda_files") or [])],
++                                   "seconds": round(time.time() - t0, 2),
++                                   "kwargs": {k: (v if isinstance(v, (bool, type(None))) else [list(map(str, x)) if isinstance(x, (tuple, list)) else str(x) for x in v])
++                                              for k, v in kw.items()}})
++
++        jit_utils.load_jit = timed
++        res["timed_load_jit"] = True
++    except Exception as exc:  # noqa: BLE001
++        res["timed_load_jit"] = f"{type(exc).__name__}: {exc}"
++    forced = a.kind == "forced"
++    layer, norm, hs = build_layer(rp, S, tc, qc, it, force_stock=forced, adm=V2E().adm if forced else None)
++    res["layer"] = layer_record(layer, hs)
++    T0 = CFG["b_shapes"][0] if forced else CFG["shapes"][0]
++    plan = [("U", T0)] if forced else [("U", T0), ("R", CFG["shapes"][0]), ("R", CFG["shapes"][-1])]
++    for rs, T in plan:
++        t0 = time.time()
++        ids, tw = route_U(T) if rs == "U" else route_R(T, it["layer"], S)[:2]
++        x, ids, tw = x_input(T).to(DEV), ids.to(DEV), tw.to(DEV)
++        t1 = time.time()
++        layer.forward(x, tw, ids, norm)
++        sync()
++        t2 = time.time()
++        layer.forward(x, tw, ids, norm)   # the second call: everything built
++        sync()
++        res["calls"].append({"routes": rs, "T": T, "route_s": round(t1 - t0, 2), "first_forward_s": round(t2 - t1, 2),
++                             "second_forward_s": round(time.time() - t2, 3)})
++        write_json(out / "stage_jit.json", res)
++        x = ids = tw = None
++    del layer
++    torch.cuda.empty_cache()
++    return res
++
++
++STAGES = {"stock": stage_stock, "num": stage_num, "time": stage_time, "nsys": stage_nsys, "jit": stage_jit}
+ 
+ 
+@@ -1039,4 +1098,5 @@
+     ap.add_argument("--order", default="L,G,L2")
+     ap.add_argument("--stock-record", default="")
++    ap.add_argument("--kind", choices=("stock", "forced"), default="stock")   # v28: the jit stage's tree
+     ap.add_argument("--config", default="")
+     a = ap.parse_args()
+--- v27/box/v2e_score.py
++++ v28/box/v2e_score.py
+@@ -5,4 +5,7 @@
+ and B2 are applied (B1); every stage's input digests are required for its whole derived read set, not only for the keys
+ present (B2); speed and S3 validate the stock and num records' identity, configuration, completion and provenance (B3).
++v28 (Fable's v27 design call, DECISION_fable_v27.md section 8; erratum E-D): one precondition per item, shared by every
++reader of its records: S3 accepts an item's dispatch records only if num's layer record for it says fast, the condition
++under which reads_num requires the item's digests, so the read set and S3 cannot disagree about an item.
+ 
+   python3 -I v2e_score.py --results DIR [--config dryrun.json]   -> 50_v2e/v2e_report.json, 50_v2e/V2E.md
+@@ -634,4 +637,6 @@
+     ok = True
+     for it in items():
++        if dig(num, "items", it["tag"], "layer", "fast") is not True:   # v28: E-D's precondition (reads_num's own)
++            return None
+         disp = dig(num, "items", it["tag"], "dispatch")
+         if not isinstance(disp, dict):
+@@ -668,5 +673,5 @@
+ def report_md(rep: dict) -> str:
+     e, s = rep["extension"], rep["speed"]
+-    out = ["# v27 stage 3 extension (box/v2e_score.py)", "", f"**EXTENSION (stage 3): {e['status']}**  (cases evaluated: "
++    out = ["# v28 stage 3 extension (box/v2e_score.py)", "", f"**EXTENSION (stage 3): {e['status']}**  (cases evaluated: "
+            f"{e['checked'].get('cases')}, items: {e['checked'].get('items')})", "", f"**SPEED: {s['status']}**  S1 {s['S1']}, "
+            f"S2 {s['S2']}, S3 {s['S3']}, S-STOP {s['S_STOP']}; clocks {s['clocks']}", ""]
+--- v27/tests/dryrun_flow.py
++++ v28/tests/dryrun_flow.py
+@@ -239,9 +239,11 @@
+     check("S1x v26 (source check): ext_part is called once, inside s3_run, on the line after S3_RAN=1, as `ext_part \"$wrc\" || "
+           "true`; its section holds no stage 3 command but one fetch, with its own plan (fetch_plan_ext.json), state dir and scratch, "
+-          "the probe stages in the order stock, num, three timing blocks each inside p4_start / p4_stop, nsys, and no exit",
++          "the probe stages in the order jit, jit_forced (v28), stock, num, three timing blocks each inside p4_start / p4_stop, nsys, "
++          "and no exit",
+           len(xcalls) == 1 and i0 < xcalls[0] < i1 and k >= 0 and xcalls[0] == i0 + k + 1
+           and sh[xcalls[0]].split("#")[0].strip() == 'ext_part "$wrc" || true'
+           and not any(c in extsec for c in s3_cmds[1:]) and len(xfetch) == 1 and "fetch_plan_ext.json" in xfetch[0]
+           and '--state-dir "$DX/fetch"' in extsec and '--scratch "$SCRATCH/ext"' in extsec
++          and extsec.index("ext_stage jit ") < extsec.index("ext_stage jit_forced ") < extsec.index("ext_stage stock ")   # v28
+           and extsec.index("ext_stage stock ") < extsec.index("ext_stage num ") < extsec.index('ext_stage "time_$b"') < extsec.index("ext_stage nsys ")
+           and extsec.index('p4_start "$DX/time_$b/clk.csv"') < extsec.index('ext_stage "time_$b"') < extsec.index("    p4_stop")
+--- v27/tests/fixtures_v2e_score.py
++++ v28/tests/fixtures_v2e_score.py
+@@ -385,4 +385,24 @@
+     run("Q7 an N1 failure leaves speed alone: EXT FAIL, SPEED GO", "FAIL", "GO", mut=gm_fail)
+     run("Q8 an N5 failure leaves speed alone", "FAIL", "GO", mut=lambda w: first(w)[0]["n5"].update(stat=0.05))
++    # ---- v28: Sol's v27 B1 rows (erratum E-D; Fable's v27 design call section 8): an item's num layer record and its
++    # digests. SOLD4 and SOLD5 read SPEED GO on v27's scorer (the runner's fail-first control); on v28's, INCOMPLETE.
++    LAST = ITEMS["items"][-1]["tag"]
++
++    def drop_digests(w, tag=LAST):
++        for k in [k for k in w["num"]["loaded"] if f"_{tag}_" in k]:
++            w["num"]["loaded"].pop(k)
++
++    run(f"SOLD1 Sol's v27 B1 row 1: {LAST} intact, fast, digests present", "PASS", "GO")
++    run(f"SOLD2 Sol's v27 B1 row 2: {LAST} fast=False, digests present", "FAIL", "INCOMPLETE",
++        mut=lambda w: w["num"]["items"][LAST]["layer"].update(fast=False))
++    run(f"SOLD3 Sol's v27 B1 row 3: {LAST} fast, digests absent", "INCOMPLETE", "INCOMPLETE", mut=drop_digests)
++    run(f"SOLD4 Sol's v27 B1 row 4: {LAST} fast=False, digests absent", "FAIL", "INCOMPLETE",
++        mut=lambda w: [w["num"]["items"][LAST]["layer"].update(fast=False), drop_digests(w)])
++    run(f"SOLD5 Sol's v27 B1 row 5: {LAST}'s layer record absent, digests absent", "INCOMPLETE", "INCOMPLETE",
++        mut=lambda w: [w["num"]["items"][LAST].pop("layer"), drop_digests(w)])
++    run("SOLD6 the same for the K / B item (L59.r0): layer record absent, digests absent", "INCOMPLETE", "INCOMPLETE",
++        mut=lambda w: [w["num"]["items"][K_ITEM].pop("layer"), drop_digests(w, K_ITEM)])
++    run(f"SOLD7 {LAST}'s whole num record absent, digests absent", "INCOMPLETE", "INCOMPLETE",
++        mut=lambda w: [w["num"]["items"].pop(LAST), drop_digests(w)])
+     # ---- consistency, INVALID, INCOMPLETE
+     run("I1 an input read with another md5 than written", "INVALID", mut=lambda w: w["num"]["loaded"].update({"x_8192": "0" * 32}))
+--- v27/tests/mutation_v2e_score.py
++++ v28/tests/mutation_v2e_score.py
+@@ -8,5 +8,7 @@
+ v27 (Sol's v26 QA, B1-B3): the roots also cover the loaded maps (num's whole; each timing block's for x and the first item),
+ the stock inputs (x and the first item), and the stock / num / timing records' provenance fields (tree map, configuration,
+-completion); a positive "den" is also scaled (x 4, / 100, one ulp up), a B record's ref_den entry likewise, and an md5
++completion); v28 (Fable's v27 design call section 8): PAIR mutants for every item, its num layer flag set false, its
++layer record removed, or its whole num record removed, each TOGETHER with all its digests (num's loaded keys naming it):
++none may keep EXTENSION PASS or SPEED GO; a positive "den" is also scaled (x 4, / 100, one ulp up), a B record's ref_den entry likewise, and an md5
+ string replaced by another well-formed md5. The stock and num records now gate speed too (B3).
+   python3 -I -B serving/m0e_20261116_v28/tests/mutation_v2e_score.py [--jobs 6]"""
+@@ -48,4 +50,6 @@
+ def judged(path) -> set:
+     """Which verdict judges this field: {"ext"} (the extension, 4.4-4.6), {"speed"} (4.3), both, or none (report only)."""
++    if path[0] == "PAIR":   # v28: an item's layer record and its digests together: both verdicts
++        return {"ext", "speed"}
+     if report_only(path):
+         return set()
+@@ -165,4 +169,27 @@
+ 
+ 
++PAIRS = ("flag false", "layer record absent", "item record absent")
++
++
++def pair_one(args):
++    """v28: an item's num layer record and its digests mutated together (Sol's v27 B1 class)."""
++    tag, kind = args
++    w = FX.world()
++    try:
++        rec = w["num"]["items"][tag]
++        if kind == "flag false":
++            rec["layer"]["fast"] = False
++        elif kind == "layer record absent":
++            rec.pop("layer")
++        else:
++            w["num"]["items"].pop(tag)
++        for k in [k for k in w["num"]["loaded"] if f"_{tag}_" in k]:
++            w["num"]["loaded"].pop(k)
++        r = FX.score(w)
++        return ("ok", ("PAIR", tag), kind, (r["extension"]["status"], r["speed"]["status"]))
++    except Exception:  # noqa: BLE001
++        return ("crash", ("PAIR", tag), kind, traceback.format_exc()[-400:])
++
++
+ def main() -> int:
+     ap = argparse.ArgumentParser()
+@@ -183,4 +210,6 @@
+     with Pool(a.jobs) as pool:
+         res = pool.map(one, work, chunksize=8)
++        pairs = pool.map(pair_one, [(it["tag"], k) for it in FX.ITEMS["items"] for k in PAIRS])
++    res += pairs
+     n = sum(1 for r in res if r[0] != "noop")
+     crashes = [r for r in res if r[0] == "crash"]
+@@ -190,4 +219,5 @@
+     for r in (crashes + fp + fg)[:20]:
+         print(r[0] if r in crashes else ("FALSE PASS" if r in fp else "FALSE GO"), r[1], r[2], str(r[3])[:200])
++    print(f"pair mutants (v28) {len(pairs)}: " + ", ".join(sorted({f'{r[2]}: {r[3][0]} / {r[3][1]}' for r in pairs if r[0] == 'ok'})))
+     print(f"mutants {n}: kept PASS / GO on report-only fields {kept}, false PASS {len(fp)}, false GO {len(fg)}, crashes {len(crashes)}")
+     out = HERE / "out"
+--- v27/tests/test_ext_section.py
++++ v28/tests/test_ext_section.py
+@@ -14,4 +14,6 @@
+   T5 the num stage hangs: TERM at its cap (124), the later stages still run
+   T6 EXT_END close: the later stages are recorded as skipped, none started, the section returns by EXT_END
++  v28: the stages begin with jit (the stock tree, --kind stock) and jit_forced (the patched tree, --kind forced), and every
++     stage gets SGLANG_JIT_CACHE_DIR=/tmp/v2e_jit;  T7 the jit stage hangs: TERM at its cap (124), every later stage still runs
+   V1-V3 final_verdicts: v2e_score.py runs when 50_v2e/ exists and stage 3 ran, and its exit code reaches verdicts.py as
+      --ext-exit; without 50_v2e/ verdicts.py gets --ext-exit none; the job's exit code is verdicts.py's
+@@ -88,9 +90,9 @@
+ stage = a[0]
+ def arg(k): return a[a.index(k) + 1] if k in a else None
+-mode = os.environ.get("FAKE_STAGE_" + stage + (arg("--order") or "").replace(",", ""), "ok")
++mode = os.environ.get("FAKE_STAGE_" + stage + (arg("--order") or "").replace(",", "") + (arg("--kind") or ""), "ok")
+ open(os.path.join(os.environ["LOGDIR"], "stage_calls.txt"), "a").write(json.dumps(
+     {"stage": stage, "order": arg("--order"), "out": arg("--out"), "budget": arg("--budget-s"), "PYTHONPATH": os.environ.get("PYTHONPATH"),
+      "RP_SCRATCH": os.environ.get("RP_SCRATCH"), "RP_EXT_SCRATCH": os.environ.get("RP_EXT_SCRATCH"), "V2E_WORK": os.environ.get("V2E_WORK"),
+-     "nsys": os.environ.get("UNDER_NSYS"), "t": time.time()}) + "\n")
++     "kind": arg("--kind"), "JIT": os.environ.get("SGLANG_JIT_CACHE_DIR"), "nsys": os.environ.get("UNDER_NSYS"), "t": time.time()}) + "\n")
+ if mode == "hang":
+     time.sleep(1000)
+@@ -156,9 +158,21 @@
+ 
+ 
++def caps_line() -> str:
++    """v28: the launcher's own caps line (its values are the sealed ones)."""
++    return next(ln for ln in cut_section().splitlines() if ln.startswith("EXT_FETCH="))
++
++
++def with_cap(**kw) -> str:
++    line = caps_line()
++    for k, v in kw.items():
++        old = next(x for x in line.split() if x.startswith(f"{k}="))
++        line = line.replace(old, f"{k}={v}")
++    return line
++
++
+ def run_section(w, stage_end_in, env, wrc="0", caps=None, timeout=300):
+-    caps = caps or "EXT_FETCH=90 EXT_TREE=60 EXT_STOCK=240 EXT_NUM=300 EXT_TIME=200 EXT_NSYS=180 EXT_NSYS_STATS=90"
+     sec = cut_section()
+     if caps:
+-        sec = sec.replace("EXT_FETCH=90 EXT_TREE=60 EXT_STOCK=240 EXT_NUM=300 EXT_TIME=200 EXT_NSYS=180 EXT_NSYS_STATS=90", caps)
++        sec = sec.replace(caps_line(), caps)
+     script = (f"set -euo pipefail\nsource '{RPLIB}'\nREPO='{w['root']}'\ncd \"$REPO\"\nM0E=pkt\nRPB=rpb\nRESULTS='{w['results']}'\n"
+               f"TREE='{w['tree']}'\nSCRATCH='{w['scratch']}'\nEXEC=('{w['bin']}/fake_exec')\nIMG_TREE_MD5=120\nwrc={wrc}\n"
+@@ -196,8 +210,10 @@
+         st = calls(w, "stage_calls.txt")
+         dx = w["results"] / "50_v2e"
+-        order = [(c["stage"], c["order"]) for c in st]
+-        want = [("stock", None), ("num", None), ("time", "L,G,L2"), ("time", "G,L2,L"), ("time", "L2,L,G"), ("nsys", None)]
++        order = [(c["stage"], c["order"] or c["kind"]) for c in st]
++        want = [("jit", "stock"), ("jit", "forced"), ("stock", None), ("num", None), ("time", "L,G,L2"), ("time", "G,L2,L"), ("time", "L2,L,G"),
++                ("nsys", None)]
+         trees = [c["PYTHONPATH"] for c in st]
+-        envs_ok = all(c["RP_SCRATCH"] == str(w["scratch"]) and c["RP_EXT_SCRATCH"] == f"{w['scratch']}/ext" and c["V2E_WORK"] == "/tmp/v2e_work" for c in st)
++        envs_ok = all(c["RP_SCRATCH"] == str(w["scratch"]) and c["RP_EXT_SCRATCH"] == f"{w['scratch']}/ext" and c["V2E_WORK"] == "/tmp/v2e_work"
++                      and c["JIT"] == "/tmp/v2e_jit" for c in st)
+         fc = calls(w, "fetch_calls.txt")
+         own = (len(fc) == 1 and fc[0][fc[0].index("--scratch") + 1] == f"{w['scratch']}/ext" and fc[0][fc[0].index("--state-dir") + 1] == str(dx / "fetch")
+@@ -206,9 +222,10 @@
+         stock = w["tree"] / "ext/stock/python/sglang"
+         ok = (r["rc"] == 0 and r["after"] is not None and not_run(w) is None and order == want
+-              and trees == [f"{w['tree']}/ext/stock/python"] + [f"{w['tree']}/python"] * 5 and envs_ok and own
++              and trees == [f"{w['tree']}/ext/stock/python", f"{w['tree']}/python", f"{w['tree']}/ext/stock/python"] + [f"{w['tree']}/python"] * 5
++              and envs_ok and own
+               and all(p.exists() and p.read_text().count("MHz") >= 2 for p in clk) and st[-1]["nsys"] == "1"
+               and (dx / "nsys/run/v2e.nsys-rep").exists() and (dx / "nsys/stats_cuda_gpu_kern_sum.csv").exists()
+               and not (w["scratch"] / "ext").exists() and (stock / "a.py").read_text() == BASE["python/sglang/a.py"] and not (stock / "new.py").exists()
+-              and all((dx / n / "exitcode").read_text().strip() == "0" for n in ("stock", "num", "time_b1", "time_b2", "time_b3", "nsys")))
++              and all((dx / n / "exitcode").read_text().strip() == "0" for n in ("jit", "jit_forced", "stock", "num", "time_b1", "time_b2", "time_b3", "nsys")))
+         check("T1 clean run: stock tree (patch reversed), one fetch with its own plan, scratch and state dir, the stages in order with "
+               "their trees and environment, a P4 log per timing block, nsys and its stats, $SCRATCH/ext removed, the caller goes on",
+@@ -236,14 +253,24 @@
+     with tempfile.TemporaryDirectory() as td:
+         w = make_world(Path(td))
+-        r = run_section(w, 2000, {"FAKE_FETCH": "hang"}, caps="EXT_FETCH=5 EXT_TREE=60 EXT_STOCK=240 EXT_NUM=300 EXT_TIME=200 EXT_NSYS=180 EXT_NSYS_STATS=90")
++        r = run_section(w, 2000, {"FAKE_FETCH": "hang"}, caps=with_cap(EXT_FETCH=5))
+         check("T4b the fetch hangs: KILLed at its 5-s cap (timeout's 124), not run, no stage", r["rc"] == 0 and r["after"] is not None
+               and "(exit 124" in (not_run(w) or "") and not calls(w, "stage_calls.txt") and r["secs"] < 30, (not_run(w), round(r["secs"], 1)))
+     with tempfile.TemporaryDirectory() as td:
+         w = make_world(Path(td))
+-        r = run_section(w, 2000, {"FAKE_STAGE_num": "hang"}, caps="EXT_FETCH=90 EXT_TREE=60 EXT_STOCK=240 EXT_NUM=4 EXT_TIME=200 EXT_NSYS=180 EXT_NSYS_STATS=90")
++        r = run_section(w, 2000, {"FAKE_STAGE_num": "hang"}, caps=with_cap(EXT_NUM=4))
+         dx = w["results"] / "50_v2e"
+-        ex = [(dx / n / "exitcode").read_text().strip() if (dx / n / "exitcode").exists() else None for n in ("stock", "num", "time_b1", "time_b2", "time_b3", "nsys")]
++        ex = [(dx / n / "exitcode").read_text().strip() if (dx / n / "exitcode").exists() else None
++              for n in ("jit", "jit_forced", "stock", "num", "time_b1", "time_b2", "time_b3", "nsys")]
+         check("T5 the num stage hangs: TERM at its 4-s cap (124), the timing blocks and nsys still run", r["rc"] == 0 and r["after"] is not None
+-              and ex == ["0", "124", "0", "0", "0", "0"], (ex, round(r["secs"], 1)))
++              and ex == ["0", "0", "0", "124", "0", "0", "0", "0"], (ex, round(r["secs"], 1)))
++    with tempfile.TemporaryDirectory() as td:
++        w = make_world(Path(td))
++        r = run_section(w, 2000, {"FAKE_STAGE_jitstock": "hang"}, caps=with_cap(EXT_JIT=4))
++        dx = w["results"] / "50_v2e"
++        ex = [(dx / n / "exitcode").read_text().strip() if (dx / n / "exitcode").exists() else None
++              for n in ("jit", "jit_forced", "stock", "num", "time_b1", "time_b2", "time_b3", "nsys")]
++        check("T7 v28: the jit stage hangs: TERM at its 4-s cap (124); jit_forced, stock, num, the timing blocks and nsys still run "
++              "(the jit record is report only)", r["rc"] == 0 and r["after"] is not None and ex == ["124", "0", "0", "0", "0", "0", "0", "0"],
++              (ex, round(r["secs"], 1)))
+     with tempfile.TemporaryDirectory() as td:
+         w = make_world(Path(td))
+@@ -254,5 +281,5 @@
+         check("T6 EXT_END 100 s away and a hanging stock stage: its cap is clipped to EXT_END - 30 and it is TERMed (124); every later "
+               "stage is recorded as skipped and none starts; the section returns by EXT_END", r["rc"] == 0 and r["after"] is not None
+-              and r["after"] <= r["ext_end"] and ex == "124" and sk == [True] * 5 and [c["stage"] for c in calls(w, "stage_calls.txt")] == ["stock"],
++              and r["after"] <= r["ext_end"] and ex == "124" and sk == [True] * 5 and [c["stage"] for c in calls(w, "stage_calls.txt")] == ["jit", "jit", "stock"],
+               {"ex": ex, "skipped": sk, "after": r["after"], "ext_end": r["ext_end"]})
+     # ---- final_verdicts
+--- v27/tests/v2e_dryrun_local.py
++++ v28/tests/v2e_dryrun_local.py
+@@ -10,4 +10,9 @@
+   env -u CUDA_VISIBLE_DEVICES OKC_MEM=8G dev/gpurun python3 -I -B serving/m0e_20261116_v28/tests/v2e_dryrun_local.py \\
+       --base <dir with python/sglang at 297e54fd> --tree <patched tree> --out <empty dir>
++
++v28: the two jit stages run first (the stock tree, then the patched tree's forced-stock layer), with one JIT cache shared
++by every stage's container (SGLANG_JIT_CACHE_DIR=<out>/jit, as /tmp/v2e_jit in the box's one stage 3 container); every
++container is pinned to CPUs 6,7,14,15 with a low CPU share (Yannic's CPU rule, 2026-11-14). The summary prints each jit
++stage's builds and forwards, and the stock stage's per-item phases.
+ 
+ Pass (MEASURED by this script): every stage exits 0 with verdict DONE, and the scorer reports no INCOMPLETE and no
+@@ -65,4 +70,5 @@
+ def docker(out, base, tree, stage_tree, args, log, nsys=None):
+     cmd = ["docker", "run", "--rm", "--gpus", "all", "--network", "none", "--pull=never", "--user", f"{os.getuid()}:{os.getgid()}",
++           "--cpuset-cpus=6,7,14,15", "--cpu-shares=2", "-e", f"SGLANG_JIT_CACHE_DIR={out}/jit",
+            "-e", "HOME=/tmp", "-e", f"PYTHONPATH={stage_tree}/python", "-e", f"RP_SCRATCH={out}/scratch", "-e", f"RP_EXT_SCRATCH={out}/ext",
+            "-e", f"V2E_WORK={out}/work", "-v", f"{REPO}:{REPO}:ro", "-v", f"{out}:{out}", "-v", f"{base}:{base}:ro", "-v", f"{tree}:{tree}:ro",
+@@ -98,9 +104,11 @@
+     synth(ext, want, out / "ext")
+     (out / "work").mkdir()
++    (out / "jit").mkdir()
+     cfg = dict(CFG, standin=str(HERE / "standin_v2e.py"))
+     (out / "config.json").write_text(json.dumps(cfg))
+     res = out / "results"
+     rcs = {}
+-    for name, stage_tree, args in [("stock", base, ["stock"]), ("num", tree, ["num"])] + \
++    for name, stage_tree, args in [("jit", base, ["jit", "--kind", "stock"]), ("jit_forced", tree, ["jit", "--kind", "forced"]),
++                                   ("stock", base, ["stock"]), ("num", tree, ["num"])] + \
+             [(b, tree, ["time", "--order", o]) for b, o in BLOCKS] + [("nsys", tree, ["nsys"])]:
+         d = res / "50_v2e" / name
+@@ -136,4 +144,10 @@
+                "speed": r["speed"]["status"], "speed_findings": r["speed"]["findings"], "s": r["speed"]["s"], "unexpected": bad[:20],
+                "nsys_tables": sorted(p.name for p in (res / "50_v2e" / "nsys").glob("stats*.csv"))}
++    for n in ("jit", "jit_forced"):   # v28: what each warm-up built and how long its forwards took
++        j = json.loads((res / "50_v2e" / n / "run" / "stage_jit.json").read_text())
++        summary[n] = {"calls": j.get("calls"), "jit": [(x["args"][0] if x["args"] else "", x["seconds"]) for x in j.get("jit", [])],
++                      "timed_load_jit": j.get("timed_load_jit"), "hook_s": (j.get("layer") or {}).get("hook_s")}
++    st = json.loads((res / "50_v2e" / "stock" / "run" / "stage_stock.json").read_text())
++    summary["stock_items"] = {t: {"seconds": it.get("seconds"), "phase_s": it.get("phase_s")} for t, it in st.get("items", {}).items()}
+     (out / "v2e_dryrun_local.json").write_text(json.dumps(summary, indent=1) + "\n")
+     print(json.dumps(summary, indent=1)[:5000])
+--- v27/tools/run_tests_v27.sh
++++ v28/tools/run_tests_v28.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# Every offline proof of the v27 box job (v26 plus the fixes of Sol's v26 QA, B1-B4, on the v2e patch eaeb7407) in one command, in order (CPU only; no VM, no GPU, no network:
++# Every offline proof of the v28 box job (v27 plus the stock-path JIT warm-up and the E-D fix, on the v2e patch eaeb7407) in one command, in order (CPU only; no VM, no GPU, no network:
+ # SGL_REPO must already hold commit 297e54fd; the judge image f832b5c3 must already be pulled locally for image_dryrun).
+-#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261116_v28/tools/run_tests_v27.sh <empty work dir> <empty log dir>
++#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261116_v28/tools/run_tests_v28.sh <empty work dir> <empty log dir>
+ # A suite passes only if its command exits 0 AND its log has its pass line. A fail-first control (ff_*) passes only if its
+@@ -11,3 +11,3 @@
+ WORK="$1"; LOG="$2"
+-REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261116_v28"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; V25="serving/m0e_20261113_v25"; V26="serving/m0e_20261114_v26"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
++REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261116_v28"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; V25="serving/m0e_20261113_v25"; V26="serving/m0e_20261114_v26"; V27="serving/m0e_20261114_v27"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
+ PY="${PY:-$REPO/.venv-judge/bin/python}"
+@@ -156,2 +156,6 @@
+ control ff_v26_mem_report_sol_controls '^SOLM_ON_V26 4/4 PASS$' bash -c "env M0E_MEM_REPORT_PATH='$REPO/$V26/box/mem_report.py' python3 -I -B '$P/tests/fixtures_mem_report.py' > '$WORK/ff_solm_v26.log' 2>&1; cat '$WORK/ff_solm_v26.log'; n=\$(grep -cE '^FAIL SOLM[1-4] ' '$WORK/ff_solm_v26.log'); [ \"\$n\" = 4 ] && { echo 'SOLM_ON_V26 4/4 PASS'; exit 1; }; echo \"SOLM_ON_V26 \$n/4\"; exit 0"
++# v28 (Fable's v27 design call, section 8; erratum E-D): on v27's sealed scorer Sol's v27 rows 4 and 5 (SOLD4, SOLD5: an
++# item's num layer flag false or its layer record absent, together with its digests) read SPEED GO (each fixture fails); on
++# v28's, INCOMPLETE (the suite fixtures_v2e_score)
++control ff_v27_v2e_score_sold_controls '^SOLD_ON_V27 2/2 SPEED GO$' bash -c "env M0E_V2E_SCORE_PATH='$REPO/$V27/box/v2e_score.py' python3 -I -B '$P/tests/fixtures_v2e_score.py' > '$WORK/ff_sold_v27.log' 2>&1; cat '$WORK/ff_sold_v27.log'; n=\$(grep -cE '^FAIL SOLD[45] ' '$WORK/ff_sold_v27.log'); [ \"\$n\" = 2 ] && { echo 'SOLD_ON_V27 2/2 SPEED GO'; exit 1; }; echo \"SOLD_ON_V27 \$n/2\"; exit 0"
+ # v26: the stage 3 extension (section 0.X): its plan, its scorer's fixtures and mutation test, the launcher's extension
+@@ -170,3 +174,3 @@
+ cmp -s "$LOG/patch_md5_before.txt" "$LOG/patch_md5_after.txt" || { record "patch_unchanged FAIL"; FAILED=1; }
+-want=66
++want=67
+ (( N == want )) || { echo "only $N of $want suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
+@@ -174,4 +178,4 @@
+ date -u > "$LOG/finished_utc.txt"
+-if ((FAILED)); then echo "V27_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
+-echo "V27_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
++if ((FAILED)); then echo "V28_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
++echo "V28_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
+ exit 0

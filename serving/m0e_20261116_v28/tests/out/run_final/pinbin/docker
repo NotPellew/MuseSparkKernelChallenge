@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# v28 local runner only (outside the seal; Yannic's CPU rule, 2026-11-14): every container a suite starts is pinned to
+# CPUs 6,7,14,15 with a low CPU share; a call that already pins itself (v2e_dryrun_local.py) is passed through.
+real=/usr/bin/docker
+case "${1:-}" in
+  run|create)
+    sub="$1"; shift
+    case " $* " in *" --cpuset-cpus"*) exec "$real" "$sub" "$@" ;; esac
+    exec "$real" "$sub" --cpuset-cpus=6,7,14,15 --cpu-shares=2 "$@" ;;
+  *) exec "$real" "$@" ;;
+esac
