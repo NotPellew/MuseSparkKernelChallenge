@@ -1861,3 +1861,5 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-16T22:36:03Z Poll (haiku): v2g check dec1e8f94b8f4db1 queued; queue backlog 413, running 14.
 - 2026-11-16T22:45:10Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 408, running 15.
 - 2026-11-16T23:32:04Z v2g early-signal check dec1e8f9 (047ddc3b, unscorable): 1.235x at c16 (+6.8% vs v2e), TTFT first 0.82x, agreement passed, memory -0.8 GB, capacity 1,951,265, row-shard on all ranks. L2 works. Waiting for r1's check eaba435e; the Nov 17 scored slot opens at 00:00Z.
+- 2026-11-16T23:40:05Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 406, running 15.
+- 2026-11-16T23:45:30Z Yannic (AskUserQuestion): "Yes, submit r1 at 00:00": v2g-r1 b74ab508 scored run with the Nov 17 slot WITHOUT waiting for its own check eaba435e (early check of 047ddc3b: 1.235x; r1 numerics identical under the default policy; stage 1 + two vendors clean on r1). Background submit at 00:00:40Z. Also: Yannic "be ambitious and bold ... little to lose with a bad check": launch-flag tuning (allowed per llms.txt:188 except the denied list) opened as a new lever.
