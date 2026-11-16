@@ -1,0 +1,178 @@
+# v29 (m0e_20261116_v29) -> v30 (m0e_20261116_v30): v29 plus the fix of Sol's v29 B1 (Q-S1 on the rule shapes only), on the same patch 8c6df265b37694a37d33a1cb352248d0.
+# Each re-pinned and hand-changed file against v29's (its packet path read as v30's); every added file by md5.
+# REMOVED tools/prereg_v29_section0.md
+# REMOVED tools/repin_v29.py
+# REMOVED tools/run_tests_v29.sh
+# REMOVED tools/seal_v29.py
+# ADDED tools/prereg_v30_section0.md md5 cc09dbf6ad7ad73340c9f95cd0224ce8
+# ADDED tools/repin_v30.py md5 a3a7f4962f69bac119475cfb9cd02abf
+# ADDED tools/run_tests_v30.sh md5 6cecc9eec4937d5c64c384662702cfc0
+# ADDED tools/seal_v30.py
+# CHANGED PREREG_m0e.md: section 0 (tools/prereg_v30_section0.md, md5 filled in) ahead of v29's text kept as written
+# CHANGED box/operator/SESSION_DIFF.md: title and section 30 (no session code change)
+# CHANGED box/v2e_score.py: Sol's v29 B1: Q-S1 reads the rule shapes only, a report-shape path error is INVALID; N1: the per-block A/A medians in the report
+# CHANGED tests/fixtures_v2e_score.py: RS1-RS3 (Sol's reproducer: no STOP at 4,096 / 12,288, the rule-shape STOP at 8,192)
+--- v29/PREREG_m0e.md
++++ v30/PREREG_m0e.md
+@@ -1,2 +1,49 @@
++# PRE-REGISTRATION: M0e v30 box job, v29 plus the fix of Sol's v29 B1 (Q-S1 on the rule shapes only), on the v2f patch 8c6df265 on SGLang 297e54fd (made by tools/repin_v30.py from this template; NOT RUN)
++
++## 0. v30: what changes against v29 (this section governs; v29's pre-registration below governs everything else)
++
++**Why v30.**
++- Sol's light QA of v29 (PREREG 8b207d72, PINS 7f8fe58a, MD5SUMS 138c89d6; `serving/m0e_20261116_v29/REVIEW_v29_sol.md`) is
++  FIX FIRST with one BLOCKING finding, B1, a false SPEED STOP.
++- Q-S1's launch check pooled every timing shape, report-only ones included.
++- **MEASURED** through v29's sealed scorer CLI: if one U cell's H launches a decode-once kernel at the report-only shape
++  4,096 or 12,288, the result is EXTENSION PASS / SPEED STOP. Q-STOP holds only "Q-S1 launches", with no INVALID or
++  INCOMPLETE finding. A report-only anomaly could therefore trigger v2f's STOP.
++- v30 is v29 plus that fix. v29 stays sealed and unused.
++
++### 0.F The fix (`box/v2e_score.py`, speed)
++
++- **Q-S1 (the launch part and the ratio) reads the rule shapes only, 8,192 and 16,384, as v29's section 0.Q states.** A U
++  cell at a rule shape whose H launches a decode-once kernel is Q-S1's STOP, as before.
++- **At a report-only shape the path rule applies instead.** A U cell whose H does not take its one-pass path (it decodes,
++  or its launches or hot list are wrong) makes SPEED **INVALID**, not STOP.
++- Every other rule is v29's.
++- **Fixtures, fail-first** (`tests/fixtures_v2e_score.py`, Sol's reproducer):
++  - RS1 (4,096) and RS2 (12,288) read SPEED INVALID on v30 and SPEED STOP on v29; the runner's control
++    `ff_v29_report_shape_stop` checks the latter.
++  - RS3 keeps the rule-shape STOP at 8,192, alongside QS1c at 16,384.
++- **Sol's note N1, a one-liner:** the report (`V2E.md`) lists the per-block A/A medians (G / G2). The gate still reads the
++  pooled median, as v29 pre-registers; the per-block values are for reading the run.
++- Notes N2 and N3 need no change.
++
++**Unchanged from v29:**
++- the patch (v2f **8c6df265b37694a37d33a1cb352248d0**; STAGE 1 PASS recorded in `serving/m0e_v2f_20261115/STAGES.log`);
++- the harness repairs H1-H8, the clock rule, every Q-rule and its bounds;
++- the items, the stages and their caps (`EXT_JIT=480`, `EXT_JIT_FORCED=480`, `EXT_JIT_FAST=300`);
++- the memory part, the stop plan and every operator file;
++- **Cap: 60 GPU-min** and the worst case of **59.0 GPU-min**.
++
++**The GO: none in this packet.** T3 reports that the start runs under Yannic's existing GO for v2f, after Sol's re-check of
++this seal. A further BLOCKING finding in that re-check goes to Fable 5.2 (AGENTS.md "Review gates", T3's ruling).
++
++**Local tests on this PC follow Yannic's CPU rule** (2026-11-14):
++- everything pinned to CPUs 6,7,14,15 with `taskset`, `nice -n 19` and `ionice -c 3`;
++- every container with `--cpuset-cpus=6,7,14,15 --cpu-shares=2`;
++- one heavy job at a time.
++
++---
++
++## v29's pre-registration (kept as written; section 0 above supersedes it where they differ)
++
+ # PRE-REGISTRATION: M0e v29 box job, v28 re-pinned to the v2f patch 8c6df265 on SGLang 297e54fd, with the stop-rule harness repairs and v2f's H200 rules (made by tools/repin_v29.py from this template; NOT RUN)
+ 
+--- v29/box/operator/SESSION_DIFF.md
++++ v30/box/operator/SESSION_DIFF.md
+@@ -1,3 +1,3 @@
+-# Operator session for the M0e v29 job (stage 2b, stage 3 with the v2e extension, on v2f, then the report-only memory part; the one-build patch rebased onto SGLang 297e54fd, v2f patch (v2e eaeb7407 + decode once for hot experts); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
++# Operator session for the M0e v30 job (stage 2b, stage 3 with the v2e extension, on v2f, then the report-only memory part; the one-build patch rebased onto SGLang 297e54fd, v2f patch (v2e eaeb7407 + decode once for hot experts); judge image f832b5c3 pulled by the launcher; Sol's v17, v18 and v19 B1 / B2 fixed; every container start gated, default-deny records): what changed against the gate start-2 session (NOT RUN)
+ 
+ Base: `h200/results/gate_ops_20261104T190317Z/session.py` (md5 86e8da6e37b18f4b5757d28f640b9298; it ran gate start 2 on
+@@ -336,4 +336,11 @@
+   it still expands to exactly the sealed files.
+ 
++## 30. v30 (v29 plus the fix of Sol's v29 B1: Q-S1 on the rule shapes only, 2026-11-16; NOT RUN)
++
++- **No session code change.** Every operator file is v29's bytes, apart from the packet path. The deadlines, the stop plan,
++  the budget (59.0 GPU-min worst case, cap 60) and the results dir layout are v29's.
++- v29's operator prep is not used: a new prep is made for v30's sealed bytes, and `check_pins.sh` takes v30's three seal
++  md5s from REPORT.md.
++
+ ## Unchanged (inherited behaviour, the reason it is reused)
+ 
+@@ -367,5 +374,5 @@
+ `check_pins.sh` must print ALL_PINS_VERIFIED locally first.
+ 
+-**Required steps, added in v13 and kept in v14 and v16 to v29 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
++**Required steps, added in v13 and kept in v14 and v16 to v30 (the two operator-prep lessons of the v12 session, 2026-11-08; T3 does them, each with
+ its receipt in the ops dir, before the session starts):**
+ 1. **Permissions of everything synced.** Every file in `sync_files.txt` must have o+r, and every repo-relative parent
+--- v29/box/v2e_score.py
++++ v30/box/v2e_score.py
+@@ -718,7 +718,10 @@
+                             book.add("INCOMPLETE", f"{w}: H's decode-once record is malformed")
+                             continue
+-                        hot_u[f"{name}|{tag}|{T}"] = hot_ok(hot_h, False)
+-                        if hot_ok(hot_h, False) and not one_pass_ok(paths.get("H"), counts, "H", plan=False):
+-                            book.add("INVALID", f"{w}: H launched no decode-once kernel but did not take the regrouped one-pass path")
++                        q1_cell = T in CFG["rule_shapes"]   # v30 (Sol's v29 B1): Q-S1 reads the rule shapes only
++                        if q1_cell:
++                            hot_u[f"{name}|{tag}|{T}"] = hot_ok(hot_h, False)
++                        if (hot_ok(hot_h, False) or not q1_cell) and not one_pass_ok(paths.get("H"), counts, "H", plan=False):
++                            book.add("INVALID", f"{w}: H did not take the regrouped one-pass path" + ("" if q1_cell else
++                                                " (a report-only shape: a path error, not a Q-S1 STOP)"))
+                             continue
+                     for a, b in pairs:
+@@ -800,5 +803,5 @@
+     e, s = rep["extension"], rep["speed"]
+     f = lambda v: "" if v is None else f"{v:.4f}"  # noqa: E731
+-    out = ["# v29 stage 3 extension for v2f (box/v2e_score.py)", "", f"**EXTENSION (stage 3): {e['status']}**  (cases evaluated: "
++    out = ["# v30 stage 3 extension for v2f (box/v2e_score.py)", "", f"**EXTENSION (stage 3): {e['status']}**  (cases evaluated: "
+            f"{e['checked'].get('cases')}, items: {e['checked'].get('items')})", "",
+            f"**SPEED: {s['status']}**  rules {s.get('rules')}; clock deficit {s.get('deficit')}; clocks "
+@@ -819,4 +822,5 @@
+             f"Crossover (report): {s.get('crossover')}", f"Q-N6 (report, v2e's N1 / N2 for G on U at 16,384): {e.get('qn6')}",
+             f"K2 (report): H took the decode-once path on all-local routing: {e.get('k2_hot')}",
++            f"A/A G / G2 per block (report, Sol's v29 N1; the gate reads the pooled median): {({k: v for k, v in (s.get('per_block') or {}).items() if '_G/G2_' in k})}",
+             f"Plants (H4, report of each outcome and margin): {e.get('plants')}"]
+     out += nsys_tables(Path(rep["results"]))
+--- v29/tests/fixtures_v2e_score.py
++++ v30/tests/fixtures_v2e_score.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+ """Fixtures for box/v2e_score.py, the v29 extension scorer for v2f (PREREG_m0e.md section 0). CPU, stdlib only: fabricated
+-raw records in the probe's v29 layout (box/v2e_probe.py), one temp results dir each; every case states the expected
++raw records in the probe's v29 layout (box/v2e_probe.py; v30: RS1-RS3, Sol's v29 B1), one temp results dir each; every case states the expected
+ EXTENSION and / or SPEED verdict, and every bound is tested from both sides.
+   F0     the clean record set: EXTENSION PASS, SPEED GO
+@@ -407,4 +407,13 @@
+     run("QS1a |H/G - 1| just inside 0.03 on U at 8192 (1.0299): GO", None, "GO", mut=lambda w: set_ms(w, "U", 8192, H=5.0 * 1.0299))
+     run("QS1b |H/G - 1| above 0.03 on U at 8192: STOP", None, "STOP", mut=lambda w: set_ms(w, "U", 8192, H=5.16))
++    # v30 (Sol's v29 B1, his reproducer): one U cell's H decoding at a report-only shape is a path error (INVALID), never Q-S1's
++    # STOP; the rule-shape STOP stays (QS1c). On v29's scorer RS1 / RS2 read SPEED STOP (the runner's control ff_v29_report_shape_stop)
++    run("RS1 H decoded on U at the report-only shape 4096: INVALID, not STOP", "PASS", "INVALID",
++        mut=lambda w: w["time_b1"]["cells"][f"{TAGS[0]}|U|4096"]["paths"]["H"].update(hot=hot(True)))
++    run("RS2 H decoded on U at the report-only shape 12288: INVALID, not STOP", "PASS", "INVALID",
++        mut=lambda w: w["time_b1"]["cells"][f"{TAGS[0]}|U|12288"]["paths"]["H"].update(hot=hot(True)))
++    run("RS3 H decoded on U at the rule shape 8192: STOP (Q-S1 launches)", None, "STOP",
++        mut=lambda w: w["time_b1"]["cells"][f"{TAGS[0]}|U|8192"]["paths"]["H"].update(hot=hot(True)),
++        extra=lambda r: r["speed"]["rules"]["Q-STOP"] == {"Q-S1 launches": True})
+     run("QS1c H decoded on U: STOP", None, "STOP", mut=lambda w: w["time_b1"]["cells"][f"{TAGS[0]}|U|16384"]["paths"]["H"].update(hot=hot(True)))
+     run("QS2a G/H on S at 16384 = 1.15 (BETWEEN at 1.149)", None, "BETWEEN", mut=lambda w: set_ms(w, "S", 16384, H=5.0 / 1.149))
+--- v29/tools/run_tests_v29.sh
++++ v30/tools/run_tests_v30.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# Every offline proof of the v29 box job (v28 re-pinned to the v2f patch 8c6df265, plus the stop-rule repairs H1-H8 and v2f's rules) in one command, in order (CPU only; no VM, no GPU, no network:
++# Every offline proof of the v30 box job (v29 plus the fix of Sol's v29 B1, Q-S1 on the rule shapes only, on the v2f patch 8c6df265) in one command, in order (CPU only; no VM, no GPU, no network:
+ # SGL_REPO must already hold commit 297e54fd; the judge image f832b5c3 must already be pulled locally for image_dryrun).
+-#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261116_v30/tools/run_tests_v29.sh <empty work dir> <empty log dir>
++#   SGL_REPO=<git repo with commit 297e54fd> bash serving/m0e_20261116_v30/tools/run_tests_v30.sh <empty work dir> <empty log dir>
+ # A suite passes only if its command exits 0 AND its log has its pass line. A fail-first control (ff_*) passes only if its
+@@ -11,3 +11,3 @@
+ WORK="$1"; LOG="$2"
+-REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261116_v30"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; V25="serving/m0e_20261113_v25"; V26="serving/m0e_20261114_v26"; V27="serving/m0e_20261114_v27"; V28="serving/m0e_20261116_v28"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
++REPO="$(cd "$(dirname "$0")/../../.." && pwd)"; P="serving/m0e_20261116_v30"; V16="serving/m0e_20261109_v16"; V17="serving/m0e_20261110_v17"; V18="serving/m0e_20261110_v18"; V19="serving/m0e_20261110_v19"; V20="serving/m0e_20261110_v20"; V21="serving/m0e_20261110_v21"; V22="serving/m0e_20261110_v22"; V23="serving/m0e_20261111_v23"; V24="serving/m0e_20261113_v24"; V25="serving/m0e_20261113_v25"; V26="serving/m0e_20261114_v26"; V27="serving/m0e_20261114_v27"; V28="serving/m0e_20261116_v28"; V29="serving/m0e_20261116_v29"; RB="serving/m0e_rebase_297e54fd_20261110"; HC="H1,H2,H3,H4,H5,H6,H7,H8,H9"
+ PY="${PY:-$REPO/.venv-judge/bin/python}"
+@@ -166,2 +166,6 @@
+ control ff_v28_noop_plant '^V28_NOOP_PLANT 16/16 NOT CAUGHT$' bash -c "mkdir '$WORK/v28_run' && cp -a '$REPO/h200/results/m0e_20261116T090449Z/raw_results/50_v2e' '$WORK/v28_run/' && rm -f '$WORK/v28_run/50_v2e/v2e_report.json' '$WORK/v28_run/50_v2e/V2E.md' && python3 -I -B '$REPO/$V28/box/v2e_score.py' --results '$WORK/v28_run' > '$WORK/ff_noop.log' 2>&1; cat '$WORK/ff_noop.log'; python3 -I -c 'import json, sys; e = json.load(open(sys.argv[1]))[\"extension\"]; f = e[\"findings\"]; n = sum(\"16384\" in x and \"N3 ybuf_skip\" in x for x in f[\"FAIL\"]); ok = e[\"status\"] == \"FAIL\" and n == 16 == len(f[\"FAIL\"]) and not f[\"INVALID\"] and not f[\"INCOMPLETE\"]; print(\"V28_NOOP_PLANT %d/16 NOT CAUGHT\" % n if ok else \"V28_NOOP_PLANT not reproduced: %s %d\" % (e[\"status\"], n)); sys.exit(1 if ok else 0)' '$WORK/v28_run/50_v2e/v2e_report.json'"
++# v30 (Sol's v29 light QA, B1): on v29's sealed scorer one U cell's H decoding at a report-only shape (RS1 at 4,096, RS2 at
++# 12,288) reads SPEED STOP through Q-S1 (each fixture fails); on v30's, INVALID, and the rule-shape STOP stays (RS3, QS1c;
++# the suite fixtures_v2e_score)
++control ff_v29_report_shape_stop '^RS_ON_V29 2/2 SPEED STOP$' bash -c "env M0E_V2E_SCORE_PATH='$REPO/$V29/box/v2e_score.py' python3 -I -B '$P/tests/fixtures_v2e_score.py' > '$WORK/ff_rs_v29.log' 2>&1; cat '$WORK/ff_rs_v29.log'; n=\$(grep -cE \"^FAIL RS[12] .*'speed': 'STOP'\" '$WORK/ff_rs_v29.log'); m=\$(grep -c '^FAIL ' '$WORK/ff_rs_v29.log'); [ \"\$n\" = 2 ] && [ \"\$m\" = 2 ] && { echo 'RS_ON_V29 2/2 SPEED STOP'; exit 1; }; echo \"RS_ON_V29 \$n/2 (\$m failures)\"; exit 0"
+ # v26: the stage 3 extension (section 0.X): its plan, its scorer's fixtures and mutation test, the launcher's extension
+@@ -180,3 +184,3 @@
+ cmp -s "$LOG/patch_md5_before.txt" "$LOG/patch_md5_after.txt" || { record "patch_unchanged FAIL"; FAILED=1; }
+-want=70
++want=71
+ (( N == want )) || { echo "only $N of $want suites recorded" | tee -a "$LOG/SUMMARY.txt"; FAILED=1; }
+@@ -184,4 +188,4 @@
+ date -u > "$LOG/finished_utc.txt"
+-if ((FAILED)); then echo "V29_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
+-echo "V29_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
++if ((FAILED)); then echo "V30_SUITES FAIL" | tee -a "$LOG/SUMMARY.txt"; exit 1; fi
++echo "V30_SUITES PASS ($N of $want)" | tee -a "$LOG/SUMMARY.txt"
+ exit 0
