@@ -1881,3 +1881,15 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-17T03:48:09Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 682, running 15.
 - 2026-11-17T04:15:08Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 680, running 15.
 - 2026-11-17T04:37:14Z v2g-r1 SCORED 1.2534x (+7.1% vs v2e 1.1705): our new best; all loads up; agreement passed. Haiku forwarded; T3 verified the JSON.
+- 2026-11-17T04:43:07Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 675, running 15.
+- 2026-11-17T05:10:09Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 669, running 14.
+- 2026-11-17T05:38:08Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 669, running 14.
+- 2026-11-17T06:05:09Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 666, running 15.
+- 2026-11-17T06:33:11Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 662, running 15.
+- 2026-11-17T07:00:11Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 665, running 14.
+- 2026-11-17T07:28:10Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 673, running 15.
+- 2026-11-17T07:55:12Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 673, running 15.
+- 2026-11-17T08:23:15Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 667, running 15.
+- 2026-11-17T08:50:13Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 657, running 15.
+- 2026-11-17T09:18:15Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 646, running 14.
+- 2026-11-17T09:45:52Z v2g-r1 check eaba435e: STAGE 4 PASS (1.240x c16, TTFT first 0.88x, agreement passed, memory -1.0 GB); it confirms the scored 1.2534. Note: prefill graph memory 13.8 vs 16.1 GB and capacity 2.11 M vs 1.95 M tokens for the same patch: the KV pool varies across runs or nodes.
