@@ -1906,3 +1906,5 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-17T19:23:21Z Poll (haiku): flag checks F1 done, F2 done, F3 queued; queue backlog 438, running 13.
 - 2026-11-17T20:18:20Z Poll (haiku): flag checks F1 done, F2 done, F3 queued; queue backlog 426, running 12.
 - 2026-11-17T21:14:16Z F3 (16 draft tokens at c1): 1.13 vs 1.2685, worse (acceptance 4.3). Day-1 flags F1-F3: no winner.
+- 2026-11-17T21:14:45Z Nov 18 flag plan (bold, on v2g-r1): F4 users 32 enable-mixed-chunk; F5 users 16 speculative-num-draft-tokens=6; F6 users 32 hicache-write-policy=write_back; Haiku thread submits them once at 2026-11-18T00:00:30Z (md5 + quota checks first), then polls and forwards.
+- 2026-11-17T22:57:42Z Yannic: try Astra 6.2 ("make X faster, never gives up"). Started Astra 6.2 (codex gpt-6.2-astra, ultra) on `dev/research/ASTRA_20261117/BRIEF.md`: beat v2g-r1 1.2534; candidate A due 2026-11-18 12:00Z, B by 2026-11-19 00:00Z; writes only `serving/m0e_v2i_20261118/`; no okc / git / VM. Nov 18 plan changed: the Haiku task submits only F4 and F5; F6 is on hold, and its check slot is kept for Astra's candidate A.
