@@ -1903,3 +1903,6 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-17T16:39:03Z F1 (mem-fraction 0.86 at c32): 1.222 vs scored c32 1.2345, no gain; later TTFT 0.60x; memory +0.7 GB. Not adopted.
 - 2026-11-17T17:33:18Z Poll (haiku): flag checks F1 done, F2 running, F3 queued; queue backlog 462, running 13.
 - 2026-11-17T18:29:03Z F2 (chunk 32768 at c16): FAIL (graph 30.9 GB, KV halved, later TTFT 24x, memory +3.2 GB > 2 GB limit, 1.167). Rejected.
+- 2026-11-17T19:23:21Z Poll (haiku): flag checks F1 done, F2 done, F3 queued; queue backlog 438, running 13.
+- 2026-11-17T20:18:20Z Poll (haiku): flag checks F1 done, F2 done, F3 queued; queue backlog 426, running 12.
+- 2026-11-17T21:14:16Z F3 (16 draft tokens at c1): 1.13 vs 1.2685, worse (acceptance 4.3). Day-1 flags F1-F3: no winner.
