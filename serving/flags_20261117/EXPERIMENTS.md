@@ -10,3 +10,5 @@ Surveys: dev/research/FLAGS_20261117/sol.md, grok.md. Allowed per llms.txt:188 (
 | F3 | 17cf2d9c2f5047a7 | 1 | speculative-num-draft-tokens=16 | longer accepted blocks at c1 (draft trained at 8; acceptance may not rise) | v2e scored c1 1.198 |
 
 Submitted 2026-11-17T00:07:35Z. A flag set that wins goes to a scored run as patch + the same --flag values (Yannic approves the scored run).
+
+- 2026-11-17T16:39:03Z F1 RESULT (2f7f011f, users 32, mem-fraction-static 0.86): at_stock_point 1.222 (v2g-r1 scored c32 1.2345): no throughput gain; TTFT first 0.86x, later 0.60x (1.672 s vs the scored run's 2.317 s); token capacity 2,196,664; memory +0.7 GB vs stock (limit 2); agreement passed (prefill KL 0.046, top-1 0.81). Verdict: c32 throughput is not KV-bound; not adopted alone.

@@ -1893,3 +1893,11 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-17T08:50:13Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 657, running 15.
 - 2026-11-17T09:18:15Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 646, running 14.
 - 2026-11-17T09:45:52Z v2g-r1 check eaba435e: STAGE 4 PASS (1.240x c16, TTFT first 0.88x, agreement passed, memory -1.0 GB); it confirms the scored 1.2534. Note: prefill graph memory 13.8 vs 16.1 GB and capacity 2.11 M vs 1.95 M tokens for the same patch: the KV pool varies across runs or nodes.
+- 2026-11-17T10:13:15Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 613, running 14.
+- 2026-11-17T11:08:16Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 589, running 14.
+- 2026-11-17T12:03:17Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 570, running 13.
+- 2026-11-17T12:58:16Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 559, running 13.
+- 2026-11-17T13:53:18Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 526, running 15.
+- 2026-11-17T14:48:21Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 517, running 14.
+- 2026-11-17T15:43:18Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 501, running 13.
+- 2026-11-17T16:39:03Z F1 (mem-fraction 0.86 at c32): 1.222 vs scored c32 1.2345, no gain; later TTFT 0.60x; memory +0.7 GB. Not adopted.
