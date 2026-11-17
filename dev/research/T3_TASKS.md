@@ -1868,3 +1868,16 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-17T00:08:23Z Bold parallel track: Sol (codex) feasibility + build of v2h = v2g-r1 + L3 (SM90 gemm_ag / column-parallel pooler+unpooler for verify T <= 256; replicated 67 MB reads x 62 layers, about 8 GB/step/GPU today); phase 1 GO/NO-GO in serving/m0e_v2h_20261117/FEASIBILITY.md, phase 2 build on GO. Sol builds to spread the Claude usage; Opus reviews.
 - 2026-11-17T00:35:08Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 677, running 14.
 - 2026-11-17T00:47:04Z v2h (L3, SM90 gemm_ag for verify) NO-GO accepted by T3 (Sol 00:43Z; serving/m0e_v2h_20261117/REPORT.md): SM90a builds; stage 1 26/33: l3_projection_image numerics 22/26 fail (column dispatch changes the cuBLAS algorithm: pooler M=8 13,813/32,768 elements differ, FP64 error ratio 1.41 > 1.25); FP32-forced reductions still 12/26 fail; 6 GPU suites OOM-blocked by an unrelated 11.9 GiB process on the local GPU; the unpooler was already allowed on SM90 at small T, so the gain is smaller than L3's CLAIMED +1.3%. Not checked (passing would need a wider bound; precision rule). Deviation: dev/gpurun moved a CPU fixture outside dev-job, overlapping the final runner for about 4 min (two heavy jobs); stopped by Sol.
+- 2026-11-17T00:56:41Z Poll (haiku): v2g-r1 scored run 711ba70c366e4e05 queued; queue backlog 684, running 15.
+- 2026-11-17T01:03:07Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 682, running 14.
+- 2026-11-17T01:30:08Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 688, running 13.
+- 2026-11-17T01:51:37Z Poll (haiku): v2g-r1 scored run 711ba70c366e4e05 queued; queue backlog 685, running 14.
+- 2026-11-17T01:58:07Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 683, running 14.
+- 2026-11-17T02:25:07Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 691, running 14.
+- 2026-11-17T02:46:38Z Poll (haiku): v2g-r1 scored run 711ba70c366e4e05 queued; queue backlog 692, running 15.
+- 2026-11-17T02:53:07Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 692, running 14.
+- 2026-11-17T03:20:07Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 683, running 14.
+- 2026-11-17T03:41:40Z Poll (haiku): v2g-r1 scored run 711ba70c366e4e05 queued; queue backlog 681, running 15.
+- 2026-11-17T03:48:09Z Poll (haiku): flag checks F1 queued, F2 queued, F3 queued; queue backlog 682, running 15.
+- 2026-11-17T04:15:08Z Poll (haiku): v2g-r1 check eaba435e09d74f2c queued; queue backlog 680, running 15.
+- 2026-11-17T04:37:14Z v2g-r1 SCORED 1.2534x (+7.1% vs v2e 1.1705): our new best; all loads up; agreement passed. Haiku forwarded; T3 verified the JSON.

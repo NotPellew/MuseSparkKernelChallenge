@@ -524,3 +524,13 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
   - `[row-shard]` on at 25 sizes, TP8, all ranks.
 - L2 works on the real node. The 8-rank reduce-scatter / all-gather cost is clearly below the GEMM saving, in line with Opus's CLAIMED +5.5 % score, and the c16 gain is larger.
 - Only r1 (b74ab508; the same numerics, plus a complete restore of PyTorch's two-field reduction policy) can be scored. Its own check is eaba435e.
+
+## 2026-11-17: v2g-r1 scored run 711ba70c: PASSED, 1.2534x (v2e 1.1705x, +7.1 %)
+
+- MEASURED (`serving/m0e_v2g_20261116/scored_run_711ba70c366e4e05_20261117T043638Z.json`):
+  - per load c1 1.2685, c4 1.2614, c16 1.2493, c32 1.2345 (v2e 1.198 / 1.1553 / 1.1738 / 1.1552); no load excluded;
+  - agreement passed at every load;
+  - memory 0.9 GB under stock.
+- L2 (token-sharded pooler/unpooler in prefill) lifted every load: c32 +6.9 %, c4 +9.2 %; c1 +5.9 %, with its spread at 0.085.
+- This was submitted with Yannic's OK before r1's own check finished. The early check of the pre-fix md5 (1.235 at c16) predicted it well (c16 here 1.2493).
+- Board history: v2c 1.0988 → v2d 1.1251 → v2e 1.1705 → v2g-r1 1.2534.
