@@ -1,0 +1,16 @@
+[W1117 01:27:49.112497274 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 536870912 bytes (free: 514064384, total: 16602497024).
+[W1117 01:27:49.112562445 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 536870912 bytes (free: 514064384, total: 16602497024).
+Traceback (most recent call last):
+  File "/home/yannic/.local/state/dev-job/jobs/20261117T000841-m0e-v2h-feasibility-5ccbcba5ad90/scratch/stage1_final/repo/serving/m0e_v2h_20261117/tests/replay_alloc_gpu.py", line 265, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/yannic/.local/state/dev-job/jobs/20261117T000841-m0e-v2h-feasibility-5ccbcba5ad90/scratch/stage1_final/repo/serving/m0e_v2h_20261117/tests/replay_alloc_gpu.py", line 218, in main
+    layers = [Layer(dev, gen) for _ in range(a.layers)]
+              ^^^^^^^^^^^^^^^
+  File "/home/yannic/.local/state/dev-job/jobs/20261117T000841-m0e-v2h-feasibility-5ccbcba5ad90/scratch/stage1_final/repo/serving/m0e_v2h_20261117/tests/replay_alloc_gpu.py", line 136, in __init__
+    self.gate_up_proj = p(codes(N_LOC, 2 * I, H // 2))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/.local/state/dev-job/jobs/20261117T000841-m0e-v2h-feasibility-5ccbcba5ad90/scratch/stage1_final/repo/serving/m0e_v2h_20261117/tests/replay_alloc_gpu.py", line 130, in codes
+    return torch.empty(shape, dtype=torch.uint8, device=dev).random_(0, 256, generator=gen)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 512.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 490.25 MiB is free. Process 9873 has 1.30 GiB memory in use. Process 1163495 has 11.90 GiB memory in use. Including non-PyTorch memory, this process has 1.15 GiB memory in use. Of the allocated memory 896.01 MiB is allocated by PyTorch, and 1.99 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

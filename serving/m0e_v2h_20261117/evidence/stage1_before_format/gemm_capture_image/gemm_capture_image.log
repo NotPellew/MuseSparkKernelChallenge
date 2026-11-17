@@ -1,0 +1,38 @@
+OK   T3c pooler at 512 rows, torch capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays  [{'gemm': 'pooler', 'rows': 512, 'capture': 'torch', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}]
+OK   T3c pooler at 512 rows, breakable capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays  [{'gemm': 'pooler', 'rows': 512, 'capture': 'breakable', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}]
+OK   T3c pooler at 1024 rows, torch capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays  [{'gemm': 'pooler', 'rows': 1024, 'capture': 'torch', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}]
+OK   T3c pooler at 1024 rows, breakable capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays  [{'gemm': 'pooler', 'rows': 1024, 'capture': 'breakable', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}]
+[W1117 00:30:24.841462978 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 33554432 bytes (free: 44302336, total: 16602497024).
+OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 42.25 MiB is free. Including non-PyTorch memory, this process has 1.59 GiB memory in use. Of the allocated memory 1.14 GiB is allocated by PyTorch, with 116.00 MiB allocated in private pools (e.g., CUDA Graphs), and 114.00 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+Fail when using backend: breakable for prefill runner.
+Possible suggestions:
+1. disable the prefill CUDA graph by --cuda-graph-backend-prefill=disabled
+2. if it is an OOM problem, set --mem-fraction-static to a smaller value (e.g., 0.8 or 0.7) or set --cuda-graph-max-bs-prefill to a smaller value (e.g., 2048)
+Open an issue on GitHub https://github.com/sgl-project/sglang/issues/new/choose 
+
+Traceback (most recent call last):
+  File "/ctree/tests/gemm_capture_image.py", line 147, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/ctree/tests/gemm_capture_image.py", line 94, in main
+    g, out = capture(kind, fn, xs, w)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/tests/gemm_capture_image.py", line 80, in capture
+    out = fn(xs, w)
+          ^^^^^^^^^
+  File "/ctree/tests/gemm_capture_image.py", line 65, in <lambda>
+    plain = lambda x, w: bf16_gemm_dispatch(x, w, None)  # noqa: E731
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/python/sglang/srt/utils/custom_op.py", line 162, in call
+    return op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/sglang/lib/python3.12/site-packages/torch/_ops.py", line 1350, in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/python/sglang/srt/layers/quantization/unquant.py", line 469, in bf16_gemm_dispatch
+    return _bf16_gemm_dispatch_impl(x, weight, bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/python/sglang/srt/layers/quantization/unquant.py", line 458, in _bf16_gemm_dispatch_impl
+    return F.linear(x, weight, bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 42.25 MiB is free. Including non-PyTorch memory, this process has 1.59 GiB memory in use. Of the allocated memory 1.14 GiB is allocated by PyTorch, with 116.00 MiB allocated in private pools (e.g., CUDA Graphs), and 114.00 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

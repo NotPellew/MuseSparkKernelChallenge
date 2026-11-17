@@ -1,0 +1,22 @@
+OK   T3 pooler: _row_shard_gemm on all 8 shards against the replicated rows at all 25 buckets (4,096-16,384) within the unchanged bound; 0 elements differ in all (expected 0), max shard / replicated error ratio 1.000; the flag at its default after every call  [{'failing': [], 'flags_ok': True, 'differ': 0, 'max_err_ratio': 1.0}]
+OK   T3 control (1) pooler: the helper without the flag write (the plain dispatch) at T = 4,096 is outside the bound (5986840 elements differ, ratio 1.417)  [{'differ': 5986840, 'elements': 16777216, 'over_1ulp': 1401062, 'max_ulp': 30409, 'max_err_ratio': 1.416932189242307}]
+OK   T3 control (2): the helper without the restore fails the default-flag assertion  [{'flag_ok': False, 'mutant_built': True}]
+[W1117 00:29:56.985770140 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 83886080 bytes (free: 31719424, total: 16602497024).
+[W1117 00:30:00.667108524 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 35913728, total: 16602497024).
+[W1117 00:30:03.189795898 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 96468992 bytes (free: 90439680, total: 16602497024).
+[W1117 00:30:05.783764948 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 100663296 bytes (free: 73662464, total: 16602497024).
+[W1117 00:30:08.487327673 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 104857600 bytes (free: 56885248, total: 16602497024).
+[W1117 00:30:08.838895236 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 104857600 bytes (free: 92536832, total: 16602497024).
+[W1117 00:30:09.885798253 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 104857600 bytes (free: 40108032, total: 16602497024).
+[W1117 00:30:10.222855239 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 104857600 bytes (free: 96731136, total: 16602497024).
+Traceback (most recent call last):
+  File "/ctree/tests/gemm_shard_image.py", line 134, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/ctree/tests/gemm_shard_image.py", line 103, in main
+    tally, flag_ok = compare(ms._row_shard_gemm, bf16_gemm_dispatch, layernorm_sp, x_all[:t], w, wd, default)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/tests/gemm_shard_image.py", line 58, in compare
+    tiny = ref.abs() < 1e-3 * ref.pow(2).mean(1, keepdim=True).sqrt()
+                              ^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 100.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 92.25 MiB is free. Including non-PyTorch memory, this process has 1.54 GiB memory in use. Of the allocated memory 967.50 MiB is allocated by PyTorch, and 328.50 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

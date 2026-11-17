@@ -1,0 +1,39 @@
+[W1117 00:27:45.308841236 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 402653184 bytes (free: 308543488, total: 16602497024).
+[W1117 00:27:46.080730582 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 402653184 bytes (free: 61079552, total: 16602497024).
+[W1117 00:27:46.080775713 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 402653184 bytes (free: 61079552, total: 16602497024).
+OutOfMemoryError: CUDA out of memory. Tried to allocate 384.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 58.25 MiB is free. Including non-PyTorch memory, this process has 1.57 GiB memory in use. Of the allocated memory 807.43 MiB is allocated by PyTorch, and 530.57 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+Fail when using backend: breakable for prefill runner.
+Possible suggestions:
+1. disable the prefill CUDA graph by --cuda-graph-backend-prefill=disabled
+2. if it is an OOM problem, set --mem-fraction-static to a smaller value (e.g., 0.8 or 0.7) or set --cuda-graph-max-bs-prefill to a smaller value (e.g., 2048)
+Open an issue on GitHub https://github.com/sgl-project/sglang/issues/new/choose 
+
+Traceback (most recent call last):
+  File "/ctree/tests/node_image.py", line 368, in main
+    (run_cpu if a.mode == "cpu" else run_gpu)()
+  File "/ctree/tests/node_image.py", line 311, in run_gpu
+    eager.append(forward().clone())
+                 ^^^^^^^^^
+  File "/ctree/tests/node_image.py", line 299, in forward
+    o1 = fast_layer._forward_marlin(h, s_in, ids_in, norm)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py", line 569, in _forward_marlin
+    self._large_call_node(
+  File "/ctree/python/sglang/srt/model_executor/runner_backend_utils/breakable_cuda_graph/breakable_cuda_graph.py", line 232, in __call__
+    return self._graph_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/python/sglang/srt/model_executor/runner_backend_utils/breakable_cuda_graph/breakable_cuda_graph.py", line 275, in wrapper
+    return inner(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/python/sglang/srt/layers/muse_spark/muse_spark_fp4_moe.py", line 639, in _large_call_impl
+    self.fast_moe.forward_regrouped(
+  File "/ctree/python/sglang/srt/layers/moe/muse_spark_wgs/runner.py", line 159, in forward_regrouped
+    run_regrouped(self, x=hidden_states, ids=topk_ids, tw=topk_weights, out=out)
+  File "/ctree/python/sglang/srt/layers/moe/muse_spark_wgs/runner.py", line 311, in run_regrouped
+    _regroup_pass(fast, shared_state(x.device), x=x, ids=ids, tw=tw, out=out)
+  File "/ctree/python/sglang/srt/layers/moe/muse_spark_wgs/runner.py", line 327, in _regroup_pass
+    y = torch.empty(
+        ^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 384.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 58.25 MiB is free. Including non-PyTorch memory, this process has 1.57 GiB memory in use. Of the allocated memory 807.43 MiB is allocated by PyTorch, and 530.57 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+FAIL node_image --mode gpu ran to its end  [OutOfMemoryError: CUDA out of memory. Tried to allocate 384.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 58.25 MiB is free. Including non-PyTorch memory, this process has 1.57 GiB memory in use. Of the allocated memory 807.43 MiB is allocated by PyTorch, and 530.57 MiB is reserved by PyT]
+NODE_IMAGE_GPU 0/1 OK  NVIDIA GeForce RTX 5070 Ti torch 2.14.1+cu130

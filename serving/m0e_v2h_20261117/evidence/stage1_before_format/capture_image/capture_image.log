@@ -1,0 +1,54 @@
+[W1117 00:30:38.023880135 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 67108864 bytes (free: 27525120, total: 16602497024).
+[W1117 00:30:38.056112811 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 67108864 bytes (free: 50593792, total: 16602497024).
+Traceback (most recent call last):
+  File "/ctree/tests/capture_image.py", line 270, in main
+    run_bucket(t)
+  File "/ctree/tests/capture_image.py", line 232, in run_bucket
+    ref = load(k)
+          ^^^^^^^
+  File "/ctree/tests/capture_image.py", line 222, in load
+    want, ref = peers_and_reference(bf16_gemm_dispatch, sets[k], wpre, wpost, flag=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/tests/capture_image.py", line 174, in peers_and_reference
+    ("all_gather", 1): torch.stack(unpooled)}, ref
+                       ^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 64.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 48.25 MiB is free. Including non-PyTorch memory, this process has 1.58 GiB memory in use. Of the allocated memory 1.23 GiB is allocated by PyTorch, and 15.75 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+FAIL T7 bucket 4096: a real BreakableCUDAGraphCapture of the row-sharded MoE forward ran to its end  [OutOfMemoryError: CUDA out of memory. Tried to allocate 64.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 48.25 MiB is free. Including non-PyTorch memory, this process has 1.58 GiB memory in]
+FAIL T7 bucket 4096: 6 replays over 3 input sets in turn equal the replicated reference (not reached)  [OutOfMemoryError: CUDA out of memory. Tried to allocate 64.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 48.25 MiB is free. Including non-PyTorch memory, this process has 1.58 GiB memory in]
+[W1117 00:30:38.073491384 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 134217728 bytes (free: 63176704, total: 16602497024).
+[W1117 00:30:38.106840563 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 134217728 bytes (free: 107216896, total: 16602497024).
+Traceback (most recent call last):
+  File "/ctree/tests/capture_image.py", line 270, in main
+    run_bucket(t)
+  File "/ctree/tests/capture_image.py", line 232, in run_bucket
+    ref = load(k)
+          ^^^^^^^
+  File "/ctree/tests/capture_image.py", line 222, in load
+    want, ref = peers_and_reference(bf16_gemm_dispatch, sets[k], wpre, wpost, flag=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/tests/capture_image.py", line 156, in peers_and_reference
+    parts = [partial(q, expert_input, scores, ids) for q in range(W)]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ctree/tests/capture_image.py", line 96, in partial
+    return (x.float() * coef).to(torch.bfloat16)
+            ^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 128.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 102.25 MiB is free. Including non-PyTorch memory, this process has 1.53 GiB memory in use. Of the allocated memory 1.10 GiB is allocated by PyTorch, and 89.41 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+FAIL T7 bucket 8192: a real BreakableCUDAGraphCapture of the row-sharded MoE forward ran to its end  [OutOfMemoryError: CUDA out of memory. Tried to allocate 128.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 102.25 MiB is free. Including non-PyTorch memory, this process has 1.53 GiB memory ]
+FAIL T7 bucket 8192: 6 replays over 3 input sets in turn equal the replicated reference (not reached)  [OutOfMemoryError: CUDA out of memory. Tried to allocate 128.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 102.25 MiB is free. Including non-PyTorch memory, this process has 1.53 GiB memory ]
+[W1117 00:30:38.108480973 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1073741824 bytes (free: 377749504, total: 16602497024).
+[W1117 00:30:38.108513834 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1073741824 bytes (free: 377749504, total: 16602497024).
+OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 360.25 MiB is free. Including non-PyTorch memory, this process has 1.28 GiB memory in use. Of the allocated memory 360.00 MiB is allocated by PyTorch, and 600.00 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+Fail when using backend: breakable for prefill runner.
+Possible suggestions:
+1. disable the prefill CUDA graph by --cuda-graph-backend-prefill=disabled
+2. if it is an OOM problem, set --mem-fraction-static to a smaller value (e.g., 0.8 or 0.7) or set --cuda-graph-max-bs-prefill to a smaller value (e.g., 2048)
+Open an issue on GitHub https://github.com/sgl-project/sglang/issues/new/choose 
+
+Traceback (most recent call last):
+  File "/ctree/tests/capture_image.py", line 319, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/ctree/tests/capture_image.py", line 283, in main
+    x = torch.randint(-2, 3, (t, HIDDEN), generator=gen, device=dev).to(torch.bfloat16)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 360.25 MiB is free. Including non-PyTorch memory, this process has 1.28 GiB memory in use. Of the allocated memory 360.00 MiB is allocated by PyTorch, and 600.00 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
