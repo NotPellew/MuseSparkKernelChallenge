@@ -19,3 +19,4 @@ Day 1 summary: F1-F3 all no gain; the judge defaults remain best for v2g-r1.
 - 2026-11-18T00:00:56Z F5 submitted job 1cdb7a34e94b4b33 users 16 flags speculative-num-draft-tokens=6
 - 2026-11-18T00:00:56Z F6 on hold (T3 keeps the third Nov 18 check)
 - 2026-11-18T15:37:00Z F4 result (job be0551b9, c32, enable-mixed-chunk on v2g-r1): at_stock_point 1.232 vs scored c32 1.2345 / F1 1.222; tok/s/GPU 15,549 vs 15,548 (scored r1), so no change; later TTFT 2.40 s vs 2.32; agreement passed; memory +0.2 GB. No gain; not adopted.
+- 2026-11-18T21:30:38Z F5 result (job 1cdb7a34, c16, speculative-num-draft-tokens=6 on v2g-r1): at_stock_point 1.229 vs r1 check 1.240 / scored c16 1.2493; acceptance 3.6 vs 4.0; tok/s/GPU 15,130 vs 15,272 (scored r1); agreement passed; memory -1.1 GB. Worse; not adopted. Flags F1-F5: no winner, so the judge's defaults stay.
