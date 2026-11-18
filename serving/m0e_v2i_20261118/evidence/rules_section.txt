@@ -1,0 +1,13 @@
+Write your patch the way you'd write an SGLang pull request that maintainers could review and accept. A patch that special-cases the challenge's workload or its load levels, breaks other models or GPUs, or is too sprawling to review can be disqualified or asked to be cleaned up before it places.
+
+The prize money goes to the top competitors in the serving track. When choosing the winners, we'll take input from SGLang maintainers into account.
+
+### Restrictions
+
+- The patch can't touch \`python/sglang/srt/model_loader/\`, rename files or include binary changes. It can be at most 400 KB, with no added line over 400 characters.
+- The patch has to be lossless: no lower precision, approximations or skipped work beyond what stock SGLang does.
+- You can change the server's launch flags in the \`flags\` file \`okc serve init\` writes, except the ones it lists as fixed.
+- Your build can use at most 2 GB more GPU memory per GPU than stock SGLang.
+- Your time to first token can be at most 2× SGLang's at each load.
+- Submit readable source: no compressed, encoded or obfuscated code.
+
