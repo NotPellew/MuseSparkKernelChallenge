@@ -534,3 +534,17 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - L2 (token-sharded pooler/unpooler in prefill) lifted every load: c32 +6.9 %, c4 +9.2 %; c1 +5.9 %, with its spread at 0.085.
 - This was submitted with Yannic's OK before r1's own check finished. The early check of the pre-fix md5 (1.235 at c16) predicted it well (c16 here 1.2493).
 - Board history: v2c 1.0988 → v2d 1.1251 → v2e 1.1705 → v2g-r1 1.2534.
+
+## 2026-11-18: v2i-B (Astra 6.2) scored run 618b1e31: PASSED, 1.3898x (v2g-r1 1.2534x, +10.9 %)
+
+- **The patch:** `serving/m0e_v2i_20261118/B/patch.diff`, md5 8f971337, 217,693 B. It is v2g-r1, plus A (a tiled route planner on the GPU), plus B:
+  - expert counts stay on the device, so there is no D2H sync per MoE call;
+  - a fixed-grid gather and two grouped NVFP4 projections (gate/up, then down) replace about 46 cooperative WGS launches for prefill calls of at least 8,192 tokens;
+  - private per-CTA FP32 partials are folded in A's order, so the output is bit-identical to A.
+- **MEASURED on one H200, real layer-59 weights** (`h200/results/m0eb2_20261118_measure/decision.json`): the full MoE call is 1.30-1.36x faster than A at 8K and 16K tokens (real router 1.301 / 1.325); 72 of 72 comparisons bit-equal; 2,000-replay soak clean; transient memory +237 MB.
+- **MEASURED on the judge** (`B/scored_run_618b1e31014e4d87_20261118T084836Z.json`):
+  - per load: c1 1.393, c4 1.3999, c16 1.4027, c32 1.3639;
+  - first-turn TTFT p90 at c1: 7.66 → 6.52 s;
+  - agreement passed (prefill KL 0.048), memory -1.1 GB, token capacity 2.10 M.
+- **The judge gain beats the one-layer microbenchmark.** The c1 first turn saved about 1.1 s, about 4 ms per large MoE call; the microbenchmark predicts about 1.7 ms. CLAIMED cause: without the per-call count sync, the CPU enqueues ahead, so the ~0.94 ms host-submission gaps per call seen in the v28 trace disappear. Lesson: **host syncs inside the prefill forward cost much more than their bytes.**
+- **Process:** Astra 6.2 built A, B and C in about 9 hours. Stage 4 was waived by Yannic, with an H200 real-weight batch standing in for stage 3, and reviews by Opus and Sol. Scored runs came back in about 1 h; checks take 8-21 h.
