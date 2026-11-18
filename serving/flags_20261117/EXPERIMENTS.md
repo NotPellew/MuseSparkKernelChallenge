@@ -15,3 +15,7 @@ Submitted 2026-11-17T00:07:35Z. A flag set that wins goes to a scored run as pat
 - 2026-11-17T18:29:03Z F2 RESULT (490d08f9, users 16, chunked-prefill-size 32768 + max-prefill-tokens 32768): FAIL / rejected: prefill graph memory 30.918 GB (vs 13.8-16.1), token capacity 963,137 (stock 1,889,034); TTFT later p90 8.08 s = 24.06x stock (ttft_over); memory +3.2 GB vs stock (over the 2 GB limit); at_stock_point 1.167 (vs r1 check 1.240); agreement passed. Lesson: prefill CUDA-graph memory scales with the max captured bucket and comes out of KV.
 - 2026-11-17T21:14:16Z F3 RESULT (17cf2d9c, users 1, speculative-num-draft-tokens 16): worse: at_stock_point 1.13 (v2g-r1 scored c1 1.2685); acceptance 4.3 (vs about 4.1 at 8); decode p50 235.6 tok/s (scored run 270); spread 0.153; agreement passed; memory -1.0 GB. Rejected: the DFlash2 drafter is trained at block 8, so the extra width is mostly wasted verify work.
 Day 1 summary: F1-F3 all no gain; the judge defaults remain best for v2g-r1.
+- 2026-11-18T00:00:56Z F4 submitted job be0551b98c11480b users 32 flags enable-mixed-chunk
+- 2026-11-18T00:00:56Z F5 submitted job 1cdb7a34e94b4b33 users 16 flags speculative-num-draft-tokens=6
+- 2026-11-18T00:00:56Z F6 on hold (T3 keeps the third Nov 18 check)
+- 2026-11-18T15:37:00Z F4 result (job be0551b9, c32, enable-mixed-chunk on v2g-r1): at_stock_point 1.232 vs scored c32 1.2345 / F1 1.222; tok/s/GPU 15,549 vs 15,548 (scored r1), so no change; later TTFT 2.40 s vs 2.32; agreement passed; memory +0.2 GB. No gain; not adopted.
