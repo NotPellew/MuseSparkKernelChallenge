@@ -1,0 +1,49 @@
+dev-job: managed scratch uses 203.0 GiB (warning threshold: 60 GiB, measured 11 min ago)
+dev-job: 20261118T000929-serving-b-gemm-d313a6924766
+artifacts: /home/yannic/.local/state/dev-job/jobs/20261118T000929-serving-b-gemm-d313a6924766/artifacts
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:58:59_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+W1118 00:43:24.414000 1 torch/utils/cpp_extension.py:183] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[1/3] ccache c++ -MMD -MF main.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -fPIC -std=c++20 -c /work/ext/sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/main.cpp -o main.o 
+[2/3] ccache /usr/local/cuda/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_90a,code=sm_90a -lineinfo -DWGS_PRMT_SCALES=1 -DWGS_SC6_SCALES=1 --ptxas-options=-v -std=c++20 -c /work/ext/sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/cuda.cu -o cuda.cuda.o 
+FAILED: [code=1] cuda.cuda.o 
+ccache /usr/local/cuda/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_90a,code=sm_90a -lineinfo -DWGS_PRMT_SCALES=1 -DWGS_SC6_SCALES=1 --ptxas-options=-v -std=c++20 -c /work/ext/sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/cuda.cu -o cuda.cuda.o 
+/work/ext/sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/cuda.cu(51): warning #177-D: variable "muse_wgs::ID" was declared but never referenced
+  constexpr int HD = 4096, ID = 4096;
+                           ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/work/ext/sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/cuda.cu(1250): error: identifier "muse_wgs::WGS_CA" is undefined in device code
+
+/work/ext/sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/cuda.cu(1250): error: identifier "muse_wgs::WGS_CB" is undefined in device code
+
+2 errors detected in the compilation of "/work/ext/sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/cuda.cu".
+ninja: build stopped: subcommand failed.
+Traceback (most recent call last):
+  File "/opt/sglang/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2906, in _run_ninja_build
+    subprocess.run(
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ninja', '-v', '-j', '1']' returned non-zero exit status 1.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/scripts/compile.py", line 18, in <module>
+    module = load_inline(name=name, cpp_sources=cpp, cuda_sources=cuda,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/sglang/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2295, in load_inline
+    return _jit_compile(
+           ^^^^^^^^^^^^^
+  File "/opt/sglang/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2398, in _jit_compile
+    _write_ninja_file_and_build_library(
+  File "/opt/sglang/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2555, in _write_ninja_file_and_build_library
+    _run_ninja_build(
+  File "/opt/sglang/lib/python3.12/site-packages/torch/utils/cpp_extension.py", line 2923, in _run_ninja_build
+    raise RuntimeError(message) from e
+RuntimeError: Error building extension 'sgl_muse_wgs_moe_1b2cc08a_wgs_prmt_scales1_wgs_sc6_scales1_sm90a'
+dev-job: within-48-hour-retention

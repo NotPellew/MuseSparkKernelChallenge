@@ -1,0 +1,162 @@
+{
+ "device": "NVIDIA GeForce RTX 5070 Ti",
+ "default_flag": [
+  true,
+  true
+ ],
+ "cases": [
+  {
+   "gemm": "pooler",
+   "rows": 512,
+   "capture": "torch",
+   "fn": "helper",
+   "flag_ok": true,
+   "max_differ": 0,
+   "max_ratio": 1.0
+  },
+  {
+   "gemm": "pooler",
+   "rows": 512,
+   "capture": "torch",
+   "fn": "plain",
+   "flag_ok": true,
+   "max_differ": 749153,
+   "max_ratio": 1.4171232739662014
+  },
+  {
+   "gemm": "pooler",
+   "rows": 512,
+   "capture": "breakable",
+   "fn": "helper",
+   "flag_ok": true,
+   "max_differ": 0,
+   "max_ratio": 1.0
+  },
+  {
+   "gemm": "pooler",
+   "rows": 512,
+   "capture": "breakable",
+   "fn": "plain",
+   "flag_ok": true,
+   "max_differ": 749153,
+   "max_ratio": 1.4171232739662014
+  },
+  {
+   "gemm": "pooler",
+   "rows": 1024,
+   "capture": "torch",
+   "fn": "helper",
+   "flag_ok": true,
+   "max_differ": 0,
+   "max_ratio": 1.0
+  },
+  {
+   "gemm": "pooler",
+   "rows": 1024,
+   "capture": "torch",
+   "fn": "plain",
+   "flag_ok": true,
+   "max_differ": 1497471,
+   "max_ratio": 1.4159099334428138
+  },
+  {
+   "gemm": "pooler",
+   "rows": 1024,
+   "capture": "breakable",
+   "fn": "helper",
+   "flag_ok": true,
+   "max_differ": 0,
+   "max_ratio": 1.0
+  },
+  {
+   "gemm": "pooler",
+   "rows": 1024,
+   "capture": "breakable",
+   "fn": "plain",
+   "flag_ok": true,
+   "max_differ": 1497471,
+   "max_ratio": 1.4159099334428138
+  },
+  {
+   "gemm": "unpooler",
+   "rows": 512,
+   "capture": "torch",
+   "fn": "helper",
+   "flag_ok": true,
+   "max_differ": 0,
+   "max_ratio": 1.0
+  },
+  {
+   "gemm": "unpooler",
+   "rows": 512,
+   "capture": "torch",
+   "fn": "plain",
+   "flag_ok": true,
+   "max_differ": 1507551,
+   "max_ratio": 1.425365746226462
+  },
+  {
+   "gemm": "unpooler",
+   "rows": 512,
+   "capture": "breakable",
+   "fn": "helper",
+   "flag_ok": true,
+   "max_differ": 0,
+   "max_ratio": 1.0
+  },
+  {
+   "gemm": "unpooler",
+   "rows": 512,
+   "capture": "breakable",
+   "fn": "plain",
+   "flag_ok": true,
+   "max_differ": 1507551,
+   "max_ratio": 1.425365746226462
+  }
+ ],
+ "timing_ms": {
+  "pooler 512 rows helper": 0.3901702499389648,
+  "pooler 512 rows plain": 0.404398078918457,
+  "pooler 1024 rows helper": 0.786165771484375,
+  "pooler 1024 rows plain": 0.754544677734375,
+  "pooler 2048 rows helper": 1.4787992858886718,
+  "pooler 2048 rows plain": 1.485946807861328
+ },
+ "results": [
+  [
+   "T3c pooler at 512 rows, torch capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays",
+   true,
+   "{'gemm': 'pooler', 'rows': 512, 'capture': 'torch', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}"
+  ],
+  [
+   "T3c pooler at 512 rows, breakable capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays",
+   true,
+   "{'gemm': 'pooler', 'rows': 512, 'capture': 'breakable', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}"
+  ],
+  [
+   "T3c pooler at 1024 rows, torch capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays",
+   true,
+   "{'gemm': 'pooler', 'rows': 1024, 'capture': 'torch', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}"
+  ],
+  [
+   "T3c pooler at 1024 rows, breakable capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays",
+   true,
+   "{'gemm': 'pooler', 'rows': 1024, 'capture': 'breakable', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}"
+  ],
+  [
+   "T3c unpooler at 512 rows, torch capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays",
+   true,
+   "{'gemm': 'unpooler', 'rows': 512, 'capture': 'torch', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}"
+  ],
+  [
+   "T3c unpooler at 512 rows, breakable capture: 6 replays of _row_shard_gemm over 3 inputs within T3's bound against the eager replicated rows (0 elements differ at most, ratio 1.000); flag at its default after capture and replays",
+   true,
+   "{'gemm': 'unpooler', 'rows': 512, 'capture': 'breakable', 'fn': 'helper', 'flag_ok': True, 'max_differ': 0, 'max_ratio': 1.0}"
+  ],
+  [
+   "T3c control: the plain dispatch captured the same way differs from the replicated rows on at least one case",
+   true,
+   "[{'gemm': 'pooler', 'rows': 512, 'capture': 'torch', 'fn': 'plain', 'flag_ok': True, 'max_differ': 749153, 'max_ratio': 1.4171232739662014}, {'gemm': 'pooler', 'rows': 512, 'capture': 'breakable', 'fn': 'plain', 'flag_ok': True, 'max_differ': 749153, 'max_ratio': 1.4171232739662014}, {'gemm': 'pooler', 'rows': 1024, 'capture': 'torch', 'fn': 'plain', 'flag_ok': True, 'max_differ': 1497471, 'max_ratio': 1.4159099334428138}, {'gemm': 'pooler', 'rows': 1024, 'capture': 'breakable', 'fn': 'plain', 'flag_ok': True, 'max_differ': 1497471, 'max_ratio': 1.4159099334428138}, {'gemm': 'unpooler', 'rows': 512, 'capture': 'torch', 'fn': 'plain', 'flag_ok': True, 'max_differ': 1507551, 'max_ratio': 1.425"
+  ]
+ ]
+}
