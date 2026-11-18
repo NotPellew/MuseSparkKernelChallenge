@@ -1921,3 +1921,16 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-18T02:28:48Z v2i-B H200 batch DONE (operator RUN_REPORT.md): one start 01:41:14-02:22:55Z, 41.68 GPU-min max at $1.88 (79.3 of Yannic's 120 GPU-min left); VM STOPPED, cleanup verified, HOLD_START restored, fuse disarmed. MEASURED decision.json: ADVANCE; B vs A full MoE call median gain 8K R 1.301 / U 1.309 / S 1.344, 16K R 1.325 / U 1.325 / S 1.360; transient +237 MB. B beats its pre-registered bar (1.20x at 16K, 1.10x at 8K). Next: Opus + Sol reviews of B's bytes (8f971337); Astra resumed on C.
 - 2026-11-18T02:37:59Z Sol review of v2i-B (B/REVIEW_sol.md): CLEAR, md5 8f971337, no blocking findings; open (non-blocking): full-server memory and serving qualification. Waiting for the Opus review.
 - 2026-11-18T02:43:41Z Opus review of v2i-B (B/REVIEW_opus.md): CLEAR, md5 8f971337. B bit-identical to A on H200 (72/72 comparisons; soak max error 0.0); own GPU fuzz of the multi-pass planner 165 cases / 1,346 passes equal; buffers allocated in forward after KV sizing (checked on the older clone); 7 empty launch slots cost about 64 us (1.4 %) at 16K, non-blocking. Two different-vendor reviews CLEAR. Asking Yannic: scored run of B today with stage 4 waived for 8f971337.
+- 2026-11-18T02:46:29Z Poll (haiku): flag checks F4 queued, F5 queued; queue backlog 635, running 15.
+- 2026-11-18T03:04:51Z Poll (haiku): v2i check 9b7df156 queued; queue backlog 644, running 13.
+- 2026-11-18T03:41:26Z Poll (haiku): flag checks F4 queued, F5 queued; queue backlog 642, running 15.
+- 2026-11-18T03:59:43Z Poll (haiku): v2i check 9b7df156 queued; queue backlog 636, running 15.
+- 2026-11-18T04:36:22Z Poll (haiku): flag checks F4 queued, F5 queued; queue backlog 649, running 14.
+- 2026-11-18T04:54:45Z Poll (haiku): v2i check 9b7df156 queued; queue backlog 642, running 15.
+- 2026-11-18T05:31:21Z Poll (haiku): flag checks F4 queued, F5 queued; queue backlog 640, running 15.
+- 2026-11-18T05:49:46Z Poll (haiku): v2i check 9b7df156 queued; queue backlog 637, running 15.
+- 2026-11-18T06:26:23Z Poll (haiku): flag checks F4 queued, F5 queued; queue backlog 636, running 15.
+- 2026-11-18T06:44:45Z Poll (haiku): v2i check 9b7df156 queued; queue backlog 633, running 15.
+- 2026-11-18T07:21:26Z Poll (haiku): flag checks F4 queued, F5 queued; queue backlog 632, running 15.
+- 2026-11-18T07:39:46Z Poll (haiku): v2i check 9b7df156 queued; queue backlog 631, running 15.
+- 2026-11-18T07:53:07Z Yannic OK (AskUserQuestion): scored run of v2i-B without its own check (stage 4 waived for 8f971337). md5 re-asserted; submitted: job 618b1e31014e4d87. Nov 18 quota: 0 scored, 0 checks left.
