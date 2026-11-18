@@ -1,0 +1,54 @@
+dev-job: managed scratch uses 202.0 GiB (warning threshold: 60 GiB, measured 15 min ago)
+dev-job: 20261118T085033-d-serving-host-sync-d90f73504398
+artifacts: /home/yannic/.local/state/dev-job/jobs/20261118T085033-d-serving-host-sync-d90f73504398/artifacts
+DFLASH_INTEGRATION_INPUTS_PINNED 26072d51cc4d26d46031d8c65883457b /home/yannic/.local/state/dev-job/jobs/20261118T085033-d-serving-host-sync-d90f73504398/scratch/dflash-integration.kmyQ5G
+DFLASH_PROBABILITY_CELLS_PASS 48
+DFLASH_SELECTOR_CELLS_PASS 12
+terminate called after throwing an instance of 'c10::Error'
+  what():  invalid device pointer: 0x7e5556000000
+Exception raised from free at /__w/pytorch/pytorch/c10/cuda/CUDACachingAllocator.cpp:4658 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7e588915e60d in /opt/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: c10::detail::torchCheckFail(char const*, char const*, unsigned int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) + 0xca (0x7e58890ea8e3 in /opt/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #2: <unknown function> + 0x1e166 (0x7e588955c166 in /opt/sglang/lib/python3.12/site-packages/torch/lib/libc10_cuda.so)
+frame #3: <unknown function> + 0x88d54 (0x7e588913cd54 in /opt/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #4: c10::TensorImpl::~TensorImpl() + 0x9 (0x7e5889136869 in /opt/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #5: <unknown function> + 0x8a3285 (0x7e5800ff0285 in /opt/sglang/lib/python3.12/site-packages/torch/lib/libtorch_python.so)
+frame #6: <unknown function> + 0x8a3311 (0x7e5800ff0311 in /opt/sglang/lib/python3.12/site-packages/torch/lib/libtorch_python.so)
+frame #7: python3() [0x16384ec]
+<omitting python frames>
+frame #10: python3() [0x16b2257]
+frame #11: python3() [0x1832c45]
+frame #14: python3() [0x1832215]
+frame #15: python3() [0x183211d]
+frame #16: python3() [0x18db1f5]
+frame #17: python3() [0x1787a8f]
+frame #18: python3() [0x17878f6]
+frame #19: <unknown function> + 0x2a1ca (0x7e588a21a1ca in /lib/x86_64-linux-gnu/libc.so.6)
+frame #20: __libc_start_main + 0x8b (0x7e588a21a28b in /lib/x86_64-linux-gnu/libc.so.6)
+
+!!!!!!! Segfault encountered !!!!!!!
+  File "<unknown>", line 0, in abort
+  File "<unknown>", line 0, in __cxa_call_terminate
+  File "<unknown>", line 0, in __gxx_personality_v0
+  File "<unknown>", line 0, in _Unwind_Resume
+  File "<unknown>", line 0, in c10::cuda::CUDACachingAllocator::Native::local_raw_delete(void*) [clone .cold]
+  File "<unknown>", line 0, in c10::intrusive_ptr<c10::StorageImpl, c10::detail::intrusive_target_default_null_type<c10::StorageImpl> >::reset_not_null_(c10::StorageImpl*)
+  File "<unknown>", line 0, in c10::TensorImpl::~TensorImpl()
+  File "<unknown>", line 0, in THPVariable_clear(THPVariable*)
+  File "<unknown>", line 0, in THPVariable_dealloc(_object*)
+  File "<unknown>", line 0, in subtype_dealloc
+  File "<unknown>", line 0, in _PyEval_EvalFrameDefault
+  File "<unknown>", line 0, in PyEval_EvalCode
+  File "<unknown>", line 0, in run_mod
+  File "<unknown>", line 0, in pyrun_file
+  File "<unknown>", line 0, in _PyRun_SimpleFileObject
+  File "<unknown>", line 0, in _PyRun_AnyFileObject
+  File "<unknown>", line 0, in pymain_run_file_obj
+  File "<unknown>", line 0, in pymain_run_file
+  File "<unknown>", line 0, in Py_RunMain.warm
+  File "<unknown>", line 0, in pymain_main
+  File "<unknown>", line 0, in main
+  File "<unknown>", line 0, in _start
+  File "<unknown>", line 0, in 0xffffffffffffffff
+
+dev-job: within-48-hour-retention
