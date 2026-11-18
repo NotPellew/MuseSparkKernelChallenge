@@ -1,0 +1,64 @@
+{
+ "results": [
+  [
+   "T4b the model's entry class imports with the patch (no import cycle)",
+   true,
+   ""
+  ],
+  [
+   "T4b breakable capture, admitted layer, 8192 tokens: one break with one barrier; the capture pass runs the stub (output zeroed, no body); the replay function runs the regrouped body into the captured output",
+   true,
+   "{'counts': (1, 1, 1, 1), 'during': []}"
+  ],
+  [
+   "T4b breakable capture, fallen back layer, 8192 tokens: one break with one barrier; the capture pass runs the stub (output zeroed, no body); the replay function runs the stock body into the captured output",
+   true,
+   "{'counts': (1, 1, 1, 1), 'during': []}"
+  ],
+  [
+   "T4b break counts equal for an admitted and a fallen-back layer",
+   true,
+   "{'admitted': (1, 1, 1, 1), 'fallen back': (1, 1, 1, 1)}"
+  ],
+  [
+   "T4b four experts layers at 16,384 tokens: the same 4 breaks and 4 barriers on a rank with all layers fast, all stock and mixed",
+   true,
+   "{'all fast': (4, 4), 'all stock': (4, 4), 'mixed': (4, 4)}"
+  ],
+  [
+   "T4b below the threshold, breakable capture: no break; the fast layer runs the chunk loop, the stock layer stock",
+   true,
+   "{'calls': ['loop'], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b ineligible layer, breakable capture: no break; the fast layer runs the chunk loop, the stock layer stock",
+   true,
+   "{'calls': ['loop'], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b non-breakable capture (is_capture_mode): no break; the fast layer runs the chunk loop, the stock layer stock",
+   true,
+   "{'calls': ['loop'], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b tc_piecewise capture: no break; the fast layer runs the chunk loop, the stock layer stock",
+   true,
+   "{'calls': ['loop'], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b plain eager forward: no break; the fast layer runs the regrouped body inline, the stock layer stock",
+   true,
+   "{'calls': [('regroup', 125015827664960)], 'breaks': (0, 0)}"
+  ],
+  [
+   "T4b breakable warm-up forward (flag set, no capture): no break; the fast layer runs the regrouped body inline, the stock layer stock",
+   true,
+   "{'calls': [('regroup', 125016028995648)], 'breaks': (0, 0)}"
+  ],
+  [
+   "node_image --mode cpu ran to its end",
+   false,
+   "AttributeError: 'MuseSparkTextForCausalLM' object has no attribute 'model'"
+  ]
+ ]
+}

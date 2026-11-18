@@ -1,0 +1,36 @@
+op,prefix,rows,layers,logical_bytes,compute_floor_ms,hbm_ms,max_floor_ms,assumptions
+full QK+PV,0,16384,16,1140850688,4.444987313350177,0.23767722666666666,4.444987313350177,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+sliding QK+PV,0,16384,46,3279945728,2.9950721609216777,0.6833220266666666,2.9950721609216777,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+Q/K/V/O-gate projection,0,16384,62,23664263168,38.752367881443156,4.930054826666667,38.752367881443156,one BF16 matrix and activation input/output per layer
+attention output projection,0,16384,62,19763560448,17.223274613974734,4.117408426666667,17.223274613974734,one BF16 matrix and activation input/output per layer
+pooler + unpooler B,0,16384,62,14562623488,17.223274613974734,3.0338798933333333,17.223274613974734,"row-sharded BF16 matmuls, full weights per rank; fabric accounted separately"
+router hi+lo,0,16384,62,18203279360,8.611637306987367,3.7923498666666666,8.611637306987367,"2 BF16 weight matrices, one logical BF16 input and final FP32 output; intermediate writes excluded"
+draft feature FC,0,16384,1,2281701376,11.111790073532086,0.4753544533333333,11.111790073532086,"replicated BF16 matrix and five concatenated features; gathers, hidden_norm and conv excluded"
+full QK+PV,16384,16384,16,1207959552,13.334419372175846,0.25165824,13.334419372175846,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+sliding QK+PV,16384,16384,46,3304051200,3.194639646140475,0.688344,3.194639646140475,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+Q/K/V/O-gate projection,16384,16384,62,23664263168,38.752367881443156,4.930054826666667,38.752367881443156,one BF16 matrix and activation input/output per layer
+attention output projection,16384,16384,62,19763560448,17.223274613974734,4.117408426666667,17.223274613974734,one BF16 matrix and activation input/output per layer
+pooler + unpooler B,16384,16384,62,14562623488,17.223274613974734,3.0338798933333333,17.223274613974734,"row-sharded BF16 matmuls, full weights per rank; fabric accounted separately"
+router hi+lo,16384,16384,62,18203279360,8.611637306987367,3.7923498666666666,8.611637306987367,"2 BF16 weight matrices, one logical BF16 input and final FP32 output; intermediate writes excluded"
+draft feature FC,16384,16384,1,2281701376,11.111790073532086,0.4753544533333333,11.111790073532086,"replicated BF16 matrix and five concatenated features; gathers, hidden_norm and conv excluded"
+full QK+PV,32768,16384,16,1275068416,22.223851431001517,0.2656392533333333,22.223851431001517,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+sliding QK+PV,32768,16384,46,3304051200,3.194639646140475,0.688344,3.194639646140475,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+Q/K/V/O-gate projection,32768,16384,62,23664263168,38.752367881443156,4.930054826666667,38.752367881443156,one BF16 matrix and activation input/output per layer
+attention output projection,32768,16384,62,19763560448,17.223274613974734,4.117408426666667,17.223274613974734,one BF16 matrix and activation input/output per layer
+pooler + unpooler B,32768,16384,62,14562623488,17.223274613974734,3.0338798933333333,17.223274613974734,"row-sharded BF16 matmuls, full weights per rank; fabric accounted separately"
+router hi+lo,32768,16384,62,18203279360,8.611637306987367,3.7923498666666666,8.611637306987367,"2 BF16 weight matrices, one logical BF16 input and final FP32 output; intermediate writes excluded"
+draft feature FC,32768,16384,1,2281701376,11.111790073532086,0.4753544533333333,11.111790073532086,"replicated BF16 matrix and five concatenated features; gathers, hidden_norm and conv excluded"
+full QK+PV,49152,16384,16,1342177280,31.113283489827186,0.2796202666666667,31.113283489827186,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+sliding QK+PV,49152,16384,46,3304051200,3.194639646140475,0.688344,3.194639646140475,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+Q/K/V/O-gate projection,49152,16384,62,23664263168,38.752367881443156,4.930054826666667,38.752367881443156,one BF16 matrix and activation input/output per layer
+attention output projection,49152,16384,62,19763560448,17.223274613974734,4.117408426666667,17.223274613974734,one BF16 matrix and activation input/output per layer
+pooler + unpooler B,49152,16384,62,14562623488,17.223274613974734,3.0338798933333333,17.223274613974734,"row-sharded BF16 matmuls, full weights per rank; fabric accounted separately"
+router hi+lo,49152,16384,62,18203279360,8.611637306987367,3.7923498666666666,8.611637306987367,"2 BF16 weight matrices, one logical BF16 input and final FP32 output; intermediate writes excluded"
+draft feature FC,49152,16384,1,2281701376,11.111790073532086,0.4753544533333333,11.111790073532086,"replicated BF16 matrix and five concatenated features; gathers, hidden_norm and conv excluded"
+full QK+PV,65536,8624,16,868941824,19.9480279619525,0.18102954666666668,19.9480279619525,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+sliding QK+PV,65536,8624,46,1750561280,1.681553485614957,0.36470026666666666,1.681553485614957,"read BF16 Q, write BF16 O, read FP8 K/V context once; excludes KV writes, conversions, softmax, tile reloads"
+Q/K/V/O-gate projection,65536,8624,62,13564592128,20.397974890720565,2.8259566933333335,20.397974890720565,one BF16 matrix and activation input/output per layer
+attention output projection,65536,8624,62,10895556608,9.06576661809803,2.2699076266666665,9.06576661809803,one BF16 matrix and activation input/output per layer
+pooler + unpooler B,65536,8624,62,11606622208,9.06576661809803,2.4180462933333335,9.06576661809803,"row-sharded BF16 matmuls, full weights per rank; fabric accounted separately"
+router hi+lo,65536,8624,62,9827942400,4.532883309049015,2.047488,4.532883309049015,"2 BF16 weight matrices, one logical BF16 input and final FP32 output; intermediate writes excluded"
+draft feature FC,65536,8624,1,1518862336,5.848881689095503,0.31642965333333334,5.848881689095503,"replicated BF16 matrix and five concatenated features; gathers, hidden_norm and conv excluded"

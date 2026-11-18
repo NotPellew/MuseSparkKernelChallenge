@@ -1,0 +1,81 @@
+op,prefix,rows,FLOP,bytes,rate_TF_s,floor_ms,basis
+full QK+PV,0,16384,8796629893120,0,1979,4.444987313350177,"16 layers, optimistic FP8 MMA, excludes softmax. BF16-equivalent floor is twice this."
+sliding QK+PV,0,16384,5927247806464,0,1979,2.9950721609216777,"46 layers, 2048 keys including current"
+Q/K/V/O-gate projection,0,16384,38345468018688,0,989.5,38.752367881443156,
+attention output projection,0,16384,17042430230528,0,989.5,17.223274613974734,
+pooler + unpooler B,0,16384,17042430230528,0,989.5,17.223274613974734,
+router hi+lo,0,16384,8521215115264,0,989.5,8.611637306987367,"two BF16 matmuls, replicated; routing may overlap pooler"
+NVFP4 routed three projections,0,16384,98956046499840,0,989.5,100.00611066178878,"mean per rank, balanced ideal, excludes tile padding/dequant"
+boundary-layer routed three projections,0,16384,3298534883328,0,989.5,3.333537022059626,layers 0 and 61 have no FP4 scales in weight index
+attention TP all-reduce,0,16384,0,29125246976,,64.72277105777778,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+pooler all-gather,0,16384,0,7281311744,,16.180692764444444,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+expert reduce-scatter,0,16384,0,7281311744,,16.180692764444444,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+unpooler all-gather,0,16384,0,14562623488,,32.36138552888889,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+router input read,0,16384,0,16642998272,,3.4672913066666666,one logical input pass; L2 reuse possible
+BF16 boundary read+write,0,16384,0,33285996544,,6.934582613333333,"per single dense-width pass; illustrative, do not sum with producers"
+draft feature FC,0,16384,10995116277760,0,989.5,11.111790073532086,"replicated target-hidden projection, if applied to every real row"
+draft context K+V,0,16384,343597383680,0,989.5,0.3472434397978777,"5 local KV projections, excludes conv/norm and cache writes"
+full QK+PV,16384,16384,26388815937536,0,1979,13.334419372175846,"16 layers, optimistic FP8 MMA, excludes softmax. BF16-equivalent floor is twice this."
+sliding QK+PV,16384,16384,6322191859712,0,1979,3.194639646140475,"46 layers, 2048 keys including current"
+Q/K/V/O-gate projection,16384,16384,38345468018688,0,989.5,38.752367881443156,
+attention output projection,16384,16384,17042430230528,0,989.5,17.223274613974734,
+pooler + unpooler B,16384,16384,17042430230528,0,989.5,17.223274613974734,
+router hi+lo,16384,16384,8521215115264,0,989.5,8.611637306987367,"two BF16 matmuls, replicated; routing may overlap pooler"
+NVFP4 routed three projections,16384,16384,98956046499840,0,989.5,100.00611066178878,"mean per rank, balanced ideal, excludes tile padding/dequant"
+boundary-layer routed three projections,16384,16384,3298534883328,0,989.5,3.333537022059626,layers 0 and 61 have no FP4 scales in weight index
+attention TP all-reduce,16384,16384,0,29125246976,,64.72277105777778,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+pooler all-gather,16384,16384,0,7281311744,,16.180692764444444,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+expert reduce-scatter,16384,16384,0,7281311744,,16.180692764444444,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+unpooler all-gather,16384,16384,0,14562623488,,32.36138552888889,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+router input read,16384,16384,0,16642998272,,3.4672913066666666,one logical input pass; L2 reuse possible
+BF16 boundary read+write,16384,16384,0,33285996544,,6.934582613333333,"per single dense-width pass; illustrative, do not sum with producers"
+draft feature FC,16384,16384,10995116277760,0,989.5,11.111790073532086,"replicated target-hidden projection, if applied to every real row"
+draft context K+V,16384,16384,343597383680,0,989.5,0.3472434397978777,"5 local KV projections, excludes conv/norm and cache writes"
+full QK+PV,32768,16384,43981001981952,0,1979,22.223851431001517,"16 layers, optimistic FP8 MMA, excludes softmax. BF16-equivalent floor is twice this."
+sliding QK+PV,32768,16384,6322191859712,0,1979,3.194639646140475,"46 layers, 2048 keys including current"
+Q/K/V/O-gate projection,32768,16384,38345468018688,0,989.5,38.752367881443156,
+attention output projection,32768,16384,17042430230528,0,989.5,17.223274613974734,
+pooler + unpooler B,32768,16384,17042430230528,0,989.5,17.223274613974734,
+router hi+lo,32768,16384,8521215115264,0,989.5,8.611637306987367,"two BF16 matmuls, replicated; routing may overlap pooler"
+NVFP4 routed three projections,32768,16384,98956046499840,0,989.5,100.00611066178878,"mean per rank, balanced ideal, excludes tile padding/dequant"
+boundary-layer routed three projections,32768,16384,3298534883328,0,989.5,3.333537022059626,layers 0 and 61 have no FP4 scales in weight index
+attention TP all-reduce,32768,16384,0,29125246976,,64.72277105777778,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+pooler all-gather,32768,16384,0,7281311744,,16.180692764444444,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+expert reduce-scatter,32768,16384,0,7281311744,,16.180692764444444,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+unpooler all-gather,32768,16384,0,14562623488,,32.36138552888889,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+router input read,32768,16384,0,16642998272,,3.4672913066666666,one logical input pass; L2 reuse possible
+BF16 boundary read+write,32768,16384,0,33285996544,,6.934582613333333,"per single dense-width pass; illustrative, do not sum with producers"
+draft feature FC,32768,16384,10995116277760,0,989.5,11.111790073532086,"replicated target-hidden projection, if applied to every real row"
+draft context K+V,32768,16384,343597383680,0,989.5,0.3472434397978777,"5 local KV projections, excludes conv/norm and cache writes"
+full QK+PV,49152,16384,61573188026368,0,1979,31.113283489827186,"16 layers, optimistic FP8 MMA, excludes softmax. BF16-equivalent floor is twice this."
+sliding QK+PV,49152,16384,6322191859712,0,1979,3.194639646140475,"46 layers, 2048 keys including current"
+Q/K/V/O-gate projection,49152,16384,38345468018688,0,989.5,38.752367881443156,
+attention output projection,49152,16384,17042430230528,0,989.5,17.223274613974734,
+pooler + unpooler B,49152,16384,17042430230528,0,989.5,17.223274613974734,
+router hi+lo,49152,16384,8521215115264,0,989.5,8.611637306987367,"two BF16 matmuls, replicated; routing may overlap pooler"
+NVFP4 routed three projections,49152,16384,98956046499840,0,989.5,100.00611066178878,"mean per rank, balanced ideal, excludes tile padding/dequant"
+boundary-layer routed three projections,49152,16384,3298534883328,0,989.5,3.333537022059626,layers 0 and 61 have no FP4 scales in weight index
+attention TP all-reduce,49152,16384,0,29125246976,,64.72277105777778,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+pooler all-gather,49152,16384,0,7281311744,,16.180692764444444,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+expert reduce-scatter,49152,16384,0,7281311744,,16.180692764444444,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+unpooler all-gather,49152,16384,0,14562623488,,32.36138552888889,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+router input read,49152,16384,0,16642998272,,3.4672913066666666,one logical input pass; L2 reuse possible
+BF16 boundary read+write,49152,16384,0,33285996544,,6.934582613333333,"per single dense-width pass; illustrative, do not sum with producers"
+draft feature FC,49152,16384,10995116277760,0,989.5,11.111790073532086,"replicated target-hidden projection, if applied to every real row"
+draft context K+V,49152,16384,343597383680,0,989.5,0.3472434397978777,"5 local KV projections, excludes conv/norm and cache writes"
+full QK+PV,65536,8624,39477147336704,0,1979,19.9480279619525,"16 layers, optimistic FP8 MMA, excludes softmax. BF16-equivalent floor is twice this."
+sliding QK+PV,65536,8624,3327794348032,0,1979,1.681553485614957,"46 layers, 2048 keys including current"
+Q/K/V/O-gate projection,65536,8624,20183796154368,0,989.5,20.397974890720565,
+attention output projection,65536,8624,8970576068608,0,989.5,9.06576661809803,
+pooler + unpooler B,65536,8624,8970576068608,0,989.5,9.06576661809803,
+router hi+lo,65536,8624,4485288034304,0,989.5,4.532883309049015,"two BF16 matmuls, replicated; routing may overlap pooler"
+NVFP4 routed three projections,65536,8624,52087215882240,0,989.5,52.63993520185952,"mean per rank, balanced ideal, excludes tile padding/dequant"
+boundary-layer routed three projections,65536,8624,1736240529408,0,989.5,1.7546645067286508,layers 0 and 61 have no FP4 scales in weight index
+attention TP all-reduce,65536,8624,0,15330574336,,34.067942968888886,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+pooler all-gather,65536,8624,0,3832643584,,8.516985742222221,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+expert reduce-scatter,65536,8624,0,3832643584,,8.516985742222221,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+unpooler all-gather,65536,8624,0,7665287168,,17.033971484444443,ring-equivalent bytes sent; NVLS and inter-rank arrival differ
+router input read,65536,8624,0,8760328192,,1.8250683733333333,one logical input pass; L2 reuse possible
+BF16 boundary read+write,65536,8624,0,17520656384,,3.6501367466666665,"per single dense-width pass; illustrative, do not sum with producers"
+draft feature FC,65536,8624,5787468431360,0,989.5,5.848881689095503,"replicated target-hidden projection, if applied to every real row"
+draft context K+V,65536,8624,180858388480,0,989.5,0.18277755278423446,"5 local KV projections, excludes conv/norm and cache writes"

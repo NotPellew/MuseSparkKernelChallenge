@@ -1,0 +1,30 @@
+slot 1/4: yannic:20261118T114552-muse-e-serving-candidate-77e6d4384a7e
+slot 2/4: free
+slot 3/4: free
+slot 4/4: free
+light slot 1/2: free
+light slot 2/2: free
+               total        used        free      shared  buff/cache   available
+Mem:              29           8           3           0          17          21
+Swap:             15           5          10
+/ctree/python/sglang/srt/layers/quantization/awq/awq.py:53: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+/ctree/python/sglang/srt/layers/quantization/gguf.py:76: UserWarning: Only CUDA, MUSA and NPU support GGUF quantization currently.
+  warnings.warn(f"Only CUDA, MUSA and NPU support GGUF quantization currently.")
+Cannot detect CUDA architecture.
+OK   T4b the model's entry class imports with the patch (no import cycle)
+FAIL T4b breakable capture, admitted layer, 8192 tokens: one break with one barrier; the capture pass runs the stub (output zeroed, no body); the replay function runs the regrouped body into the captured output  [{'counts': (1, 1, 1, 1), 'during': [('regroup', 137904890310720)]}]
+FAIL T4b breakable capture, fallen back layer, 8192 tokens: one break with one barrier; the capture pass runs the stub (output zeroed, no body); the replay function runs the stock body into the captured output  [{'counts': (1, 1, 1, 1), 'during': ['stock']}]
+OK   T4b break counts equal for an admitted and a fallen-back layer  [{'admitted': (1, 1, 1, 1), 'fallen back': (1, 1, 1, 1)}]
+OK   T4b four experts layers at 16,384 tokens: the same 4 breaks and 4 barriers on a rank with all layers fast, all stock and mixed  [{'all fast': (4, 4), 'all stock': (4, 4), 'mixed': (4, 4)}]
+OK   T4b below the threshold, breakable capture: no break; the fast layer runs the chunk loop, the stock layer stock  [{'calls': ['loop'], 'breaks': (0, 0)}]
+OK   T4b ineligible layer, breakable capture: no break; the fast layer runs the chunk loop, the stock layer stock  [{'calls': ['loop'], 'breaks': (0, 0)}]
+OK   T4b non-breakable capture (is_capture_mode): no break; the fast layer runs the chunk loop, the stock layer stock  [{'calls': ['loop'], 'breaks': (0, 0)}]
+OK   T4b tc_piecewise capture: no break; the fast layer runs the chunk loop, the stock layer stock  [{'calls': ['loop'], 'breaks': (0, 0)}]
+OK   T4b plain eager forward: no break; the fast layer runs the regrouped body inline, the stock layer stock  [{'calls': [('regroup', 137904152105024)], 'breaks': (0, 0)}]
+OK   T4b breakable warm-up forward (flag set, no capture): no break; the fast layer runs the regrouped body inline, the stock layer stock  [{'calls': [('regroup', 137904353435712)], 'breaks': (0, 0)}]
+OK   T4b admission.log_summary writes exactly SUMMARY_FORMAT's line (DECISION 3.7's example text), its two off states, nothing without a prepared layer; the model's log_startup_summary passes regroup_min_tokens(8, 256) and logs nothing without an eligible experts layer  [['[fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on', '[fast-moe] 60 experts layers: 58 fast, 2 stock Marlin (reasons: repack: 2); calls of 8192 tokens or more regroup routes by expert: off (the load-time regroup check fa]
+/ctree/python/sglang/kernels/ops/attention/fla/utils.py:223: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  warnings.warn(
+OK   T4b the scheduler calls the model's optional log_startup_summary right after the post-capture KV sizing block (after init_all_cuda_graphs and post_capture_resize_kv_pool, once)
+NODE_IMAGE_CPU 11/13 OK
