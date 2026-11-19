@@ -2029,3 +2029,9 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-19T13:05:17Z Poll (haiku): v2i-A-check-c16 queued, v2i-D-check-c16 queued, E-flag-chunk8192-c32 queued, v2i-F-check-c16 queued; queue backlog 380, running 14.
 - 2026-11-19T14:00:17Z Poll (haiku): v2i-A-check-c16 queued, v2i-D-check-c16 queued, E-flag-chunk8192-c32 queued, v2i-F-check-c16 queued; queue backlog 352, running 14.
 - 2026-11-19T14:55:56Z A check 9b7df156 (c16): STAGE 4 PASS, 1.258 vs r1's check 1.240 (+1.5 %, close to A's CLAIMED +0.7 % and within noise); agreement passed; memory -1.0 GB. A's planner is now confirmed on the real node; its bytes are in B..G.
+- 2026-11-19T15:50:19Z Poll (haiku): v2i-D-check-c16 queued, E-flag-chunk8192-c32 queued, v2i-F-check-c16 queued; queue backlog 299, running 14.
+- 2026-11-19T16:45:20Z Poll (haiku): v2i-D-check-c16 queued, E-flag-chunk8192-c32 queued, v2i-F-check-c16 queued; queue backlog 267, running 14.
+- 2026-11-19T17:40:20Z Poll (haiku): v2i-D-check-c16 queued, E-flag-chunk8192-c32 queued, v2i-F-check-c16 queued; queue backlog 247, running 15.
+- 2026-11-19T18:35:21Z Poll (haiku): v2i-D-check-c16 queued, E-flag-chunk8192-c32 queued, v2i-F-check-c16 queued; queue backlog 247, running 14.
+- 2026-11-19T19:30:20Z Poll (haiku): v2i-D-check-c16 queued, E-flag-chunk8192-c32 queued, v2i-F-check-c16 queued; queue backlog 227, running 15.
+- 2026-11-19T20:26:00Z D check b371cf45 (c16): STAGE 4 PASS. Throughput 16,742 tok/s/GPU vs B's scored c16 rung 16,837 (-0.6 %, noise) and first TTFT 61.1 vs 61.2 s, so D is about equal to B as expected; agreement passed; no hang; memory -0.9 GB. D's six files (in F and G) are validated on the real node, so nothing blocks G. Waiting on the F and E+chunk8192 checks.
