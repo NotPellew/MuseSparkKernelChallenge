@@ -1,0 +1,72 @@
+{
+  "pristine_sources": {
+    "python/sglang/srt/managers/scheduler_components/request_receiver.py": {
+      "md5": "d299f3c2430159e06a0c008191dc9863",
+      "sha256": "101558ad106b28d70de7a72a3159dedb11b21af6d787d8d8b1e75993e64d1a5d"
+    },
+    "python/sglang/srt/utils/common.py": {
+      "md5": "60801f4ffe7e5c8c113fa121e7f6eee4",
+      "sha256": "60c3b514fcaba47dce2b1f7b74484db809c0d635ba646d94554552170cf01d73"
+    },
+    "python/sglang/srt/distributed/parallel_state.py": {
+      "md5": "3f2b3e60f4b152b2674b1f7a64d139a2",
+      "sha256": "bd356b92933a4e5eb08f22cf3eda8b788cc09efbbb2fb421745803847b8d2f5c"
+    },
+    "python/sglang/srt/distributed/device_communicators/shm_broadcast.py": {
+      "md5": "a6fadfaeea6f274d0b2e72e342347f25",
+      "sha256": "be3f730d07959345164f3bbe84d5d231648df694a5d97f7add386542990cfa97"
+    }
+  },
+  "production_tree_sources": {
+    "python/sglang/srt/managers/scheduler_components/request_receiver.py": {
+      "md5": "98be8cbbf017b58dc64568f84c568142",
+      "sha256": "ac68f323686020b256f26482e43ca7ce8fe1dccc12094fb12e69b9b6b8cc20ff"
+    },
+    "python/sglang/srt/utils/common.py": {
+      "md5": "acb825b164d5f40c50c95ba3e951e394",
+      "sha256": "9eda740517f783658907877cc22442c772a620bc0a102a3f6fae5353e42aa6b4"
+    },
+    "python/sglang/srt/distributed/parallel_state.py": {
+      "md5": "7dd12f009916c7ff725acbdeb76a8473",
+      "sha256": "9652b1843ca16b74cd02c069e654ca683ed9cf3e08b610b740f73d7633d3ebc7"
+    },
+    "python/sglang/srt/distributed/device_communicators/shm_broadcast.py": {
+      "md5": "e8dfa39b85e3a7910bd95af2e7c45b40",
+      "sha256": "28cfbf39916e20a9881deccf29eb8a0ea0d40d2722cdc3fae9c953cb4bdb12c0"
+    }
+  },
+  "candidate": {
+    "md5": "98be8cbbf017b58dc64568f84c568142",
+    "sha256": "ac68f323686020b256f26482e43ca7ce8fe1dccc12094fb12e69b9b6b8cc20ff"
+  },
+  "candidate_kind": "production-four-file-tree",
+  "baseline_pyobj": "exact pristine function AST with real common globals; original receiver globals bind this function",
+  "torch": "2.14.1+cu130",
+  "started_utc": "2026-11-19T05:13:18.264175+00:00",
+  "cpu_affinity": [
+    6,
+    7,
+    14,
+    15
+  ],
+  "torch_threads": 1,
+  "process_start": "fork after CPU-only imports; Gloo and MQ created only in children",
+  "timing": "MEASURED clean per-rank monotonic spans; all-rank max per iteration; synchronous Gloo MIN follows every poll",
+  "trace": "MEASURED separate instrumented operation spans; nested spans overlap; wait and transport are not separable inside Gloo",
+  "qualification": "CPU-only, single-node correctness and host timing; no GPU, physical multi-node or serving performance claim",
+  "fixture_boundary": "Normal full-file D receiver/common/MQ/GroupCoordinator methods; pristine A receiver and exact pristine broadcast_pyobj function with actual module globals; CPU CI sgl_kernel import stub; real static CPU Gloo GroupCoordinator constructor and ring; offset subgroup supplies a group fixture; get_parallel/get_exec context fixtures; remote/elastic/alternative-backend/ordered-store guards use mocked configuration",
+  "settings": {
+    "world_sizes": [
+      2,
+      4,
+      8
+    ],
+    "sweeps": 6,
+    "iterations": 20,
+    "warmup": 4,
+    "chunk_bytes": 4194304,
+    "chunks": 6,
+    "delay_reader_ms": 50,
+    "timeout": 240
+  }
+}

@@ -1,0 +1,540 @@
+{
+  "device": "NVIDIA GeForce RTX 5070 Ti",
+  "capability": [
+    12,
+    0
+  ],
+  "torch": "2.14.1+cu130",
+  "sources_sha256": {
+    "sglang/kernels/fused_op.py": "2042fb5fb0fca33a93dd32fd05c8adc658bf44323840bd0391ef177e161163a9",
+    "sglang/kernels/ops/layernorm/muse_spark_norm_residual.py": "454f084d20e5f2353a70d260ea4a70c7dfdff3bf45a58619ef72e1eec2646fe3",
+    "sglang/kernels/ops/layernorm/muse_spark_norm_residual_jit.py": "76bd0c26ed4d3cf87126619c72a56de908dea0ea1b2c69f6e5ada47318035cbe",
+    "sglang/srt/layers/muse_spark/muse_spark_layers.py": "930e66da715bae576ae681f2dfd8353a36a9ca469a229d88fa3f77bc1e74cef0"
+  },
+  "cells": [
+    {
+      "operator": "attention",
+      "T": 4096,
+      "arms": {
+        "full": {
+          "actual_rows": 4096,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 402653184,
+          "unprofiled_event_ms": [
+            0.5467519760131836,
+            0.5134720206260681,
+            0.5375040173530579,
+            0.5127040147781372,
+            0.5367040038108826,
+            0.5167679786682129,
+            0.5355200171470642,
+            0.5088000297546387,
+            0.5368959903717041,
+            0.5108479857444763
+          ],
+          "median_ms": 0.5261439979076385,
+          "logical_GB_per_s": 765.2908435737461,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, false, false, false, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 512.932,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        },
+        "shard": {
+          "actual_rows": 512,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 50331648,
+          "unprofiled_event_ms": [
+            0.08217599987983704,
+            0.06355199962854385,
+            0.07903999835252762,
+            0.05955199897289276,
+            0.0838719978928566,
+            0.06435199826955795,
+            0.07494399696588516,
+            0.061792001128196716,
+            0.07599999755620956,
+            0.06268800050020218
+          ],
+          "median_ms": 0.06964799761772156,
+          "logical_GB_per_s": 722.6575023198282,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, false, false, false, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 57.6,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        }
+      },
+      "errors_vs_FP64_both_arms": {
+        "bf16_output_relative_l2": 0.0016594475875029977,
+        "fp32_residual_relative_l2": 2.8776638475921956e-08
+      },
+      "shards_bit_equal_to_matching_full_rows": 8,
+      "non_split_router_fallback_control": {
+        "full_fallback_all_three_results_equal": true,
+        "native_elements": 33554432,
+        "wrong_widening_mismatches": 33553917,
+        "wrong_widening_max_abs": 0.015624046325683594
+      }
+    },
+    {
+      "operator": "attention",
+      "T": 8192,
+      "arms": {
+        "full": {
+          "actual_rows": 8192,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 805306368,
+          "unprofiled_event_ms": [
+            1.0729600191116333,
+            1.0693440437316895,
+            1.0671679973602295,
+            1.0703999996185303,
+            1.0762560367584229,
+            1.069216012954712,
+            1.0650240182876587,
+            1.067199945449829,
+            1.0677759647369385,
+            1.0700479745864868
+          ],
+          "median_ms": 1.0692800283432007,
+          "logical_GB_per_s": 753.1295326330788,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, false, false, false, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 1051.279,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        },
+        "shard": {
+          "actual_rows": 1024,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 100663296,
+          "unprofiled_event_ms": [
+            0.14406399428844452,
+            0.14310400187969208,
+            0.11526399850845337,
+            0.14323200285434723,
+            0.14262400567531586,
+            0.14563199877738953,
+            0.14771200716495514,
+            0.141184002161026,
+            0.1395840048789978,
+            0.1406719982624054
+          ],
+          "median_ms": 0.14286400377750397,
+          "logical_GB_per_s": 704.6092321252088,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, false, false, false, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 117.313,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        }
+      },
+      "errors_vs_FP64_both_arms": {
+        "bf16_output_relative_l2": 0.0016597281025443995,
+        "fp32_residual_relative_l2": 7.931498192790143e-06
+      },
+      "shards_bit_equal_to_matching_full_rows": 8,
+      "non_split_router_fallback_control": {
+        "full_fallback_all_three_results_equal": true,
+        "native_elements": 67108864,
+        "wrong_widening_mismatches": 67107838,
+        "wrong_widening_max_abs": 0.015625
+      }
+    },
+    {
+      "operator": "attention",
+      "T": 16384,
+      "arms": {
+        "full": {
+          "actual_rows": 16384,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 1610612736,
+          "unprofiled_event_ms": [
+            2.122080087661743,
+            2.1341118812561035,
+            2.1259520053863525,
+            2.5187840461730957,
+            2.1101438999176025,
+            2.118943929672241,
+            2.1220479011535645,
+            2.126944065093994,
+            2.1303040981292725,
+            2.4006400108337402
+          ],
+          "median_ms": 2.1264480352401733,
+          "logical_GB_per_s": 757.4192782087374,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, false, false, false, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 2101.78,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        },
+        "shard": {
+          "actual_rows": 2048,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 201326592,
+          "unprofiled_event_ms": [
+            0.28204798698425293,
+            0.27299201488494873,
+            0.27487999200820923,
+            0.2505919933319092,
+            0.2741439938545227,
+            0.275519996881485,
+            0.2725119888782501,
+            0.2805440127849579,
+            0.27670401334762573,
+            0.2726080119609833
+          ],
+          "median_ms": 0.27451199293136597,
+          "logical_GB_per_s": 733.3981654139827,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, false, false, false, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 254.658,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        }
+      },
+      "errors_vs_FP64_both_arms": {
+        "bf16_output_relative_l2": 0.0016598584680350182,
+        "fp32_residual_relative_l2": 6.04563141896705e-06
+      },
+      "shards_bit_equal_to_matching_full_rows": 8,
+      "non_split_router_fallback_control": {
+        "full_fallback_all_three_results_equal": true,
+        "native_elements": 134217728,
+        "wrong_widening_mismatches": 134215589,
+        "wrong_widening_max_abs": 0.015625
+      }
+    },
+    {
+      "operator": "ffn",
+      "T": 4096,
+      "arms": {
+        "full": {
+          "actual_rows": 4096,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 402653184,
+          "unprofiled_event_ms": [
+            0.5423359870910645,
+            0.5111039876937866,
+            0.5395519733428955,
+            0.5122560262680054,
+            0.5368639826774597,
+            0.5094720125198364,
+            0.5379520058631897,
+            0.5116159915924072,
+            0.5411199927330017,
+            0.5167359709739685
+          ],
+          "median_ms": 0.5267999768257141,
+          "logical_GB_per_s": 764.337892393669,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, true, false, true, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 523.768,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        },
+        "shard": {
+          "actual_rows": 512,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 50331648,
+          "unprofiled_event_ms": [
+            0.0764480009675026,
+            0.06419199705123901,
+            0.07449600100517273,
+            0.06460800021886826,
+            0.07465600222349167,
+            0.06534399837255478,
+            0.07523199915885925,
+            0.06496000289916992,
+            0.07996799796819687,
+            0.06460800021886826
+          ],
+          "median_ms": 0.06991999968886375,
+          "logical_GB_per_s": 719.8462274595288,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, true, false, true, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 52.224,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        }
+      },
+      "errors_vs_FP64_both_arms": {
+        "bf16_output_relative_l2": 0.0016597529684049704,
+        "fp32_residual_relative_l2": 3.6750693153030497e-06
+      },
+      "shards_bit_equal_to_matching_full_rows": 8,
+      "non_split_router_fallback_control": null
+    },
+    {
+      "operator": "ffn",
+      "T": 8192,
+      "arms": {
+        "full": {
+          "actual_rows": 8192,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 805306368,
+          "unprofiled_event_ms": [
+            1.0689280033111572,
+            1.0631040334701538,
+            1.0619200468063354,
+            1.0602240562438965,
+            1.0679680109024048,
+            1.0743039846420288,
+            1.072383999824524,
+            1.065440058708191,
+            1.0662720203399658,
+            1.0428160429000854
+          ],
+          "median_ms": 1.0658560395240784,
+          "logical_GB_per_s": 755.5489091749971,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, true, false, true, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 1046.327,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        },
+        "shard": {
+          "actual_rows": 1024,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 100663296,
+          "unprofiled_event_ms": [
+            0.14284799993038177,
+            0.1462399959564209,
+            0.14444799721240997,
+            0.1435839980840683,
+            0.14399999380111694,
+            0.14028799533843994,
+            0.14774399995803833,
+            0.1422400027513504,
+            0.1416960060596466,
+            0.14448000490665436
+          ],
+          "median_ms": 0.14379199594259262,
+          "logical_GB_per_s": 700.0618868952116,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, true, false, true, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 124.961,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        }
+      },
+      "errors_vs_FP64_both_arms": {
+        "bf16_output_relative_l2": 0.0016597035389840674,
+        "fp32_residual_relative_l2": 8.600229070522229e-06
+      },
+      "shards_bit_equal_to_matching_full_rows": 8,
+      "non_split_router_fallback_control": null
+    },
+    {
+      "operator": "ffn",
+      "T": 16384,
+      "arms": {
+        "full": {
+          "actual_rows": 16384,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 1610612736,
+          "unprofiled_event_ms": [
+            2.128448009490967,
+            2.629312038421631,
+            2.120352029800415,
+            2.119904041290283,
+            2.1206719875335693,
+            2.124160051345825,
+            2.134335994720459,
+            2.1262400150299072,
+            2.3557119369506836,
+            2.130176067352295
+          ],
+          "median_ms": 2.127344012260437,
+          "logical_GB_per_s": 757.1002746700203,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, true, false, true, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 2102.933,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        },
+        "shard": {
+          "actual_rows": 2048,
+          "backend": "jit",
+          "jit_eligible": true,
+          "triton_eligible": true,
+          "activation_io_bytes": 201326592,
+          "unprofiled_event_ms": [
+            0.27423998713493347,
+            0.27616000175476074,
+            0.2746880054473877,
+            0.2746239900588989,
+            0.27513599395751953,
+            0.27535998821258545,
+            0.278656005859375,
+            0.2754560112953186,
+            0.26662400364875793,
+            0.27353599667549133
+          ],
+          "median_ms": 0.2749119997024536,
+          "logical_GB_per_s": 732.3310449085615,
+          "profile": [
+            {
+              "kernel": "void sglang::muse_spark_norm_residual_kernel<8192l, 512, true, false, true, false, true, true>(sglang::NormResidualParams)",
+              "stream": 7,
+              "begin_us": 0.0,
+              "duration_us": 252.87,
+              "gap_from_previous_end_us": 0.0
+            }
+          ],
+          "measured_kernel_launch_count": 1
+        }
+      },
+      "errors_vs_FP64_both_arms": {
+        "bf16_output_relative_l2": 0.001659740005420275,
+        "fp32_residual_relative_l2": 7.688472909030305e-06
+      },
+      "shards_bit_equal_to_matching_full_rows": 8,
+      "non_split_router_fallback_control": null
+    }
+  ],
+  "reduction_order_probe": [
+    {
+      "family": "independent",
+      "T": 384,
+      "K_per_rank": 1024,
+      "N": 8192,
+      "ranks": 8,
+      "relative_l2_per_order": {
+        "cyclic_bf16_0": 0.0036830210618285573,
+        "cyclic_bf16_1": 0.0036800117119781994,
+        "cyclic_bf16_2": 0.0036769888178022924,
+        "cyclic_bf16_3": 0.0036810454312376133,
+        "cyclic_bf16_4": 0.003680265304348398,
+        "cyclic_bf16_5": 0.0036803155218052826,
+        "cyclic_bf16_6": 0.0036777348377346588,
+        "cyclic_bf16_7": 0.0036795378007368268,
+        "balanced_bf16": 0.003110442477200398,
+        "fp32_then_bf16": 0.001662531233102058
+      },
+      "ratio_to_cyclic_0": {
+        "cyclic_bf16_0": 1.0,
+        "cyclic_bf16_1": 0.999182912668747,
+        "cyclic_bf16_2": 0.99836214783326,
+        "cyclic_bf16_3": 0.9994635842267046,
+        "cyclic_bf16_4": 0.9992517671134926,
+        "cyclic_bf16_5": 0.9992654019681518,
+        "cyclic_bf16_6": 0.9985647043540734,
+        "cyclic_bf16_7": 0.9990542380743266,
+        "balanced_bf16": 0.8445356203464436,
+        "fp32_then_bf16": 0.45140421550471377
+      }
+    },
+    {
+      "family": "rank_scale_skew",
+      "T": 384,
+      "K_per_rank": 1024,
+      "N": 8192,
+      "ranks": 8,
+      "relative_l2_per_order": {
+        "cyclic_bf16_0": 0.0032121450107138855,
+        "cyclic_bf16_1": 0.0036046670241902425,
+        "cyclic_bf16_2": 0.0039211243967685536,
+        "cyclic_bf16_3": 0.004099674415696682,
+        "cyclic_bf16_4": 0.004023525269309479,
+        "cyclic_bf16_5": 0.004123437716490258,
+        "cyclic_bf16_6": 0.0024230878077182794,
+        "cyclic_bf16_7": 0.0027868444323063337,
+        "balanced_bf16": 0.0030072423652990313,
+        "fp32_then_bf16": 0.001661051202009296
+      },
+      "ratio_to_cyclic_0": {
+        "cyclic_bf16_0": 1.0,
+        "cyclic_bf16_1": 1.1221993441040572,
+        "cyclic_bf16_2": 1.2207183622438953,
+        "cyclic_bf16_3": 1.2763042770555202,
+        "cyclic_bf16_4": 1.2525976429735555,
+        "cyclic_bf16_5": 1.2837022309817332,
+        "cyclic_bf16_6": 0.7543519360540197,
+        "cyclic_bf16_7": 0.8675960839286547,
+        "balanced_bf16": 0.9362100264055901,
+        "fp32_then_bf16": 0.5171158825236642
+      }
+    }
+  ],
+  "peak_allocated_MiB": 4224.111328125
+}

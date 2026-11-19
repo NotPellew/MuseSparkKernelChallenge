@@ -1,0 +1,128 @@
+slot 1/4: yannic:20261119T045153-muse-F-stage-ba73c4cb31b5
+slot 2/4: free
+slot 3/4: free
+slot 4/4: free
+light slot 1/2: free
+light slot 2/2: free
+               total        used        free      shared  buff/cache   available
+Mem:              29           9           4           0          16          20
+Swap:             15           5          10
+slot 1/4: yannic:20261119T045153-muse-F-stage-ba73c4cb31b5
+slot 2/4: free
+slot 3/4: free
+slot 4/4: free
+light slot 1/2: free
+light slot 2/2: free
+               total        used        free      shared  buff/cache   available
+Mem:              29           9           3           0          16          20
+Swap:             15           5          10
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:58:59_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+W1119 05:16:01.879000 1 torch/utils/cpp_extension.py:183] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[1/3] ccache c++ -MMD -MF main.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_wgs_sc6_scales1_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -fPIC -std=c++20 -c /work/ext/sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/main.cpp -o main.o 
+[2/3] ccache /usr/local/cuda/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_wgs_sc6_scales1_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_90a,code=sm_90a -lineinfo -DWGS_PRMT_SCALES=1 -DWGS_SC6_SCALES=1 --ptxas-options=-v -std=c++20 -c /work/ext/sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/cuda.cu -o cuda.cuda.o 
+/work/ext/sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_wgs_sc6_scales1_sm90a/cuda.cu(51): warning #177-D: variable "muse_wgs::ID" was declared but never referenced
+  constexpr int HD = 4096, ID = 4096;
+                           ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+ptxas info    : 28 bytes gmem
+ptxas info    : Compiling entry function '_ZN8muse_wgs18grouped_projectionILb1EEEvNS_6ParamsEPKiS3_Pfi' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs18grouped_projectionILb1EEEvNS_6ParamsEPKiS3_Pfi
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 1 barriers
+ptxas info    : Compile time = 93.919 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs18grouped_projectionILb0EEEvNS_6ParamsEPKiS3_Pfi' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs18grouped_projectionILb0EEEvNS_6ParamsEPKiS3_Pfi
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 1 barriers
+ptxas info    : Compile time = 83.183 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs14grouped_gatherEPKiS1_PKjP5uint4' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs14grouped_gatherEPKiS1_PKjP5uint4
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 18 registers, used 0 barriers
+ptxas info    : Compile time = 1.504 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs16fused_moe_kernelENS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs16fused_moe_kernelENS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 16 barriers
+ptxas info    : Compile time = 1856.585 ms
+ptxas info    : Function properties for _ZN8muse_wgs10wgs_rangesERKNS_6ParamsERNS_4SmemE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+[3/3] ccache c++ main.o cuda.cuda.o -shared -L/opt/sglang/lib/python3.12/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/usr/local/cuda/lib64 -lcudart -o sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_wgs_sc6_scales1_sm90a.so
+HOST_DEVICE_LOAD_PASS sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_wgs_sc6_scales1_sm90a 21f736659a315cb23b2b4c666a053d4863fc5a3a1092c0747c8e69ef451b65ef
+[1/3] ccache c++ -MMD -MF main.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -fPIC -std=c++20 -c /work/ext/sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_sm90a/main.cpp -o main.o 
+[2/3] ccache /usr/local/cuda/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_90a,code=sm_90a -lineinfo -DWGS_PRMT_SCALES=1 --ptxas-options=-v -std=c++20 -c /work/ext/sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_sm90a/cuda.cu -o cuda.cuda.o 
+/work/ext/sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_sm90a/cuda.cu(51): warning #177-D: variable "muse_wgs::ID" was declared but never referenced
+  constexpr int HD = 4096, ID = 4096;
+                           ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+ptxas info    : 28 bytes gmem
+ptxas info    : Compiling entry function '_ZN8muse_wgs18grouped_projectionILb1EEEvNS_6ParamsEPKiS3_Pfi' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs18grouped_projectionILb1EEEvNS_6ParamsEPKiS3_Pfi
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 95 registers, used 1 barriers
+ptxas info    : Compile time = 80.986 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs18grouped_projectionILb0EEEvNS_6ParamsEPKiS3_Pfi' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs18grouped_projectionILb0EEEvNS_6ParamsEPKiS3_Pfi
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 95 registers, used 1 barriers
+ptxas info    : Compile time = 82.888 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs14grouped_gatherEPKiS1_PKjP5uint4' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs14grouped_gatherEPKiS1_PKjP5uint4
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 18 registers, used 0 barriers
+ptxas info    : Compile time = 1.520 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs16fused_moe_kernelENS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs16fused_moe_kernelENS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 16 barriers
+ptxas info    : Compile time = 1851.720 ms
+ptxas info    : Function properties for _ZN8muse_wgs10wgs_rangesERKNS_6ParamsERNS_4SmemE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+[3/3] ccache c++ main.o cuda.cuda.o -shared -L/opt/sglang/lib/python3.12/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/usr/local/cuda/lib64 -lcudart -o sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_sm90a.so
+HOST_DEVICE_LOAD_PASS sgl_muse_wgs_moe_0dd949d9_wgs_prmt_scales1_sm90a 0459e2c34baaeefbfa8c82a0aa8e79677a79dc22549b4fe188d61102e52a78ec
+[1/3] ccache c++ -MMD -MF main.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_0dd949d9_main_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -fPIC -std=c++20 -c /work/ext/sgl_muse_wgs_moe_0dd949d9_main_sm90a/main.cpp -o main.o 
+[2/3] ccache /usr/local/cuda/bin/nvcc -MD -MF cuda.cuda.o.d -DTORCH_EXTENSION_NAME=sgl_muse_wgs_moe_0dd949d9_main_sm90a -DTORCH_API_INCLUDE_EXTENSION_H -isystem /opt/sglang/lib/python3.12/site-packages/torch/include -isystem /opt/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /opt/python/cpython-3.12.16-linux-x86_64-gnu/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -gencode=arch=compute_90a,code=sm_90a -lineinfo --ptxas-options=-v -std=c++20 -c /work/ext/sgl_muse_wgs_moe_0dd949d9_main_sm90a/cuda.cu -o cuda.cuda.o 
+/work/ext/sgl_muse_wgs_moe_0dd949d9_main_sm90a/cuda.cu(748): warning #177-D: variable "k16c" was declared but never referenced
+    const uint32_t k16c = (0 ? 4u : 16u) + p.zero;
+                   ^
+          detected during instantiation of "void muse_wgs::wgs_phase<PB>(const muse_wgs::Params &, muse_wgs::Smem &, unsigned char *, int, int, int &) [with PB=false]" at line 1072
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/work/ext/sgl_muse_wgs_moe_0dd949d9_main_sm90a/cuda.cu(51): warning #177-D: variable "muse_wgs::ID" was declared but never referenced
+  constexpr int HD = 4096, ID = 4096;
+                           ^
+
+ptxas info    : 28 bytes gmem
+ptxas info    : Compiling entry function '_ZN8muse_wgs18grouped_projectionILb1EEEvNS_6ParamsEPKiS3_Pfi' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs18grouped_projectionILb1EEEvNS_6ParamsEPKiS3_Pfi
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 94 registers, used 1 barriers
+ptxas info    : Compile time = 84.449 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs18grouped_projectionILb0EEEvNS_6ParamsEPKiS3_Pfi' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs18grouped_projectionILb0EEEvNS_6ParamsEPKiS3_Pfi
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 94 registers, used 1 barriers
+ptxas info    : Compile time = 86.786 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs14grouped_gatherEPKiS1_PKjP5uint4' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs14grouped_gatherEPKiS1_PKjP5uint4
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 18 registers, used 0 barriers
+ptxas info    : Compile time = 1.540 ms
+ptxas info    : Compiling entry function '_ZN8muse_wgs16fused_moe_kernelENS_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN8muse_wgs16fused_moe_kernelENS_6ParamsE
+    8 bytes stack frame, 4 bytes spill stores, 4 bytes spill loads
+ptxas info    : Used 96 registers, used 16 barriers, 8 bytes cumulative stack size
+ptxas info    : Compile time = 1921.085 ms
+ptxas info    : Function properties for _ZN8muse_wgs10wgs_rangesERKNS_6ParamsERNS_4SmemE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+[3/3] ccache c++ main.o cuda.cuda.o -shared -L/opt/sglang/lib/python3.12/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/usr/local/cuda/lib64 -lcudart -o sgl_muse_wgs_moe_0dd949d9_main_sm90a.so
+HOST_DEVICE_LOAD_PASS sgl_muse_wgs_moe_0dd949d9_main_sm90a d0016465ffbf58475c4379285ebd3bf778a9474cad1e0dde82dcb77e23e1fd69

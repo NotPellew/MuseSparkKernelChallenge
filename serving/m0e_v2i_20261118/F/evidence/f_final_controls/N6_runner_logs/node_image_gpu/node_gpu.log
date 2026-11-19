@@ -1,0 +1,15 @@
+slot 1/4: yannic:20261119T045153-muse-F-stage-ba73c4cb31b5
+slot 2/4: free
+slot 3/4: free
+slot 4/4: free
+light slot 1/2: free
+light slot 2/2: free
+               total        used        free      shared  buff/cache   available
+Mem:              29           9           3           0          16          20
+Swap:             15           5          10
+OK   T5 a real BreakableCUDAGraphCapture of [op -> fast layer's node -> stock layer's node -> op] at 8192 tokens: 3 segments, 2 breaks, 2 barriers, no launch in the capture pass  [{'segments': 3, 'breaks': 2, 'barriers': 2}]
+OK   T5 replays with fresh inputs (3 alternating sets, 6 replays) are bit-identical to the eager forward on the same inputs; the regrouped node launched whole 64-token jobs only  [[True, True, True, True, True, True]]
+OK   T5 the three input sets give different outputs (the replays read the fresh inputs)
+OK   T5 a non-breakable capture (torch.cuda.graph, is_capture_mode) at the threshold takes the chunk-loop path, not the node  [['loop']]
+OK   T5 selftest.regroup_statistic returns a float (the real Triton finalize against the stand-in's chunk loop), below half of REGROUP_BOUND; check_regroup passes  [{'statistic': 0.0, 'bound': 0.0625, 'text': 'regroup:0'}]
+NODE_IMAGE_GPU 5/5 OK  NVIDIA GeForce RTX 5070 Ti torch 2.14.1+cu130

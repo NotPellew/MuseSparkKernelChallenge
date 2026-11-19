@@ -1,0 +1,16 @@
+GEMM_SHARD_IMAGE 2/5 OK  NVIDIA GeForce RTX 5070 Ti
+slot 1/4: yannic:20261119T045153-muse-F-stage-ba73c4cb31b5
+slot 2/4: free
+slot 3/4: free
+slot 4/4: free
+light slot 1/2: free
+light slot 2/2: free
+               total        used        free      shared  buff/cache   available
+Mem:              29           9           1           0          18          20
+Swap:             15           5          10
+FAIL T3 pooler: _row_shard_gemm on all 8 shards against the replicated rows at all 25 buckets (4,096-16,384) within the unchanged bound; 76364951 elements differ in all (expected 0), max shard / replicated error ratio 1.417; the flag at its default after every call  [{'failing': [(4096, {'differ': 5986840, 'elements': 16777216, 'over_1ulp': 1401062, 'max_ulp': 30409, 'max_err_ratio': 1.416932189242307}), (4608, {'differ': 5056009, 'elements': 18874368, 'over_1ulp': 1083211, 'max_ulp': 30364, 'max_err_ratio': 1.224139645711847})], 'flags_ok': True, 'differ': 76364951, 'max_err_ratio': 1.416932189242307}]
+OK   T3 control (1) pooler: the helper without the flag write (the plain dispatch) at T = 4,096 is outside the bound (5986840 elements differ, ratio 1.417)  [{'differ': 5986840, 'elements': 16777216, 'over_1ulp': 1401062, 'max_ulp': 30409, 'max_err_ratio': 1.416932189242307}]
+FAIL T3 control (2): the helper without the restore fails the default-flag assertion  [{'flag_ok': True, 'mutant_built': True}]
+FAIL T3 unpooler: _row_shard_gemm on all 8 shards against the replicated rows at all 25 buckets (4,096-16,384) within the unchanged bound; 27093763 elements differ in all (expected 0), max shard / replicated error ratio 1.425; the flag at its default after every call  [{'failing': [(4096, {'differ': 12041258, 'elements': 33554432, 'over_1ulp': 2803576, 'max_ulp': 30419, 'max_err_ratio': 1.4249036473075396}), (5120, {'differ': 15052505, 'elements': 41943040, 'over_1ulp': 3505017, 'max_ulp': 30419, 'max_err_ratio': 1.4246103255308178})], 'flags_ok': True, 'differ': 27093763, 'max_err_ratio': 1.4249036473075396}]
+OK   T3 control (1) unpooler: the helper without the flag write (the plain dispatch) at T = 4,096 is outside the bound (12041258 elements differ, ratio 1.425)  [{'differ': 12041258, 'elements': 33554432, 'over_1ulp': 2803576, 'max_ulp': 30419, 'max_err_ratio': 1.4249036473075396}]
+GEMM_SHARD_IMAGE 2/5 OK  NVIDIA GeForce RTX 5070 Ti
