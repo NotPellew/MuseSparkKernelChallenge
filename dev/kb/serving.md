@@ -548,3 +548,20 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
   - agreement passed (prefill KL 0.048), memory -1.1 GB, token capacity 2.10 M.
 - **The judge gain beats the one-layer microbenchmark.** The c1 first turn saved about 1.1 s, about 4 ms per large MoE call; the microbenchmark predicts about 1.7 ms. CLAIMED cause: without the per-call count sync, the CPU enqueues ahead, so the ~0.94 ms host-submission gaps per call seen in the v28 trace disappear. Lesson: **host syncs inside the prefill forward cost much more than their bytes.**
 - **Process:** Astra 6.2 built A, B and C in about 9 hours. Stage 4 was waived by Yannic, with an H200 real-weight batch standing in for stage 3, and reviews by Opus and Sol. Scored runs came back in about 1 h; checks take 8-21 h.
+
+## 2026-11-19: v2i-E (Astra 6.2) scored run 667b18cb: PASSED, 1.4013x (B 1.3898x, +0.8 %)
+
+- **The patch:** `serving/m0e_v2i_20261118/E/patch.diff`, md5 01647ff4. It is B plus sequence parallelism for prefill EXTEND passes of at least 4,096 rows:
+  - each TP rank keeps the FP32 residual only for its own token rows;
+  - attention gathers its BF16 input, runs in full, and reduce-scatters its output instead of all-reducing it;
+  - the norms run on owned rows that already hold the full sum (O1/N2 hold);
+  - the FFN rows are gathered for B's router.
+- **MEASURED on the judge:**
+  - per load: c1 1.38, c4 1.4098, c16 1.4223, c32 1.3935;
+  - the gain is at c16 (+1.4 %) and c32 (+2.2 %), the prefill-heavy loads;
+  - c1 dropped 0.9 %, most likely decode noise (acceptance 3.9 vs 4.1), while its first-turn TTFT improved from 6.52 to 6.28 s;
+  - agreement passed (prefill KL 0.052), memory -0.9 GB.
+- **Process:** Yannic waived the soak. E adds no kernels, only stream-ordered NCCL collectives in a new order, which a 1-GPU soak can't test. Reviews by Opus and Sol came back CLEAR.
+- **The 8×H200 six-layer profile** (`E/box6c`, `E/box6d`) never ran: both single starts failed with NotEnoughResources (spot capacity). The compute cost was at most about $3, likely about $0. Lessons:
+  - **spot capacity for 8×H200 in eu-north1 can vanish between the capacity check and the Start;**
+  - the persistent PC fuse, a campaign start marker and full deletion all worked.

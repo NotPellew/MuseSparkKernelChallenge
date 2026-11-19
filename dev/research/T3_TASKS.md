@@ -2000,3 +2000,10 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-18T22:25:12Z Poll (haiku): v2i-A-check-c16 queued; queue backlog 291, running 15.
 - 2026-11-18T23:20:13Z Poll (haiku): v2i-A-check-c16 queued; queue backlog 283, running 14.
 - 2026-11-19T00:02:37Z v2i-E scored run submitted (md5 01647ff4 re-asserted; soak waived by Yannic): job 667b18cbe25644c2. Nov 19 quota: 0 scored, 3 checks left.
+- 2026-11-19T00:03:08Z Opus review of D (10c0c083) started, for a free Nov 19 c16 check (agreement on the real node) and as input to a Nov 20 candidate (E+D, or D on B).
+- 2026-11-19T00:15:13Z Poll (haiku): v2i-A-check-c16 queued, v2i-E-scored queued; queue backlog 524, running 14.
+- 2026-11-19T01:10:14Z Poll (haiku): v2i-A-check-c16 queued, v2i-E-scored queued; queue backlog 541, running 14.
+- 2026-11-19T02:05:14Z Poll (haiku): v2i-A-check-c16 queued, v2i-E-scored queued; queue backlog 531, running 14.
+- 2026-11-19T03:00:14Z Poll (haiku): v2i-A-check-c16 queued, v2i-E-scored queued; queue backlog 535, running 15.
+- 2026-11-19T03:55:15Z Poll (haiku): v2i-A-check-c16 queued, v2i-E-scored running; queue backlog 526, running 15.
+- 2026-11-19T04:51:02Z v2i-E scored run 667b18cb PASSED: **1.4013x** (B 1.3898x, +0.8 %). MEASURED per load c1 1.38 (B 1.393) / c4 1.4098 (1.3999) / c16 1.4223 (1.4027) / c32 1.3935 (1.3639); first-turn TTFT p90 c1 6.28 s (B 6.52), c16 58.96 s (61.18), c32 128.3 s (132.5); c1 acceptance 3.9 vs 4.1 (decode noise); agreement passed (prefill KL 0.052, top-1 0.83); memory -0.9 GB; token capacity 2.01 M; residual boundaries on all ranks. New board best. Opus review of D: CLEAR (D+E compose cleanly; no async code).
