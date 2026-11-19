@@ -1,0 +1,58 @@
+W1119 08:36:43.439000 2158371 /home/yannic/Documents/Repos/MuseSparkKernelChallenge/.venv-judge/lib/python3.12/site-packages/torch/utils/cpp_extension.py:183] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda-13.4'
+{
+ "verdict": "DIFFERENT",
+ "checks": {
+  "runner_unchanged_but_the_regrouped_path": true,
+  "packing_unchanged_but_the_bank_allocation": true,
+  "csrc_files_pinned": false,
+  "cuda_sha256_pinned": false,
+  "cpp_sha256_pinned": true,
+  "LUT_compiler_kwargs": false,
+  "PRMT_compiler_kwargs": false,
+  "SC6_compiler_kwargs": false
+ },
+ "actual_build_kwargs": {
+  "LUT": {
+   "name": "sgl_muse_wgs_moe_cf9020f1_main_sm90a",
+   "functions": [
+    "wgs_moe_forward",
+    "wgs_grouped_forward"
+   ],
+   "extra_cuda_cflags": [
+    "-O3",
+    "-gencode=arch=compute_90a,code=sm_90a",
+    "-lineinfo"
+   ],
+   "verbose": false
+  },
+  "PRMT": {
+   "name": "sgl_muse_wgs_moe_cf9020f1_wgs_prmt_scales1_sm90a",
+   "functions": [
+    "wgs_moe_forward",
+    "wgs_grouped_forward"
+   ],
+   "extra_cuda_cflags": [
+    "-O3",
+    "-gencode=arch=compute_90a,code=sm_90a",
+    "-lineinfo",
+    "-DWGS_PRMT_SCALES=1"
+   ],
+   "verbose": false
+  },
+  "SC6": {
+   "name": "sgl_muse_wgs_moe_cf9020f1_wgs_prmt_scales1_wgs_sc6_scales1_sm90a",
+   "functions": [
+    "wgs_moe_forward",
+    "wgs_grouped_forward"
+   ],
+   "extra_cuda_cflags": [
+    "-O3",
+    "-gencode=arch=compute_90a,code=sm_90a",
+    "-lineinfo",
+    "-DWGS_PRMT_SCALES=1",
+    "-DWGS_SC6_SCALES=1"
+   ],
+   "verbose": false
+  }
+ }
+}

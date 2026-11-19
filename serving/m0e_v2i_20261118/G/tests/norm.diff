@@ -1,0 +1,53 @@
+diff --git a/python/sglang/srt/models/muse_spark.py b/python/sglang/srt/models/muse_spark.py
+index 3e04b81..b843287 100644
+--- a/python/sglang/srt/models/muse_spark.py
++++ b/python/sglang/srt/models/muse_spark.py
+@@ -888,6 +888,7 @@
+             and not sp_active
+             and not getattr(self.experts, "use_marlin", False)
+         )
++        pre_expert_norm = self.pre_expert_norm
+         prepared_input = None
+         use_side_stream = not _is_cpu and torch.cuda.is_available()
+         main_stream = torch.cuda.current_stream() if use_side_stream else None
+@@ -901,14 +902,24 @@
+             expert_input, _ = self.pre_expert_proj(hidden_states)
+         elif row_shard:
+             # This rank pools its token rows; the gather gives every rank all of them, trimmed to T.
++            pooled_rows = _row_shard_gemm(
++                layernorm_sp.shard_token_rows(hidden_states)
++                if total_rows is None
++                else hidden_states,
++                self.pre_expert_proj.weight,
++            )
++            if (
++                total_rows is not None
++                and pre_expert_norm is not None
++                and self.nvfp4_checkpoint
++                and self.experts.use_marlin
++            ):
++                # Each BF16 row is a complete projection. Marlin consumes the
++                # ordinary row norm, so gather its result once for all ranks.
++                pooled_rows = pre_expert_norm(pooled_rows)
++                pre_expert_norm = None
+             expert_input = layernorm_sp.all_gather_token_rows(
+-                _row_shard_gemm(
+-                    layernorm_sp.shard_token_rows(hidden_states)
+-                    if total_rows is None
+-                    else hidden_states,
+-                    self.pre_expert_proj.weight,
+-                ),
+-                total_rows=num_tokens,
++                pooled_rows, total_rows=num_tokens
+             )
+         else:
+             comm = get_parallel().tp_group.ca_comm if self.tp_size > 1 else None
+@@ -971,7 +982,7 @@
+                 topk_scores,
+                 topk_ids,
+                 self.experts.post_expert_norm,
+-                pre_expert_norm=self.pre_expert_norm,
++                pre_expert_norm=pre_expert_norm,
+                 prepared_input=prepared_input,
+                 packed_topk_ids=packed_topk_ids,
+                 ar_workspace=ar_workspace,

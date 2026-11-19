@@ -1,0 +1,249 @@
+{
+  "patch_md5": "e1b9dd258d5093b92840c86a7c6576ac",
+  "norm_sha256": "930e66da715bae576ae681f2dfd8353a36a9ca469a229d88fa3f77bc1e74cef0",
+  "device": "NVIDIA GeForce RTX 5070 Ti",
+  "torch": "2.14.1+cu130",
+  "tp": 8,
+  "width": 4096,
+  "eps": 1e-05,
+  "checks": [
+    {
+      "weight_dtype": "torch.bfloat16",
+      "rows": 4096,
+      "rank_rows": 512,
+      "matched_bf16_elements": 16777216,
+      "E_fp64_relative_l2": 0.001660079190382405,
+      "F_fp64_relative_l2": 0.001660079190382405,
+      "F_over_E_error_ratio": 1.0
+    },
+    {
+      "weight_dtype": "torch.bfloat16",
+      "rows": 4099,
+      "rank_rows": 513,
+      "matched_bf16_elements": 16789504,
+      "E_fp64_relative_l2": 0.0016595100148536328,
+      "F_fp64_relative_l2": 0.0016595100148536328,
+      "F_over_E_error_ratio": 1.0
+    },
+    {
+      "weight_dtype": "torch.bfloat16",
+      "rows": 8192,
+      "rank_rows": 1024,
+      "matched_bf16_elements": 33554432,
+      "E_fp64_relative_l2": 0.001659698190214199,
+      "F_fp64_relative_l2": 0.001659698190214199,
+      "F_over_E_error_ratio": 1.0
+    },
+    {
+      "weight_dtype": "torch.bfloat16",
+      "rows": 16384,
+      "rank_rows": 2048,
+      "matched_bf16_elements": 67108864,
+      "E_fp64_relative_l2": 0.0016593941461270176,
+      "F_fp64_relative_l2": 0.0016593941461270176,
+      "F_over_E_error_ratio": 1.0
+    },
+    {
+      "weight_dtype": "torch.float32",
+      "rows": 4101,
+      "rank_rows": 513,
+      "matched_bf16_elements": 16797696,
+      "E_fp64_relative_l2": 0.0016594262443970485,
+      "F_fp64_relative_l2": 0.0016594262443970485,
+      "F_over_E_error_ratio": 1.0
+    }
+  ],
+  "timings": [
+    {
+      "tokens": 4096,
+      "rank": 3,
+      "arms": {
+        "E": {
+          "rows": 4096,
+          "eager_peak_extra_bytes": 33570816,
+          "times_ms": [
+            0.09113600105047226,
+            0.09011200070381165,
+            0.09011200070381165,
+            0.08780799806118011,
+            0.09011200070381165,
+            0.09011200070381165,
+            0.09216000139713287,
+            0.09011200070381165,
+            0.08985599875450134,
+            0.09011200070381165,
+            0.09011200070381165,
+            0.09216000139713287
+          ],
+          "median_ms": 0.09011200070381165,
+          "eager_kernel_trace": [
+            {
+              "kernel": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFloat16 const*, c10::BFloat16 const*, float*, float*, c10::BFloat16*)",
+              "stream": 7,
+              "start_us": 0.0,
+              "duration_us": 72.898,
+              "gap_before_us": null
+            }
+          ]
+        },
+        "F": {
+          "rows": 512,
+          "eager_peak_extra_bytes": 4196352,
+          "times_ms": [
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014336000196635723,
+            0.014015999622642994,
+            0.014336000196635723
+          ],
+          "median_ms": 0.014336000196635723,
+          "eager_kernel_trace": [
+            {
+              "kernel": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFloat16 const*, c10::BFloat16 const*, float*, float*, c10::BFloat16*)",
+              "stream": 7,
+              "start_us": 0.0,
+              "duration_us": 8.064,
+              "gap_before_us": null
+            }
+          ]
+        }
+      },
+      "median_delta_ms": 0.07577600050717592
+    },
+    {
+      "tokens": 8192,
+      "rank": 3,
+      "arms": {
+        "E": {
+          "rows": 8192,
+          "eager_peak_extra_bytes": 67141632,
+          "times_ms": [
+            0.1802240014076233,
+            0.17817600071430206,
+            0.17817600071430206,
+            0.17817600071430206,
+            0.17612800002098083,
+            0.17584000527858734,
+            0.17817600071430206,
+            0.1802240014076233,
+            0.1802240014076233,
+            0.1802240014076233,
+            0.17817600071430206,
+            0.17817600071430206
+          ],
+          "median_ms": 0.17817600071430206,
+          "eager_kernel_trace": [
+            {
+              "kernel": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFloat16 const*, c10::BFloat16 const*, float*, float*, c10::BFloat16*)",
+              "stream": 7,
+              "start_us": 0.0,
+              "duration_us": 165.951,
+              "gap_before_us": null
+            }
+          ]
+        },
+        "F": {
+          "rows": 1024,
+          "eager_peak_extra_bytes": 8392704,
+          "times_ms": [
+            0.028672000393271446,
+            0.028672000393271446,
+            0.02659199945628643,
+            0.026623999699950218,
+            0.028672000393271446,
+            0.026623999699950218,
+            0.030719999223947525,
+            0.030688000842928886,
+            0.030719999223947525,
+            0.028351999819278717,
+            0.03174399957060814,
+            0.028672000393271446
+          ],
+          "median_ms": 0.028672000393271446,
+          "eager_kernel_trace": [
+            {
+              "kernel": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFloat16 const*, c10::BFloat16 const*, float*, float*, c10::BFloat16*)",
+              "stream": 7,
+              "start_us": 0.0,
+              "duration_us": 18.56,
+              "gap_before_us": null
+            }
+          ]
+        }
+      },
+      "median_delta_ms": 0.14950400032103062
+    },
+    {
+      "tokens": 16384,
+      "rank": 3,
+      "arms": {
+        "E": {
+          "rows": 16384,
+          "eager_peak_extra_bytes": 134283264,
+          "times_ms": [
+            0.35737600922584534,
+            0.35225600004196167,
+            0.3563520014286041,
+            0.35839998722076416,
+            0.3553279936313629,
+            0.35225600004196167,
+            0.3543039858341217,
+            0.3542720079421997,
+            0.351967990398407,
+            0.3563520014286041,
+            0.35225600004196167,
+            0.3522239923477173
+          ],
+          "median_ms": 0.3542879968881607,
+          "eager_kernel_trace": [
+            {
+              "kernel": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFloat16 const*, c10::BFloat16 const*, float*, float*, c10::BFloat16*)",
+              "stream": 7,
+              "start_us": 0.0,
+              "duration_us": 343.396,
+              "gap_before_us": null
+            }
+          ]
+        },
+        "F": {
+          "rows": 2048,
+          "eager_peak_extra_bytes": 16785408,
+          "times_ms": [
+            0.04710400104522705,
+            0.04505600035190582,
+            0.04710400104522705,
+            0.04710400104522705,
+            0.04710400104522705,
+            0.04479999840259552,
+            0.04710400104522705,
+            0.046911999583244324,
+            0.04710400104522705,
+            0.04710400104522705,
+            0.04710400104522705,
+            0.04476799815893173
+          ],
+          "median_ms": 0.04710400104522705,
+          "eager_kernel_trace": [
+            {
+              "kernel": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, true>(int, float, c10::BFloat16 const*, c10::BFloat16 const*, c10::BFloat16 const*, float*, float*, c10::BFloat16*)",
+              "stream": 7,
+              "start_us": 0.0,
+              "duration_us": 33.921,
+              "gap_before_us": null
+            }
+          ]
+        }
+      },
+      "median_delta_ms": 0.30718399584293365
+    }
+  ],
+  "L2_sweep_bytes": 134217728,
+  "scope": "Single-GPU norm, synthetic BF16 inputs and weights. Communication excluded."
+}

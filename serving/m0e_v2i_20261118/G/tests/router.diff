@@ -1,0 +1,172 @@
+diff --git a/python/sglang/srt/models/muse_spark.py b/python/sglang/srt/models/muse_spark.py
+index b843287..4e31178 100644
+--- a/python/sglang/srt/models/muse_spark.py
++++ b/python/sglang/srt/models/muse_spark.py
+@@ -701,10 +701,15 @@
+         router_input: Optional[torch.Tensor] = None,
+         forward_batch: Optional[ForwardBatch] = None,
+         total_rows: Optional[int] = None,
++        router_buffer: Optional[torch.Tensor] = None,
+     ) -> torch.Tensor:
+         if total_rows is not None:
+             partial = self._forward_experts(
+-                hidden_states, router_input, row_shard=True, total_rows=total_rows
++                hidden_states,
++                router_input,
++                row_shard=True,
++                total_rows=total_rows,
++                router_buffer=router_buffer,
+             )
+             return self._reduce_and_unpool(partial, row_shard=True, keep_local=True)
+         if (
+@@ -851,6 +856,32 @@
+         dp_scatter(local_output, output, forward_batch)
+         return local_output
+ 
++    def _owned_router_logits(
++        self, rows, router_input, router_buffer, use_split2: bool
++    ) -> torch.Tensor:
++        # Keep the original GEMM shape and row positions: changing M can
++        # change the cuBLAS reduction and flip a close routing decision.
++        total_rows = router_buffer.shape[0]
++        shard = rows.shape[0]
++        start = min(get_parallel().tp_group.rank_in_group * shard, total_rows)
++        end = min(start + shard, total_rows)
++        valid = end - start
++        if use_split2 or router_input is None:
++            router_buffer[start:end].copy_(rows[:valid])
++            if not use_split2:
++                router_input = (
++                    router_buffer.float() if self.router_in_fp32 else router_buffer
++                )
++        logits = (
++            self.gate.forward_split2(router_buffer)
++            if use_split2
++            else self.gate(router_input)
++        )
++        local = logits[start:end]
++        if valid < shard:
++            local = F.pad(local, (0, 0, 0, shard - valid))
++        return local
++
+     def _forward_experts(
+         self,
+         hidden_states: torch.Tensor,
+@@ -859,6 +890,7 @@
+         ar_workspace=None,
+         row_shard: bool = False,
+         total_rows: Optional[int] = None,
++        router_buffer: Optional[torch.Tensor] = None,
+     ) -> torch.Tensor:
+         if hidden_states.shape[0] == 0:
+             return hidden_states.new_zeros((0, self.expert_hidden_size))
+@@ -870,13 +902,13 @@
+             and hidden_states.dtype in (torch.bfloat16, torch.float16)
+         )
+         router_states = hidden_states
+-        if total_rows is not None:
++        if total_rows is not None and router_buffer is None:
+             # cuBLAS can choose a different reduction algorithm at a smaller M.
+             # Reconstruct the replicated router operand to preserve its logits.
+             router_states = layernorm_sp.all_gather_token_rows(
+                 hidden_states, total_rows=total_rows
+             )
+-        if not use_split2 and router_input is None:
++        if router_buffer is None and not use_split2 and router_input is None:
+             router_input = (
+                 router_states.float() if self.router_in_fp32 else router_states
+             )
+@@ -943,17 +975,33 @@
+             if use_side_stream
+             else contextlib.nullcontext()
+         ):
+-            router_logits = (
+-                self.gate.forward_split2(router_states)
+-                if use_split2
+-                else self.gate(router_input)
++            if router_buffer is not None:
++                local_logits = self._owned_router_logits(
++                    hidden_states, router_input, router_buffer, use_split2
++                )
++            else:
++                router_logits = (
++                    self.gate.forward_split2(router_states)
++                    if use_split2
++                    else self.gate(router_input)
++                )
++                topk_scores, topk_ids, packed_topk_ids = self._routing_op()(
++                    None, router_logits, self.top_k, True, want_packed=True
++                )
++        if use_side_stream:
++            main_stream.wait_stream(side_stream)
++        if router_buffer is not None:
++            # All collectives stay on main. The router projection can overlap
++            # the pooled-row gather; the join precedes its first main-stream read.
++            if use_side_stream and not torch.cuda.is_current_stream_capturing():
++                local_logits.record_stream(main_stream)
++            router_logits = layernorm_sp.all_gather_token_rows(
++                local_logits, total_rows=num_tokens
+             )
+             topk_scores, topk_ids, packed_topk_ids = self._routing_op()(
+                 None, router_logits, self.top_k, True, want_packed=True
+             )
+-        if use_side_stream:
+-            main_stream.wait_stream(side_stream)
+-        if use_side_stream and not torch.cuda.is_current_stream_capturing():
++        elif use_side_stream and not torch.cuda.is_current_stream_capturing():
+             cross_stream_tensors = (
+                 (router_logits, topk_scores, topk_ids)
+                 if getattr(get_forward(), "sp_active", False)
+@@ -1128,6 +1176,7 @@
+         attn_input: torch.Tensor,
+         forward_batch: ForwardBatch,
+         total_rows: Optional[int] = None,
++        router_buffer: Optional[torch.Tensor] = None,
+     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+         """Returns the updated residual stream and the next layer's attention input."""
+         if total_rows is None:
+@@ -1151,7 +1200,10 @@
+         )
+         if total_rows is not None:
+             ffn_output = self.mlp(
+-                ffn_input, forward_batch=forward_batch, total_rows=total_rows
++                ffn_input,
++                forward_batch=forward_batch,
++                total_rows=total_rows,
++                router_buffer=router_buffer,
+             )
+         elif self.is_moe_layer:
+             ffn_output = self.mlp(ffn_input, router_input, forward_batch)
+@@ -1366,6 +1418,7 @@
+         if sp_active:
+             hidden_states = layernorm_sp.sp_entry_scatter(hidden_states)
+         total_rows = None
++        router_buffer = None
+         if (
+             self._row_sharded_boundaries
+             and self.layers[0].mlp._runs_row_sharded(hidden_states, forward_batch)
+@@ -1375,13 +1428,23 @@
+             total_rows = hidden_states.shape[0]
+             self._boundary_row_sizes.add(total_rows)
+             MuseSpark1xMoE._row_shard_sizes.add(total_rows)
++            # Each rank owns the same row interval throughout this forward.
++            # The router writes that interval for each layer. All other rows
++            # stay zero, keeping one full-shape GEMM operand per invocation.
++            if 2 * self.layers[0].mlp.gate.weight.shape[0] < hidden_states.shape[1]:
++                router_buffer = hidden_states.new_zeros(hidden_states.shape)
+             hidden_states = layernorm_sp.shard_token_rows(hidden_states)
+         stream = hidden_states.to(self.residual_dtype)
+         attn_input = self.layers[0].self_attn_input_norm(stream)
+         aux_hidden_states = []
+         for layer_idx, layer in enumerate(self.layers):
+             stream, attn_input = layer(
+-                positions, stream, attn_input, forward_batch, total_rows=total_rows
++                positions,
++                stream,
++                attn_input,
++                forward_batch,
++                total_rows=total_rows,
++                router_buffer=router_buffer,
+             )
+             if layer_idx in self.layers_to_capture:
+                 # Draft context projection reads operator dtype, not residual_dtype.

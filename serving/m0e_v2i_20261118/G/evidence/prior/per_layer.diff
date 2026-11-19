@@ -1,0 +1,97 @@
+diff --git a/python/sglang/srt/models/muse_spark.py b/python/sglang/srt/models/muse_spark.py
+index b843287..309e780 100644
+--- a/python/sglang/srt/models/muse_spark.py
++++ b/python/sglang/srt/models/muse_spark.py
+@@ -851,6 +851,28 @@
+         dp_scatter(local_output, output, forward_batch)
+         return local_output
+ 
++    def _owned_router_logits(
++        self, rows, router_input, total_rows: int, use_split2: bool
++    ) -> torch.Tensor:
++        # Keep the original GEMM shape and row positions: changing M can
++        # change the cuBLAS reduction and flip a close routing decision.
++        shard = rows.shape[0]
++        start = min(get_parallel().tp_group.rank_in_group * shard, total_rows)
++        end = min(start + shard, total_rows)
++        valid = end - start
++        if use_split2 or router_input is None:
++            operand = rows.new_zeros((total_rows, rows.shape[1]))
++            operand[start:end].copy_(rows[:valid])
++            if not use_split2:
++                router_input = operand.float() if self.router_in_fp32 else operand
++        logits = (
++            self.gate.forward_split2(operand) if use_split2 else self.gate(router_input)
++        )
++        local = logits[start:end]
++        if valid < shard:
++            local = F.pad(local, (0, 0, 0, shard - valid))
++        return local
++
+     def _forward_experts(
+         self,
+         hidden_states: torch.Tensor,
+@@ -869,14 +891,20 @@
+             and self.gate.weight.dtype == torch.float32
+             and hidden_states.dtype in (torch.bfloat16, torch.float16)
+         )
++        # Every rank chooses the collective from the same tensor dimensions.
++        # One FP32 logit replaces two BF16 activation elements on the wire.
++        exchange_logits = (
++            total_rows is not None
++            and self.gate.weight.shape[0] * 2 < hidden_states.shape[1]
++        )
+         router_states = hidden_states
+-        if total_rows is not None:
++        if total_rows is not None and not exchange_logits:
+             # cuBLAS can choose a different reduction algorithm at a smaller M.
+             # Reconstruct the replicated router operand to preserve its logits.
+             router_states = layernorm_sp.all_gather_token_rows(
+                 hidden_states, total_rows=total_rows
+             )
+-        if not use_split2 and router_input is None:
++        if not exchange_logits and not use_split2 and router_input is None:
+             router_input = (
+                 router_states.float() if self.router_in_fp32 else router_states
+             )
+@@ -943,17 +971,33 @@
+             if use_side_stream
+             else contextlib.nullcontext()
+         ):
+-            router_logits = (
+-                self.gate.forward_split2(router_states)
+-                if use_split2
+-                else self.gate(router_input)
++            if exchange_logits:
++                local_logits = self._owned_router_logits(
++                    hidden_states, router_input, total_rows, use_split2
++                )
++            else:
++                router_logits = (
++                    self.gate.forward_split2(router_states)
++                    if use_split2
++                    else self.gate(router_input)
++                )
++                topk_scores, topk_ids, packed_topk_ids = self._routing_op()(
++                    None, router_logits, self.top_k, True, want_packed=True
++                )
++        if use_side_stream:
++            main_stream.wait_stream(side_stream)
++        if exchange_logits:
++            # All collectives stay on main. The router projection can overlap
++            # the pooled-row gather; the join precedes its first main-stream read.
++            if use_side_stream and not torch.cuda.is_current_stream_capturing():
++                local_logits.record_stream(main_stream)
++            router_logits = layernorm_sp.all_gather_token_rows(
++                local_logits, total_rows=num_tokens
+             )
+             topk_scores, topk_ids, packed_topk_ids = self._routing_op()(
+                 None, router_logits, self.top_k, True, want_packed=True
+             )
+-        if use_side_stream:
+-            main_stream.wait_stream(side_stream)
+-        if use_side_stream and not torch.cuda.is_current_stream_capturing():
++        elif use_side_stream and not torch.cuda.is_current_stream_capturing():
+             cross_stream_tensors = (
+                 (router_logits, topk_scores, topk_ids)
+                 if getattr(get_forward(), "sp_active", False)

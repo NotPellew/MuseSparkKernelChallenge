@@ -1,0 +1,16 @@
+[W1119 07:29:40.174794821 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 66977792, total: 16602497024).
+[W1119 07:29:40.174858522 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 268435456 bytes (free: 66977792, total: 16602497024).
+Traceback (most recent call last):
+  File "/home/yannic/.local/state/dev-job/jobs/20261119T060420-muse-g-prefill-7d8443ce7b0c/scratch/g_final/repo/serving/m0e_v2g_20261116/tests/replay_alloc_gpu.py", line 266, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/yannic/.local/state/dev-job/jobs/20261119T060420-muse-g-prefill-7d8443ce7b0c/scratch/g_final/repo/serving/m0e_v2g_20261116/tests/replay_alloc_gpu.py", line 219, in main
+    layers = [Layer(dev, gen) for _ in range(a.layers)]
+              ^^^^^^^^^^^^^^^
+  File "/home/yannic/.local/state/dev-job/jobs/20261119T060420-muse-g-prefill-7d8443ce7b0c/scratch/g_final/repo/serving/m0e_v2g_20261116/tests/replay_alloc_gpu.py", line 138, in __init__
+    self.down_proj = p(codes(N_LOC, H, I // 2))
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yannic/.local/state/dev-job/jobs/20261119T060420-muse-g-prefill-7d8443ce7b0c/scratch/g_final/repo/serving/m0e_v2g_20261116/tests/replay_alloc_gpu.py", line 130, in codes
+    return torch.empty(shape, dtype=torch.uint8, device=dev).random_(0, 256, generator=gen)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 256.00 MiB. GPU 0 has a total capacity of 15.46 GiB of which 63.88 MiB is free. Process 9873 has 1.30 GiB memory in use. Process 1903253 has 11.90 GiB memory in use. Including non-PyTorch memory, this process has 1.71 GiB memory in use. Of the allocated memory 1.44 GiB is allocated by PyTorch, and 1.99 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

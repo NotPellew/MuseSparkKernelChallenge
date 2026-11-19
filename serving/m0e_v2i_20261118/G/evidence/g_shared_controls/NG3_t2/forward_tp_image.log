@@ -1,0 +1,26 @@
+slot 1/4: yannic:20261119T060420-muse-g-prefill-7d8443ce7b0c
+slot 2/4: free
+slot 3/4: free
+slot 4/4: free
+light slot 1/2: free
+light slot 2/2: free
+               total        used        free      shared  buff/cache   available
+Mem:              29          10           2           0          17          19
+Swap:             15           5          10
+/ctree/python/sglang/srt/layers/quantization/awq/awq.py:53: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+/ctree/python/sglang/srt/layers/quantization/gguf.py:76: UserWarning: Only CUDA, MUSA and NPU support GGUF quantization currently.
+  warnings.warn(f"Only CUDA, MUSA and NPU support GGUF quantization currently.")
+Cannot detect CUDA architecture.
+FAIL T2 T = 4096 EXTEND, 8 ranks: row-sharded = stock path = the direct formula bit for bit on every rank, [T, 64] returned; sharded calls {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}, stock calls {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}  [{'errors': [], 'on': {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}, 'off': {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}}]
+OK   T2 T = 4100 EXTEND, 8 ranks: row-sharded = stock path = the direct formula bit for bit on every rank, [T, 64] returned; sharded calls {'all_gather': 2, 'reduce_scatter': 1, 'all_reduce': 0}, stock calls {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}  [{'errors': [], 'on': {'all_gather': 2, 'reduce_scatter': 1, 'all_reduce': 0}, 'off': {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}}]
+OK   T2 T = 8704 EXTEND, 8 ranks: row-sharded = stock path = the direct formula bit for bit on every rank, [T, 64] returned; sharded calls {'all_gather': 2, 'reduce_scatter': 1, 'all_reduce': 0}, stock calls {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}  [{'errors': [], 'on': {'all_gather': 2, 'reduce_scatter': 1, 'all_reduce': 0}, 'off': {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}}]
+OK   T2 T = 4095 EXTEND with the flag on takes the stock path (1 all-reduce, no gather), same result  [{'calls': {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}, 'errors': []}]
+OK   T2 T = 4096 DECODE with the flag on takes the stock path (1 all-reduce, no gather), same result  [{'calls': {'all_gather': 0, 'reduce_scatter': 0, 'all_reduce': 1}, 'errors': []}]
+FAIL T2 the gate's truth table (192 cases: 6 modes x T 4095 / 4096 x flag x sp_active x dtype x compiling): on exactly for EXTEND, T >= 4096, BF16, flag on, no SP, not compiling  [[('EXTEND', 4096, True, False, 'torch.bfloat16', False, False)]]
+OK   T2 the __init__ flag (its statement from the source) over switch x TP x expert TP x pooler x CPU (32 cases): on exactly with the switch, not CPU, a pooler, TP > 1 and expert TP 1  [[]]
+OK   T2 the switch defaults to on and SGLANG_ENABLE_MUSE_SPARK_ROW_SHARDED_PROJ=0 turns it off  [{'default': True, 'zero': False}]
+OK   T2 _row_shard_gemm: the dispatch sees the reduced-precision flag False; the flag is restored after a return and after an exception; a previous False stays False  [{'seen': [False, False, False], 'after_return': True, 'raised': True, 'after_raise': True, 'after_false': False}]
+OK   T2 _row_shard_gemm keeps both policy fields: for (False, False), (True, True) and (False, True) the GEMM runs with (False, the caller's split-K) and the policy is restored exactly after a return and after an exception (REVIEW_sol.md F1); PyTorch refuses (True, False)  [{'bad': [], 'true_false_refused': True}]
+OK   T2 the [row-shard] startup line: on (60 layers, TP8, 25 sizes 4096-16384), off (TP1), off (the switch), off (no MoE layer)  [['[row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (60 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)', '[row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: off (TP1)', '[row-shard] MoE poo]
+FORWARD_TP_IMAGE 9/11 OK
