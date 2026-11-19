@@ -1997,3 +1997,6 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-18T20:00:49Z box6d attempt 2: the single Start at 19:49:09Z FAILED with NotEnoughResources (an earlier allocation was aborted by the post-fuse check and deleted before a Start); no measurement; compute bound $1.59 (5.58 node-min / 44.67 GPU-min at $2.08; disk and IP unmeasured); no muse6b resources remain. 8-GPU profile DROPPED per GO (no further attempts). Both attempts together cost at most about $3 of compute, likely about $0 actual since the node never ran. Nov 20 slot: Astra builds F from existing evidence after E's scored result (about 01:00Z Nov 19).
 - 2026-11-18T20:35:16Z Poll (haiku): v2i-A-check-c16 queued, flag-F5-c16-draft6 queued; queue backlog 318, running 15.
 - 2026-11-18T21:30:38Z F5 (6 draft tokens, c16): 1.229 vs 1.240 / 1.2493, acceptance 3.6 vs 4.0; worse, not adopted. Flags F1-F5: no winner.
+- 2026-11-18T22:25:12Z Poll (haiku): v2i-A-check-c16 queued; queue backlog 291, running 15.
+- 2026-11-18T23:20:13Z Poll (haiku): v2i-A-check-c16 queued; queue backlog 283, running 14.
+- 2026-11-19T00:02:37Z v2i-E scored run submitted (md5 01647ff4 re-asserted; soak waived by Yannic): job 667b18cbe25644c2. Nov 19 quota: 0 scored, 3 checks left.
