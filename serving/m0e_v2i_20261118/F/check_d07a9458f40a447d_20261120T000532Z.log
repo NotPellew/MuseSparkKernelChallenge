@@ -1,0 +1,295 @@
+✓ check run  passed  job d07a9458f40a447d
+
+  outputs     agree with stock's  over 32 reference turns
+              prefill KL 0.049 (≤ 0.11) · decode KL 0.021 (≤ 0.035)
+              matching prefix 0.13 (≥ 0.05)
+  rescoring   passed  later turns, scored by stock
+              agreement: first turns 0.96 (≥ 0.85) · later turns 0.97 (≥ 0.92)
+  GPU memory  1.0 GB under stock (limit 2 GB)
+  settings    as stock's  only sizes that follow differ
+              internal_states[0].decode_cuda_graph_memory_gb: 0.334 → 0.328
+              follows
+              internal_states[0].memory_usage.graph.draft_decode: 0.08 → 0.082
+              follows
+              internal_states[0].memory_usage.graph.prefill: 15.791 → 15.15
+              follows
+              internal_states[0].memory_usage.graph.target_verify: 0.254 → 0.246
+              follows
+              internal_states[0].memory_usage.kvcache: 37.636 → 38.615  follows
+              internal_states[0].memory_usage.startup_available: 20.678 → 20.676
+              follows
+              internal_states[0].memory_usage.token_capacity: 1889034 → 2016096
+              follows
+              internal_states[0].memory_usage.token_capacity_swa: 1511227 →
+              1612876  follows
+              internal_states[0].memory_usage.weight: 69.85 → 68.668  follows
+              max_total_num_tokens: 1889034 → 2016096  follows
+  startup log 256 lines, up to the first request (shortened)
+              │ /sgl-workspace/sglang/python/sglang/launch_server.py:71: UserWarning: 'python -m sglang.launch_server' is still supported, but 'sglang serve' is the recommended entrypoint.
+              │   Example: sglang serve --model-path <model> [options]
+              │   warnings.warn(
+              │ [2026-11-19 23:45:32] MuseSparkForConditionalGeneration environment defaults: SGLANG_ENABLE_CUDA_GRAPH_DEDUP=True SGLANG_ENABLE_GRAPH_POOL_BORROW=True SGLANG_ENABLE_GRAPH_POOL_PRECARVE=True SGLANG_ENABLE_POST_CAPTURE_KV_SIZING=True SGLANG_OPT_UNIFIED_CACHE_FREE_OUT_OF_WINDOW_SLOTS=False SGLANG_FLASHINFER_NVFP4_PER_TOKEN_ACTIVATION=True
+              │ [2026-11-19 23:45:32] Hybrid SWA model detected. architectures=['MuseSparkForConditionalGeneration']
+              │ [2026-11-19 23:45:33] Enable TF32 matmul by default for Muse Spark
+              │ [2026-11-19 23:45:33] Use fp8_e4m3 KV cache by default for Muse Spark
+              │ [2026-11-19 23:45:33] Attention backend not specified. Use fa3 backend by default.
+              │ [2026-11-19 23:45:35] Defaulting --reasoning-parser to 'muse' for model architecture 'MuseSparkForConditionalGeneration'
+              │ [2026-11-19 23:45:35] Defaulting --tool-call-parser to 'muse' for model architecture 'MuseSparkForConditionalGeneration'
+              │ [2026-11-19 23:45:35] Defaulting --chat-template to '/models/Muse-Spark-Open-816B-A42B-NVFP4/chat_template.jinja' for MuseSparkForConditionalGeneration.
+              │ [2026-11-19 23:45:35] server_args={'model_path': '/models/Muse-Spark-Open-816B-A42B-NVFP4', 'tokenizer_path': '/models/Muse-Spark-Open-816B-A42B-NVFP4', 'tokenizer_mode': 'auto', 'tokenizer_backend': 'huggingface', 'tokenizer_worker_num': 1, 'detokenizer_worker_num': 1, 'skip_tokenizer_init': False, 'load_format': 'auto', 'model_loader_extra_config': '{}', 'trust_remote_code': False, 'context_length': 131072, 'is_embedding': False, 'enable_multimodal': None, 'revision': None, 'model_impl': 'auto', 'model_config_parser': 'auto', 'json_model_override_args': '{}', 'dtype': 'auto', 'quantization': 'modelopt_fp4', 'quantization_param_path': None, 'kv_cache_dtype': 'fp8_e4m3', 'enable_fp32_lm_head': False, 'modelopt_quant': None, 'modelopt_checkpoint_restore_path': None, 'modelopt_checkpoint_save_path': None, 'modelopt_export_path': None, 'quantize_and_serve': False, 'rl_quant_profile': None, 'enable_tf32_matmul': True, 'mem_fraction_static': 0.85, 'max_running_requests': 32, 'max_queued_requests': None, 'max_total_tokens': None, 'chunked_prefill_size': 16384, 'prefill_decode_interval': 0, 'enable_dynamic_chunking': False, 'max_prefill_tokens': 16384, 'prefill_max_requests': None, 'schedule_policy': 'fcfs', 'enable_priority_scheduling': False, 'disable_priority_preemption': False, 'default_priority_value': None, 'abort_on_priority_when_disabled': False, 'schedule_low_priority_values_first': False, 'priority_scheduling_preemption_threshold': 10, 'retraction_policy': 'length', 'schedule_conservativeness': 1.0, 'page_size': 1, 'c128_page_size': 16, 'swa_full_tokens_ratio': 0.8, 'disable_hybrid_swa_memory': False, 'radix_eviction_policy': 'lru', 'radix_eviction_policy_config': None, 'prefill_only_disable_kv_cache': False, 'disable_radix_cache': False, 'enable_page_major_kv_layout': False, 'enable_unified_memory': False, 'disable_chunked_prefix_cache': False, 'disable_overlap_schedule': False, 'num_continuous_decode_steps': 1, 'scheduler_recv_interval': 1, 'enable_mixed_chunk…
+              │ [2026-11-19 23:45:36] NUMA memory policy not permitted; binding CPUs only to NUMA node 0. If using docker, --cap-add SYS_NICE also binds host memory. (×2)
+              │ [2026-11-19 23:45:53 TP0 EP0] Init parallel begin.
+              │ [2026-11-19 23:45:55] NUMA memory policy not permitted; binding CPUs only to NUMA node 0. If using docker, --cap-add SYS_NICE also binds host memory.
+              │ [2026-11-19 23:46:02 TP1 EP1] Init parallel begin.
+              │ [2026-11-19 23:46:04] NUMA memory policy not permitted; binding CPUs only to NUMA node 0. If using docker, --cap-add SYS_NICE also binds host memory.
+              │ [2026-11-19 23:46:12 TP2 EP2] Init parallel begin.
+              │ [2026-11-19 23:46:14] NUMA memory policy not permitted; binding CPUs only to NUMA node 2. If using docker, --cap-add SYS_NICE also binds host memory.
+              │ [2026-11-19 23:46:22 TP3 EP3] Init parallel begin.
+              │ [2026-11-19 23:46:24] NUMA memory policy not permitted; binding CPUs only to NUMA node 2. If using docker, --cap-add SYS_NICE also binds host memory.
+              │ [2026-11-19 23:46:31 TP4 EP4] Init parallel begin.
+              │ [2026-11-19 23:46:33] NUMA memory policy not permitted; binding CPUs only to NUMA node 2. If using docker, --cap-add SYS_NICE also binds host memory.
+              │ [2026-11-19 23:46:41 TP5 EP5] Init parallel begin.
+              │ [2026-11-19 23:46:43] NUMA memory policy not permitted; binding CPUs only to NUMA node 2. If using docker, --cap-add SYS_NICE also binds host memory.
+              │ [2026-11-19 23:46:50 TP6 EP6] Init parallel begin. (×2)
+              │ [2026-11-19 23:47:00 TP0 EP0] sglang is using nccl==2.30.7
+              │ [2026-11-19 23:47:03 TP0 EP0] All Reduce config: symmetric_memory = 18.01 MB, local_buffer = 8.00 MB, multicast = True, pull = True
+              │ [2026-11-19 23:47:03 TP7 EP7] Init parallel ends. elapsed=3.03 s
+              │ [2026-11-19 23:47:03 TP6 EP6] Init parallel ends. elapsed=12.44 s
+              │ [2026-11-19 23:47:03 TP3 EP3] Init parallel ends. elapsed=41.10 s
+              │ [2026-11-19 23:47:03 TP0 EP0] Init parallel ends. elapsed=69.75 s
+              │ [2026-11-19 23:47:03 TP5 EP5] Init parallel ends. elapsed=22.06 s
+              │ [2026-11-19 23:47:03 TP4 EP4] Init parallel ends. elapsed=31.48 s
+              │ [2026-11-19 23:47:03 TP1 EP1] Init parallel ends. elapsed=60.45 s
+              │ [2026-11-19 23:47:03 TP2 EP2] Init parallel ends. elapsed=50.76 s
+              │ [2026-11-19 23:47:05 TP6 EP6] Processor tokenizer for /models/Muse-Spark-Open-816B-A42B-NVFP4 is TokenizersBackend, reloading via get_tokenizer (×9)
+              │ [2026-11-19 23:47:11] Multimodal preprocess cache enabled for MuseSpark1xOmniMultimodalProcessor: 256 MiB total (256 MiB per tokenizer worker), at most 8192 entries; caller content hashes are verified.
+              │ [2026-11-19 23:47:12] Multimodal processor concurrency enabled with 2 isolated worker threads (auto).
+              │ [2026-11-19 23:47:12] Loading chat template from argument: /models/Muse-Spark-Open-816B-A42B-NVFP4/chat_template.jinja
+              │ [2026-11-19 23:47:12] Detected user specified Jinja chat template with content format: openai
+              │ [2026-11-19 23:47:13 TP6 EP6] Multimodal preprocess cache enabled for MuseSpark1xOmniMultimodalProcessor: 256 MiB total (256 MiB per tokenizer worker), at most 8192 entries; caller content hashes are verified. (×8)
+              │ [2026-11-19 23:47:13 TP0 EP0] Memory baseline taken. mem usage=0.00 GB (×8)
+              │ [2026-11-19 23:47:14 TP0 EP0] Load weight begin. avail mem=138.04 GB
+              │ [2026-11-19 23:47:14 TP1 EP1] Load weight begin. avail mem=137.99 GB
+              │ [2026-11-19 23:47:14 TP0 EP0] Using ModelOptModelLoader due to ModelOpt quantization config.
+              │ [2026-11-19 23:47:14 TP0 EP0] ModelOptModelLoader: Loading base model...
+              │ [2026-11-19 23:47:14 TP0 EP0] Model is already quantized, loading directly...
+              │ [2026-11-19 23:47:14 TP1 EP1] Using ModelOptModelLoader due to ModelOpt quantization config.
+              │ [2026-11-19 23:47:14 TP1 EP1] ModelOptModelLoader: Loading base model...
+              │ [2026-11-19 23:47:14 TP1 EP1] Model is already quantized, loading directly...
+              │ [2026-11-19 23:47:14 TP2 EP2] Load weight begin. avail mem=137.99 GB
+              │ [2026-11-19 23:47:14 TP2 EP2] Using ModelOptModelLoader due to ModelOpt quantization config.
+              │ [2026-11-19 23:47:14 TP2 EP2] ModelOptModelLoader: Loading base model...
+              │ [2026-11-19 23:47:14 TP0 EP0] Detected nvfp4 checkpoint.
+              │ [2026-11-19 23:47:14 TP2 EP2] Model is already quantized, loading directly...
+              │ [2026-11-19 23:47:14 TP1 EP1] Detected nvfp4 checkpoint. (×2)
+              │ [2026-11-19 23:47:14 TP3 EP3] Load weight begin. avail mem=137.99 GB
+              │ [2026-11-19 23:47:14 TP3 EP3] Using ModelOptModelLoader due to ModelOpt quantization config.
+              │ [2026-11-19 23:47:14 TP3 EP3] ModelOptModelLoader: Loading base model...
+              │ [2026-11-19 23:47:14 TP3 EP3] Model is already quantized, loading directly...
+              │ [2026-11-19 23:47:14 TP3 EP3] Detected nvfp4 checkpoint.
+              │ [2026-11-19 23:47:14 TP6 EP6] Load weight begin. avail mem=137.99 GB
+              │ [2026-11-19 23:47:14 TP6 EP6] Using ModelOptModelLoader due to ModelOpt quantization config.
+              │ [2026-11-19 23:47:14 TP6 EP6] ModelOptModelLoader: Loading base model...
+              │ [2026-11-19 23:47:14 TP6 EP6] Model is already quantized, loading directly...
+              │ … 839 lines elided …
+              │ [2026-11-19 23:50:10 TP2 EP2] HiCache staging prepared before KV sizing: 0.2 MiB, 5 layers (×2)
+              │ [2026-11-19 23:50:10 TP6 EP6] Capture draft verify CUDA graph end. bs=[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32], elapsed=3.84 s, mem usage=0.08 GB, avail mem=50.76 GB.
+              │ [2026-11-19 23:50:10 TP6 EP6] HiCache staging prepared before KV sizing: 0.2 MiB, 16 layers
+              │ [2026-11-19 23:50:10 TP6 EP6] HiCache staging prepared before KV sizing: 0.7 MiB, 46 layers
+              │ [2026-11-19 23:50:10 TP6 EP6] HiCache staging prepared before KV sizing: 0.2 MiB, 5 layers
+              │ [2026-11-19 23:50:10 TP3 EP3] Capture draft verify CUDA graph end. bs=[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32], elapsed=3.86 s, mem usage=0.08 GB, avail mem=50.76 GB.
+              │ [2026-11-19 23:50:10 TP3 EP3] HiCache staging prepared before KV sizing: 0.2 MiB, 16 layers
+              │ [2026-11-19 23:50:10 TP3 EP3] HiCache staging prepared before KV sizing: 0.7 MiB, 46 layers
+              │ [2026-11-19 23:50:10 TP1 EP1] Capture draft verify CUDA graph end. bs=[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32], elapsed=3.86 s, mem usage=0.08 GB, avail mem=50.76 GB.
+              │ [2026-11-19 23:50:10 TP3 EP3] HiCache staging prepared before KV sizing: 0.2 MiB, 5 layers
+              │ [2026-11-19 23:50:10 TP1 EP1] HiCache staging prepared before KV sizing: 0.2 MiB, 16 layers
+              │ [2026-11-19 23:50:10 TP0 EP0] Capture draft verify CUDA graph end. bs=[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32], elapsed=3.87 s, mem usage=0.08 GB, avail mem=50.80 GB.
+              │ [2026-11-19 23:50:10 TP1 EP1] HiCache staging prepared before KV sizing: 0.7 MiB, 46 layers
+              │ [2026-11-19 23:50:10 TP5 EP5] Capture draft verify CUDA graph end. bs=[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32], elapsed=3.87 s, mem usage=0.08 GB, avail mem=50.76 GB.
+              │ [2026-11-19 23:50:10 TP1 EP1] HiCache staging prepared before KV sizing: 0.2 MiB, 5 layers
+              │ [2026-11-19 23:50:10 TP0 EP0] HiCache staging prepared before KV sizing: 0.2 MiB, 16 layers
+              │ [2026-11-19 23:50:10 TP0 EP0] HiCache staging prepared before KV sizing: 0.7 MiB, 46 layers
+              │ [2026-11-19 23:50:10 TP5 EP5] HiCache staging prepared before KV sizing: 0.2 MiB, 16 layers
+              │ [2026-11-19 23:50:10 TP5 EP5] HiCache staging prepared before KV sizing: 0.7 MiB, 46 layers
+              │ [2026-11-19 23:50:10 TP0 EP0] HiCache staging prepared before KV sizing: 0.2 MiB, 5 layers (×2)
+              │ [2026-11-19 23:50:10 TP7 EP7] Capture draft verify CUDA graph end. bs=[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32], elapsed=3.89 s, mem usage=0.08 GB, avail mem=50.99 GB.
+              │ [2026-11-19 23:50:10 TP7 EP7] HiCache staging prepared before KV sizing: 0.2 MiB, 16 layers
+              │ [2026-11-19 23:50:10 TP7 EP7] HiCache staging prepared before KV sizing: 0.7 MiB, 46 layers
+              │ [2026-11-19 23:50:10 TP7 EP7] HiCache staging prepared before KV sizing: 0.2 MiB, 5 layers
+              │ [2026-11-19 23:50:11 TP2 EP2] Graph pool borrow capacity: 6068.3 MiB available, largest contiguous region 6021.1 MiB, 16 regions
+              │ [2026-11-19 23:50:11 TP2 EP2] Graph pool borrow pre-carved: 5988.0 MiB
+              │ [2026-11-19 23:50:11 TP2 EP2] Graph pool borrow high-water mark: 5990.0 MiB used of 6068.3 MiB available
+              │ [2026-11-19 23:50:11 TP3 EP3] Graph pool borrow capacity: 6068.3 MiB available, largest contiguous region 6021.1 MiB, 16 regions
+              │ [2026-11-19 23:50:11 TP3 EP3] Graph pool borrow pre-carved: 5988.0 MiB
+              │ [2026-11-19 23:50:11 TP3 EP3] Graph pool borrow high-water mark: 5990.0 MiB used of 6068.3 MiB available
+              │ [2026-11-19 23:50:11 TP0 EP0] Graph pool borrow capacity: 6068.3 MiB available, largest contiguous region 6021.1 MiB, 16 regions
+              │ [2026-11-19 23:50:11 TP0 EP0] Graph pool borrow pre-carved: 5988.0 MiB
+              │ [2026-11-19 23:50:11 TP0 EP0] Graph pool borrow high-water mark: 5990.0 MiB used of 6068.3 MiB available
+              │ [2026-11-19 23:50:11 TP6 EP6] Graph pool borrow capacity: 6068.3 MiB available, largest contiguous region 6021.1 MiB, 16 regions
+              │ [2026-11-19 23:50:11 TP6 EP6] Graph pool borrow pre-carved: 5988.0 MiB
+              │ [2026-11-19 23:50:11 TP6 EP6] Graph pool borrow high-water mark: 5990.0 MiB used of 6068.3 MiB available
+              │ [2026-11-19 23:50:11 TP5 EP5] Graph pool borrow capacity: 6068.3 MiB available, largest contiguous region 6021.1 MiB, 16 regions
+              │ [2026-11-19 23:50:11 TP5 EP5] Graph pool borrow pre-carved: 5988.0 MiB
+              │ [2026-11-19 23:50:11 TP5 EP5] Graph pool borrow high-water mark: 5990.0 MiB used of 6068.3 MiB available
+              │ [2026-11-19 23:50:11 TP1 EP1] Graph pool borrow capacity: 6068.3 MiB available, largest contiguous region 6021.1 MiB, 16 regions
+              │ [2026-11-19 23:50:11 TP1 EP1] Graph pool borrow pre-carved: 5988.0 MiB
+              │ [2026-11-19 23:50:11 TP1 EP1] Graph pool borrow high-water mark: 5990.0 MiB used of 6068.3 MiB available
+              │ [2026-11-19 23:50:11 TP2 EP2] DFLASH sampling pre-warm: borrowing=True bs=32 peak=6278873088 B headroom=6485770240 B (×2)
+              │ [2026-11-19 23:50:11 TP7 EP7] Graph pool borrow capacity: 6068.3 MiB available, largest contiguous region 6021.1 MiB, 16 regions
+              │ [2026-11-19 23:50:11 TP7 EP7] Graph pool borrow pre-carved: 5988.0 MiB
+              │ [2026-11-19 23:50:11 TP7 EP7] Graph pool borrow high-water mark: 5990.0 MiB used of 6068.3 MiB available
+              │ [2026-11-19 23:50:11 TP0 EP0] DFLASH sampling pre-warm: borrowing=True bs=32 peak=6278873088 B headroom=6485770240 B (×5)
+              │ [2026-11-19 23:50:11 TP4 EP4] Graph pool borrow capacity: 6068.3 MiB available, largest contiguous region 6021.1 MiB, 16 regions
+              │ [2026-11-19 23:50:11 TP4 EP4] Graph pool borrow pre-carved: 5988.0 MiB
+              │ [2026-11-19 23:50:11 TP4 EP4] Graph pool borrow high-water mark: 5990.0 MiB used of 6068.3 MiB available
+              │ [2026-11-19 23:50:11 TP4 EP4] DFLASH sampling pre-warm: borrowing=True bs=32 peak=6278873088 B headroom=6485770240 B
+              │ [2026-11-19 23:50:11 TP0 EP0] Reserving 0.10 GB of the KV budget for post-sizing multimodal allocations (feature-transport pools + embedding cache).
+              │ [2026-11-19 23:50:11 TP0 EP0] Use sliding window memory pool. full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP7 EP7] Reserving 0.10 GB of the KV budget for post-sizing multimodal allocations (feature-transport pools + embedding cache).
+              │ [2026-11-19 23:50:11 TP7 EP7] Use sliding window memory pool. full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP6 EP6] Reserving 0.10 GB of the KV budget for post-sizing multimodal allocations (feature-transport pools + embedding cache).
+              │ [2026-11-19 23:50:11 TP6 EP6] Use sliding window memory pool. full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP5 EP5] Reserving 0.10 GB of the KV budget for post-sizing multimodal allocations (feature-transport pools + embedding cache). (×2)
+              │ [2026-11-19 23:50:11 TP5 EP5] Use sliding window memory pool. full_layer_tokens=2016096, swa_layer_tokens=1612876 (×2)
+              │ [2026-11-19 23:50:11 TP3 EP3] Reserving 0.10 GB of the KV budget for post-sizing multimodal allocations (feature-transport pools + embedding cache).
+              │ [2026-11-19 23:50:11 TP3 EP3] Use sliding window memory pool. full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP2 EP2] Reserving 0.10 GB of the KV budget for post-sizing multimodal allocations (feature-transport pools + embedding cache).
+              │ [2026-11-19 23:50:11 TP2 EP2] Use sliding window memory pool. full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP1 EP1] Reserving 0.10 GB of the KV budget for post-sizing multimodal allocations (feature-transport pools + embedding cache).
+              │ [2026-11-19 23:50:11 TP1 EP1] Use sliding window memory pool. full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP7 EP7] Post-capture KV sizing: full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP7 EP7] Post-capture KV sizing: KV cache allocated. dtype: torch.float8_e4m3fn, #tokens: 2016096, KV size: 25.54 GB, avail mem=20.86 GB
+              │ [2026-11-19 23:50:11 TP7 EP7] Post-capture KV sizing: draft KV cache allocated. dtype: torch.bfloat16, #tokens: 2016096, KV size: 4.82 GB
+              │ [2026-11-19 23:50:11 TP6 EP6] Post-capture KV sizing: full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP6 EP6] Post-capture KV sizing: KV cache allocated. dtype: torch.float8_e4m3fn, #tokens: 2016096, KV size: 25.54 GB, avail mem=20.63 GB
+              │ [2026-11-19 23:50:11 TP6 EP6] Post-capture KV sizing: draft KV cache allocated. dtype: torch.bfloat16, #tokens: 2016096, KV size: 4.82 GB
+              │ [2026-11-19 23:50:11 TP7 EP7] [row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (62 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)
+              │ [2026-11-19 23:50:11 TP7 EP7] [row-shard] residual boundaries enabled=True, taken at token counts [4096, 4608, 5120, 5632, 6144, 6656, 7168, 7680, 8192, 8704, 9216, 9728, 10240, 10752, 11264, 11776, 12288, 12800, 13312, 13824, 14336, 14848, 15360, 15872, 16384]
+              │ [2026-11-19 23:50:11 TP7 EP7] [fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on
+              │ [2026-11-19 23:50:11 TP3 EP3] Post-capture KV sizing: full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP6 EP6] [row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (62 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)
+              │ [2026-11-19 23:50:11 TP6 EP6] [row-shard] residual boundaries enabled=True, taken at token counts [4096, 4608, 5120, 5632, 6144, 6656, 7168, 7680, 8192, 8704, 9216, 9728, 10240, 10752, 11264, 11776, 12288, 12800, 13312, 13824, 14336, 14848, 15360, 15872, 16384]
+              │ [2026-11-19 23:50:11 TP6 EP6] [fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on
+              │ [2026-11-19 23:50:11 TP3 EP3] Post-capture KV sizing: KV cache allocated. dtype: torch.float8_e4m3fn, #tokens: 2016096, KV size: 25.54 GB, avail mem=20.63 GB
+              │ [2026-11-19 23:50:11 TP3 EP3] Post-capture KV sizing: draft KV cache allocated. dtype: torch.bfloat16, #tokens: 2016096, KV size: 4.82 GB
+              │ [2026-11-19 23:50:11 TP3 EP3] [row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (62 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)
+              │ [2026-11-19 23:50:11 TP3 EP3] [row-shard] residual boundaries enabled=True, taken at token counts [4096, 4608, 5120, 5632, 6144, 6656, 7168, 7680, 8192, 8704, 9216, 9728, 10240, 10752, 11264, 11776, 12288, 12800, 13312, 13824, 14336, 14848, 15360, 15872, 16384]
+              │ [2026-11-19 23:50:11 TP3 EP3] [fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on
+              │ [2026-11-19 23:50:11 TP7 EP7] Init Unified Radix Cache. Components: (<ComponentType.FULL: 0>, <ComponentType.SWA: 1>). Tree Core: RustUnifiedTreeCore (×2)
+              │ [2026-11-19 23:50:11 TP7 EP7] HiCache memory headroom: host 1911.8 GiB, cgroup 1857.0 GiB
+              │ [2026-11-19 23:50:11 TP7 EP7] Allocating full hierarchical KV host pool: 11837121 tokens, 48.48 GB host memory.
+              │ [2026-11-19 23:50:11 TP6 EP6] HiCache memory headroom: host 1911.8 GiB, cgroup 1857.0 GiB
+              │ [2026-11-19 23:50:11 TP6 EP6] Allocating full hierarchical KV host pool: 11837121 tokens, 48.48 GB host memory.
+              │ [2026-11-19 23:50:11 TP0 EP0] Post-capture KV sizing: full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP0 EP0] Post-capture KV sizing: KV cache allocated. dtype: torch.float8_e4m3fn, #tokens: 2016096, KV size: 25.54 GB, avail mem=20.68 GB
+              │ [2026-11-19 23:50:11 TP0 EP0] Post-capture KV sizing: draft KV cache allocated. dtype: torch.bfloat16, #tokens: 2016096, KV size: 4.82 GB
+              │ [2026-11-19 23:50:11 TP3 EP3] Init Unified Radix Cache. Components: (<ComponentType.FULL: 0>, <ComponentType.SWA: 1>). Tree Core: RustUnifiedTreeCore
+              │ [2026-11-19 23:50:11 TP0 EP0] [row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (62 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)
+              │ [2026-11-19 23:50:11 TP0 EP0] [row-shard] residual boundaries enabled=True, taken at token counts [4096, 4608, 5120, 5632, 6144, 6656, 7168, 7680, 8192, 8704, 9216, 9728, 10240, 10752, 11264, 11776, 12288, 12800, 13312, 13824, 14336, 14848, 15360, 15872, 16384]
+              │ [2026-11-19 23:50:11 TP0 EP0] [fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on
+              │ [2026-11-19 23:50:11 TP3 EP3] HiCache memory headroom: host 1911.7 GiB, cgroup 1857.0 GiB
+              │ [2026-11-19 23:50:11 TP3 EP3] Allocating full hierarchical KV host pool: 11837121 tokens, 48.48 GB host memory.
+              │ [2026-11-19 23:50:11 TP0 EP0] max_total_num_tokens=2016096, chunked_prefill_size=16384, max_prefill_tokens=16384, max_running_requests=32, context_len=131072, available_gpu_mem=20.68 GB
+              │ [2026-11-19 23:50:11 TP1 EP1] Post-capture KV sizing: full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP1 EP1] Post-capture KV sizing: KV cache allocated. dtype: torch.float8_e4m3fn, #tokens: 2016096, KV size: 25.54 GB, avail mem=20.63 GB
+              │ [2026-11-19 23:50:11 TP1 EP1] Post-capture KV sizing: draft KV cache allocated. dtype: torch.bfloat16, #tokens: 2016096, KV size: 4.82 GB
+              │ [2026-11-19 23:50:11 TP1 EP1] [row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (62 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)
+              │ [2026-11-19 23:50:11 TP1 EP1] [row-shard] residual boundaries enabled=True, taken at token counts [4096, 4608, 5120, 5632, 6144, 6656, 7168, 7680, 8192, 8704, 9216, 9728, 10240, 10752, 11264, 11776, 12288, 12800, 13312, 13824, 14336, 14848, 15360, 15872, 16384]
+              │ [2026-11-19 23:50:11 TP1 EP1] [fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on
+              │ [2026-11-19 23:50:11 TP5 EP5] Post-capture KV sizing: full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP5 EP5] Post-capture KV sizing: KV cache allocated. dtype: torch.float8_e4m3fn, #tokens: 2016096, KV size: 25.54 GB, avail mem=20.63 GB
+              │ [2026-11-19 23:50:11 TP5 EP5] Post-capture KV sizing: draft KV cache allocated. dtype: torch.bfloat16, #tokens: 2016096, KV size: 4.82 GB
+              │ [2026-11-19 23:50:11 TP0 EP0] Init Unified Radix Cache. Components: (<ComponentType.FULL: 0>, <ComponentType.SWA: 1>). Tree Core: RustUnifiedTreeCore
+              │ [2026-11-19 23:50:11 TP2 EP2] Post-capture KV sizing: full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP2 EP2] Post-capture KV sizing: KV cache allocated. dtype: torch.float8_e4m3fn, #tokens: 2016096, KV size: 25.54 GB, avail mem=20.63 GB
+              │ [2026-11-19 23:50:11 TP2 EP2] Post-capture KV sizing: draft KV cache allocated. dtype: torch.bfloat16, #tokens: 2016096, KV size: 4.82 GB
+              │ [2026-11-19 23:50:11 TP5 EP5] [row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (62 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)
+              │ [2026-11-19 23:50:11 TP5 EP5] [row-shard] residual boundaries enabled=True, taken at token counts [4096, 4608, 5120, 5632, 6144, 6656, 7168, 7680, 8192, 8704, 9216, 9728, 10240, 10752, 11264, 11776, 12288, 12800, 13312, 13824, 14336, 14848, 15360, 15872, 16384]
+              │ [2026-11-19 23:50:11 TP4 EP4] Post-capture KV sizing: full_layer_tokens=2016096, swa_layer_tokens=1612876
+              │ [2026-11-19 23:50:11 TP5 EP5] [fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on
+              │ [2026-11-19 23:50:11 TP4 EP4] Post-capture KV sizing: KV cache allocated. dtype: torch.float8_e4m3fn, #tokens: 2016096, KV size: 25.54 GB, avail mem=20.63 GB
+              │ [2026-11-19 23:50:11 TP4 EP4] Post-capture KV sizing: draft KV cache allocated. dtype: torch.bfloat16, #tokens: 2016096, KV size: 4.82 GB
+              │ [2026-11-19 23:50:11 TP0 EP0] HiCache memory headroom: host 1911.6 GiB, cgroup 1856.8 GiB
+              │ [2026-11-19 23:50:11 TP0 EP0] Allocating full hierarchical KV host pool: 11837121 tokens, 48.48 GB host memory.
+              │ [2026-11-19 23:50:11 TP2 EP2] [row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (62 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)
+              │ [2026-11-19 23:50:11 TP2 EP2] [row-shard] residual boundaries enabled=True, taken at token counts [4096, 4608, 5120, 5632, 6144, 6656, 7168, 7680, 8192, 8704, 9216, 9728, 10240, 10752, 11264, 11776, 12288, 12800, 13312, 13824, 14336, 14848, 15360, 15872, 16384]
+              │ [2026-11-19 23:50:11 TP2 EP2] [fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on
+              │ [2026-11-19 23:50:11 TP4 EP4] [row-shard] MoE pooler and unpooler on token-row shards for prefill passes of 4096 tokens or more: on (62 layers, TP8, taken at 25 sizes from 4096 to 16384 tokens)
+              │ [2026-11-19 23:50:11 TP4 EP4] [row-shard] residual boundaries enabled=True, taken at token counts [4096, 4608, 5120, 5632, 6144, 6656, 7168, 7680, 8192, 8704, 9216, 9728, 10240, 10752, 11264, 11776, 12288, 12800, 13312, 13824, 14336, 14848, 15360, 15872, 16384]
+              │ [2026-11-19 23:50:11 TP4 EP4] [fast-moe] 60 experts layers: 60 fast, 0 stock Marlin (reasons: none); calls of 8192 tokens or more regroup routes by expert: on
+              │ [2026-11-19 23:50:11 TP1 EP1] Init Unified Radix Cache. Components: (<ComponentType.FULL: 0>, <ComponentType.SWA: 1>). Tree Core: RustUnifiedTreeCore
+              │ [2026-11-19 23:50:11 TP1 EP1] HiCache memory headroom: host 1911.5 GiB, cgroup 1856.7 GiB
+              │ [2026-11-19 23:50:11 TP1 EP1] Allocating full hierarchical KV host pool: 11837121 tokens, 48.48 GB host memory.
+              │ [2026-11-19 23:50:11 TP5 EP5] Init Unified Radix Cache. Components: (<ComponentType.FULL: 0>, <ComponentType.SWA: 1>). Tree Core: RustUnifiedTreeCore (×2)
+              │ [2026-11-19 23:50:11 TP5 EP5] HiCache memory headroom: host 1911.4 GiB, cgroup 1856.7 GiB
+              │ [2026-11-19 23:50:11 TP5 EP5] Allocating full hierarchical KV host pool: 11837121 tokens, 48.48 GB host memory.
+              │ [2026-11-19 23:50:11 TP2 EP2] HiCache memory headroom: host 1911.4 GiB, cgroup 1856.6 GiB
+              │ [2026-11-19 23:50:11 TP2 EP2] Allocating full hierarchical KV host pool: 11837121 tokens, 48.48 GB host memory.
+              │ [2026-11-19 23:50:11 TP4 EP4] Init Unified Radix Cache. Components: (<ComponentType.FULL: 0>, <ComponentType.SWA: 1>). Tree Core: RustUnifiedTreeCore
+              │ [2026-11-19 23:50:11 TP4 EP4] HiCache memory headroom: host 1911.3 GiB, cgroup 1856.6 GiB
+              │ [2026-11-19 23:50:11 TP4 EP4] Allocating full hierarchical KV host pool: 11837121 tokens, 48.48 GB host memory.
+              │ [2026-11-19 23:50:28 TP6 EP6] HiCache memory headroom: host 1543.3 GiB, cgroup 1491.6 GiB (×4)
+              │ [2026-11-19 23:50:28 TP6 EP6] Allocating swa hierarchical KV host pool: 9469698 tokens, 111.52 GB host memory. (×4)
+              │ [2026-11-19 23:50:28 TP1 EP1] HiCache memory headroom: host 1543.2 GiB, cgroup 1491.6 GiB
+              │ [2026-11-19 23:50:28 TP1 EP1] Allocating swa hierarchical KV host pool: 9469698 tokens, 111.52 GB host memory.
+              │ [2026-11-19 23:50:28 TP2 EP2] HiCache memory headroom: host 1543.2 GiB, cgroup 1491.5 GiB
+              │ [2026-11-19 23:50:28 TP2 EP2] Allocating swa hierarchical KV host pool: 9469698 tokens, 111.52 GB host memory.
+              │ [2026-11-19 23:50:28 TP7 EP7] HiCache memory headroom: host 1543.1 GiB, cgroup 1491.4 GiB
+              │ [2026-11-19 23:50:28 TP7 EP7] Allocating swa hierarchical KV host pool: 9469698 tokens, 111.52 GB host memory.
+              │ [2026-11-19 23:50:28 TP3 EP3] HiCache memory headroom: host 1543.0 GiB, cgroup 1491.3 GiB
+              │ [2026-11-19 23:50:28 TP3 EP3] Allocating swa hierarchical KV host pool: 9469698 tokens, 111.52 GB host memory.
+              │ [2026-11-19 23:51:12 TP4 EP4] Attached hybrid pool stack to UnifiedRadixCache: pools=Full + SWA, transfer_layer_id_max=62
+              │ [2026-11-19 23:51:12 TP4 EP4] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=True hybrid_ssm=False hicache_attached=True
+              │ [2026-11-19 23:51:12 TP4 EP4] HiCache memory headroom: host 699.9 GiB, cgroup 657.1 GiB
+              │ [2026-11-19 23:51:12 TP4 EP4] Allocating draft hierarchical KV host pool: 11837121 tokens, 30.30 GB host memory.
+              │ [2026-11-19 23:51:13 TP7 EP7] Attached hybrid pool stack to UnifiedRadixCache: pools=Full + SWA, transfer_layer_id_max=62
+              │ [2026-11-19 23:51:13 TP7 EP7] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=True hybrid_ssm=False hicache_attached=True
+              │ [2026-11-19 23:51:13 TP7 EP7] HiCache memory headroom: host 699.4 GiB, cgroup 656.5 GiB
+              │ [2026-11-19 23:51:13 TP7 EP7] Allocating draft hierarchical KV host pool: 11837121 tokens, 30.30 GB host memory.
+              │ [2026-11-19 23:51:13 TP0 EP0] Attached hybrid pool stack to UnifiedRadixCache: pools=Full + SWA, transfer_layer_id_max=62
+              │ [2026-11-19 23:51:13 TP0 EP0] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=True hybrid_ssm=False hicache_attached=True
+              │ [2026-11-19 23:51:13 TP0 EP0] HiCache memory headroom: host 698.3 GiB, cgroup 655.4 GiB
+              │ [2026-11-19 23:51:13 TP0 EP0] Allocating draft hierarchical KV host pool: 11837121 tokens, 30.30 GB host memory.
+              │ [2026-11-19 23:51:13 TP3 EP3] Attached hybrid pool stack to UnifiedRadixCache: pools=Full + SWA, transfer_layer_id_max=62
+              │ [2026-11-19 23:51:13 TP3 EP3] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=True hybrid_ssm=False hicache_attached=True
+              │ [2026-11-19 23:51:13 TP3 EP3] HiCache memory headroom: host 696.8 GiB, cgroup 654.0 GiB
+              │ [2026-11-19 23:51:13 TP3 EP3] Allocating draft hierarchical KV host pool: 11837121 tokens, 30.30 GB host memory.
+              │ [2026-11-19 23:51:13 TP5 EP5] Attached hybrid pool stack to UnifiedRadixCache: pools=Full + SWA, transfer_layer_id_max=62 (×2)
+              │ [2026-11-19 23:51:13 TP5 EP5] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=True hybrid_ssm=False hicache_attached=True (×2)
+              │ [2026-11-19 23:51:13 TP5 EP5] HiCache memory headroom: host 694.8 GiB, cgroup 652.0 GiB (×2)
+              │ [2026-11-19 23:51:13 TP5 EP5] Allocating draft hierarchical KV host pool: 11837121 tokens, 30.30 GB host memory. (×2)
+              │ [2026-11-19 23:51:13 TP1 EP1] Attached hybrid pool stack to UnifiedRadixCache: pools=Full + SWA, transfer_layer_id_max=62
+              │ [2026-11-19 23:51:13 TP1 EP1] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=True hybrid_ssm=False hicache_attached=True
+              │ [2026-11-19 23:51:13 TP1 EP1] HiCache memory headroom: host 691.7 GiB, cgroup 648.8 GiB
+              │ [2026-11-19 23:51:13 TP1 EP1] Allocating draft hierarchical KV host pool: 11837121 tokens, 30.30 GB host memory.
+              │ [2026-11-19 23:51:13 TP2 EP2] Attached hybrid pool stack to UnifiedRadixCache: pools=Full + SWA, transfer_layer_id_max=62
+              │ [2026-11-19 23:51:13 TP2 EP2] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=True hybrid_ssm=False hicache_attached=True
+              │ [2026-11-19 23:51:13 TP2 EP2] HiCache memory headroom: host 688.5 GiB, cgroup 645.6 GiB
+              │ [2026-11-19 23:51:13 TP2 EP2] Allocating draft hierarchical KV host pool: 11837121 tokens, 30.30 GB host memory.
+              │ [2026-11-19 23:51:27] Engine startup timings (s): load_weight=94.91, kv_cache_allocation=1.70, scheduler_e2e=333.87, cuda_graph={prefill=63.93, decode=0.00, target_verify=4.95, draft_prefill=0.00, draft_decode=3.89, draft_extend=0.00}, tokenizer_e2e=351.83
+              │ [2026-11-19 23:51:27] INFO:     Started server process [998]
+              │ [2026-11-19 23:51:27] INFO:     Waiting for application startup.
+              │ [2026-11-19 23:51:27] Using default chat sampling params from model generation config: {'temperature': 1.0, 'top_k': 64, 'top_p': 1}
+              │ [2026-11-19 23:51:27] INFO:     Application startup complete.
+              │ [2026-11-19 23:51:27] INFO:     Uvicorn running on http://127.0.0.1:30000 (Press CTRL+C to quit)
+              │ [2026-11-19 23:51:28] INFO:     127.0.0.1:59106 - "GET /model_info HTTP/1.1" 200 OK
+              │ [2026-11-19 23:51:29 TP0 EP0] Prefill batch, #new-seq: 1, #new-token: 151, #cached-token: 0, full token usage: 0.00, swa token usage: 0.00, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: True, input throughput (token/s): 60.05
+              │ [2026-11-19 23:51:29] INFO:     127.0.0.1:59118 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+              │ [2026-11-19 23:51:29] INFO:     127.0.0.1:59128 - "POST /freeze_gc HTTP/1.1" 200 OK
+              │ [2026-11-19 23:51:29] The server is fired up and ready to roll!
+              │ [2026-11-19 23:51:35 TP0 EP0] Prefill batch, #new-seq: 1, #new-token: 1, #cached-token: 0, full token usage: 0.00, swa token usage: 0.00, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 0.15
+              │ [2026-11-19 23:51:36] INFO:     127.0.0.1:50856 - "GET /health_generate HTTP/1.1" 200 OK
+              │ [2026-11-19 23:51:36] Endpoint '/get_server_info' is deprecated and will be removed in a future version. Please use '/server_info' instead.
+              │ [2026-11-19 23:51:36] INFO:     127.0.0.1:50860 - "GET /get_server_info HTTP/1.1" 200 OK
+  vs stock    c16  1.406×  throughput at stock's per-user speed, the score's
+              statistic for this rung
+                   same load: throughput 1.42× · per-user speed 1.41×
+                   TTFT p90 first 0.70× · later 1.00×  stock 84.38 s · 0.34 s
+                   stock 12,318 tok/s/GPU · 17.3 tok/s/user
+              indicative only: not a score, and never on the board
+
+CONCURRENCY   TOK/S/GPU   TOK/S/USER   TTFT P90 FIRST · LATER   ACCEPT   CACHE HIT   SPREAD
+───────────────────────────────────────────────────────────────────────────────────────────
+16            17,321      24.4         59.04 s · 0.34 s         3.90     92%         –
+
+next  okc serve submit <patch.diff>  for a scored run
