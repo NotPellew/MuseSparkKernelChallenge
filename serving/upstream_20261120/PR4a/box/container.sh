@@ -54,14 +54,4 @@ timeout --kill-after=20s "${left}s" bash "$packet/run.sh" --execute \
     /repo /work/sglang.git /work/packet "$(command -v python3)" > /evidence/measurement.log 2>&1 || run_rc=$?
 printf '%s\n' "$run_rc" > /evidence/measurement.rc
 
-# A failed P4 check can stop the sealed scorer after both captures. Record both
-# phase summaries when available, with their original verdicts and exit codes.
-for phase in clean profile; do
-    if [[ -s /work/packet/p4-$phase.csv && ! -f /work/packet/p4-$phase.json ]]; then
-        p4_rc=0
-        python3 "/repo/dev/research/timing_table/tools/p4_validity.py" "/work/packet/p4-$phase.csv" \
-            --json "/work/packet/p4-$phase.json" >> /evidence/p4-postcheck.log 2>&1 || p4_rc=$?
-        printf '%s %s\n' "$phase" "$p4_rc" >> /evidence/p4-postcheck.log
-    fi
-done
 (( run_rc == 0 )) || exit 3

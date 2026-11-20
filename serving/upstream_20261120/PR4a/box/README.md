@@ -54,6 +54,24 @@ re-arms HOLD_START and requests provider stop. The launcher disarms
 the timer after confirmed STOPPED. Record Start request through provider
 Stop completion and through the independent STOPPED readback.
 
+
+The independent review estimated the first body at 45–70 minutes. The
+phase estimates below are **CLAIMED** planning ranges for fix round 1.
+They account for the explicit clock observation windows and added case.
+The new release has no H200 runtime measurement.
+
+| Measurement phase | Estimate | Work |
+| --- | ---: | --- |
+| Source and device checks | 0–2 min | Archive extraction and pinned environment and GPU checks |
+| Registered tests | 8–13 min | Three WGS format builds, FP64 oracles, CUDA graph and mutation checks |
+| G parity and replay soak | 10–16 min | Three original G builds, full-bank comparisons and queued replays |
+| Backend warm-up | 15–23 min | Remaining JIT and NVRTC builds, plus sampled output agreement |
+| Clean timing | 8–11 min | Sixteen processes, graph timing, shape-local clock observations and provisional scoring |
+| Nsight and final score | 5–9 min | Four profile arms, trace export, path counts and final scoring |
+
+Combined estimate **46–74 minutes** of the measurement window. The
+`phases.tsv` timestamps will give observed phase durations.
+
 ## Environment and staging
 
 **MEASURED in earlier runs.** Batch B used a single H200 and the cached
@@ -100,7 +118,7 @@ rc=0
 ## Evidence and failure handling
 
 - **Normal completion.** The fresh result directories are
-  `h200/results/pr4a_20261120_{batch,gate,measure}`. The watcher pulls
+  `h200/results/pr4a_20261120_r1_{batch,gate,measure}`. The watcher pulls
   the gate and measurement files before stopping. The score requires
   the same pinned path, parity, replay, timing and trace gates as the
   [measurement pre-registration](../h200/PREREG.md). Read
@@ -108,7 +126,7 @@ rc=0
   reports and SQLite traces, clock CSVs, and the per-operation timing
   CSV and lane diagrams.
 - **Guest power-off.** The host writes raw output to the VM disk under
-  `h200/results/pr4a_20261120_work/packet`. It atomically copies each
+  `h200/results/pr4a_20261120_r1_work/packet`. It atomically copies each
   top-level evidence file into the measurement directory about every
   ten seconds, excluding source and cache trees. The T3 launcher
   also copies evidence off the VM throughout the run into the
@@ -119,14 +137,18 @@ rc=0
   The two C power-offs have an unknown cause.
   [C stage history](../../../m0e_v2i_20261118/C/STAGES.log) ·
   [VM history](../../../../h200/results/vmctl.log)
-- **Clocks.** The stock bring-up's 1980 MHz target mismatch is recorded
-  and admission proceeds with `CLOCK_GROUPS=()`. The packet applies
-  no clock lock. It records the actual clocks, including stable
-  1830 MHz if that is what the box supplies. The sealed P4 tests still
-  require stable busy clocks and enough samples for timing validity.
-  If P4 fails, the raw clean and profile captures survive. The wrapper
-  emits the other phase's P4 summary when its CSV exists. Treat an
-  unstable or undersampled phase as INVALID for timing.
+- **Clocks.** The bring-up uses `CLOCK_GROUPS=()` and the packet leaves
+  clocks unlocked. P4 flags, clock changes and insufficient clean timing
+  samples are recorded by shape. Only an affected shape loses its speed
+  claim. A complete run needs at least one clean, repeatable shape and
+  passing tests, parity and path gates.
+- **Body timeout.** Arm files are published atomically as each case
+  finishes. The phase ledger, the final files of completed phases and
+  any surviving partial traces are included in the periodic and final
+  checkpoints. Clean timing writes `timing-clean.json` before Nsight even
+  if profiling later times out. Its comparisons have no speed verdict
+  until final scoring. The timeout still exits INVALID. A provider
+  power-off can prevent the final checkpoint.
 - **Setup failure.** An uncached image, missing tool, incompatible
   wheel, seal mismatch or setup timeout fails closed. Preserve
   `host.log`, `image.txt`, `host-gpu.csv`, `setup.log` and `setup.rc`
@@ -139,6 +161,7 @@ rc=0
 Run `python3 -B "$box/local_checks.py"` from OURS. The fixture uses a
 private queue copy, an unpacked source capsule and stub commands for
 Docker and nvidia-smi. It exercises the actual host and queue guard.
-See [local_checks.log](local_checks.log) for exit codes. On this
+See [local_checks.log](local_checks.log) for exit codes, including the
+synthetic clock exclusions and the simulated body-timeout checkpoint. On this
 release, GPU execution, environment load and independent stop-fuse
 operation still require the managed H200 run.

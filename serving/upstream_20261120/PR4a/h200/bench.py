@@ -3,13 +3,15 @@
 import argparse
 import hashlib
 import json
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
 import torch
 
+from score import CASES, EXPERT_BYTES, calls_per_graph
+
 HIDDEN, LOCAL, GLOBAL, TOP_K, LO = 4096, 32, 256, 8, 64
-SHAPES = (1, 8, 32, 128, 256, 1024, 8192, 16384)
 ARMS = ("wgs", "wgs-aa", "marlin", "humming")
 LAYOUTS = {
     "wgs": "wgs_prmt",
@@ -21,6 +23,7 @@ LAYOUTS = {
 
 def make_weights(fmt="prmt"):
     gen = torch.Generator(device="cuda").manual_seed(1729)
+    low = {"lut": 0x00, "prmt": 0x08, "sc6": 0x40}[fmt]
 
     def projection(rows):
         codes = torch.randint(
@@ -32,33 +35,42 @@ def make_weights(fmt="prmt"):
             generator=gen,
         )
         scale = torch.randint(
-            0x40 if fmt == "sc6" else 0x38,
-            0x48,
+            low,
+            0x7F,
             (LOCAL, rows, HIDDEN // 16),
             device="cuda",
             dtype=torch.uint8,
             generator=gen,
         )
-        if fmt == "lut":
-            scale.flatten()[::97] = 0x05
+        scale[:, 0, : 0x7F - low] = torch.arange(low, 0x7F, device="cuda")
         return codes, scale.view(torch.float8_e4m3fn)
 
     w13, s13 = projection(2 * HIDDEN)
     w2, s2 = projection(HIDDEN)
+    e = torch.arange(LOCAL, device="cuda", dtype=torch.float32)
+    gate = (129 + 4 * e) * 2.0**-22
+    up_column = (130 + 4 * e.flip(0)) * 2.0**-21
+    down = (131 + 4 * e.flip(0)) * 2.0**-20
+    norm = (
+        torch.randint(-96, 65, (HIDDEN,), device="cuda", generator=gen) / 256
+    ).bfloat16()
     return SimpleNamespace(
         gate_up_proj=w13,
         gate_up_proj_weight_scale=s13,
         down_proj=w2,
         down_proj_weight_scale=s2,
-        gate_up_proj_weight_scale_2=torch.full((LOCAL, 2), 2.0**-9, device="cuda"),
-        down_proj_weight_scale_2=torch.full((LOCAL,), 2.0**-9, device="cuda"),
-        norm_weight=torch.full((HIDDEN,), -0.1875, device="cuda", dtype=torch.bfloat16),
+        gate_up_proj_weight_scale_2=torch.stack((gate, up_column), dim=1),
+        down_proj_weight_scale_2=down,
+        norm_weight=norm,
     )
 
 
-def make_batch(t, dense=False):
+def make_batch(t, *, dense=False, random_routes=False, offset=0):
     gen = torch.Generator(device="cuda").manual_seed(2000 + t)
     x = torch.randn((t, HIDDEN), device="cuda", generator=gen).bfloat16()
+    if random_routes:
+        scores, ids = torch.rand((t, GLOBAL), device="cuda", generator=gen).topk(TOP_K)
+        return x, ids.int().contiguous(), scores / scores.sum(-1, keepdim=True)
     row = torch.arange(t, device="cuda")[:, None]
     slot = torch.arange(TOP_K, device="cuda")[None, :]
     local = LO + (row * 5 + slot * 11) % LOCAL
@@ -67,7 +79,7 @@ def make_batch(t, dense=False):
     ids = (
         local
         if dense
-        else torch.where(slot == row % TOP_K, LO + row * 5 % LOCAL, outside)
+        else torch.where(slot == row % TOP_K, LO + (row * 5 + offset) % LOCAL, outside)
     )
     scores = torch.rand((t, TOP_K), device="cuda", generator=gen) + 0.1
     return x, ids.int().contiguous(), scores / scores.sum(-1, keepdim=True)
@@ -95,10 +107,14 @@ def prepare(arm):
 
         packed = packed_weights(raw)
         assert packed.scale_format.value == "prmt"
-        workspace = allocate_workspace(packed.gate_up.device)
+        workspace = allocate_workspace(
+            packed.gate_up.device, scale_format=packed.scale_format
+        )
         forward = get_kernel("moe.muse_spark_wgs")
         assert forward.__module__ == "sglang.kernels.ops.moe.muse_spark_wgs.runner"
-        return lambda x, ids, tw: forward(x, ids, tw, packed, workspace, LO)
+        return lambda x, ids, tw: forward(
+            x, ids, tw, packed, workspace=workspace, local_start=LO
+        )
 
     from sglang.srt.layers.muse_spark.muse_spark_fp4_moe import MuseSpark1xFp4Experts
     from sglang.srt.layers.muse_spark.muse_spark_layers import (
@@ -155,17 +171,35 @@ def prepare(arm):
     return lambda x, ids, tw: layer._forward_w4a16(x, tw, ids, norm)
 
 
-def capture(forward, batch):
-    out = forward(*batch)
-    torch.cuda.synchronize()
-    assert out.shape == batch[0].shape and out.dtype == torch.bfloat16
-    assert bool(torch.isfinite(out).all() and out.abs().amax() > 0)
+def batches_for(case):
+    t = CASES[case]
+    batches = tuple(
+        make_batch(t, random_routes=case == "128-random", offset=offset)
+        for offset in range(calls_per_graph(case))
+    )
+    ids = torch.cat([batch[1] for batch in batches])
+    local = (ids >= LO) & (ids < LO + LOCAL)
+    distinct_experts = torch.unique(ids[local]).numel()
+    # Logical PRMT code/scale bytes. Check the actual device capacity too.
+    assert distinct_experts >= 8
+    l2_bytes = torch.cuda.get_device_properties().L2_cache_size
+    assert distinct_experts * EXPERT_BYTES >= 4 * l2_bytes
+    if case == "128-random":
+        assert bool((local.sum(1) == 0).any() and (local.sum(1) > 1).any())
+    return batches, local, distinct_experts
+
+
+def capture(forward, batches):
+    for batch in batches:
+        out = forward(*batch)
+        assert out.shape == batch[0].shape and out.dtype == torch.bfloat16
+        assert bool(torch.isfinite(out).all() and out.abs().amax() > 0)
     graph = torch.cuda.CUDAGraph()
     with torch.cuda.graph(graph):
-        out = forward(*batch)
+        outputs = [forward(*batch) for batch in batches]
     graph.replay()
     torch.cuda.synchronize()
-    return graph, out
+    return graph, outputs
 
 
 def digest(batch):
@@ -175,7 +209,7 @@ def digest(batch):
     return sha.hexdigest()
 
 
-def timing(graph, replays):
+def timing(graph, replays, calls):
     samples = []
     for _ in range(9):
         a, b = (torch.cuda.Event(enable_timing=True) for _ in range(2))
@@ -184,8 +218,21 @@ def timing(graph, replays):
             graph.replay()
         b.record()
         b.synchronize()
-        samples.append(1e3 * a.elapsed_time(b) / replays)
+        samples.append(1e3 * a.elapsed_time(b) / (replays * calls))
     return samples
+
+
+def exercise_until(graph, stop):
+    while time.monotonic() < stop:
+        for _ in range(8):
+            graph.replay()
+        torch.cuda.synchronize()
+
+
+def write_record(path, arm, shapes):
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps({"arm": arm, "path": LAYOUTS[arm], "shapes": shapes}))
+    tmp.replace(path)
 
 
 @torch.inference_mode()
@@ -209,47 +256,62 @@ def main():
     layout = LAYOUTS[args.arm]
     print(f"[path] {args.arm} {layout}", flush=True)
 
-    batches = []
-    try:
-        if args.mode == "profile":
-            # Prepare every variant before opening the capture range.
-            for t in SHAPES:
-                batch = make_batch(t)
-                graph, out = capture(forward, batch)
-                batches.append((t, graph, out))
-            torch.cuda.profiler.start()
-
-        records = {}
-        for t in SHAPES:
-            if args.mode == "profile":
-                _, graph, _ = batches[SHAPES.index(t)]
-                torch.cuda.nvtx.range_push(f"shape:{t}")
+    records = {}
+    if args.mode == "profile":
+        # Hold inputs and outputs alive for every captured graph.
+        captured = []
+        for case in CASES:
+            batches, _, _ = batches_for(case)
+            graph, outputs = capture(forward, batches)
+            captured.append((case, graph, batches, outputs))
+        torch.cuda.profiler.start()
+        try:
+            for case, graph, _, _ in captured:
+                time.sleep(0.15)
+                start = time.time_ns()
+                torch.cuda.nvtx.range_push(f"shape:{case}")
                 for _ in range(3):
                     graph.replay()
                 torch.cuda.synchronize()
                 torch.cuda.nvtx.range_pop()
-                continue
-
-            batch = make_batch(t)
-            graph, out = capture(forward, batch)
-            if args.mode == "time":
-                replays = 200 if t <= 256 else 20 if t <= 1024 else 5
-                records[t] = {"digest": digest(batch), "us": timing(graph, replays)}
-            else:
-                sample = torch.linspace(0, t - 1, min(t, 8), device="cuda").long()
-                records[t] = {
-                    "digest": digest(batch),
-                    "rows": out.index_select(0, sample).float().cpu().tolist(),
-                    "weight": batch[2][sample, (sample % TOP_K)].cpu().tolist(),
-                }
-            del graph, out
-        if args.mode != "profile":
-            args.output.write_text(
-                json.dumps({"arm": args.arm, "path": layout, "shapes": records})
-            )
-    finally:
-        if args.mode == "profile" and batches:
+                records[case] = {"clock_ns": [start, time.time_ns()]}
+                write_record(args.output, args.arm, records)
+        finally:
             torch.cuda.profiler.stop()
+        return
+
+    for case, t in CASES.items():
+        batches, local, distinct_experts = batches_for(case)
+        graph, outputs = capture(forward, batches)
+        item = {
+            "digest": digest(v for batch in batches for v in batch),
+            "calls_per_graph": len(batches),
+            "unique_experts": distinct_experts,
+            "local_routes": int(local.sum()),
+        }
+        if args.mode == "time":
+            replays = 200 // len(batches) if t <= 256 else 20 if t <= 1024 else 5
+            # Condition clocks with this workload before its observation window.
+            # The unmeasured load afterwards supplies busy 100-ms samples.
+            exercise_until(graph, time.monotonic() + 0.25)
+            start = time.time_ns()
+            observe_until = time.monotonic() + 0.70
+            item["us"] = timing(graph, replays, len(batches))
+            exercise_until(graph, observe_until)
+            item["clock_ns"] = [start, time.time_ns()]
+        else:
+            out = torch.cat(outputs)
+            sample = torch.linspace(
+                0, out.shape[0] - 1, min(out.shape[0], 8), device="cuda"
+            ).long()
+            weights = torch.cat([batch[2] for batch in batches])
+            item["rows"] = out.index_select(0, sample).float().cpu().tolist()
+            item["weight"] = (weights * local).sum(1)[sample].cpu().tolist()
+        records[case] = item
+        write_record(args.output, args.arm, records)
+        if args.mode == "time":
+            time.sleep(0.15)  # P4's last 100-ms sample belongs to this case.
+        del graph, outputs
 
 
 if __name__ == "__main__":

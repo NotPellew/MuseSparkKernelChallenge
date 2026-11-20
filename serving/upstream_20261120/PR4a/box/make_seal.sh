@@ -6,7 +6,7 @@ repo=$(cd "$box/../../../.." && pwd -P)
 source "$box/config.sh"
 cd "$repo"
 box_files=(
-    README.md config.sh container.sh external_stop.sh host_entry.sh local_checks.py
+    README.md config.sh container.sh external_stop.sh host_entry.sh local_checks.py local_score_check.py
     make_seal.sh queue.template queue_guard.sh release.py request.spec requirements.txt
     seal_check.sh stage.sh unpack.sh
     stage/sglang.pack stage/shallow

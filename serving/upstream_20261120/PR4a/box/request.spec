@@ -1,6 +1,6 @@
-NAME=pr4a_20261120_batch
-GRP=( pr4a-moe-compare )
-RDIRS=( h200/results/pr4a_20261120_gate h200/results/pr4a_20261120_measure )
+NAME=pr4a_20261120_r1_batch
+GRP=( pr4a-moe-compare-r1 )
+RDIRS=( h200/results/pr4a_20261120_r1_gate h200/results/pr4a_20261120_r1_measure )
 WARM=()
 CLOCK_GROUPS=()
 

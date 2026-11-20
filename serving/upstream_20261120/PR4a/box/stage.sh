@@ -26,11 +26,18 @@ grep -Fxq "$HUMMING_BASE" "$tmp/shallow"
 rm "$tmp/commits"
 
 # Explicit public index and target tags for the B image's linux/amd64 CPython 3.12.
-mkdir "$tmp/wheels"
-PIP_CONFIG_FILE=/dev/null python3 -m pip --isolated --disable-pip-version-check --no-cache-dir download \
-    --index-url https://pypi.org/simple --only-binary=:all: --no-deps \
-    --platform manylinux_2_28_x86_64 --platform manylinux_2_24_x86_64 \
-    --platform manylinux2014_x86_64 --platform linux_x86_64 \
-    --implementation cp --python-version 3.12 --abi cp312 \
-    --dest "$tmp/wheels" -r "$box/requirements.txt"
+if [[ $# == 2 && $1 == --reuse-wheels ]]; then
+    cp -a --reflink=auto -- "$(realpath "$2")" "$tmp/wheels"
+elif [[ $# == 0 ]]; then
+    mkdir "$tmp/wheels"
+    PIP_CONFIG_FILE=/dev/null python3 -m pip --isolated --disable-pip-version-check --no-cache-dir download \
+        --index-url https://pypi.org/simple --only-binary=:all: --no-deps \
+        --platform manylinux_2_28_x86_64 --platform manylinux_2_24_x86_64 \
+        --platform manylinux2014_x86_64 --platform linux_x86_64 \
+        --implementation cp --python-version 3.12 --abi cp312 \
+        --dest "$tmp/wheels" -r "$box/requirements.txt"
+else
+    echo 'usage: stage.sh [--reuse-wheels VERIFIED_WHEEL_DIRECTORY]' >&2
+    exit 3
+fi
 mv -T "$tmp" "$box/stage"

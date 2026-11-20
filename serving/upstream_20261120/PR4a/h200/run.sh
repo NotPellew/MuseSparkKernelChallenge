@@ -32,7 +32,7 @@ humming_diff() {
 prepare_tree() {
     local repo=$1 rev=$2 dest=$3
     mkdir "$dest"
-    git -C "$repo" archive "$rev" python test/registered/kernels/ops/moe | tar -xf - -C "$dest"
+    git -C "$repo" archive "$rev" python test/registered/kernels/ops/moe test/registered/kernels/benchmark/moe | tar -xf - -C "$dest"
 }
 
 clock_start() {
@@ -62,17 +62,22 @@ arm_run() {
     fi
 }
 
+phase() {
+    printf '%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$1" "$2" >> phases.tsv
+}
+
 execute() {
     local ours=$1 sgl=$2 out=$3 py=$4 arm index order
     check_inputs "$ours" "$sgl"
     mkdir -- "$out"  # refuse every existing directory
-    export PYTHONDONTWRITEBYTECODE=1 MAX_JOBS=1
+    export PYTHONDONTWRITEBYTECODE=1 MAX_JOBS=1 TZ=UTC
     export XDG_CACHE_HOME="$out/cache/xdg" TORCH_EXTENSIONS_DIR="$out/cache/g"
     export CUDA_CACHE_PATH="$out/cache/cuda" TRITON_CACHE_DIR="$out/cache/triton"
     export HUGGINGFACE_HUB_OFFLINE=1 HF_HUB_OFFLINE=1
     mkdir "$out/src" "$out/cache" "$XDG_CACHE_HOME" "$TORCH_EXTENSIONS_DIR" "$CUDA_CACHE_PATH" "$TRITON_CACHE_DIR"
     cd "$out"
     date -u > started-utc.txt
+    phase setup start
     nvidia-smi -L > gpu.txt
     [[ $(wc -l < gpu.txt) -eq 1 ]]
     nvidia-smi --query-gpu=name,driver_version,clocks.sm,clocks.mem,power.limit \
@@ -104,6 +109,8 @@ PY
         "$ours/serving/m0e_v2i_20261118/G/patch.diff"
 
     export PYTHONPATH="$out/src/wgs/python" SGLANG_JIT_CACHE_DIR="$out/cache/wgs"
+    phase setup done
+    phase tests start
     local test_dir="$out/src/wgs/test/registered/kernels/ops/moe"
     "$py" -m pytest -p no:cacheprovider -q \
         "$test_dir/test_muse_spark_wgs.py" "$test_dir/test_muse_spark_wgs_cpu.py" \
@@ -114,17 +121,24 @@ import xml.etree.ElementTree as ET
 
 totals = ET.parse(sys.argv[1]).getroot().find("testsuite").attrib
 assert all(int(totals[k]) == 0 for k in ("skipped", "errors", "failures")), totals
-assert int(totals["tests"]) == 164, totals
+assert int(totals["tests"]) == 169, totals
 PY
+    phase tests done
+    phase parity start
     "$py" "$packet/parity.py" "$out/src/g/python/sglang/srt/layers/moe" > "$out/parity.log" 2>&1
 
+    phase parity done
+    phase warm start
     for arm in wgs wgs-aa marlin humming; do
         arm_run "$arm" warm "$out/warm-$arm" > "$out/warm-$arm.log" 2>&1
     done
     "$py" "$packet/score.py" --check-warm "$out"
+    phase warm done
 
     trap clock_stop EXIT
     trap 'exit 3' TERM INT
+    local p4="$ours/dev/research/timing_table/tools/p4_validity.py"
+    phase clean start
     clock_start clean
     index=0
     for order in 'wgs wgs-aa marlin humming' 'wgs-aa humming wgs marlin'  \
@@ -135,6 +149,9 @@ PY
         index=$((index + 1))
     done
     clock_stop
+    "$py" "$packet/score.py" --clean "$out" "$p4"
+    phase clean done
+    phase profile start
     clock_start profile
     for arm in humming wgs marlin wgs-aa; do
         arm_run "$arm" profile "$out/profile-$arm" > "$out/profile-$arm.log" 2>&1
@@ -142,12 +159,11 @@ PY
             "$out/profile-$arm.nsys-rep" > "$out/export-$arm.log" 2>&1
     done
     clock_stop
+    phase profile done
+    phase score start
     unset PYTHONPATH
-    for phase in clean profile; do
-        "$py" "$ours/dev/research/timing_table/tools/p4_validity.py" \
-            "$out/p4-$phase.csv" --json "$out/p4-$phase.json"
-    done
-    "$py" "$packet/score.py" "$out"
+    "$py" "$packet/score.py" "$out" "$p4"
+    phase score done
     date -u > finished-utc.txt
 }
 

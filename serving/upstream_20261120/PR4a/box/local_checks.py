@@ -31,7 +31,7 @@ def source_check(tmp):
         line.split("=", 1) for line in (ROOT / PACKET / "pins.sh").read_text().splitlines()
     )
     def archive(repo, rev):
-        command = ["git", "-C", repo, "archive", rev, "python", "test/registered/kernels/ops/moe"]
+        command = ["git", "-C", repo, "archive", rev, "python", "test/registered/kernels/ops/moe", "test/registered/kernels/benchmark/moe"]
         output = subprocess.run(command, capture_output=True, check=True, timeout=35)
         assert not output.stderr, output.stderr
         return hashlib.sha256(output.stdout).hexdigest()
@@ -107,6 +107,14 @@ run)
         echo '1830 MHz' > "$work/packet/p4-clean.csv"
         exit 137
     fi
+    if [[ $STUB_MODE == body_timeout ]]; then
+        echo 124 > "$out/measurement.rc"
+        printf 'tests done\nparity done\nwarm done\nclean done\nprofile start\n' > "$work/packet/phases.tsv"
+        echo '{}' > "$work/packet/timing-clean.json"
+        echo '{}' > "$work/packet/time-3-humming.json"
+        echo 'partial profile' > "$work/packet/profile-wgs.log"
+        exit 3
+    fi
     echo 0 > "$out/measurement.rc"
     echo 'completed' > "$work/packet/finished-utc.txt"
     echo '{}' > "$work/packet/timing.json"
@@ -123,13 +131,18 @@ esac
                       cwd=tmp, env=env, expected=expected)
         guard_rc = guard.wait(timeout=20)
         assert guard_rc == expected
-        gate = tmp / "h200/results/pr4a_20261120_gate"
+        gate = tmp / "h200/results/pr4a_20261120_r1_gate"
         assert (gate / "done").read_text().strip() == str(expected)
-        out = tmp / "h200/results/pr4a_20261120_measure"
+        out = tmp / "h200/results/pr4a_20261120_r1_measure"
         assert "1830 MHz" in (out / "host-gpu.csv").read_text()
         assert not (out / "packet/src").exists()
         if behavior == "interrupted":
             assert (out / "packet/tests.log").is_file() and (out / "packet/p4-clean.csv").is_file()
+            assert not (out / "packet/finished-utc.txt").exists()
+        if behavior == "body_timeout":
+            assert (out / "measurement.rc").read_text().strip() == "124"
+            for name in ("tests.log", "phases.tsv", "timing-clean.json", "time-3-humming.json", "profile-wgs.log"):
+                assert (out / "packet" / name).is_file(), name
             assert not (out / "packet/finished-utc.txt").exists()
         if behavior == "setup_failure":
             assert (out / "setup.rc").read_text().strip() == "7"
@@ -150,6 +163,7 @@ def main():
         run(["bash", "-n", shell_file])
     run(["bash", "-n", ROOT / PACKET / "run.sh"])
     print("bash -n: 0 for each script and request.spec", flush=True)
+    run(["python3", "-B", BOX / "local_score_check.py"])
     run(["bash", BOX / "host_entry.sh", seal, "--check"])
     print("host_entry --check on source checkout: 0", flush=True)
     with tempfile.TemporaryDirectory(dir=BOX, prefix=".check.") as directory:
@@ -163,7 +177,7 @@ def main():
             cwd=tmp / "release", expected=1, env=env)
         assert (tmp / "release/h200/HOLD_START").is_file()
         print("bare production release without admission: 1 before HOLD removal", flush=True)
-        for behavior, expected in (("valid", 0), ("setup_failure", 3), ("interrupted", 3)):
+        for behavior, expected in (("valid", 0), ("setup_failure", 3), ("interrupted", 3), ("body_timeout", 3)):
             host_case(tmp / behavior, seal, behavior, expected)
     for value, expected in (("2.99", True), ("3", False), ("3.01", False), ("NaN", False)):
         row = {"region": "eu-north1", "compute_instance": {"platform": "gpu-h200-sxm"},
