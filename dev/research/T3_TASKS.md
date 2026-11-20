@@ -2040,3 +2040,11 @@ Price must be refreshed at actualrelease; no VM start/queue/clock/GPU work perfo
 - 2026-11-19T23:10:27Z Poll (haiku): v2i-F-check-c16 queued; queue backlog 132, running 15.
 - 2026-11-20T00:01:02Z FINAL scored run submitted: G (e1b9dd25, md5 re-asserted), job 50d1df87aea24494, under Yannic's rule (both byte reviews CLEAR; soak and stages 2-4 waived; D check PASS; F check still running, which doesn't block). The track closes 07:59Z. E's 1.4013 stays the floor.
 - 2026-11-20T00:06:09Z F check d07a9458 (c16): STAGE 4 PASS; throughput 17,321 vs E's scored c16 rung 17,314 (equal, as expected for +0.2 %); agreement passed; memory -1.0 GB. F's bytes (the norm move plus D) are validated on the real node; they are all in G, now in the final scored run 50d1df87.
+- 2026-11-20T01:00:21Z Poll (haiku): final-scored queued; queue backlog 313, running 15.
+- 2026-11-20T01:55:27Z Poll (haiku): final-scored queued; queue backlog 315, running 15.
+- 2026-11-20T02:50:21Z Poll (haiku): final-scored queued; queue backlog 312, running 13.
+- 2026-11-20T03:45:23Z Poll (haiku): final-scored queued; queue backlog 322, running 15.
+- 2026-11-20T04:40:22Z Poll (haiku): final-scored queued; queue backlog 311, running 15.
+- 2026-11-20T05:35:23Z Poll (haiku): final-scored queued; queue backlog 310, running 15.
+- 2026-11-20T06:30:23Z Poll (haiku): final-scored running; queue backlog 315, running 13.
+- 2026-11-20T07:26:09Z FINAL: v2i-G scored run 50d1df87 PASSED **1.4421x** (E 1.4013x, +2.9 %; Astra's CLAIMED +2.58 %). MEASURED per load c1 1.3984 / c4 1.4641 / c16 1.4644 / c32 1.4425; first-turn TTFT p90 c1 6.02 s, c16 56.8 s, c32 122.5 s; agreement passed at every load (prefill KL 0.053, top-1 0.82); memory -1.0 GB; token capacity 2.12 M. Final board best. History: v2c 1.0988, v2d 1.1251, v2e 1.1705, v2g-r1 1.2534, B 1.3898, E 1.4013, G 1.4421.

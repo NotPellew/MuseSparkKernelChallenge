@@ -565,3 +565,19 @@ Sealed packet `serving/m0e_20261105_v3/` (stages 2b and 3 in one VM start), patc
 - **The 8×H200 six-layer profile** (`E/box6c`, `E/box6d`) never ran: both single starts failed with NotEnoughResources (spot capacity). The compute cost was at most about $3, likely about $0. Lessons:
   - **spot capacity for 8×H200 in eu-north1 can vanish between the capacity check and the Start;**
   - the persistent PC fuse, a campaign start marker and full deletion all worked.
+
+## 2026-11-20: v2i-G (final) scored run 50d1df87: PASSED, 1.4421x (E 1.4013x, +2.9 %)
+
+- **The patch:** `serving/m0e_v2i_20261118/G/patch.diff`, md5 e1b9dd25. It is E, plus D's host-side scheduler and DFLASH changes, plus F's pre-expert RMSNorm on owned pooled rows, plus G's router exchange:
+  - each rank copies its own rows into a zero-filled [T, H] buffer and runs the unchanged full-M router GEMM, so it is bit-exact;
+  - it then gathers only its own FP32 logit rows, 14 MiB per rank at 16K instead of 224 MiB of BF16 rows.
+- **MEASURED on the judge:**
+  - per load: c1 1.3984, c4 1.4641, c16 1.4644, c32 1.4425;
+  - agreement passed at every load; memory -1.0 GB.
+  - The CLAIMED +2.58 % was met: +2.9 %.
+- **Checks that validated the shared bytes beforehand:** A (planner) 1.258 at c16; D (host-side) equal to B; F (norm move plus D) equal to E. All passed agreement.
+- **Final serving-track history:** v2c 1.0988 → v2d 1.1251 → v2e 1.1705 → v2g-r1 1.2534 → B 1.3898 → E 1.4013 → **G 1.4421**.
+- **Lessons:**
+  - **communication bytes and host syncs inside prefill were worth far more than their kernel-time share:** B's count sync removal and G's logit exchange;
+  - spot 8×H200 capacity is unreliable for profiling;
+  - prefill-graph memory (15.8 GB) costs KV at c32: the chunk-8192 check gave +2.6 % at c32 alone. Next lever: fewer captured prefill buckets without smaller chunks.
