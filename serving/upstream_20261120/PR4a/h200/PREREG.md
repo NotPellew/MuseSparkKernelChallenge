@@ -43,16 +43,17 @@ G patch, P4 helper, Humming delta and Git trees using `pins.sh` and `MD5SUMS`.
 Run four balanced blocks with one fresh process per arm per block. Orders
 are WGS/A2/Marlin/Humming, A2/Humming/WGS/Marlin, Marlin/WGS/Humming/A2,
 and Humming/Marlin/A2/WGS. At T1 each graph contains ten calls routed to ten
-distinct experts in the same order in every arm. At T8 and above, each
-call touches at least eight experts. Require the logical code and block
+distinct experts in the same order in every arm. At T8 each graph contains
+two calls routed to sixteen distinct experts. At T8 and above, each call
+touches at least eight experts. Require the logical code and block
 scale working set to be at least four times the actual device L2 capacity
-for every case. The T1 rotation and larger single-call working sets keep
-expert weights from being reused wholly out of L2.
+for every case. The T1 and T8 rotations and larger single-call working sets
+keep expert weights from being reused wholly out of L2.
 
 Each process reports nine unprofiled CUDA-event windows per case. Divide by
 the number of expert-op calls in the window, then take the median per
-block. T1 uses 20 graph replays (ten calls each), T8 through T256 use 200
-replays, T1024 uses 20 and T8192/T16384 use five.
+block. T1 uses 20 graph replays (ten calls each), T8 uses 100 (two calls each),
+T32 through T256 use 200, T1024 uses 20 and T8192/T16384 use five.
 
 Clocks remain unlocked. Attribute 100 ms P4 samples to each case's UTC
 window and the next 100 ms. Separate the windows with an idle interval.

@@ -27,10 +27,13 @@ Runtime selection and the weight lifecycle are tracked in the local
 ## Accuracy tests
 
 The CPU tests check the layout inverse and an analytical checkpoint oracle
-case. Hopper tests cover every finite nonnegative scale byte in the
-applicable LUT, PRMT and SC6 configurations, nonuniform expert scales and
-norm gains, empty routes, decode widths, split jobs, chunk boundaries and
-graph replay. The tests reject planted scale swaps and indexing errors,
+case. Hopper fixtures include every finite nonnegative scale byte of each
+configuration (LUT 0x00–0x7E, PRMT 0x08–0x7E, SC6 0x40–0x7E), and the layout
+inverse recovers every code and scale byte from the packed banks. Agreement
+with the FP64 oracle is an aggregate bound in which the larger scales
+dominate. The tests also cover nonuniform expert scales and norm gains,
+empty routes, decode widths, split jobs, chunk boundaries and graph replay.
+The tests reject planted scale swaps and indexing errors,
 omitted norm gain, bank corruption and a transient replay mismatch. The
 FP64 oracle uses the checkpoint bytes directly and retains the 0.130,
 2.70e-3 and 2^-4 bounds.
@@ -49,8 +52,9 @@ differ from this Hopper NVFP4 operator.
 
 The sealed H200 run compares all three Hopper paths on the same shard and
 routing inputs. It covers T = 1, 8, 32, 128, 256, 1024, 8192 and 16384, plus
-a random top-8 row at T128. The T1 graph cycles ten experts to limit L2
-reuse. An independent profile pass traces every backend. Clock flags
+a random top-8 row at T128. The T1 graph cycles ten experts and the T8 graph
+sixteen over two calls, so each graph's weights are at least four times the
+device L2. An independent profile pass traces every backend. Clock flags
 exclude the affected shape from speed claims. Record the paired timings,
 A/A variation, memory and compute floors, and per-kernel breakdown after
 the run.

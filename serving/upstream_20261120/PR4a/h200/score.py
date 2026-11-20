@@ -36,7 +36,9 @@ MIXED_BOUND = 2**-4
 
 
 def calls_per_graph(case):
-    return 10 if case == "1" else 1
+    if case == "1":
+        return 10
+    return 2 if case == "8" else 1
 
 
 def require(cond, message):

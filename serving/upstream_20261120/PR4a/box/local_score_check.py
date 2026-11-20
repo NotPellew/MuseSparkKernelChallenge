@@ -139,7 +139,12 @@ def main(root):
     assert not (root / "timing.json").exists()
     call(root)
     table = {row["case"]: row for row in json.loads((root / "timing.json").read_text())}
+    for t in score.SHAPES:
+        case = str(t)
+        working_set = min(t * score.calls_per_graph(case), 32) * score.EXPERT_BYTES
+        assert working_set >= 4 * 62_914_560, (case, working_set)
     assert table["1"]["calls_per_graph"] == 10
+    assert table["8"]["calls_per_graph"] == 2
     assert table["1"]["humming_relative_to_wgs"]["verdict"] == "WGS_FASTER"
     assert table["8192"]["marlin_relative_to_wgs"]["verdict"] == "EXCLUDED_CLOCKS"
     assert table["8192"]["clean_clock"]["slowdown_samples"]["sw_power_cap"] > 0
