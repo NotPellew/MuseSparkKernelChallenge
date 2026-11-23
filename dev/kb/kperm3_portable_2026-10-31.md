@@ -69,3 +69,19 @@ Source: `dev/research/kperm3_portable_review_sol_2026-10-31.md` (mapping/gather/
 - F8: `make_kperm3_v2.py`: family-bound optional marker (decode: exactly once; standalone: absent), AST Call/JoinedStr/Assign node binding, C++ function binding; output byte-identical to the 5 delivered fixtures.
 - F9: `bandwidth_report2.py` strict; logical-minimum vs dispatched (re-read) bytes separately (chunk size an ASSUMPTION), DRAM UNAVAILABLE, '!' flag above the byte floor.
 Evidence: `receipts_v2/selftest.log` (see README_V2.md). Dependencies still open: README_V2.md "Open dependencies". Do not treat any of this as a review or as qualification.
+
+## v3 follow-up (2026-10-31 12:00-13:40 UTC): independent v2 review R1-R10 fixed in a NEW package; READY FOR REVIEW, not approved, not hardware-ready
+Source: `dev/research/kperm3_portable_v2_review_sol_2026-10-31.md` (md5 cde65e89212c875a1f5b332dd4a1e391, NEEDS FIX). New: `problems/decode_layer/kperm3_portable/h200_pkg/v3/`, `README_V3.md`,
+`OWNER_HANDSHAKE_V3.md`, `PREREG_KPERM3_V3_ADDENDUM.md`, `fixtures_v3/` (rnx3w fixture, NOT a candidate), `proposals/` (NOT-approved owner expect draft), `receipts_v3/`, `MD5SUMS_V3`.
+v1 and v2 untouched. Accurate v1 audit: MD5SUMS still 52 lines (digest 8e8e7fc89bb5b6ce5a879339f12694cf), 3 incidental .pyc entries absent, 49 match - not recreated, not edited (my earlier "removed the
+entries" wording was wrong: the FILES were deleted, the manifest lines remain). ALLOWED_BASES stays empty; no real candidate promoted; no hardware.
+Reviewer cases reproduced at the ACTUAL boundaries (old v2 module loaded by path vs v3): residual-update 1000+1 vs +0.5 at the real `reference.check_implementation` (old judge ok / 0 reference calls;
+v3 bad); 777 KV corruption in the real run_c_arm (old 150/150 ok; v3 fails); second synced replay with different ids (old accepts); alarm-parent descendant (old run_cmd alive; v3 dead); build alias
+(old accepts); duplicate `_ma_ext` (old generator accepts; v3 rejects); stage-reuse Gate-1 / rc-only Gate-2 receipts (old verifiers accept; v3 refuse); the fallback marker (old derive requires kperm3=0 where it
+is absent; v3 generator initializes it at the always-reached plan boundary, verified by AST on the rnx3w fixture); real rnx3w `_np_moe_backend` route mutation agent->marlin that the old 3-label gate cannot see.
+Real finding while building the corrected-base test: for the marlin_only layer the per-T build KIND is T-dependent (tiny/tiny2/mid/main, real `_moe_kind`), and `moe_route` has one entry per kind - an owner expect
+must list them (the proposal does); a naive {main: marlin} state makes the real `_np_moe_backend` raise for T <= 16.
+Evidence: `receipts_v3/selftest.log` 149/149 (CPU-first; tiny fake graphs on the local GPU, real compute-sanitizer canaries), `receipts_v3/cpu_rnx3w.*` 28/28 layout checks on the rnx3w fixture,
+`receipts_v3/preflight_rnx3w.log` (sm_90a compile only: regs 96, spill 0, instr 24556->23423 unchanged by the marker move). None of it is production qualification of anything.
+Held dependencies: corrected-base base-only qualification + owner expect + root approval (KernelLab/root); J2 route policy consuming the backend/trace schema + J2 qualification + approval; production sanitizer
+record or reviewed equivalence bridge; real profiler receipts; runtime pin; the real (non-dry) adapter path with J2's make_aa/mk_manifest is not exercised.

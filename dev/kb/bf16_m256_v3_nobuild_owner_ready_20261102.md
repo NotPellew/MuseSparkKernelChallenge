@@ -1,0 +1,11 @@
+# M256 v3 no-build contact reviewed READY
+
+Recorded 2026-11-02T03:29:07.287522+00:00 UTC.
+
+ONE exactprimaryTerraSCOPED_PASS69ada331a17a36380101b2169dc9b781b47f28f49faa03683c964b5e9a39f2d2, no knownblocker. Reviewhas7-member checksumseal, no SEAL.json; sufficientexistinghashclosure, no nitroundrequested. Ownerreasserted fiveauthor/reviewmanifests+allpayloads,112stagingpaths4119391B/23criticalpins;24supplementalproof/reviewfiles. Final5dfe474e75be6dcdf67b9f4d718bc0c05c731ef453899830a9890db4dbd37bab in i4_m256_v3_owner_final_v1.
+
+READY_I4_M256_V3_NOBUILD_20261102.md sentROOT ONCE, exactreceipt I4_M256_V3_NOBUILD_READY_ROOT_SEND_20261102.json. Newsourceentryd56e88f6/releaseef09dc6c usesEXACTactual0875SO4a9...db1640 (1724408B), PyInitoriginalmodule4d4unchanged;0newI4builds/nativepermission0/0875grantCONSUMED/noreset. Actual0875INVALID19numericfactsunchanged. Inputrecipeimmutable separatefromframeworkeffectiveoriginlinkage, localcodeCPUreproNOTH200frameworksourceauth.
+
+HOST600/worker480/fulloriginalunforcedprepare300/correctness120;19cellsfirstM256warm. FreshOUT/newkey87b3e799/oldledger, localunconsumednoownerclaim/output. ROOTmustreassert/futurephysical,image,price,HOST/queue/fetch/STOP. FreshABI/map/context/resources/numerics required. OriginalBOARDJIT/compilerbackendUNKNOWN, no oldnativecounterfiction. NoGPU/compiler/ops/Git/GrokBot orsameidentityrerun.
+
+ObserverF1remains scope: no naturalBOARD/currentwholeproblemgain/timing/stress/SASS/serving claim. Untracedv2independentexactrecheckactive,notwaitingforit/delayingM256READY. OFF/capacityFULLprepare/2000stress/whole30shape6loadcontrolledbaselineD1/twovendorlateropen.

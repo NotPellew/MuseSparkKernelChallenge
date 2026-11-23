@@ -1,0 +1,3 @@
+# I4 untraced prepare focused review — 2026-11-02 UTC
+
+Mandatory COMMON.md high-hit-rate / next-work pickup read for this new review. BLOCKED: sealed contact result validator accepts absent or contradictory numerical evidence and an unsupported consumer summary; post-prepare observer also credits a pinned C call without proving its relationship to the returned object. Exact finite controls, limits, reproduction and pin checks: `dev/research/problem_owners_2026-10-31/bf16/i4_untraced_prepare_terra_review_v1/REPORT.md`. No ROOT admission, timing, native change, new compile, or physical bottleneck claim. Do not rerun this sealed contact to overcome a source-gate failure; repair in a new version and independently review its exact release.

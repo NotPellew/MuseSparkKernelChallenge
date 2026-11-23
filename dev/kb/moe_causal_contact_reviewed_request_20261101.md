@@ -1,0 +1,9 @@
+# MoE source-control contact request, independently reviewed
+
+M4 second-read lifetime and M1 delayed activation-slot release are independently CPU-clean/source-reviewed and owner-accepted for REQUESTING a bounded future ROOT compile/correctness/driver-resource contact. Root native gate NOT_GRANTED; no day/batch/run implied. Exact handoff dev/research/problem_owners_2026-10-31/moe/causal_contact_release_v1/READY.json, owner final/validation and release SHA256SUMS. M4 contact MD5 f43a66efa5afc1f0a5d395d0e2671eee; M1 618f891d03228cf9ca61e843ce1a074b.
+
+NEW independent Sol review CLEAN both controls+adapter,25focused stdlib methods and twoinspect PASS. No reviewed source change after review. Owner reverified52unique staging entries and28finalreviewseal members. Final review seal is authoritative; embedded FINALIZE.log map captured a pre-final empty snapshot, disclosed/anchored separately in owner validation. No source/test/binding defect.
+
+Peridea one warm top-level build attempt/one CUDA TU, then separate check process exact-file load with noJIT. Native actual compiler count UNKNOWN until rawcommands, localnvcc3/3spent0left. Warm420/check420/packet900/rootouter960 includingteardown. Driver registers/local are outcomes, not zero-spill gates. Five original numerical cases peridea/direct/capture/lastofeight unchanged. Physical progress, compiler resources, contraction/numerics, spills and performance UNRUN/UNKNOWN. Historical0.95232us request model is neither measuredHBM nor a serial-bottleneck upper bound or gainbudget.
+
+Owner sent the reviewed concrete request to root; only root can decide native gate, image/price/lifetime/container/queue/fetch/stop. No owner GPU/native/compiler/operations/Git work. Old variants/results/seals/claims/PARK preserved. No stress/scored/adoption/serving claim.

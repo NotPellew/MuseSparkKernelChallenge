@@ -1,0 +1,14 @@
+# BF16 owner full review and focused CPU theory tests — 2026-10-31
+
+Report: `dev/research/problem_owners_2026-10-31/bf16/review_20261031_v1/REVIEW.md`.
+Raw CPU receipts/scripts: same directory, `cpu_results.json`, `cpu_experiments.py`, `execution_receipt.json`, `source_inventory.json`.
+
+- Reviewed current r13hybrid `ff4ddc0f19ab57cd4e536f549a01ca25`; board source and pinned box copy match. Scored historical job `9217ec59230544c6` is 1.501086x; older main BF16 KB's r12-as-current heading is stale.
+- MEASURED CPU, not GPU: actual packing/unpacking functions preserve all 65,536 BF16 bit patterns and all 121 legal exponent-window bases. Actual stream function accepts 32 escapes/warp and returns `None` at 33. Wrong/missing correction negative controls detected errors. Two legal stream geometries covered; actual CUDA decode not executed.
+- New CPU compact sidecar prototype exactly restores original descriptors on the tested boundary cases and six synthetic normal-weight samples. CALCULATED total weight-byte cuts are about 0.96% for sampled pooler1 and 3.85% for sampled o8; not measured traffic, time, checkpoint or H200 gains. General pooler no-escape dominance premise did not hold on these samples.
+- SOURCE/CPU F1: outer `hyb_m` adoption survives a missing selected inner v18 plan; original wrappers then run the internal fallback. Future A/Bs must assert actual plan/format/extension identity, not only outer 27/30.
+- SOURCE/CPU F2/F3: reproduced known adopted-workspace shallow sharing across `fork_state` and the unbounded nested v18 prepare call relative to the screen deadline. Stream-local Lt plans/context must bind their own workspace; a future timeout alone does not terminate compiler threads. No GPU race or real compile timeout reproduced.
+- Serving gate: standalone BF16 input success is not qualification of true FP32 normed-router input at T<=8. Preserve original FP32 weights there, BF16 completed-GEMM boundaries elsewhere, and TP collective placement. Decode owns integration/fusion.
+- Closed premise: do not propose removing dedicated correction warps from active standalone v18s/v18d kernels; they already patch consumer register fragments inline. Different decode sk2 paths require their own source mapping.
+- REVISIT candidates: one-shot m1 o consumer startup, compact sidecar with explicit metadata/gather costs, preparation dependency pruning. No GPU implementation, timing or score gain established. Existing failed D1/wait1/occupancy/stream-K launch points stay closed; do not rerun.
+- `H200_NEXT_DRAFT.md` is non-executable and unsealed. Root retains allocation/release/VM/queue/budget/okc/git, XP3v4 and shared-helper ownership. No children, GPU, compiler, H200, okc or git command used by this review. Bootstrap records/historical candidates were preserved.

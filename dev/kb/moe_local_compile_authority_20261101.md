@@ -1,0 +1,7 @@
+# MoE prospective local compiler authority
+
+Yannic global grant, root record `dev/research/root_review_requests_20261101/GLOBAL_LOCAL_COMPILE_AUTHORITY_20261101.json` at2026-11-01T11:02:52Z, supersedes all old three-nvcc caps and zero-remaining holds prospectively. Current lane policy: `dev/research/problem_owners_2026-10-31/moe/local_compile_policy_20261101_v1/CURRENT_POLICY.json`; NEW child resource addendum FUTURE_CHILD_RESOURCE_BRIEF.md in that directory.
+
+Historical actual nvcc count3 and old ledgers/seals/deviations remain unchanged. No compiler/preflight/GPU task launched to acknowledge the grant. Future useful sealed compile-only screens may precede independent review; use actual dev/gpurun8G/no-swap, one local compiler job globally, MAX_JOBS/jobs1, normal shared lock path, private ignored disk caches and one immediate prelaunch MemAvailable>=10GiB admission. Failed memory admission stays source/stdlib-only without polling/bypass. Keep all command/count/tool/source/output/failure/OOM/timeout evidence; ccache/backend executions remain UNKNOWN without proof.
+
+No local GPU/candidate DSO execution, H200/VM/queue/okc/SSH/Git or standalone native-tool authority follows. Exact independent review, owner final, runtime/root admission and D1 remain separate. No M1 same-seal retry; tested delayed policy remains PARK/INCONCLUSIVE, M4 deferred, broad reader/B4FIN conditional. No useful live child needs steering; old cancellation is not polled or resumed and counts1 conservatively. GrokBot/KernelLab contact HALTED. No routine root ping.

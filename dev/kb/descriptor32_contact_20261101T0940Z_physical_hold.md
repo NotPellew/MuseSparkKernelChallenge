@@ -1,0 +1,13 @@
+# Descriptor32 operations: INVALID physical preflight, no scientific run
+
+MEASURED one normal start at 2026-11-01T09:44:16.395053+00:00 UTC (rc0), live eu-north1 price $1.99/GPU-h. Local independent 5400s fuse armed/read back before start. Selected plan remains `401fff6eb00ca34036af0f13a4691a5478461a3ae84eb5d8b2f419a20cc6adf9`; driver/guard/helper unchanged. Exact137 source files synchronized and remotely rehashed; all1435 pinned checks and137 file hashes reasserted locally, zero mismatches.
+
+The mandatory physical condition failed before binding: HOST `time:[4026531834]` versus actual container init/workload `time:[4026533088]`. Exact physical image is `sha256:11244d805109814bad974f763a0b5255ce41a42c89da36acf2bb2a9f3ec5db61`, full CID `2305f372f1641ec598c37f8a75db60223ff86960de62cb268a8cb0da80b196ee`. The stock `up` route created Privileged=true, Seccomp0, CAP_SYS_ADMIN and CAP_SYS_TIME present. Actual `unshare --time true` returned0. Both recorded offsets were zero; that does not establish the required same namespace or inability to escape/change clocks. No HOST clock change was attempted. Full raw commands/readbacks are in PHYSICAL_BLOCKER_AND_FINAL_QUIESCENCE.stdout.
+
+Driver, binding, entry and workload queue were never invoked: descriptor32 build attempts0, compiler executions0, native commands none. Descriptor32 and X2v6 scientific outcomes are NOT_RUN. X2's new admission arrived before driver launch but was not selected/staged after this physical blocker. No private output/claim/contract/envelope/X2 OUT existed at final physical readback. No fabricated stock/fetch/closure records; assess and optional semantic closure did not run. Final1830/3201 gate, nvcc SHA/CUDA13 and fresh canary were not reached. Stock `up`'s initial1980 clock gate FAIL is retained as operational evidence only.
+
+Actual exact-container kill rc0; no GPU apps or pending jobs. Actual VM STOP rc0, API STOPPED confirmed 2026-11-01T09:47:46.069846+00:00 UTC; HOLD armed. Fuse disarm returned5 for its never-loaded service, while timer stop succeeded; subsequent readback confirmed BOTH units inactive/not-found. Owner closed. `BATCH_DONE.json` is the operator's no-launch result; there is no driver BATCH_DONE. No new start/reopen/retry follows this report.
+
+All actual artifacts, setup errors and their resolutions are retained; see REPORT.json and EVIDENCE.sha256/SEAL.json. No timing, BOARD, serving, stress or SASS claim. Physical operating-route input is required for any separately authorized future window; no source/framework review was reopened.
+
+Evidence directory: `h200/results/descriptor32_contact_20261101T0940Z_control`. Preserve old windows; DO-NOT-RETRY this closed operations window.

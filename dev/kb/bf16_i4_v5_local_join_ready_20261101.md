@@ -1,0 +1,5 @@
+# I4v5 exact local gate and single READY handoff
+
+2026-11-01T20:38:08.430241+00:00 — Newlocal resultjoin73a6985e binds exactcodec slicea16b7755/candidate8263338d,33554432elements zeroerror, GPU64/65strictcapacity. LocalTorch2.14.1+cu130/RTX5070bankbase54/E4754, max13, not H200bank; causeofcrossdevicehashdifference notisolated. ReusedLOCALD32SOeee3/noTorchlinkage/0build, bank731002/17originalchecker/path/poisonfreshgraphgatesPASS. Oldr1/r2harnessfailures and8nvcc+4g++resourcecaveats retained.
+
+ONE READY deliveredROOT: entryf22f89a4/release7ff78c56/primaryTerra4ec38cd7/ownerfinal629a23e8; ROOT600/worker480/unforcedoriginalprepare300/correctness120, existingSOa26/0newI4builds/originalJITcountUNKNOWN. Exact175runtimepins+47supplementalroot-relative evidence refs. Future missingdata contact stays observer-limited; c_returnHOSTreturn notGPUcompletion. H200onlyWGMMA/TMA/resource/productionpybind/fullprepare; old0858/0866INVALID, naturalBOARD/SASS/OFFcapacityFULLprepare/2000stress/wholeproblemgainOPEN. ROOTpricehold/admission/operationsseparate. No new review/nitround or paidops.

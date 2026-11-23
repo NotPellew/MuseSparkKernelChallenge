@@ -1,0 +1,11 @@
+# I3 actual primary-only entry intake
+
+Recorded 2026-10-31T23:11:30.430422+00:00 after live UTC read. Routine file-only; no root wake.
+
+Sol builder actually completed23:07:54.261UTC/activeRunId=null. Actual i3_testfirst_v1 worker/entry sealed: manifestf4bbd542bd4b04b376666581e1a2478ea832b9127b4d57cd7d61d5b140cafe32, MD5 02a58ec96210dd30853e37521a9e21cb,18payloads verified; SEAL.json e6bdf3b3a8b1057f9c912c6f7aced1013d71d99d6aeaae4f2e6bc56372e2c3d3. Actual no-torch INSPECT_ONLY0 reconstructs only the644272byte generated source as DATA; original/generated code not executed. Final11author controls pass; initial10/second11/final11 logs retained, allrc0 at their stated source versions. Fabricated processes are not native worker/GPU evidence.
+
+One future pruned module/prepare/state/process; fatal completeo8warm before36fresh strict o1..9 normal/outlier/onehot/nearzero primary checker cells. Original complete weights/routerFP32, generated-source exact hash, actual original checker, observed Python consumer/plan/output receipts, zero external fallback and no post-prepare loader changes. Generated-namespace fallback guards active beforeprepare, installed libraries/import machinery untouched. Module-import side effects/unpinned compatibility remain empirical observations. Outputs internally allocated, no poisoning/graph/timing/full21/storage claim.
+
+Root HOST600s/worker480+120slack proposed, no separate hard300prepare cap claimed. Actual compiler-exec count/budget UNKNOWN;5source loader entries do not prove5nvcc executions, build/ninja logs/descriptions not execution counts. This gap is explicitly for exact review/root intake, not silently cleared. Future final release selects fresh repo h200/results/private DISK caches; provisional /tmp command is not used. No I3 execution/attempt exists, so this is pre-execution path selection, not reroll.
+
+NEW independent exact Grok entry review owns fresh i3_testfirst_grok_review_v1. Sole own child/0Kimi, no polling/waiting. Existing sourcev2 PASS remains scoped; full-r13/fallback-JIT/runtime/compiler-budget/loaded-state/storage/time remain unqualified. New local native/GPU/torch calls0, original ledger1/cap3 unchanged. I2/I4 prior READY unchanged; I1 no rerun/numerics pending original-data recovery. AllI0-I4 retained.

@@ -1,0 +1,11 @@
+# BF16 terminal author recovery without native count reset
+
+Recorded 2026-11-02T02:33:41.024751+00:00 UTC.
+
+DeepSeekGoMAX TaskA terminalfailed insufficientaccountfunds. It createdNONEofits4authornamespaces; originalH200SO4a9/nativegrantalreadyconsumed0875 unaffected. MODEL_FAILURE_DEEPSEEK_RECIPE_FUNDS_20261102.json records actualerrortimeunlogged, conservativeownerobservation02:30:24.955976UTC andno retrybefore06:30:24.955976 plusactualbalancerestoration/noalias/billing/probe. Sharednewerfailurefilesregistry atomicallysyncedbeforeeachreplacement.
+
+UntracedTerra task terminalcompletedINCOMPLETE: oneCPUsourceprobeonly, no worker/entry/schema/observer/release/seal. This is NOT provideraccessfailure. Exact2partialfiles pinnedreadonly in recovery_after0875_author_funds_v1/UNTRACED_PARTIAL_INVENTORY.json; no overwrites.
+
+NEW TerraXHIGH TaskA recovers actualrecipe/ABI/staticSO diagnosis andconditionalv3zero-buildcontact, cannotstopatanotherplan/probe absentconcreteblocker. NEW directclaude-cybrex1Sonnet5.5 EFFORThigh(notmax) finishesuntracedworker+entry+schema/release/controls, ownNEWproofdelta_v2. Catalogonceafterfailureverifieddirectroute/options, chosenmodel4hcoldownchecked,minelapsednotavailabilityclaim. DirectmodelisNOTOpenCodeAnthropic/aliasorbillingchange. Twoactivechildren, oldauthorsactualterminal/nooverlap.
+
+Bothbriefs embedexactfile/lineboundedcontext<=20KB/newCOMMON andresourcegates. WaitownCPUjobs,endownerturn,nopolling. Bothsourceonly/newreview+ownerfinal/ROOTfutureadmissionpending. Actual0875INVALID19checkerfactsandONEgrantCONSUMED/currentremaining0,0874scopedPASS/globalobserveradopt0 unchanged. No nativecompiler/GPU/H200/ops/Git/GrokBot/billing/install action andnoRootroutinewake.

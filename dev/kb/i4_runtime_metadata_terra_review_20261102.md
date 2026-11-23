@@ -1,0 +1,3 @@
+# I4 runtime metadata independent review, 2026-11-02 UTC
+
+COMMON.md:37-77 prospective high-hit-rate/less-is-more pickup applied. Scoped combined TEST_FIRST delta/entry review PASS; owner final pending. Details and sealed CPU receipts: dev/research/problem_owners_2026-10-31/bf16/i4_runtime_metadata_terra_review_v1/REPORT.md. 0870 remains INVALID with 13 checker-ok facts; local subclass reproduction is not logged H200 in-memory type. M256 prefix reaches missing weight_order only, no dual numerical proof. No new GPU, compile, timing, ROOT admission or READY claim; do not rerun sealed author proof.

@@ -1,0 +1,1452 @@
+From 17b7bda39ca8b23a50b085ae87af537c7a48a03e Mon Sep 17 00:00:00 2001
+From: Codex <codex@users.noreply.github.com>
+Date: Fri, 20 Nov 2026 12:05:11 +0100
+Subject: [PATCH 2/2] Strengthen Muse Spark WGS validation and JIT integration
+
+---
+ .../csrc/moe/muse_spark_wgs/wgs_common.cuh    |  23 +-
+ .../csrc/moe/muse_spark_wgs/wgs_kernel.cuh    |  10 +-
+ .../csrc/moe/muse_spark_wgs/wgs_launch.cuh    |  44 ++--
+ .../csrc/moe/muse_spark_wgs/wgs_pipeline.cuh  |  28 +-
+ .../ops/moe/muse_spark_wgs/__init__.py        |   8 +-
+ .../kernels/ops/moe/muse_spark_wgs/packing.py | 100 +------
+ .../ops/moe/muse_spark_wgs/reference.py       | 130 ---------
+ .../kernels/ops/moe/muse_spark_wgs/runner.py  |  56 ++--
+ python/sglang/test/kernels/muse_spark_wgs.py  | 246 +++++++++++++++++-
+ .../benchmark/moe/bench_muse_spark_wgs.py     |  71 +++++
+ .../kernels/ops/moe/test_muse_spark_wgs.py    | 188 ++++++++-----
+ .../ops/moe/test_muse_spark_wgs_cpu.py        |  99 ++++---
+ 12 files changed, 576 insertions(+), 427 deletions(-)
+ delete mode 100644 python/sglang/kernels/ops/moe/muse_spark_wgs/reference.py
+ create mode 100644 test/registered/kernels/benchmark/moe/bench_muse_spark_wgs.py
+
+diff --git a/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_common.cuh b/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_common.cuh
+index a60a3b4880..babf5dbf7f 100644
+--- a/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_common.cuh
++++ b/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_common.cuh
+@@ -1,6 +1,6 @@
+ // Muse Spark NVFP4 W4A16 routed-expert kernel (WGS), part 1 of 4: configuration, shared types, helpers and routing.
+ // Derived from https://github.com/keell0renz/muse-open-kernel-challenge (Apache-2.0); see
+-// kernels/ops/moe/muse_spark_wgs/__init__.py for the retained NOTICE and the list of changes.
++// kernels/ops/moe/muse_spark_wgs/__init__.py for the retained NOTICE.
+ #pragma once
+ 
+ // One persistent cooperative kernel per launch: routing (every CTA builds the same job table), phase A (gate/up GEMM
+@@ -9,7 +9,7 @@
+ //
+ // Build-time switches (the JIT module factory passes them; every other choice is fixed in the source):
+ //   WGS_PRMT_SCALES=1  decode e4m3 block scales arithmetically (exact for bytes 0x08..0x7E); 0: through a LUT
+-//   WGS_SC6_SCALES=1   the bank stores block scales as 6-bit values (byte - 0x40; needs every byte in 0x40..0x7F)
++//   WGS_SC6_SCALES=1   the bank stores block scales as 6-bit values (byte - 0x40; needs every byte in 0x40..0x7E)
+ //
+ // Waits. Every wait in this kernel spins without a timeout:
+ //   1. mbarrier waits (mbar_wait): the producer warps on free ring slots, the consumer warps on landed TMA stages;
+@@ -57,14 +57,15 @@ constexpr int NTL = NT + 64;          // launched threads: the consumers plus th
+ #define WGS_SYNC_ALL() asm volatile("bar.sync 2, %0;\n" ::"n"(NTL) : "memory")
+ constexpr int SK_T = 8;   // an expert with at most SK_T routed tokens is one job
+ constexpr int FT_T = 64;  // max tokens of a job (an expert with more is split into jobs of at most FT_T)
++constexpr int32_t kLocalExperts = 32;
+ constexpr int MMAX = 384, EMAX = MMAX * 8,
+-              JMAX = 32 + EMAX / FT_T + 8;  // tokens, (token, slot) entries and jobs per launch
++              JMAX = kLocalExperts + EMAX / FT_T + 8;  // tokens, (token, slot) entries and jobs per launch
+ constexpr float TWO62 = 4.611686018427388e18f;
+ constexpr int WEIGHT_SLOT_BYTES =
+     32768 + 4096;  // one weight ring slot: a stage, 4 warpgroup pieces of 8 KB codes + 1 KB scales
+ 
+ struct Params {
+-  const float* gsA;            // gate/up global scale per local expert (stock's BF16 value, as FP32)
++  const float* gsA;            // gate/up global scale per local expert (Marlin's BF16 value, as FP32)
+   const float* gsB;            // down global scale per local expert
+   const __nv_bfloat16* normw;  // post-expert norm w' as given (bf16); its gain 1 + w' is formed in FP32 here
+   const unsigned char* wAs;
+@@ -93,8 +94,8 @@ struct Smem {
+   uint32_t wtot;                     // phase-A total cost
+   uint32_t wtotB;                    // phase-B total cost
+   int wgr[4];                        // this CTA's phase-A and phase-B stage ranges
+-  int cnt[32];                       // per local expert: number of routed entries
+-  int wc[NW][32];                    // routing: per-warp expert counts, then per-warp write offsets
++  int cnt[kLocalExperts];            // per local expert: number of routed entries
++  int wc[NW][kLocalExperts];         // routing: per-warp expert counts, then per-warp write offsets
+   int jE[JMAX], jS[JMAX], jC[JMAX];  // per job: expert, first sorted entry, token count
+   int njF, njS;  // jobs of experts with more than / at most SK_T tokens (the first njF jobs are the former)
+   int gen;       // launch parity (0 / 1): picks this launch's flag set
+@@ -173,10 +174,10 @@ __device__ void route(const Params& p, Smem& S) {
+       if (i4 < E4) {
+         const int v[4] = {ev[k].x - p.lo, ev[k].y - p.lo, ev[k].z - p.lo, ev[k].w - p.lo};
+         char4 c;
+-        c.x = (signed char)((v[0] >= 0 && v[0] < 32) ? v[0] : -1);
+-        c.y = (signed char)((v[1] >= 0 && v[1] < 32) ? v[1] : -1);
+-        c.z = (signed char)((v[2] >= 0 && v[2] < 32) ? v[2] : -1);
+-        c.w = (signed char)((v[3] >= 0 && v[3] < 32) ? v[3] : -1);
++        c.x = (signed char)((v[0] >= 0 && v[0] < kLocalExperts) ? v[0] : -1);
++        c.y = (signed char)((v[1] >= 0 && v[1] < kLocalExperts) ? v[1] : -1);
++        c.z = (signed char)((v[2] >= 0 && v[2] < kLocalExperts) ? v[2] : -1);
++        c.w = (signed char)((v[3] >= 0 && v[3] < kLocalExperts) ? v[3] : -1);
+         *reinterpret_cast<char4*>(&S.eid[i4 * 4]) = c;
+       }
+     }
+@@ -194,7 +195,7 @@ __device__ void route(const Params& p, Smem& S) {
+     int tot = 0;
+ #pragma unroll
+     for (int w = 0; w < NW; ++w) {
+-      c[w] = (lane < 32) ? S.wc[w][lane] : 0;
++      c[w] = S.wc[w][lane];
+       tot += c[w];
+     }
+     int incl = tot;
+diff --git a/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_kernel.cuh b/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_kernel.cuh
+index 7fe4b73a55..3f19dd6fc2 100644
+--- a/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_kernel.cuh
++++ b/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_kernel.cuh
+@@ -1,6 +1,6 @@
+ // Muse Spark NVFP4 W4A16 routed-expert kernel (WGS), part 3 of 4: the fused cooperative kernel.
+ // Derived from https://github.com/keell0renz/muse-open-kernel-challenge (Apache-2.0); see
+-// kernels/ops/moe/muse_spark_wgs/__init__.py for the retained NOTICE and the list of changes.
++// kernels/ops/moe/muse_spark_wgs/__init__.py for the retained NOTICE.
+ #pragma once
+ 
+ #include "wgs_pipeline.cuh"
+@@ -10,13 +10,10 @@ namespace sglang::muse_wgs {
+ // One launch: up to MMAX tokens, grid = one CTA per SM (cooperative), NTL threads: 4 consumer warpgroups, then the
+ // weights producer warp and the x producer warp. Output: out[t] = sum over this rank's routes s of
+ // topk_w[t, s] x rmsnorm(y_s) (BF16), where y_s = the expert's down output x the norm gain (FP32).
+-__global__ void __launch_bounds__(NTL, 1) fused_moe_kernel(Params p) {
++__global__ void __launch_bounds__(NTL, 1) muse_spark_wgs_kernel(Params p) {
+   Smem& S = *reinterpret_cast<Smem*>(smem_raw);
+   __nv_bfloat16* xbuf = reinterpret_cast<__nv_bfloat16*>(smem_raw + ((sizeof(Smem) + 127) / 128) * 128);
+   const int tid = threadIdx.x;
+-  // programmatic dependent launch: everything below reads the previous kernel's outputs (routing, x) or writes
+-  // scratch, so wait for it here; without the launch attribute (the launcher never sets it) this returns at once
+-  asm volatile("griddepcontrol.wait;\n" ::: "memory");
+   if (tid >= NT) {
+     if (tid < NT + 32)
+       wgs_wproducer(p, S, reinterpret_cast<unsigned char*>(xbuf));
+@@ -93,9 +90,6 @@ __global__ void __launch_bounds__(NTL, 1) fused_moe_kernel(Params p) {
+     wgs_phase<false>(p, S, ring, S.wgr[0], S.wgr[1], seq);
+     wgs_phase<true>(p, S, ring, S.wgr[2], S.wgr[3], seq);
+   }
+-  // programmatic dependent launch: the next kernel may start its own prologue now (its griddepcontrol.wait still
+-  // waits for this whole grid to finish and its writes to be visible)
+-  asm volatile("griddepcontrol.launch_dependents;\n" ::: "memory");
+   // final pass: out[t] = sum_s w * rsqrt(ss/HD + eps) * ybuf[pos]; no grid barrier: a token waits only for the
+   // completion counters of its own local experts.
+   // item = one token's whole row (thread = 8 columns): pass 1 sums each local route's y^2 over the row (warp
+diff --git a/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_launch.cuh b/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_launch.cuh
+index ebe55d43bd..32e223b895 100644
+--- a/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_launch.cuh
++++ b/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_launch.cuh
+@@ -1,28 +1,41 @@
+ // Muse Spark NVFP4 W4A16 routed-expert kernel (WGS), part 4 of 4: host launcher.
+ // Derived from https://github.com/keell0renz/muse-open-kernel-challenge (Apache-2.0); see
+-// kernels/ops/moe/muse_spark_wgs/__init__.py for the retained NOTICE and the list of changes.
++// kernels/ops/moe/muse_spark_wgs/__init__.py for the retained NOTICE.
+ #pragma once
+ 
++#include <sgl_kernel/once.h>
+ #include <sgl_kernel/tensor.h>
+ 
+ #include <sgl_kernel/utils.cuh>
+ 
++#include <tvm/ffi/container/tuple.h>
++
+ #include "wgs_kernel.cuh"
+ 
+ namespace sglang {
+ namespace muse_wgs {
+ 
+-constexpr int64_t kLocalExperts = 32;
+ constexpr int64_t kTopK = 8;
+ constexpr int64_t kDownBytes = kLocalExperts * (HD / 256) * (ID / 256) * WGS_STG;
++constexpr int64_t kFlags = MF_INTS;
++constexpr int64_t kScratchFp32 = EMAX * HD + static_cast<int64_t>(WGS_FIXF);
++constexpr int64_t kScratchBf16 = 2 * WGS_XROWS * HD;
+ constexpr size_t kDynamicSmem = ((sizeof(Smem) + 127) / 128) * 128 + WGS_NS * WEIGHT_SLOT_BYTES + WGS_NX * WGS_XS;
+ 
+-void configure() {
+-  using namespace host;
+-  RuntimeDeviceCheck(cudaFuncSetAttribute(fused_moe_kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, kDynamicSmem));
+-  int resident = 0;
+-  RuntimeDeviceCheck(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident, fused_moe_kernel, NTL, kDynamicSmem));
+-  CHECK_HOST(resident >= 1) << "WGS requires one resident CTA per SM";
++tvm::ffi::Tuple<int64_t, int64_t, int64_t> workspace_sizes() {
++  return tvm::ffi::Tuple<int64_t, int64_t, int64_t>{kFlags, kScratchFp32, kScratchBf16};
++}
++
++void configure(int32_t device_id) {
++  host::init_once(device_id, [] {
++    CHECK_CUDA(cudaFuncSetAttribute(muse_spark_wgs_kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, kDynamicSmem))
++        << "WGS shared memory";
++    int resident = 0;
++    CHECK_CUDA(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident, muse_spark_wgs_kernel, NTL, kDynamicSmem))
++        << "WGS occupancy";
++    CHECK_HOST(resident >= 1) << "WGS requires one resident CTA per SM";
++    return resident;
++  });
+ }
+ 
+ void launch(
+@@ -53,17 +66,15 @@ void launch(
+   TensorMatcher({kLocalExperts}).with_dtype<float>().with_device(device).verify(gate_up_scale);
+   TensorMatcher({kLocalExperts}).with_dtype<float>().with_device(device).verify(down_scale);
+   TensorMatcher({HD}).with_dtype<bf16_t>().with_device(device).verify(norm_weight);
+-  TensorMatcher({MF_INTS}).with_dtype<int32_t>().with_device(device).verify(flags);
+-  TensorMatcher({EMAX * HD + static_cast<int64_t>(WGS_FIXF)})
+-      .with_dtype<float>()
+-      .with_device(device)
+-      .ensure_alignment(16)
+-      .verify(fp32);
+-  TensorMatcher({2 * WGS_XROWS * HD}).with_dtype<bf16_t>().with_device(device).ensure_alignment(16).verify(bf16);
++  TensorMatcher({kFlags}).with_dtype<int32_t>().with_device(device).verify(flags);
++  TensorMatcher({kScratchFp32}).with_dtype<float>().with_device(device).ensure_alignment(16).verify(fp32);
++  TensorMatcher({kScratchBf16}).with_dtype<bf16_t>().with_device(device).ensure_alignment(16).verify(bf16);
+   CHECK_HOST(tokens.unwrap() > 0 && tokens.unwrap() <= MMAX) << "WGS chunk width out of range";
+   CHECK_HOST(local_start >= 0 && local_start < (int64_t{1} << 30)) << "WGS expert offset out of range";
+   CHECK_HOST(grid >= 1 && grid < WGS_SLOTS) << "WGS requires one fixup slot per CTA";
+ 
++  configure(device.unwrap().device_id);
++
+   Params p{};
+   p.wAs = static_cast<const uint8_t*>(gate_up.data_ptr());
+   p.gsA = static_cast<const float*>(gate_up_scale.data_ptr());
+@@ -83,7 +94,8 @@ void launch(
+   p.doneAs = p.mfl + MF_DA;
+   p.out = static_cast<__nv_bfloat16*>(out.data_ptr());
+   // Cross-CTA waits require every CTA to be resident together.
+-  LaunchKernel(static_cast<uint32_t>(grid), NTL, x.device(), kDynamicSmem).enable_cooperative()(fused_moe_kernel, p);
++  LaunchKernel(static_cast<uint32_t>(grid), NTL, x.device(), kDynamicSmem)
++      .enable_cooperative()(muse_spark_wgs_kernel, p);
+ }
+ 
+ }  // namespace muse_wgs
+diff --git a/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_pipeline.cuh b/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_pipeline.cuh
+index 0d161c15f9..f5661e8fa8 100644
+--- a/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_pipeline.cuh
++++ b/python/sglang/kernels/jit/csrc/moe/muse_spark_wgs/wgs_pipeline.cuh
+@@ -1,7 +1,7 @@
+ // Muse Spark NVFP4 W4A16 routed-expert kernel (WGS), part 2 of 4: the stream-K wgmma pipeline (producers, GEMM
+ // segments, stream-K merge, epilogues and the work split).
+ // Derived from https://github.com/keell0renz/muse-open-kernel-challenge (Apache-2.0); see
+-// kernels/ops/moe/muse_spark_wgs/__init__.py for the retained NOTICE and the list of changes.
++// kernels/ops/moe/muse_spark_wgs/__init__.py for the retained NOTICE.
+ #pragma once
+ 
+ #include "wgs_common.cuh"
+@@ -91,12 +91,12 @@ __device__ __forceinline__ int wgs_cost(int pb, int cnt) {
+ constexpr int WGS_GATHER_BATCH = 8;  // x rows gathered per batch (loads first, then stores)
+ constexpr int WGS_FLUSH_GROUP =
+     4;  // commit group of a segment's first stage that runs the previous segment's deferred work
+-// Stock Marlin keeps its NVFP4 accumulator at 2^-119 x the true value (marlin_utils_fp4.py: global scale x 2^(126 - 7))
++// Marlin keeps its NVFP4 accumulator at 2^-119 x the true value (marlin_utils_fp4.py: global scale x 2^(126 - 7))
+ // and its write() rounds that FP32 value to BF16 there: the first rounding of a completed GEMM output. Here d4 = acc x
+-// 2^-62 (dq4: e2m1 x 2^-126; scales e4m3 x 2^64), i.e. 2^57 x stock's, so below |d4| = 2^-69 stock's BF16 is subnormal
+-// with quantum 2^-133 = 2^-76 here: rint(d4 x 2^76) x 2^-76 (exact, round-to-nearest-even, no subnormal operand:
+-// FTZ-safe); elsewhere plain BF16 rounding.
+-__device__ __forceinline__ float stock_first_round(float v) {
++// 2^-62 (dq4: e2m1 x 2^-126; scales e4m3 x 2^64), i.e. 2^57 x Marlin's, so below |d4| = 2^-69 Marlin's BF16 is
++// subnormal with quantum 2^-133 = 2^-76 here: rint(d4 x 2^76) x 2^-76 (exact, round-to-nearest-even, no subnormal
++// operand: FTZ-safe); elsewhere plain BF16 rounding.
++__device__ __forceinline__ float marlin_first_round(float v) {
+   return fabsf(v) < 0x1p-69f ? rintf(v * 0x1p76f) * 0x1p-76f : __bfloat162float(__float2bfloat16_rn(v));
+ }
+ // Fixed-order (bit-repeatable) stream-K merge. Two shares of a split unit commute bit for bit under red.add
+@@ -548,8 +548,8 @@ struct WgsMma<8> {
+ // end. Returns where the first sub-range starts: [sp, g1) then [g0, sp) (sp == g0: no reordering). Phase B keeps the
+ // order (its first stages wait for phase A's units in order).
+ __device__ __forceinline__ int wgs_split(int pb, int g0, int g1) {
+-  const int unbiased_exp = ((g1 - 1) >> 4) << 4;  // first stage of the unit holding the range's last stage
+-  return (pb == 0 && (g1 & 15) != 0 && unbiased_exp > g0) ? unbiased_exp : g0;
++  const int last_unit_start = ((g1 - 1) >> 4) << 4;  // first stage of the unit holding the range's last stage
++  return (pb == 0 && (g1 & 15) != 0 && last_unit_start > g0) ? last_unit_start : g0;
+ }
+ __device__ void wgs_ranges(const Params& p, Smem& S);  // below (needs the cost tables)
+ __device__ void wgs_wproducer(const Params& p, Smem& S, unsigned char* ring) {
+@@ -720,8 +720,8 @@ __device__ void wgs_gather(const Params& p, Smem& S) {
+ struct WgsPend {
+   int kind, u, slot, nst;
+ };
+-// Epilogue of one n-tile of a completed 16-row block: completed GEMM outputs are rounded like stock Marlin's
+-// (stock_first_round, then x the BF16 global scale -> BF16); phase B keeps the norm-gain product in FP32 (ybuf).
++// Epilogue of one n-tile of a completed 16-row block: completed GEMM outputs are rounded like Marlin's
++// (marlin_first_round, then x the BF16 global scale -> BF16); phase B keeps the norm-gain product in FP32 (ybuf).
+ template <bool PB>
+ __device__ __forceinline__ void wgs_epi_tile(const Params& p, const Smem& S, int j, int r16, int nt, const float* d4) {
+   const int lane = threadIdx.x & 31, g = lane >> 2, t = lane & 3;
+@@ -735,8 +735,8 @@ __device__ __forceinline__ void wgs_epi_tile(const Params& p, const Smem& S, int
+     for (int h = 0; h < 2; ++h) {
+       const int tk = nt * 8 + 2 * t + h;
+       if (tk < cnt) {
+-        const float gt = __bfloat162float(__float2bfloat16_rn(stock_first_round(d4[h]) * gsc));
+-        const float up = __bfloat162float(__float2bfloat16_rn(stock_first_round(d4[2 + h]) * gsc));
++        const float gt = __bfloat162float(__float2bfloat16_rn(marlin_first_round(d4[h]) * gsc));
++        const float up = __bfloat162float(__float2bfloat16_rn(marlin_first_round(d4[2 + h]) * gsc));
+         const float v = __fdividef(gt, 1.f + __expf(-gt)) * up;
+         st_keep_bf16(
+             xb + (size_t)((((col >> 8) * ntt + (tk >> 3)) * 32 + ((col & 255) >> 3)) * 64 + (tk & 7) * 8),
+@@ -755,10 +755,10 @@ __device__ __forceinline__ void wgs_epi_tile(const Params& p, const Smem& S, int
+       if (tk < cnt) {
+         st_keep_f32(
+             p.ybuf + ((size_t)(jst + tk) * HD + n0),
+-            __bfloat162float(__float2bfloat16_rn(stock_first_round(d4[h]) * gsc)) * w0);
++            __bfloat162float(__float2bfloat16_rn(marlin_first_round(d4[h]) * gsc)) * w0);
+         st_keep_f32(
+             p.ybuf + ((size_t)(jst + tk) * HD + n0 + 8),
+-            __bfloat162float(__float2bfloat16_rn(stock_first_round(d4[2 + h]) * gsc)) * w1);
++            __bfloat162float(__float2bfloat16_rn(marlin_first_round(d4[2 + h]) * gsc)) * w1);
+       }
+     }
+   }
+diff --git a/python/sglang/kernels/ops/moe/muse_spark_wgs/__init__.py b/python/sglang/kernels/ops/moe/muse_spark_wgs/__init__.py
+index c72faed7e1..114944110c 100644
+--- a/python/sglang/kernels/ops/moe/muse_spark_wgs/__init__.py
++++ b/python/sglang/kernels/ops/moe/muse_spark_wgs/__init__.py
+@@ -1,10 +1,6 @@
+ # Derived from https://github.com/keell0renz/muse-open-kernel-challenge, kernels/muse_moe_w4a16.py at commit
+ # 34352903efb5f394b6fb2fb0ba7848afc39162f0, licensed under the Apache License, Version 2.0 (the LICENSE file at the
+-# root of this repository). Changed for SGLang: only the WGS NVFP4 kernel is kept, with one build per scale format
+-# (exact LUT decode for scales PRMT cannot take) for every token count; completed GEMM outputs are rounded to BF16
+-# where stock Marlin rounds them; the stream-K merge has a fixed order; memory fences, an empty-route guard and
+-# shared-memory, occupancy and launch checks were added; the prepare-time self-check, autotuning and unused code
+-# paths were removed. The SGLang JIT port also removes unused argument fields and workspace regions.
++# root of that repository). Modified for SGLang.
+ #
+ # Attribution notices from the upstream NOTICE file that pertain to this code:
+ #
+@@ -15,4 +11,4 @@
+ #   "Portions Copyright vjeux, from https://github.com/vjeux/okc-2026 (commit f35a41e), licensed under the Apache License 2.0."
+ # - alygg77/okc-muse-spark-kernels (commit 6cae49a), the MoE kernel this one derives from:
+ #   "Submitted by alygg77 under the Apache License 2.0 with this notice retained."
+-"""SM90a NVFP4 routed experts for a Muse Spark EP shard."""
++"""Warpgroup stream-K (WGS) NVFP4 routed experts for a Muse Spark EP shard."""
+diff --git a/python/sglang/kernels/ops/moe/muse_spark_wgs/packing.py b/python/sglang/kernels/ops/moe/muse_spark_wgs/packing.py
+index 60ab4aa028..ab1098e232 100644
+--- a/python/sglang/kernels/ops/moe/muse_spark_wgs/packing.py
++++ b/python/sglang/kernels/ops/moe/muse_spark_wgs/packing.py
+@@ -1,5 +1,5 @@
+ # Derived from https://github.com/keell0renz/muse-open-kernel-challenge (Apache-2.0); see __init__.py for the
+-# retained NOTICE and the list of changes.
++# retained NOTICE.
+ """Lossless repacking of checkpoint NVFP4 weights into WGS banks."""
+ 
+ from __future__ import annotations
+@@ -159,7 +159,7 @@ def _sc6_wgs(s):
+     return torch.cat([wb.reshape(*lead, 512), hb.reshape(*lead, 256)], -1).contiguous()
+ 
+ 
+-def _wgs_copy(codes, sf, rows, sc6=False):
++def pack_expert(codes, sf, rows, sc6=False):
+     """One expert: [256-row unit][stage (16)][warpgroup q (4)][codes 8 KB, scales 1 KB (768 B with SC6)].
+ 
+     Warpgroup q owns rows 64q..64q+63 of the unit; stage st holds k16 steps st*16 + (0..15): codes
+@@ -216,7 +216,7 @@ def _pack_bank(
+     for dst, expert_codes, expert_scales in zip(
+         bank.view(_LOCAL_EXPERTS, -1), codes, scales, strict=True
+     ):
+-        dst.copy_(_wgs_copy(expert_codes, expert_scales, rows, sc6))
++        dst.copy_(pack_expert(expert_codes, expert_scales, rows, sc6))
+ 
+ 
+ def pack_weights(
+@@ -267,97 +267,3 @@ def pack_weights(
+         norm_weight.contiguous(),
+         fmt,
+     )
+-
+-
+-# Independent of the packers above: written from the documented layout, with its own copies of the
+-# bit-position table and of the K and row permutations (CPU tests check that both sides agree).
+-# _CODE_BIT[reg][upper half][code bit] -> bit of the packed word.
+-_CODE_BIT = (
+-    ((6, 7, 8, 15), (22, 23, 24, 31)),
+-    ((2, 3, 4, 11), (18, 19, 20, 27)),
+-    ((28, 29, 30, 5), (12, 13, 14, 21)),
+-    ((0, 1, 26, 9), (16, 17, 10, 25)),
+-)
+-
+-
+-def _stage_columns() -> torch.Tensor:
+-    """Stage position p = 16 s + c -> stage column 16 (4 t + j) + 4 lg + i (s = 4 lg + j, t = (c >> 1) & 3)."""
+-    out = []
+-    for p in range(256):
+-        s, c = p // 16, p % 16
+-        t, i = (c // 2) % 4, (c % 2) + 2 * (c // 8)
+-        out.append(16 * (4 * t + s % 4) + 4 * (s // 4) + i)
+-    return torch.tensor(out)
+-
+-
+-def _gate_up_order(dev) -> torch.Tensor:
+-    """Bank row r of the gate/up bank -> native row: 16-row block b holds gate then up at columns
+-    colmap(8 b .. 8 b + 7), colmap(P) = 256 (P // 256) + stage column of (P % 256)."""
+-    cols = _stage_columns().to(dev)
+-    P = torch.arange(_INTER, device=dev)
+-    cm = (P // 256) * 256 + cols[P % 256]
+-    return torch.stack((cm.view(-1, 8), _INTER + cm.view(-1, 8)), 1).reshape(-1)
+-
+-
+-def _unpack_expert(part: torch.Tensor, rows: torch.Tensor, sc6: bool) -> tuple:
+-    """One expert's bank bytes -> (codes [R, K/2], scale bytes [R, K/16]) in native row order."""
+-    R = rows.numel()
+-    nub, nb = R // 256, R // 16
+-    unit = part.view(
+-        nub,
+-        16,
+-        4,
+-        _UNIT_CODE_BYTES + (_UNIT_SCALE_BYTES_SC6 if sc6 else _UNIT_SCALE_BYTES),
+-    )
+-    words = (
+-        unit[..., :_UNIT_CODE_BYTES]
+-        .contiguous()
+-        .view(torch.int32)
+-        .view(nub, 16, 4, 4, 4, 32, 4)
+-    )
+-    words = words.permute(0, 2, 4, 1, 3, 6, 5).reshape(
+-        nb, 8, 8, 4, 8, 4
+-    )  # rb, w, c, s, g, t
+-    words = words.permute(0, 1, 2, 4, 5, 3)  # rb, w, c, g, t, s
+-    nib = torch.empty(
+-        (*words.shape, 2, 2, 2), dtype=torch.uint8, device=part.device
+-    )  # ..., h, q, e
+-    for h in range(2):
+-        for q in range(2):
+-            for e in range(2):
+-                bits = _CODE_BIT[h + 2 * q][e]
+-                code = sum(((words >> bits[b]) & 1) << b for b in range(4))
+-                nib[..., h, q, e] = code.to(torch.uint8)
+-    K = 2 * _UNIT_CODE_BYTES * 16 * nub * 4 // R  # nibbles per row
+-    nib = nib.permute(0, 6, 3, 1, 2, 5, 7, 4, 8).reshape(
+-        R, K // 256, 256
+-    )  # rows (rb, h, g); K (w, c, s, q, t, e)
+-    native_k = torch.empty_like(nib)
+-    native_k[..., _stage_columns().to(part.device)] = nib
+-    native_k = native_k.reshape(R, K)
+-    codes = native_k[:, 0::2] | (native_k[:, 1::2] << 4)
+-    scales = unit[..., _UNIT_CODE_BYTES:]
+-    if sc6:
+-        scales = _unpack_sc6(scales)
+-    scales = (
+-        scales.reshape(nub, 16, 4, 4, 8, 4, 4, 2)
+-        .permute(0, 2, 3, 7, 4, 1, 5, 6)
+-        .reshape(R, K // 16)
+-    )
+-    out_codes = torch.empty_like(codes)
+-    out_scales = torch.empty_like(scales)
+-    out_codes[rows] = codes
+-    out_scales[rows] = scales
+-    return out_codes, out_scales
+-
+-
+-def _unpack_sc6(planes: torch.Tensor) -> torch.Tensor:
+-    """[..., 768] SC6 planes -> [..., 1024] scale bytes."""
+-    lead = planes.shape[:-1]
+-    wb = planes[..., :512].reshape(*lead, 128, 4).to(torch.int32)
+-    hb = planes[..., 512:].reshape(*lead, 128, 2).to(torch.int32)
+-    v = [wb[..., n] >> 2 for n in range(4)] + [hb[..., n] >> 2 for n in range(2)]
+-    piece = [wb[..., n] & 3 for n in range(4)] + [hb[..., n] & 3 for n in range(2)]
+-    v.append(piece[0] | (piece[1] << 2) | (piece[2] << 4))
+-    v.append(piece[3] | (piece[4] << 2) | (piece[5] << 4))
+-    return (torch.stack(v, -1) + 0x40).to(torch.uint8).reshape(*lead, 1024)
+diff --git a/python/sglang/kernels/ops/moe/muse_spark_wgs/reference.py b/python/sglang/kernels/ops/moe/muse_spark_wgs/reference.py
+deleted file mode 100644
+index 4fe3d2efdd..0000000000
+--- a/python/sglang/kernels/ops/moe/muse_spark_wgs/reference.py
++++ /dev/null
+@@ -1,130 +0,0 @@
+-"""FP64 Torch reference for the WGS operator."""
+-
+-from __future__ import annotations
+-
+-from collections.abc import Callable
+-
+-import torch
+-
+-from sglang.kernels.ops.moe.muse_spark_wgs.packing import (
+-    ScaleFormat,
+-    WGSWeights,
+-    _gate_up_order,
+-    _unpack_expert,
+-)
+-from sglang.kernels.ops.moe.muse_spark_wgs.runner import (
+-    HIDDEN,
+-    LOCAL_EXPERTS,
+-    POST_NORM_EPS,
+-)
+-
+-_E2M1_POS = (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0)
+-_E2M1 = _E2M1_POS + tuple(-value for value in _E2M1_POS)
+-
+-
+-def _dequant(codes: torch.Tensor, sf: torch.Tensor) -> torch.Tensor:
+-    """codes uint8 [R, K/2] (low nibble first), sf e4m3 [R, K/16] -> [R, K] FP64 (global scale not applied)."""
+-    lut = torch.tensor(_E2M1, dtype=torch.float64, device=codes.device)
+-    c = codes.long()
+-    vals = torch.stack((lut[c & 15], lut[c >> 4]), -1).reshape(codes.shape[0], -1)
+-    return vals * sf.to(torch.float64).repeat_interleave(16, dim=1)
+-
+-
+-def _bf16(t: torch.Tensor) -> torch.Tensor:
+-    return t.to(torch.float32).to(torch.bfloat16).to(torch.float64)
+-
+-
+-def _stock_first(acc: torch.Tensor) -> torch.Tensor:
+-    """Stock Marlin's first rounding of a completed GEMM accumulator (true units): stock keeps it at 2^-119 x
+-    the true value, so below 2^-7 its BF16 is subnormal: round half to even on the 2^-14 grid."""
+-    return torch.where(
+-        acc.abs() < 2.0**-7, torch.round(acc * 2.0**14) * 2.0**-14, _bf16(acc)
+-    )
+-
+-
+-def _oracle_gemm(a, codes, sf, gs) -> torch.Tensor:
+-    """A completed expert GEMM on the BF16 grid: stock rounds the accumulator to BF16, then multiplies by the
+-    BF16 global scale in BF16 (both products are exact before their rounding)."""
+-    return _bf16(_stock_first(a @ _dequant(codes, sf).T) * gs.to(torch.float64))
+-
+-
+-def _expert(xe, w13, s13, w2, s2, gs13, gs2, eff) -> torch.Tensor:
+-    """One expert's normalized rows with stock's BF16 points: GEMM1, silu x up, GEMM2, weight-first norm."""
+-    h = _oracle_gemm(xe, w13, s13, gs13)
+-    gate, up = h[:, :HIDDEN], h[:, HIDDEN:]
+-    a = _bf16(gate / (1.0 + torch.exp(-gate)) * up)
+-    z = _oracle_gemm(a, w2, s2, gs2) * eff
+-    return z * torch.rsqrt(z.pow(2).mean(-1, keepdim=True) + POST_NORM_EPS)
+-
+-
+-def _forward_from_checkpoint(
+-    x: torch.Tensor,
+-    ids: torch.Tensor,
+-    weights: torch.Tensor,
+-    gate_up_scale: torch.Tensor,
+-    down_scale: torch.Tensor,
+-    norm_weight: torch.Tensor,
+-    local_start: int,
+-    expert_weights: Callable[
+-        [int], tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]
+-    ],
+-) -> torch.Tensor:
+-    """Evaluate live experts in FP64, rounding at the WGS BF16 boundaries."""
+-    ids = ids.to(torch.int32)
+-    weights = weights.to(torch.float32)
+-    eff = _bf16(1.0 + norm_weight.double())
+-    out = torch.zeros(x.shape, dtype=torch.float64, device=x.device)
+-    xd = x.double()
+-    for expert_id in torch.unique(ids).tolist():
+-        expert = expert_id - local_start
+-        if not 0 <= expert < LOCAL_EXPERTS:
+-            continue
+-        tok, slot = (ids == expert_id).nonzero(as_tuple=True)
+-        gate_up, gate_up_sf, down, down_sf = expert_weights(expert)
+-        z = _expert(
+-            xd[tok],
+-            gate_up,
+-            gate_up_sf,
+-            down,
+-            down_sf,
+-            gate_up_scale[expert],
+-            down_scale[expert],
+-            eff,
+-        )
+-        out.index_add_(0, tok, z * weights[tok, slot].double().unsqueeze(1))
+-    return out.float().bfloat16()
+-
+-
+-def forward_native(
+-    x: torch.Tensor,
+-    ids: torch.Tensor,
+-    weights: torch.Tensor,
+-    packed: WGSWeights,
+-    local_start: int,
+-) -> torch.Tensor:
+-    """Evaluate WGS banks in pure Torch, on CPU or CUDA.
+-
+-    Inputs and result have the same layout as the CUDA operator. Only experts
+-    referenced by local routes are unpacked. Intended for numerical checks.
+-    """
+-    wa = packed.gate_up.view(LOCAL_EXPERTS, -1)
+-    wb = packed.down.view(LOCAL_EXPERTS, -1)
+-    rows_a = _gate_up_order(x.device)
+-    rows_b = torch.arange(HIDDEN, device=x.device)
+-    sc6 = packed.scale_format is ScaleFormat.SC6
+-
+-    def unpack(expert: int):
+-        w13, sf13 = _unpack_expert(wa[expert], rows_a, sc6)
+-        w2, sf2 = _unpack_expert(wb[expert], rows_b, sc6)
+-        return w13, sf13.view(torch.float8_e4m3fn), w2, sf2.view(torch.float8_e4m3fn)
+-
+-    return _forward_from_checkpoint(
+-        x,
+-        ids,
+-        weights,
+-        packed.gate_up_scale,
+-        packed.down_scale,
+-        packed.norm_weight,
+-        local_start,
+-        unpack,
+-    )
+diff --git a/python/sglang/kernels/ops/moe/muse_spark_wgs/runner.py b/python/sglang/kernels/ops/moe/muse_spark_wgs/runner.py
+index 7ef21bd6ea..9c144a208c 100644
+--- a/python/sglang/kernels/ops/moe/muse_spark_wgs/runner.py
++++ b/python/sglang/kernels/ops/moe/muse_spark_wgs/runner.py
+@@ -1,15 +1,16 @@
+ # The workspace and chunk loop derive from kernels/muse_moe_w4a16.py in
+ # https://github.com/keell0renz/muse-open-kernel-challenge (Apache-2.0).
+-# See __init__.py for the retained NOTICE and the list of changes.
++# See __init__.py for the retained NOTICE.
+ """Hopper WGMMA launch path for WGS NVFP4 experts."""
+ 
+ from __future__ import annotations
+ 
+-from functools import cache
+ from typing import NamedTuple
+ 
+ import torch
+ 
++from sglang.kernels.arch import current_arch
++from sglang.kernels.jit.utils.common import cache_once
+ from sglang.kernels.ops.moe.muse_spark_wgs.packing import ScaleFormat, WGSWeights
+ 
+ HIDDEN = 4096
+@@ -18,14 +19,6 @@ LOCAL_EXPERTS = 32
+ CHUNK_TOKENS = 384
+ POST_NORM_EPS = 1e-8
+ 
+-# Match the host launcher's shape checks and the kernel's address arithmetic.
+-_EMAX = CHUNK_TOKENS * TOP_K
+-_JMAX = LOCAL_EXPERTS + _EMAX // 64 + 8
+-_WGS_SLOTS = 160
+-_FIXUP_FLOATS = 2 * _WGS_SLOTS * 4 * (4096 + 1)
+-_FLAG_INTS = 384 + 2 * _JMAX * 16
+-_XROWS = _EMAX + 8 * _JMAX
+-
+ 
+ class WGSWorkspace(NamedTuple):
+     flags: torch.Tensor
+@@ -33,48 +26,45 @@ class WGSWorkspace(NamedTuple):
+     bf16: torch.Tensor
+ 
+ 
+-def allocate_workspace(device: torch.device) -> WGSWorkspace:
++def allocate_workspace(
++    device: torch.device, *, scale_format: ScaleFormat
++) -> WGSWorkspace:
+     """Allocate scratch for sequential use on one stream, including graph replay.
+ 
+     Reuse the same scratch across layers on that stream. Independent streams
+     need independent workspaces. Keep the workspace alive through the last
+     launch or graph replay that uses it.
+     """
++    flags, fp32, bf16 = jit_wgs_module(scale_format).workspace_sizes()
+     return WGSWorkspace(
+-        torch.zeros(_FLAG_INTS, dtype=torch.int32, device=device),
+-        torch.zeros(_EMAX * HIDDEN + _FIXUP_FLOATS, dtype=torch.float32, device=device),
+-        torch.zeros(2 * _XROWS * HIDDEN, dtype=torch.bfloat16, device=device),
++        torch.zeros(flags, dtype=torch.int32, device=device),
++        torch.zeros(fp32, dtype=torch.float32, device=device),
++        torch.zeros(bf16, dtype=torch.bfloat16, device=device),
+     )
+ 
+ 
+-@cache
+-def _kernel(device: torch.device, fmt: ScaleFormat):
++@cache_once
++def jit_wgs_module(fmt: ScaleFormat):
+     from sglang.kernels.jit.utils import load_jit
+ 
+-    if (
+-        device.type != "cuda"
+-        or torch.version.hip is not None
+-        or torch.cuda.get_device_capability(device) != (9, 0)
+-    ):
++    arch = current_arch().cuda
++    if arch is None or not arch.is_sm(9, 0):
+         raise RuntimeError("Muse Spark WGS requires NVIDIA SM90 (sm_90a)")
+-    props = torch.cuda.get_device_properties(device)
+     flags = []
+     if fmt is not ScaleFormat.LUT:
+         flags.append("-DWGS_PRMT_SCALES=1")
+     if fmt is ScaleFormat.SC6:
+         flags.append("-DWGS_SC6_SCALES=1")
+-    module = load_jit(
++    return load_jit(
+         "muse_spark_wgs",
+         fmt.value,
+         cuda_files=["moe/muse_spark_wgs/wgs_launch.cuh"],
+         cuda_wrappers=[
+-            ("configure", "muse_wgs::configure"),
++            ("workspace_sizes", "muse_wgs::workspace_sizes"),
+             ("launch", "muse_wgs::launch"),
+         ],
+         extra_cuda_cflags=flags,
+     )
+-    module.configure()
+-    return module, props.multi_processor_count
+ 
+ 
+ def muse_spark_wgs(
+@@ -82,6 +72,7 @@ def muse_spark_wgs(
+     ids: torch.Tensor,
+     weights: torch.Tensor,
+     packed: WGSWeights,
++    *,
+     workspace: WGSWorkspace,
+     local_start: int,
+ ) -> torch.Tensor:
+@@ -103,12 +94,19 @@ def muse_spark_wgs(
+     out = torch.empty((m, HIDDEN), dtype=torch.bfloat16, device=x.device)
+     if m == 0:
+         return out
+-    module, grid = _kernel(x.device, packed.scale_format)
++    module = jit_wgs_module(packed.scale_format)
++    grid = current_arch().num_sms
+     for m0 in range(0, m, CHUNK_TOKENS):
+         chunk = slice(m0, min(m0 + CHUNK_TOKENS, m))
+         module.launch(
+-            *packed[:-1],
+-            *workspace,
++            packed.gate_up,
++            packed.gate_up_scale,
++            packed.down,
++            packed.down_scale,
++            packed.norm_weight,
++            workspace.flags,
++            workspace.fp32,
++            workspace.bf16,
+             x[chunk],
+             ids[chunk],
+             weights[chunk],
+diff --git a/python/sglang/test/kernels/muse_spark_wgs.py b/python/sglang/test/kernels/muse_spark_wgs.py
+index e308960bad..46a30d49fd 100644
+--- a/python/sglang/test/kernels/muse_spark_wgs.py
++++ b/python/sglang/test/kernels/muse_spark_wgs.py
+@@ -1,8 +1,17 @@
+-"""Synthetic routing and error metrics for the WGS expert tests."""
++"""Checkpoint fixtures, oracles and error metrics for the WGS tests."""
++
++from collections.abc import Callable
++from types import SimpleNamespace
+ 
+ import torch
+ 
+-from sglang.kernels.ops.moe.muse_spark_wgs.runner import HIDDEN, LOCAL_EXPERTS, TOP_K
++from sglang.kernels.ops.moe.muse_spark_wgs.packing import ScaleFormat
++from sglang.kernels.ops.moe.muse_spark_wgs.runner import (
++    HIDDEN,
++    LOCAL_EXPERTS,
++    POST_NORM_EPS,
++    TOP_K,
++)
+ 
+ MAIN_BLOCK_BOUNDS = (0.130, 2.70e-3)
+ MIXED_BOUND = 2.0**-4
+@@ -150,3 +159,236 @@ def mixed_batch(t: int, n_experts: int, lo: int, seed: int, dev):
+     ids = torch.tensor(ids, dtype=torch.int32, device=dev)
+     tw = torch.tensor(tw, dtype=torch.float32, device=dev)
+     return x, ids, tw, torch.tensor([i % 4 for i in range(t)], device=dev)
++
++
++_E2M1_POS = (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0)
++_E2M1 = _E2M1_POS + tuple(-value for value in _E2M1_POS)
++
++
++def _dequant(codes: torch.Tensor, sf: torch.Tensor) -> torch.Tensor:
++    """codes uint8 [R, K/2] (low nibble first), sf e4m3 [R, K/16] -> [R, K] FP64 (global scale not applied)."""
++    lut = torch.tensor(_E2M1, dtype=torch.float64, device=codes.device)
++    c = codes.long()
++    vals = torch.stack((lut[c & 15], lut[c >> 4]), -1).reshape(codes.shape[0], -1)
++    return vals * sf.to(torch.float64).repeat_interleave(16, dim=1)
++
++
++def _bf16(t: torch.Tensor) -> torch.Tensor:
++    return t.to(torch.float32).to(torch.bfloat16).to(torch.float64)
++
++
++def _marlin_first(acc: torch.Tensor) -> torch.Tensor:
++    """Marlin's first rounding of a completed GEMM accumulator (true units): Marlin keeps it at 2^-119 x
++    the true value, so below 2^-7 its BF16 is subnormal: round half to even on the 2^-14 grid."""
++    return torch.where(
++        acc.abs() < 2.0**-7, torch.round(acc * 2.0**14) * 2.0**-14, _bf16(acc)
++    )
++
++
++def _oracle_gemm(a, codes, sf, gs) -> torch.Tensor:
++    """A completed expert GEMM on the BF16 grid: Marlin rounds the accumulator to BF16, then multiplies by the
++    BF16 global scale in BF16 (both products are exact before their rounding)."""
++    return _bf16(_marlin_first(a @ _dequant(codes, sf).T) * gs.to(torch.float64))
++
++
++def _expert(xe, w13, s13, w2, s2, gs13, gs2, eff) -> torch.Tensor:
++    """One expert's normalized rows with Marlin's BF16 points: GEMM1, silu x up, GEMM2, weight-first norm."""
++    h = _oracle_gemm(xe, w13, s13, gs13)
++    gate, up = h[:, :HIDDEN], h[:, HIDDEN:]
++    a = _bf16(gate / (1.0 + torch.exp(-gate)) * up)
++    z = _oracle_gemm(a, w2, s2, gs2) * eff
++    return z * torch.rsqrt(z.pow(2).mean(-1, keepdim=True) + POST_NORM_EPS)
++
++
++def forward_from_checkpoint(
++    x: torch.Tensor,
++    ids: torch.Tensor,
++    weights: torch.Tensor,
++    *,
++    gate_up_scale: torch.Tensor,
++    down_scale: torch.Tensor,
++    norm_weight: torch.Tensor,
++    local_start: int,
++    expert_weights: Callable[
++        [int], tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]
++    ],
++) -> torch.Tensor:
++    """Evaluate live experts in FP64, rounding at the WGS BF16 boundaries."""
++    ids = ids.to(torch.int32)
++    weights = weights.to(torch.float32)
++    eff = _bf16(1.0 + norm_weight.double())
++    out = torch.zeros(x.shape, dtype=torch.float64, device=x.device)
++    xd = x.double()
++    for expert_id in torch.unique(ids).tolist():
++        expert = expert_id - local_start
++        if not 0 <= expert < LOCAL_EXPERTS:
++            continue
++        tok, slot = (ids == expert_id).nonzero(as_tuple=True)
++        gate_up, gate_up_sf, down, down_sf = expert_weights(expert)
++        z = _expert(
++            xd[tok],
++            gate_up,
++            gate_up_sf,
++            down,
++            down_sf,
++            gate_up_scale[expert],
++            down_scale[expert],
++            eff,
++        )
++        out.index_add_(0, tok, z * weights[tok, slot].double().unsqueeze(1))
++    return out.float().bfloat16()
++
++
++# Decode the layout independently of the production packer.
++# _CODE_BIT[reg][upper half][code bit] -> bit of the packed word.
++_CODE_BIT = (
++    ((6, 7, 8, 15), (22, 23, 24, 31)),
++    ((2, 3, 4, 11), (18, 19, 20, 27)),
++    ((28, 29, 30, 5), (12, 13, 14, 21)),
++    ((0, 1, 26, 9), (16, 17, 10, 25)),
++)
++
++
++def _stage_columns() -> torch.Tensor:
++    """Stage position p = 16 s + c -> stage column 16 (4 t + j) + 4 lg + i (s = 4 lg + j, t = (c >> 1) & 3)."""
++    out = []
++    for p in range(256):
++        s, c = p // 16, p % 16
++        t, i = (c // 2) % 4, (c % 2) + 2 * (c // 8)
++        out.append(16 * (4 * t + s % 4) + 4 * (s // 4) + i)
++    return torch.tensor(out)
++
++
++def gate_up_order(dev) -> torch.Tensor:
++    """Bank row r of the gate/up bank -> native row: 16-row block b holds gate then up at columns
++    colmap(8 b .. 8 b + 7), colmap(P) = 256 (P // 256) + stage column of (P % 256)."""
++    cols = _stage_columns().to(dev)
++    P = torch.arange(HIDDEN, device=dev)
++    cm = (P // 256) * 256 + cols[P % 256]
++    return torch.stack((cm.view(-1, 8), HIDDEN + cm.view(-1, 8)), 1).reshape(-1)
++
++
++def unpack_expert(part: torch.Tensor, rows: torch.Tensor, sc6: bool) -> tuple:
++    """One expert's bank bytes -> (codes [R, K/2], scale bytes [R, K/16]) in native row order."""
++    R = rows.numel()
++    nub, nb = R // 256, R // 16
++    unit = part.view(
++        nub,
++        16,
++        4,
++        8192 + (768 if sc6 else 1024),
++    )
++    words = (
++        unit[..., :8192].contiguous().view(torch.int32).view(nub, 16, 4, 4, 4, 32, 4)
++    )
++    words = words.permute(0, 2, 4, 1, 3, 6, 5).reshape(
++        nb, 8, 8, 4, 8, 4
++    )  # rb, w, c, s, g, t
++    words = words.permute(0, 1, 2, 4, 5, 3)  # rb, w, c, g, t, s
++    nib = torch.empty(
++        (*words.shape, 2, 2, 2), dtype=torch.uint8, device=part.device
++    )  # ..., h, q, e
++    for h in range(2):
++        for q in range(2):
++            for e in range(2):
++                bits = _CODE_BIT[h + 2 * q][e]
++                code = sum(((words >> bits[b]) & 1) << b for b in range(4))
++                nib[..., h, q, e] = code.to(torch.uint8)
++    K = 2 * 8192 * 16 * nub * 4 // R  # nibbles per row
++    nib = nib.permute(0, 6, 3, 1, 2, 5, 7, 4, 8).reshape(
++        R, K // 256, 256
++    )  # rows (rb, h, g); K (w, c, s, q, t, e)
++    native_k = torch.empty_like(nib)
++    native_k[..., _stage_columns().to(part.device)] = nib
++    native_k = native_k.reshape(R, K)
++    codes = native_k[:, 0::2] | (native_k[:, 1::2] << 4)
++    scales = unit[..., 8192:]
++    if sc6:
++        scales = _unpack_sc6(scales)
++    scales = (
++        scales.reshape(nub, 16, 4, 4, 8, 4, 4, 2)
++        .permute(0, 2, 3, 7, 4, 1, 5, 6)
++        .reshape(R, K // 16)
++    )
++    out_codes = torch.empty_like(codes)
++    out_scales = torch.empty_like(scales)
++    out_codes[rows] = codes
++    out_scales[rows] = scales
++    return out_codes, out_scales
++
++
++def _unpack_sc6(planes: torch.Tensor) -> torch.Tensor:
++    """[..., 768] SC6 planes -> [..., 1024] scale bytes."""
++    lead = planes.shape[:-1]
++    wb = planes[..., :512].reshape(*lead, 128, 4).to(torch.int32)
++    hb = planes[..., 512:].reshape(*lead, 128, 2).to(torch.int32)
++    v = [wb[..., n] >> 2 for n in range(4)] + [hb[..., n] >> 2 for n in range(2)]
++    piece = [wb[..., n] & 3 for n in range(4)] + [hb[..., n] & 3 for n in range(2)]
++    v.append(piece[0] | (piece[1] << 2) | (piece[2] << 4))
++    v.append(piece[3] | (piece[4] << 2) | (piece[5] << 4))
++    return (torch.stack(v, -1) + 0x40).to(torch.uint8).reshape(*lead, 1024)
++
++
++def checkpoint_weights(fmt: ScaleFormat, *, seed: int, device: torch.device):
++    gen = torch.Generator(device=device).manual_seed(seed)
++    low = {ScaleFormat.LUT: 0x00, ScaleFormat.PRMT: 0x08, ScaleFormat.SC6: 0x40}[fmt]
++
++    def projection(rows):
++        codes = torch.randint(
++            256,
++            (LOCAL_EXPERTS, rows, HIDDEN // 2),
++            generator=gen,
++            dtype=torch.uint8,
++            device=device,
++        )
++        sf = torch.randint(
++            low,
++            0x7F,
++            (LOCAL_EXPERTS, rows, HIDDEN // 16),
++            generator=gen,
++            dtype=torch.uint8,
++            device=device,
++        )
++        # Give every expert every legal byte, even with a different seed.
++        sf[:, 0, : 0x7F - low] = torch.arange(low, 0x7F, device=device)
++        return codes, sf.view(torch.float8_e4m3fn)
++
++    gate_up, gate_up_sf = projection(2 * HIDDEN)
++    down, down_sf = projection(HIDDEN)
++    e = torch.arange(LOCAL_EXPERTS, device=device, dtype=torch.float32)
++    # Keep gate preactivations near the nonlinear part of SiLU on these banks.
++    gate_scale = (129 + 4 * e) * 2.0**-22
++    down_scale = (131 + 4 * e.flip(0)) * 2.0**-20
++    # Use exact BF16 increments so both paths form identical 1 + w gains.
++    norm = (
++        torch.randint(-96, 65, (HIDDEN,), generator=gen, device=device) / 256
++    ).bfloat16()
++    return SimpleNamespace(
++        gate_up=gate_up,
++        gate_up_block_scale=gate_up_sf,
++        down=down,
++        down_block_scale=down_sf,
++        gate_up_global_scale=gate_scale,
++        down_global_scale=down_scale,
++        norm_weight=norm,
++    )
++
++
++def replay_mismatches(forward, batch, expected, *, replays):
++    expected_bits = expected.view(torch.int16)
++    mismatches = torch.zeros((), dtype=torch.int64, device=expected.device)
++    graph = torch.cuda.CUDAGraph()
++    with torch.cuda.graph(graph):
++        out = forward(*batch)
++        mismatches.add_(torch.count_nonzero(out.view(torch.int16) != expected_bits))
++    for _ in range(replays):
++        graph.replay()
++    return int(mismatches)
++
++
++def assert_mixed(*, out, ref, ids, tw, lo, n_local):
++    try:
++        stat = mixed_statistic(out=out, ref=ref, ids=ids, tw=tw, lo=lo, n_local=n_local)
++    except ValueError as exc:
++        raise AssertionError(str(exc)) from exc
++    assert stat < MIXED_BOUND, f"mixed route error {stat:.6g} exceeds {MIXED_BOUND:.6g}"
+diff --git a/test/registered/kernels/benchmark/moe/bench_muse_spark_wgs.py b/test/registered/kernels/benchmark/moe/bench_muse_spark_wgs.py
+new file mode 100644
+index 0000000000..d54ea37bbc
+--- /dev/null
++++ b/test/registered/kernels/benchmark/moe/bench_muse_spark_wgs.py
+@@ -0,0 +1,71 @@
++from itertools import cycle
++
++import torch
++
++from sglang.kernels.arch import current_arch
++from sglang.kernels.jit.benchmark import marker
++from sglang.kernels.jit.utils.common import cache_once
++from sglang.kernels.ops.moe.muse_spark_wgs.packing import ScaleFormat, pack_weights
++from sglang.kernels.ops.moe.muse_spark_wgs.runner import (
++    HIDDEN,
++    LOCAL_EXPERTS,
++    TOP_K,
++    allocate_workspace,
++    jit_wgs_module,
++    muse_spark_wgs,
++)
++from sglang.test.ci.ci_register import register_cuda_ci
++from sglang.test.kernels.muse_spark_wgs import checkpoint_weights
++
++register_cuda_ci(
++    est_time=90, stage="base-b-kernel-benchmark", runner_config="1-gpu-large"
++)
++
++
++@cache_once
++def _weights():
++    return pack_weights(
++        **vars(
++            checkpoint_weights(ScaleFormat.PRMT, seed=1729, device=torch.device("cuda"))
++        )
++    )
++
++
++@marker.parametrize("tokens", [1, 8, 32, 256, 1024])
++@marker.benchmark("backend", ["wgs"])
++def benchmark(tokens: int, backend: str):
++    arch = current_arch().cuda
++    if arch is None or not arch.is_sm(9, 0):
++        return marker.skip("requires SM90")
++
++    packed = _weights()
++    workspace = allocate_workspace(
++        packed.gate_up.device, scale_format=packed.scale_format
++    )
++    x = torch.ones((tokens, HIDDEN), device="cuda", dtype=torch.bfloat16)
++    weights = torch.full((tokens, TOP_K), 0.125, device="cuda")
++    row = torch.arange(tokens, device="cuda", dtype=torch.int32)
++    # At T=1 rotate experts inside the graph. Ten experts per cycle divide
++    # marker's 100 captured calls when no tensors are cloned.
++    batches = []
++    for offset in range(10 if tokens == 1 else 1):
++        ids = torch.full((tokens, TOP_K), -1, device="cuda", dtype=torch.int32)
++        ids[:, 0] = (row + offset) % LOCAL_EXPERTS
++        batches.append(ids)
++    routes = cycle(batches)
++
++    def forward():
++        return muse_spark_wgs(
++            x, next(routes), weights, packed, workspace=workspace, local_start=0
++        )
++
++    return marker.do_bench(
++        forward, graph_clone_args=None, memory_args=(), disable_log_bandwidth=True
++    )
++
++
++if __name__ == "__main__":
++    arch = current_arch().cuda
++    if arch is not None and arch.is_sm(9, 0):
++        jit_wgs_module(ScaleFormat.PRMT)
++    benchmark.run()
+diff --git a/test/registered/kernels/ops/moe/test_muse_spark_wgs.py b/test/registered/kernels/ops/moe/test_muse_spark_wgs.py
+index 30b4aa7284..9a2841f3b8 100644
+--- a/test/registered/kernels/ops/moe/test_muse_spark_wgs.py
++++ b/test/registered/kernels/ops/moe/test_muse_spark_wgs.py
+@@ -1,21 +1,21 @@
+ """SM90a WGS experts against an FP64 checkpoint reference and graph replay."""
+ 
+ import sys
++from functools import partial
+ 
+ import pytest
+ import torch
+ 
+-from sglang.kernels.ops.moe.muse_spark_wgs.packing import (
+-    _gate_up_order,
+-    _unpack_expert,
+-    pack_weights,
+-)
+-from sglang.kernels.ops.moe.muse_spark_wgs.reference import _forward_from_checkpoint
++from sglang.kernels.arch import current_arch
++from sglang.kernels.jit.utils.compile.parallel import parallel_compile
++from sglang.kernels.ops.moe.muse_spark_wgs.packing import ScaleFormat, pack_weights
+ from sglang.kernels.ops.moe.muse_spark_wgs.runner import (
++    CHUNK_TOKENS,
+     HIDDEN,
+     LOCAL_EXPERTS,
+     TOP_K,
+     allocate_workspace,
++    jit_wgs_module,
+ )
+ from sglang.kernels.selector import get_kernel
+ from sglang.test.ci.ci_register import register_cuda_ci
+@@ -23,12 +23,10 @@ from sglang.test.kernels import muse_spark_wgs as st
+ 
+ register_cuda_ci(est_time=360, stage="base-b-kernel-unit", runner_config="1-gpu-large")
+ 
+-SM90 = (
+-    torch.version.hip is None
+-    and torch.cuda.is_available()
+-    and torch.cuda.get_device_capability() == (9, 0)
++arch = current_arch().cuda
++pytestmark = pytest.mark.skipif(
++    arch is None or not arch.is_sm(9, 0), reason="the WGS kernel is sm_90a only"
+ )
+-pytestmark = pytest.mark.skipif(not SM90, reason="the WGS kernel is sm_90a only")
+ 
+ N_GLOBAL, LO = 256, 64
+ WIDTHS = [
+@@ -55,62 +53,56 @@ WIDTHS = [
+ REPLAYS = 200
+ 
+ 
+-@pytest.fixture(scope="module", params=["lut", "prmt", "sc6"])
++@pytest.fixture(scope="module", autouse=True)
++def build_variants():
++    parallel_compile(partial(jit_wgs_module, fmt) for fmt in ScaleFormat)
++
++
++@pytest.fixture(scope="module", params=list(ScaleFormat))
+ def case(request):
+     fmt = request.param
+     dev = torch.device("cuda", torch.cuda.current_device())
+-    gen = torch.Generator(device=dev).manual_seed(17)
+-
+-    def random_bytes(low, high, rows, columns):
+-        return torch.randint(
+-            low,
+-            high,
+-            (LOCAL_EXPERTS, rows, columns),
+-            generator=gen,
+-            dtype=torch.uint8,
+-            device=dev,
+-        )
+-
+-    def scales(rows):
+-        b = random_bytes(0x40 if fmt == "sc6" else 0x38, 0x48, rows, HIDDEN // 16)
+-        if fmt == "lut":
+-            b.view(-1)[::97] = 0x05
+-        return b.view(torch.float8_e4m3fn)
+-
+-    w13, w2 = (
+-        random_bytes(0, 256, 2 * HIDDEN, HIDDEN // 2),
+-        random_bytes(0, 256, HIDDEN, HIDDEN // 2),
+-    )
+-    s13, s2 = scales(2 * HIDDEN), scales(HIDDEN)
+-    gs13 = torch.full((LOCAL_EXPERTS,), 2.0**-9, device=dev)
+-    gs2 = torch.full_like(gs13, 2.0**-9)
+-    norm = torch.full((HIDDEN,), -0.1875, dtype=torch.bfloat16, device=dev)
+-    packed = pack_weights(w13, s13, w2, s2, gs13, gs2, norm)
+-    assert packed.scale_format.value == fmt
+-    workspace = allocate_workspace(dev)
++    raw = st.checkpoint_weights(fmt, seed=17, device=dev)
++    packed = pack_weights(**vars(raw))
++    assert packed.scale_format is fmt
++    workspace = allocate_workspace(dev, scale_format=fmt)
+     op = get_kernel("moe.muse_spark_wgs")
+ 
+-    def forward(x, ids, weights):
+-        return op(x, ids, weights, packed, workspace, LO)
++    def forward(x, ids, weights, *, weights_bank=packed):
++        return op(x, ids, weights, weights_bank, workspace=workspace, local_start=LO)
+ 
+     def raw_expert(expert):
+-        return w13[expert], s13[expert], w2[expert], s2[expert]
++        return (
++            raw.gate_up[expert],
++            raw.gate_up_block_scale[expert],
++            raw.down[expert],
++            raw.down_block_scale[expert],
++        )
+ 
+-    def reference(x, ids, weights):
+-        return _forward_from_checkpoint(
+-            x, ids, weights, gs13, gs2, norm, LO, raw_expert
++    def reference(x, ids, weights, *, down_scale=raw.down_global_scale):
++        return st.forward_from_checkpoint(
++            x,
++            ids,
++            weights,
++            gate_up_scale=raw.gate_up_global_scale,
++            down_scale=down_scale,
++            norm_weight=raw.norm_weight,
++            local_start=LO,
++            expert_weights=raw_expert,
+         )
+ 
+-    yield forward, reference, packed.gate_up
++    yield forward, reference, packed
+ 
+-    for bank, raw, sf, order in (
+-        (packed.gate_up, w13, s13, _gate_up_order(dev)),
+-        (packed.down, w2, s2, torch.arange(HIDDEN, device=dev)),
++    for bank, codes, sf, order in (
++        (packed.gate_up, raw.gate_up, raw.gate_up_block_scale, st.gate_up_order(dev)),
++        (packed.down, raw.down, raw.down_block_scale, torch.arange(HIDDEN, device=dev)),
+     ):
+         for part, raw_part, raw_scale in zip(
+-            bank.view(LOCAL_EXPERTS, -1), raw, sf, strict=True
++            bank.view(LOCAL_EXPERTS, -1), codes, sf, strict=True
+         ):
+-            got_codes, got_scales = _unpack_expert(part, order, fmt == "sc6")
++            got_codes, got_scales = st.unpack_expert(
++                part, order, fmt is ScaleFormat.SC6
++            )
+             assert torch.equal(got_codes, raw_part)
+             assert torch.equal(got_scales, raw_scale.view(torch.uint8))
+ 
+@@ -173,20 +165,24 @@ def test_decode_widths_with_live_local_routes(case, t, k):
+ 
+ 
+ @pytest.mark.parametrize("t", [1, 8, 32, 128, 256, 385, 1024])
+-def test_graph_replays_equal_eager_at_every_checked_replay(case, t):
++def test_graph_replays_equal_eager_on_every_replay(case, t):
+     forward, _, _ = case
+-    x, ids, tw = _batch(t, 7 + t)
+-    first = forward(x, ids, tw)
+-    graph = torch.cuda.CUDAGraph()
+-    with torch.cuda.graph(graph):
+-        out = forward(x, ids, tw)
+-    for i in range(REPLAYS):
+-        graph.replay()
+-        if i % 25 == 0 or i == REPLAYS - 1:
+-            torch.cuda.synchronize()
+-            assert torch.equal(out, first), f"replay {i}"
+-    # Eager launches after the replays still agree (the scratch is left ready).
+-    assert torch.equal(forward(x, ids, tw), first)
++    batch = _batch(t, 7 + t)
++    first = forward(*batch)
++    assert bool(torch.isfinite(first).all())
++    assert st.replay_mismatches(forward, batch, first, replays=REPLAYS) == 0
++    assert torch.equal(forward(*batch), first)
++
++
++def test_replay_gate_detects_corruption_overwritten_by_later_replays():
++    step = torch.zeros((), dtype=torch.int32, device="cuda")
++    want = torch.zeros((), dtype=torch.bfloat16, device="cuda")
++
++    def forward():
++        step.add_(1)
++        return (step == 2).bfloat16()
++
++    assert st.replay_mismatches(forward, (), want, replays=4) == 1
+ 
+ 
+ @pytest.mark.parametrize("t", [1, 4, 8, 32, 128, 385])
+@@ -243,26 +239,74 @@ def test_empty_routes(case, t):
+ 
+ 
+ def test_negative_control_corrupted_bank(case):
+-    forward, reference, bank = case
++    forward, reference, packed = case
+     x, ids, tw = st.isolation_batch(1024, N_GLOBAL, LO, 8024, "cuda")
+     ref = reference(x, ids, tw)
+     bias, excess = st.block_stats(forward(x, ids, tw), ref, blocks=LOCAL_EXPERTS)
+     assert float(bias[0].abs()) < st.MAIN_BLOCK_BOUNDS[0]
+     assert float(excess[0]) < st.MAIN_BLOCK_BOUNDS[1]
+-    part = bank[: 1 << 16]
++    part = packed.gate_up[: 1 << 16]
+     keep = part.clone()
+     try:
+         part.bitwise_xor_(0x11)
+         out = forward(x, ids, tw)
+-        if bool(torch.isfinite(out).all()):
++        with pytest.raises((AssertionError, ValueError), match="bound|nonfinite"):
+             bias, excess = st.block_stats(out, ref, blocks=LOCAL_EXPERTS)
+             assert (
+-                float(excess[0]) >= st.MAIN_BLOCK_BOUNDS[1]
+-                or float(bias[0].abs()) >= st.MAIN_BLOCK_BOUNDS[0]
+-            )
++                float(excess[0]) < st.MAIN_BLOCK_BOUNDS[1]
++                and float(bias[0].abs()) < st.MAIN_BLOCK_BOUNDS[0]
++            ), "corrupted expert exceeds the block bound"
+     finally:
+         part.copy_(keep)
+ 
+ 
++def test_full_chunk_splits_every_expert(case):
++    forward, reference, _ = case
++    batch = _decode_batch(CHUNK_TOKENS, TOP_K, 384)
++    x, ids, tw = batch
++    counts = torch.bincount((ids - LO).flatten(), minlength=LOCAL_EXPERTS)
++    assert bool((counts == 96).all())
++    st.assert_mixed(
++        out=forward(*batch),
++        ref=reference(*batch),
++        ids=ids,
++        tw=tw,
++        lo=LO,
++        n_local=torch.full_like(ids[:, 0], TOP_K),
++    )
++
++
++def test_scale_and_norm_mutations_fail_the_reference_gate(case):
++    forward, reference, packed = case
++    batch = _decode_batch(32, 1, 71)
++    _, ids, tw = batch
++    n_local = torch.ones_like(ids[:, 0])
++    ref = reference(*batch)
++
++    def check(out, expected=ref):
++        st.assert_mixed(out=out, ref=expected, ids=ids, tw=tw, lo=LO, n_local=n_local)
++
++    check(forward(*batch))
++    for mutated in (
++        packed._replace(
++            gate_up_scale=packed.down_scale, down_scale=packed.gate_up_scale
++        ),
++        packed._replace(gate_up_scale=packed.gate_up_scale.roll(16)),
++        packed._replace(norm_weight=torch.zeros_like(packed.norm_weight)),
++    ):
++        with pytest.raises(AssertionError, match="mixed route error"):
++            check(forward(*batch, weights_bank=mutated))
++
++    # At this amplitude RMSNorm epsilon makes down-scale indexing visible.
++    low_down = packed.down_scale * 2.0**-15
++    low_ref = reference(*batch, down_scale=low_down)
++    check(forward(*batch, weights_bank=packed._replace(down_scale=low_down)), low_ref)
++    with pytest.raises(AssertionError, match="mixed route error"):
++        check(
++            forward(*batch, weights_bank=packed._replace(down_scale=low_down.roll(16))),
++            low_ref,
++        )
++
++
+ if __name__ == "__main__":
+     sys.exit(pytest.main([__file__, *sys.argv[1:]]))
+diff --git a/test/registered/kernels/ops/moe/test_muse_spark_wgs_cpu.py b/test/registered/kernels/ops/moe/test_muse_spark_wgs_cpu.py
+index 9702d8f894..ef4c85f743 100644
+--- a/test/registered/kernels/ops/moe/test_muse_spark_wgs_cpu.py
++++ b/test/registered/kernels/ops/moe/test_muse_spark_wgs_cpu.py
+@@ -1,70 +1,85 @@
+-"""CPU checks for lossless NVFP4 packing and the WGS reference."""
++"""CPU checks for lossless NVFP4 packing and the checkpoint oracle."""
+ 
+ import sys
+ 
+ import pytest
+ import torch
+ 
+-from sglang.kernels.ops.moe.muse_spark_wgs.packing import (
+-    ScaleFormat,
+-    WGSWeights,
+-    _scale_format,
+-    _unpack_expert,
+-    _wgs_copy,
+-)
+-from sglang.kernels.ops.moe.muse_spark_wgs.reference import forward_native
+-from sglang.kernels.registry import registry
+-from sglang.kernels.spec import CapabilityRequirement, KernelBackend
++from sglang.kernels.ops.moe.muse_spark_wgs.packing import pack_expert
+ from sglang.test.ci.ci_register import register_cpu_ci
++from sglang.test.kernels import muse_spark_wgs as st
+ 
+ register_cpu_ci(est_time=10, suite="base-a-test-cpu")
+ 
+ 
+-@pytest.mark.parametrize(
+-    ("low", "high", "fmt"),
+-    [(0, 256, ScaleFormat.LUT), (8, 64, ScaleFormat.PRMT), (64, 127, ScaleFormat.SC6)],
+-)
+-def test_pack_and_unpack_all_format_bits(low, high, fmt):
++@pytest.mark.parametrize(("low", "high", "sc6"), [(0, 256, False), (64, 127, True)])
++def test_pack_and_unpack_all_format_bits(low, high, sc6):
+     gen = torch.Generator().manual_seed(49)
+     rows = torch.randperm(256, generator=gen)
+     codes = torch.randint(256, (256, 2048), dtype=torch.uint8, generator=gen)
+     scales = torch.randint(low, high, (256, 256), dtype=torch.uint8, generator=gen)
+-    assert _scale_format(scales.view(torch.float8_e4m3fn)) is fmt
+-    sc6 = fmt is ScaleFormat.SC6
+-    packed = _wgs_copy(codes, scales, rows, sc6)
+-    got_codes, got_scales = _unpack_expert(packed, rows, sc6)
++    scales[0, : high - low] = torch.arange(low, high, dtype=torch.uint8)
++    packed = pack_expert(codes, scales, rows, sc6=sc6)
++    got_codes, got_scales = st.unpack_expert(packed, rows, sc6=sc6)
+     torch.testing.assert_close(got_codes, codes, rtol=0, atol=0)
+     torch.testing.assert_close(got_scales, scales, rtol=0, atol=0)
+ 
+ 
+-def test_native_reference_on_constant_expert():
+-    # A single checkpoint expert, expanded over the expert axis for the
+-    # reference. Each weight is FP4 1.0, with block scale 1.0.
+-    def bank(rows):
+-        code = torch.full((rows, 2048), 0x22, dtype=torch.uint8)
+-        scale = torch.full((rows, 256), 0x38, dtype=torch.uint8)
+-        return _wgs_copy(code, scale, torch.arange(rows)).expand(32, -1)
+-
+-    gs = torch.full((32,), 2.0**-12)
+-    norm = torch.zeros(4096, dtype=torch.bfloat16)
+-    packed = WGSWeights(bank(8192), gs, bank(4096), gs, norm, ScaleFormat.LUT)
+-    x = torch.ones((2, 4096), dtype=torch.bfloat16)
++def test_reference_preserves_asymmetric_rows_and_absent_route():
++    gate_up = torch.zeros((8192, 2048), dtype=torch.uint8)
++    down = torch.zeros((4096, 2048), dtype=torch.uint8)
++    gate_up[[0, 1, 4096, 4097], 0] = torch.tensor([2, 4, 4, 10], dtype=torch.uint8)
++    down[5, 0] = 0x22  # Sum both intermediate columns.
++    down[7, 0] = 0x20  # Read only the second intermediate column.
++    s13 = torch.tensor(1.0).to(torch.float8_e4m3fn).expand(8192, 256)
++    s2 = s13[:4096]
++    x = torch.zeros((2, 4096), dtype=torch.bfloat16)
++    x[:, 0] = 1
+     ids = torch.full((2, 8), -1, dtype=torch.int32)
+     ids[0, 4] = 65
+     weights = torch.full((2, 8), 0.5)
+-    out = forward_native(x, ids, weights, packed, 64)
+-    # Every column in the first row has an equal, positive value before RMS
+-    # normalization. At this magnitude the epsilon cannot change BF16 0.5.
+-    expected = torch.stack((torch.full_like(x[0], 0.5), torch.zeros_like(x[1])))
+-    torch.testing.assert_close(out, expected, rtol=0, atol=0)
++    gs13 = torch.full((32,), 0.75)
++    gs2 = torch.full_like(gs13, 0.1875)
++    norm = torch.zeros_like(x[0])
++    norm[7] = -0.375
++
++    def expert_weights(expert):
++        assert expert == 1
++        return gate_up, s13, down, s2
++
++    def reference(gate_scale, down_scale, norm_weight):
++        return st.forward_from_checkpoint(
++            x,
++            ids,
++            weights,
++            gate_up_scale=gate_scale,
++            down_scale=down_scale,
++            norm_weight=norm_weight,
++            local_start=64,
++            expert_weights=expert_weights,
++        )
++
++    gate = torch.tensor([0.75, 1.5], dtype=torch.float64)
++    up = torch.tensor([1.5, -0.75], dtype=torch.float64)
++    act = (gate.sigmoid() * gate * up).bfloat16().double()
++    accum = torch.stack((act.sum(), act[1])).bfloat16().double()
++    y = (accum * 0.1875).bfloat16().double() * torch.tensor([1.0, 0.625])
++    expected = torch.zeros_like(x)
++    expected[0, [5, 7]] = (0.5 * y / (y.square().sum() / 4096 + 1e-8).sqrt()).bfloat16()
++    torch.testing.assert_close(reference(gs13, gs2, norm), expected, rtol=0, atol=0)
+ 
++    # The same mixed-route gate used by the Hopper tests rejects these defects.
++    n_local = torch.tensor([1, 0])
+ 
+-def test_kernel_spec_is_cuda_sm90_jit():
+-    import sglang.kernels.ops.moe  # noqa: F401
++    def check(out):
++        st.assert_mixed(
++            out=out, ref=expected, ids=ids, tw=weights, lo=64, n_local=n_local
++        )
+ 
+-    (spec,) = (s for s in registry.all_specs() if s.op == "moe.muse_spark_wgs")
+-    assert spec.backend is KernelBackend.JIT
+-    assert spec.capabilities == {CapabilityRequirement.cuda((9, 0), (9, 0))}
++    check(reference(gs13, gs2, norm))
++    for args in ((gs2, gs13, norm), (gs13, gs2, torch.zeros_like(norm))):
++        with pytest.raises(AssertionError, match="mixed route error"):
++            check(reference(*args))
+ 
+ 
+ if __name__ == "__main__":
+-- 
+2.53.0
+

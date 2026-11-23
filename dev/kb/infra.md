@@ -451,3 +451,12 @@ phase A / B consumer loops of c1b's TINY / TINY2 / MID kernels:
 - **Node mode sums to 83.3 µs per replay vs 69.9 µs clean graph replay (+19 %)**: each node is replayed alone (cold L2 with cache-control all, no PDL overlap) plus a fixed overhead. Per kernel vs nsys in-graph: moe 24.5 vs 22.2, pooler 20.5 vs 18.7, qkv 11.7 vs 9.9, o 8.6 vs 7.9, attn 6.0 vs 5.9, bnd2 6.0 vs 5.1, un 6.1 vs 4.8 µs.
 - **`--graph-profiling graph` WORKS on our PDL graphs** (and so does the `--nvtx --nvtx-include "range/"` variant): one workload result per graph, 1 pass, in-context counters, e.g. the whole T1 layer reads 163.7 MB from DRAM cold (node-mode sum 156.3 MB). **Its duration is NOT timing:** 218-450 µs vs 69.9 µs. Use it for whole-layer counters only. Per-kernel in-context behaviour comes from nsys `--gpu-metrics-devices` and in-graph stamps, not ncu.
 - c7_sum.py printed no rows for the graph modes (column parse); the raw values are in graph_*.csv.
+
+## Equal-work comparison of judge checks (Opus SOW lane, 2026-11-02; MEASURED method)
+- Every judge job draws its own case seeds, so per-shape MEDIANS across jobs compare different routings. Within one job, bs8 MoE runs ranged 52-98 us.
+- Inside one job, our per-run time tracks SGLang's paired per-run time at r = 0.985-0.996. So regress ours on SGLang's per run (from the job's profile JSON `runs_ns`) and compare files at EQUAL WORK. The residual is 1-2 us.
+- Sanity check: identical WGS code in two jobs agrees within 0.5 us at bs16.
+- Use this for any A/B from judge checks, instead of comparing medians or one-check speedups. The single-check decode speedup swings about +-1 % with identical code.
+- Example (decode v1s, equal work): p3_sow2 121.5, C1 120.2, C2 127.9, PT 118.7 us. So C2 is a real regression and PT a real gain of about 1.1-1.5 us. Neither shows clearly in the headline speedup.
+- Code and notes: problems/moe_w4a16/smallt_onelayout_20261102/NOTES.md (equal-work regression section).
+- CAVEAT (T3, 11-03, decode): with the decode-aware copy dev/tools/equal_work_regress_any.py, shapes with IDENTICAL code moved 3-5.5 us between two decode jobs (beyond +-2se). So for decode, treat |delta| < ~5 us as noise. MoE-board fits are tighter (identical code within 0.05-0.4 us at bs16-256).

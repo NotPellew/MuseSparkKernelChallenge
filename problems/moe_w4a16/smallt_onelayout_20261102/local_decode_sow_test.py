@@ -28,7 +28,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 DEC = os.path.join(REPO, "problems", "decode_layer", "pubbase_20261102")
 FILES = {"trx": ("trx/cand_trx_p2_sow.py", False), "keell": ("keell/cand_keell_p3_sow.py", True),
          "trx_le3": ("trx/cand_trx_p2_sowle3.py", False), "keell_le3": ("keell/cand_keell_p3_sowle3.py", True),
-         "keell_sow2": ("keell/cand_keell_p3_sow2.py", True), "keell_sow3": ("keell/cand_keell_p3_sow3.py", True), "keell_sow4b": ("keell/cand_keell_p3_sow4b.py", True)}
+         "keell_sow2": ("keell/cand_keell_p3_sow2.py", True), "keell_sow3": ("keell/cand_keell_p3_sow3.py", True), "keell_sow4b": ("keell/cand_keell_p3_sow4b.py", True), "keell_sow6": ("keell/cand_keell_p3_sow6.py", True)}
 
 
 def load(path, name):
@@ -77,7 +77,7 @@ def main():
         rel, sc6 = FILES[key]
         path = os.path.join(DEC, rel)
         mod = load(path, f"dropin_{key}")
-        wd = decode_weights({"trx": 21, "keell": 22, "trx_le3": 23, "keell_le3": 24, "keell_sow2": 25, "keell_sow3": 26}[key])
+        wd = decode_weights({"trx": 21, "keell": 22, "trx_le3": 23, "keell_le3": 24, "keell_sow2": 25, "keell_sow3": 26, "keell_sow4b": 27, "keell_sow6": 28}[key])
         st = {"ma_ok": True, "ma_sc6": sc6,
               "ma_sfx": ("-DOKC_PRMTSC=1",) + (("-DOKC_SC6W=1",) if sc6 else ())}
         mod._ma_prepare(wd, st)  # the file's own packer (one WGS bank)

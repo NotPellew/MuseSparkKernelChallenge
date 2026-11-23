@@ -1,0 +1,3 @@
+# BF16 I1 minimum test-first entry
+
+Actual small packet i1_testfirst_v1 sealed d7f1a88b/SHA5cbb21fd...;600s full cap, build240/warm90/contact120,2warm+6contact checks.8CPU controls and actual inspection-only CLI PASS. No local compiler/GPU. Existing Sol independent kernel/plan review clean; new thin entry needs one independent intake check. Root action request has exact command/pins/caps. Do not wait for second full review/fullidea suite or preexisting GPU evidence; actual build/graph/numerics are first-contact unknowns. Root controls deadline/container teardown; none duplicated. Read I1_TESTFIRST_ENTRY_REVIEW_REQUEST_20261031.md.

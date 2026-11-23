@@ -1,34 +1,31 @@
 {
   "schema": 1,
-  "updated_at_utc": "2026-10-31 19:54:45 UTC",
+  "updated_at_utc": "2026-11-02T09:14:52.658421+00:00",
   "global_limit": 2,
   "evidence_scope": "Conservative team ledger, not live provider-session probing",
   "known_other_active_team_kimi": 0,
-  "worst_case_occupied_or_reserved": 2,
+  "worst_case_occupied_or_reserved": 0,
   "slots": [
     {
       "slot": 1,
-      "state": "CANCEL_REQUESTED_TERMINAL_UNCONFIRMED_COUNT_AS_OCCUPIED",
-      "owner": "root historical rnx4 review",
-      "task_id": "node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A60c66f1b-c67f-4207-aac6-9fc57869e8da",
-      "source": "T3_TASKS historical CANCEL REQUESTED / DEFERRED14:48CET",
-      "release_rule": "Only actual terminal receipt may free this slot; no polling implied"
+      "state": "FREE",
+      "owner": null,
+      "purpose": null,
+      "release_rule": "Actual terminal only; reserve atomically"
     },
     {
-      "state": "CANCEL_REQUESTED_TERMINAL_UNCONFIRMED_COUNT_AS_OCCUPIED",
-      "owner": "BF16 later reservation revoked",
-      "task_id": "node:delegated-task:command%3Amcp%3A41b946ed-6149-43b1-8cab-1a3f3a099513%3Adelegate-task%3Abf16-tiny-o-v2-kimicli-source-review-20261031-v1",
-      "target_manifest_md5": "a88b5b4597221836d0a2fd8405d9173e",
-      "release_rule": "BF16 parent must task_cancel and preserve partials; count occupied until actual terminal",
-      "receipt": "bf16/cancellation_capacity_20261031_v1/task_cancel_receipt.json",
-      "slot": 2
+      "slot": 2,
+      "state": "FREE",
+      "owner": null,
+      "purpose": null,
+      "release_rule": "Actual terminal only; user STOP prevents new work"
     }
   ],
   "no_third_session": true,
-  "root_rnx6_review_not_reserved_kimi": true,
-  "over_limit_correction": "Decode review completed on actual terminal delivery. Historical root cancellation and BF16 cancellation remain occupied pending terminal; no new Kimi launches.",
+  "root_rnx6_review_not_reserved_kimi": false,
+  "over_limit_correction": "Known team occupancy1/2: R-a slot1 preserved; slot2 actualterminal archived/released byroot. Reserve explicitly before reuse.",
   "excess_claims": [],
-  "new_kimi_launches_blocked": true,
+  "new_kimi_launches_blocked": false,
   "released": [
     {
       "slot": 2,
@@ -45,6 +42,1057 @@
       "release_rule": "Actual terminal receipt only",
       "report": "decode/x2_correctness_v1_review_kimi.md",
       "report_md5": "ffd372b17794204f7139a90d8f321584"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_INTERRUPTED_CONFIRMED_BY_HISTORICAL_THREAD_READ",
+      "owner": "root historical rnx4 review",
+      "task_id": "node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3A60c66f1b-c67f-4207-aac6-9fc57869e8da",
+      "source": "T3_TASKS historical CANCEL REQUESTED / DEFERRED14:48CET",
+      "release_rule": "Only actual terminal receipt may free this slot; no polling implied",
+      "completed_at": "2026-10-31T13:46:37.753Z",
+      "active_run_id": null,
+      "observed_at_utc": "2026-10-31 19:59:30 UTC"
+    },
+    {
+      "state": "TERMINAL_INTERRUPTED",
+      "owner": "BF16 later reservation revoked",
+      "task_id": "node:delegated-task:command%3Amcp%3A41b946ed-6149-43b1-8cab-1a3f3a099513%3Adelegate-task%3Abf16-tiny-o-v2-kimicli-source-review-20261031-v1",
+      "target_manifest_md5": "a88b5b4597221836d0a2fd8405d9173e",
+      "release_rule": "BF16 parent must task_cancel and preserve partials; count occupied until actual terminal",
+      "receipt": "bf16/cancellation_capacity_20261031_v1/task_cancel_receipt.json",
+      "slot": 2,
+      "completed_at": "2026-10-31T19:33:03.234Z",
+      "active_run_id": null,
+      "terminal_receipt": "bf16/reconciliation_20261031_v1/revoked_Kimi_review.json"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "BF16 prepared_v2 NEW blind exact-source review",
+      "task_id": "node:delegated-task:command%3Amcp%3A41b946ed-6149-43b1-8cab-1a3f3a099513%3Adelegate-task%3Abf16-tiny-o-v2-kimicli-source-review-20261031-v2",
+      "link": "<t3-thread://v2/e7d8d10c-3f81-4a42-9700-12b30e5d3299/thread:delegated-task:command%3Amcp%3A41b946ed-6149-43b1-8cab-1a3f3a099513%3Adelegate-task%3Abf16-tiny-o-v2-kimicli-source-review-20261031-v2>",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "receipt": "bf16/KIMI_PREPARED_V2_NEW_V2_LAUNCH_20261031.json",
+      "target_manifest_md5": "a88b5b4597221836d0a2fd8405d9173e",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "completed_at": "2026-10-31T20:26:32.700Z",
+      "active_run_id": null,
+      "terminal_receipt": "bf16/KIMI_PREPARED_V2_V2_TERMINAL_20261031.json"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "root fresh rnx6 warm/cold v6 review",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "task_id": "node:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Arnx6-v6-kimi-focused-63f090-20261031-v1",
+      "target_manifests": [
+        "63f090ec396bf0b1f8846ec827421ef2",
+        "8497280152721648aa2c56e0dc8ead28"
+      ],
+      "brief": "dev/research/root_review_requests_20261031/rnx6_v6_kimi_review_brief.md",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "link": "<t3-thread://v2/e7d8d10c-3f81-4a42-9700-12b30e5d3299/thread:delegated-task:command%3Amcp%3A5d436a17-4e5f-4129-a959-cc64b000fd09%3Adelegate-task%3Arnx6-v6-kimi-focused-63f090-20261031-v1>",
+      "receipt": "dev/research/root_review_requests_20261031/rnx6_v6_kimi_launch.json",
+      "report": "dev/research/problem_owners_2026-10-31/decode/rnx6w_j1b_j3_v6_review_kimi.md",
+      "report_md5": "6920bd7a229cc5cbb11639a96ac34add",
+      "terminal_source": "actual delegated completion message"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW exact delta review RPLACE v3 / SMALLT v3 / X2 attribution v5",
+      "target_manifest_md5": [
+        "f5de949d",
+        "c4384c52",
+        "24e2defd"
+      ],
+      "pin_note": "Abbreviations from owner request; owner must bind full live reviewed seals before dispatch",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "scope": "decode NEW exact delta review rplace_first_contact_v3 f5de949d03b57957a4f4a8ce0646b991 / smallt_first_contact_v3 c4384c527195308105bbe0b9e6aa02a8 / x2_attribution_v5 24e2defd30af8a9b6d19b3cd90066e51",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3A9b4a6e89-dcfb-4ae8-aae1-8288c2ad878b",
+      "launched_at_utc": "2026-11-01 06:50:47 UTC",
+      "report": "decode/delta_review_v3v5_kimi.md",
+      "report_md5": "88a41d46ae1e5392934f1bbf898d0b0d",
+      "terminal_at_utc": "2026-11-01T09:07:16.057022+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW P0 timeline v3 exact packet review",
+      "target_manifest_md5": "65de9098",
+      "pin_note": "Abbreviation from owner request; owner must bind full seal before dispatch",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "scope": "decode NEW review p0_timeline_v3 65de9098c4b6eedfb7d3a91b02226591",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3Ab807a26e-e806-4ce0-81f2-fecbd85a513b",
+      "launched_at_utc": "2026-11-01 06:50:47 UTC",
+      "report": "decode/p0_v3_review_kimi.md",
+      "report_md5": "5b19fb7aedfd9050cb0f8067c78bfc29",
+      "terminal_at_utc": "2026-11-01T09:07:16.057022+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW exact delta review X2 attribution v6",
+      "target_manifest_md5": "eb38aa73e9f5067e17785a2742a930e3",
+      "predecessor_md5": "24e2defd30af8a9b6d19b3cd90066e51",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3Aa8bb467a-6402-46d7-adbc-a4015b1be001",
+      "launched_at_utc": "2026-11-01T09:17:04.697741+00:00",
+      "report": "decode/x2_v6_review_kimi.md",
+      "reservation_basis": "root allocation dev/research/root_review_requests_20261101/kimi_decode_allocation_20261101T0649Z.json (both slots reserved to decode; reservation_owner_may_consume)",
+      "report_md5": "496faa0fcda0ce3d18db754bed103fc8",
+      "terminal_at_utc": "2026-11-01T09:40:16.221443+00:00",
+      "terminal_source": "actual delegated completion message"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW exact delta review P0 timeline v4",
+      "target_manifest_md5": "bdbf5bfb8cdafb2692091fb5614b2274",
+      "predecessor_md5": "65de9098c4b6eedfb7d3a91b02226591",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3Ae484c172-c10a-4ee0-9b60-ea463eeef6e4",
+      "launched_at_utc": "2026-11-01T09:21:17.566621+00:00",
+      "report": "decode/p0_v4_review_kimi.md",
+      "reservation_basis": "root allocation dev/research/root_review_requests_20261101/kimi_decode_allocation_20261101T0649Z.json",
+      "report_md5": "4b9ad80c7f491b3e898ac8acfe47f7bf",
+      "terminal_at_utc": "2026-11-01T09:45:45.671039+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "NEEDS FIX (2 BLOCKER, 1 SHOULD-FIX)"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW exact delta review SMALLT first contact v4",
+      "target_manifest_md5": "0b013a73fe48c6593885f5faefff25e3",
+      "predecessor_md5": "c4384c527195308105bbe0b9e6aa02a8",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3A76d10b00-d637-4834-9c72-d5fb2a55cd56",
+      "launched_at_utc": "2026-11-01T09:48:37.794873+00:00",
+      "report": "decode/smallt_v4_review_kimi.md",
+      "reservation_basis": "root allocation dev/research/root_review_requests_20261101/kimi_decode_allocation_20261101T0649Z.json",
+      "report_md5": "81a84fd186c31d7351ef0a9273b77223",
+      "terminal_at_utc": "2026-11-01T10:11:52.747860+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "NEEDS FIX (2 BLOCKER, 1 SHOULD-FIX)",
+      "root_released_at_utc": "2026-11-01T10:34:23.660237+00:00",
+      "release_basis": "Actual owner terminal delivery10:33UTC and exact report MD5 reassertion"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW independent review R-a/RINT v1 (E2)",
+      "target_manifest_md5": "cc1ff8b927b0fd9672adf9a142725008",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3A4e290dd3-6b9a-461e-81b9-484f1c53b3ea",
+      "launched_at_utc": "2026-11-01T09:40:56.829191+00:00",
+      "report": "decode/ra_rint_v1_review_kimi.md",
+      "reservation_basis": "root allocation dev/research/root_review_requests_20261101/kimi_decode_allocation_20261101T0649Z.json",
+      "report_md5": "97ec69b3442a6d29b00da47620f72058",
+      "terminal_at_utc": "2026-11-01T10:34:22.563670+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "READY FOR COMPILE GATE x2, 0 BLOCKER, 2 SHOULD-FIX"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW exact delta review SMALLT first contact v5",
+      "target_manifest_md5": "938db8ef934b34e1c8d28f977272cc57",
+      "predecessor_md5": "0b013a73fe48c6593885f5faefff25e3",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3A39130fad-3375-4eb7-a82c-d9436ffad640",
+      "launched_at_utc": "2026-11-01T10:36Z (approx; recorded 2026-11-01T10:37:42.890343+00:00)",
+      "report": "decode/smallt_v5_review_kimi.md",
+      "reservation_basis": "decode's preserved slot-1 reservation (root allocation kimi_decode_allocation_20261101T0649Z.json)",
+      "process_note": "Owner launched this before reading root's 10:34:23Z ledger update that released slot 2; recorded in decode's own reserved slot 1 instead. Slot 2 untouched (FREE). Global occupancy 1/2.",
+      "report_md5": "cc9019ae0002581dce0fb474eabc288f",
+      "terminal_at_utc": "2026-11-01T11:06:02.271289+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "NEEDS FIX (2 BLOCKER, 1 SHOULD-FIX)"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW independent review bf16b_v1 (SGLang-compliant boundaries)",
+      "target_manifest_md5": "cefa7375ee88e74e52c04c8834b03731",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T11:07:06.318864+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3A76b540ac-0689-4a86-a552-6bd97293c17f",
+      "launched_at_utc": "2026-11-01T11:07:41.390182+00:00",
+      "report": "decode/bf16b_v1_review_kimi.md",
+      "report_md5": "60a5adaad0fe580d99a6b87707de79cf",
+      "terminal_at_utc": "2026-11-01T11:27:39.681069+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "READY FOR H200 PREP"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW independent review R-a/RINT v2 (v2a, v2b, DEADSEL2)",
+      "target_manifest_md5": "907cc96e0177bdba51e311f1d5e3e30c",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T11:28:12.950294+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A748c0a98-2f96-4d52-a8bb-05bb1f008457%3Adelegate-task%3A0992909e-7e7c-4356-8d73-679025c7d349",
+      "launched_at_utc": "2026-11-01T11:28:48.670635+00:00",
+      "report": "decode/ra_rint_v2_review_kimi.md",
+      "report_md5": "8b45d9343a250a2389595be9a5714ec2",
+      "terminal_at_utc": "2026-11-01T12:03:45.882190+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "READY x3, 0 BLOCKER, 0 SHOULD-FIX"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW independent review R-a/RINT v3 (v3a, v3b, DEADSEL2)",
+      "target_manifest_md5": "054730efe4c9710a5c113dbe180a4a26",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T12:25:17.166583+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A80230d89-dfcc-4e18-9d96-fd30a4f8b49f%3Adelegate-task%3Ad934a727-2692-407c-a688-efe4b722a928",
+      "launched_at_utc": "2026-11-01T12:26:16.799616+00:00",
+      "report": "decode/ra_rint_v3_review_kimi.md",
+      "report_md5": "e9595b91ab6fede402a74c86e00652d4",
+      "terminal_at_utc": "2026-11-01T13:03:55.025462+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "v3a READY (first-H200 spill check mandatory), v3b NEEDS FIX (owner instruction-growth acceptance record), DEADSEL2 READY"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW independent review bf16b_first_contact_v4",
+      "target_manifest_md5": "e22ef64a5a739db11a1414982ddd352c",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T13:07:33.852474+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A80230d89-dfcc-4e18-9d96-fd30a4f8b49f%3Adelegate-task%3A703f33b2-746b-4406-9799-21f5ce84e93f",
+      "launched_at_utc": "2026-11-01T13:08:13.623492+00:00",
+      "report": "decode/bf16b_fc_v4_review_kimi.md",
+      "report_md5": "6cba50e7f4b407e43db20a71b4e4fa63",
+      "terminal_at_utc": "2026-11-01T13:40:06.901962+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "NEEDS FIX, 0 BLOCKER, 3 SHOULD-FIX",
+      "unplanned_runs": [
+        {
+          "noted_utc": "2026-11-01T13:41:43.588008+00:00",
+          "node": "node:delegated-task:7ccd4cd4-25ef-4bb5-a163-dd5336a675fb",
+          "childRun": "\u2026703f33b2\u2026 thread ordinal 2",
+          "status": "interrupted (terminal)",
+          "origin": "NOT started by the decode owner (no message sent to the finished K9 thread); cause unknown",
+          "report_check": "K9 report md5 still 6cba50e7\u2026 after this run"
+        }
+      ]
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "NEW independent review bf16b_qk_v1 (PRIORITY 1, second required vendor)",
+      "target_manifest_md5": "5bee541c485e80e50cc203e5d14fc2a5",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T13:49:13.450481+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A80230d89-dfcc-4e18-9d96-fd30a4f8b49f%3Adelegate-task%3Aad31b523-5109-4442-a4f5-6b0533692a09",
+      "launched_at_utc": "2026-11-01T13:49:52.808362+00:00",
+      "report": "decode/bf16b_qk_v1_review_kimi.md",
+      "report_md5": "bdd4741ee6e9dd6227565cf9a304d424",
+      "terminal_at_utc": "2026-11-01T14:23:14.140591+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "READY FOR H200 FIRST-CONTACT PREP, 0 BLOCKER, 1 SHOULD-FIX"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "SINGLE blocker-gated review R-a/RINT probe v3",
+      "target_manifest_md5": "39aead4cac90e48d82b8589904988c02",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T14:25:58.495011+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A80230d89-dfcc-4e18-9d96-fd30a4f8b49f%3Adelegate-task%3Abe159bc5-40c0-439f-ae16-e7c259cdef63",
+      "launched_at_utc": "2026-11-01T14:26:35.401203+00:00",
+      "report": "decode/ra_rint_probe_v3_review_kimi.md",
+      "report_md5": "75590eab9d5721ad7d26006ce77067da",
+      "terminal_at_utc": "2026-11-01T14:45:46.125788+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "READY"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "required #2 review bf16b_qk_v2 (PRIORITY 1)",
+      "target_manifest_md5": "812a4b4100e2acb224bfb1f9b8a0d9ca",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T14:46:09.787358+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A80230d89-dfcc-4e18-9d96-fd30a4f8b49f%3Adelegate-task%3A60d7579a-17f2-46d3-b50d-eaf1021de58e",
+      "launched_at_utc": "2026-11-01T14:46:44.861266+00:00",
+      "report": "decode/bf16b_qk_v2_review_kimi.md",
+      "report_md5": "7ad2644b7620f6823b4a50b263452d89",
+      "terminal_at_utc": "2026-11-01T15:12:15.244645+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "NEEDS FIX (B1 MoE build failure aborts prepare; S1 unbounded trace; S2 NaN inverse)"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "required delta review bf16b_qk_v3 (PRIORITY 1)",
+      "target_manifest_md5": "0c859c2367d49b14b825a01db820935a",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T15:39:31.050332+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A80230d89-dfcc-4e18-9d96-fd30a4f8b49f%3Adelegate-task%3Ad43861d9-18ca-440b-8ab5-0fcca650b763",
+      "launched_at_utc": "2026-11-01T15:39:5xZ (bookkeeping corrected 2026-11-01T16:44:19.430862+00:00; launch was not moved to RUNNING at the time)",
+      "report": "decode/bf16b_qk_v3_review_kimi.md",
+      "report_md5": "3ea80ab85c9b9cff4cb764987df19e20",
+      "terminal_at_utc": "2026-11-01T16:44:19.430862+00:00",
+      "terminal_source": "actual delegated completion message",
+      "verdict": "READY"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "SINGLE focused test-delta review bf16b_first_contact_v6",
+      "target_manifest_md5": "2a42cd71f91bf8903062f4375aa5b139",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T16:44:55.917326+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation",
+      "taskId": "node:delegated-task:command%3Amcp%3A2354e6d4-8826-47d8-a603-65e220e71ede%3Adelegate-task%3A9a71895a-728b-4502-8711-17fdc1b5229e",
+      "launched_at_utc": "2026-11-01T16:45:43.821071+00:00",
+      "report": "decode/bf16b_fc_v6_review_kimi.md",
+      "terminal_at_utc": "2026-11-01T17:15:04.622528+00:00",
+      "terminal_source": "actual delegated completion message",
+      "report_md5": "a8d951ecaa725dd477cccc233a21577e",
+      "verdict": "READY (0 BLOCKER)"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "PRIMARY single focused review ra_rint_probe_v4 (exact parsing/persistence scope; DeepSeek D-PV4 retained as EXTRA only)",
+      "target_manifest_md5": "7515a2f70efafcd68a659df8d600aff6",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T17:01:42.319369+00:00",
+      "reservation_basis": "explicit ROOT reviewer assignment 2026-11-01 ~17:01Z (root narrow policy correction: DeepSeek never sole; use Kimi slot2 if free after re-reading ledger)",
+      "taskId": "node:delegated-task:command%3Amcp%3A2354e6d4-8826-47d8-a603-65e220e71ede%3Adelegate-task%3Ad76d1061-3ac5-4b84-a676-5741ff3efb95",
+      "launched_at_utc": "2026-11-01T17:02:17.192809+00:00",
+      "report": "decode/ra_rint_probe_v4_review_kimi.md",
+      "terminal_at_utc": "2026-11-01T17:21:13.895912+00:00",
+      "terminal_source": "actual delegated completion message",
+      "report_md5": "06f33bbba443042a7a2638987bb23dfb",
+      "verdict": "READY (0 BLOCKER)"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "PRIMARY single focused review bf16b_qk_first_contact_v2 (PRIORITY 1)",
+      "target_manifest_md5": "ca24294f1544dda20638ba79aa01f508",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T17:15:04.622528+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation (re-read ledger at reserve time; slot2 = decode K15)",
+      "taskId": "node:delegated-task:command%3Amcp%3A2354e6d4-8826-47d8-a603-65e220e71ede%3Adelegate-task%3A4b068820-c0f6-4c3e-94d0-c811f9034126",
+      "launched_at_utc": "2026-11-01T17:15:39.448559+00:00",
+      "report": "decode/bf16b_qk_fc_v2_review_kimi.md",
+      "terminal_at_utc": "2026-11-01T17:42:21.711066+00:00",
+      "terminal_source": "actual delegated completion message",
+      "report_md5": "4fb4a75cc328995b066914c3b94dcf59",
+      "verdict": "READY (0 BLOCKER) - but missed owner-verified certain-INVALID register equality found by DeepSeek extra; v2 superseded by v3"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "PRIMARY focused delta review bf16b_qk_first_contact_v3 (PRIORITY 1)",
+      "target_manifest_md5": "a2991ab0c825e778b1dd582bb5dc5e6e",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T17:42:21.711066+00:00",
+      "reservation_basis": "decode's preserved slot-1 reservation (ledger re-read at reserve time)",
+      "taskId": "node:delegated-task:command%3Amcp%3A2354e6d4-8826-47d8-a603-65e220e71ede%3Adelegate-task%3A5b114c77-6da0-43fd-8d23-27a9d490301b",
+      "launched_at_utc": "2026-11-01T17:42:56.425929+00:00",
+      "report": "decode/bf16b_qk_fc_v3_review_kimi.md",
+      "terminal_at_utc": "2026-11-01T18:14:20.983218+00:00",
+      "terminal_source": "actual delegated completion message",
+      "report_md5": "832a8734b7cd7544ca09101d615a75d0",
+      "verdict": "READY (0 BLOCKER)"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "PRIMARY focused review decode_speed_ab_v1 (lean speed window)",
+      "target_manifest_md5": "21eb3ae16dbe57e7f632fbde3ef5f722",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "release_rule": "Actual terminal receipt or explicit unused reservation revocation; no polling",
+      "reserved_at_utc": "2026-11-01T19:04:44.717838+00:00",
+      "reservation_basis": "decode preserved slot-1; atomic self-reserve per ROOT protocol v2",
+      "taskId": "node:delegated-task:command%3Amcp%3Ae3ec7629-7767-4604-b830-c36956e96d02%3Adelegate-task%3Ae721b467-511b-44b9-9c0c-f9209153ce31",
+      "launched_at_utc": "2026-11-01T19:05:45.224450+00:00",
+      "report": "decode/decode_speed_ab_v1_review_kimi.md",
+      "report_md5": "cdb0ab14858af362c124abe186abf171",
+      "verdict": "NEEDS_FIX_TWO_ARMS_MISSING_ra_check",
+      "terminal_receipt": "actual user completion + task_status completed",
+      "owner_collected_at_utc": "2026-11-01T19:30:38.611356+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "PRIMARY exact delta review decode_speed_ab_v2",
+      "target_manifest_md5": "8edd6dbfcba5458d1193d2c866acb244",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "reserved_at_utc": "2026-11-01T19:30:38.611356+00:00",
+      "release_rule": "actual terminal or unused reservation revocation; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3Abf10ba4d-7f22-46e5-9561-8f884495a8f0%3Adelegate-task%3Adecode-speed-ab-v2-kimi-delta-8edd6dbf-20261101",
+      "launched_at_utc": "2026-11-01T19:31:36.711400+00:00",
+      "report": "decode/decode_speed_ab_v2_review_kimi.md",
+      "report_md5": "851ba74af4c9eecf4eba489a2d689cd8",
+      "verdict": "PASS_FOR_BOUNDED_H200_TEST",
+      "terminal_receipt": "actual completion + task_status completed",
+      "released_utc": "2026-11-01T19:48:15.546523+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "root",
+      "purpose": "exclusive H200 operations",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T20:41:38.431322+00:00",
+      "authorization": "User: Use an available non-cooling alternative",
+      "threadId": "thread:delegated-task:command%3Amcp%3A092e316b-f35c-4074-95bb-a9a028e349db%3Adelegate-task%3Aprefill-v2-attention-control-v2-ops-20261101T1612Z-v1",
+      "launch_observed_at_utc": "2026-11-01T20:42:28.176086+00:00",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3Anoncooling-kimi-own-price-start-20261101T2043Z",
+      "terminal_at_utc": "2026-11-01T21:05:10.367Z",
+      "terminal_source": "Actual completed thread run and final report read on user status request",
+      "report": "h200/results/qkv3_d32_prefillv2_kimi_20261101T2050Z_control/REPORT.md"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "root",
+      "purpose": "bounded exact TEAM prefill release intake",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T20:41:38.431322+00:00",
+      "authorization": "User: Use an available non-cooling alternative",
+      "threadId": "thread:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3Aprefill-exact-team-root-intake-kimi-20261101T2042Z",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3Aprefill-exact-team-root-intake-kimi-20261101T2042Z",
+      "launch_observed_at_utc": "2026-11-01T20:42:28.176072+00:00",
+      "terminal_source": "Actual delegated completion delivered to ROOT",
+      "released_utc": "2026-11-01T21:09:36.674771+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "root",
+      "purpose": "Publish exact ROOT next-window QK D32 TEAM I4 release",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T21:09:36.674771+00:00",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3Apublish-qk-d32-team-i4-root-authorized-20261101T2110Z",
+      "threadId": "thread:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3Aprefill-exact-team-root-intake-kimi-20261101T2042Z",
+      "terminal_source": "Actual ROOT_READY publication completion delivered",
+      "released_utc": "2026-11-01T21:24:36.664790+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "root",
+      "purpose": "T0-min v4 bounded future release intake",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T21:24:36.664790+00:00",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3At0-min-v4-future-exact-intake-20261101T2120Z",
+      "threadId": "thread:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3Aprefill-exact-team-root-intake-kimi-20261101T2042Z",
+      "terminal_source": "Actual SOURCE_BLOCKED completion delivered",
+      "released_utc": "2026-11-01T21:36:47.559970+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "root",
+      "purpose": "Price-FIRST current four-job H200 follow-up",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T21:25:10.456741+00:00",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3Aprice-first-new-four-ready-followup-20261101T2120Z",
+      "threadId": "thread:delegated-task:command%3Amcp%3A092e316b-f35c-4074-95bb-a9a028e349db%3Adelegate-task%3Aprefill-v2-attention-control-v2-ops-20261101T1612Z-v1",
+      "terminal_source": "Actual one-start setup-failure completion delivered",
+      "released_utc": "2026-11-01T21:45:52.794568+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_NO_IMPLEMENTATION",
+      "owner": "root",
+      "purpose": "Build minimal T0 whole-run stock launch binding",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T21:36:47.559970+00:00",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3At0-whole-run-minimal-binding-build-20261101T2140Z",
+      "threadId": "thread:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3Aprefill-exact-team-root-intake-kimi-20261101T2042Z",
+      "terminal_source": "Actual completion delivered acknowledgement only; output directory absent",
+      "released_utc": "2026-11-01T21:48:31.138596+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_NO_ASSISTANT_RESULT_NO_ARTIFACTS",
+      "owner": "root",
+      "purpose": "Resume unfinished T0 minimal launch binding implementation",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T21:48:31.138596+00:00",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "threadId": "thread:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3Aprefill-exact-team-root-intake-kimi-20261101T2042Z",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3Afinish-unimplemented-t0-binding-no-ack-20261101T2155Z",
+      "terminal_source": "Actual delegated completion plus completed run read, no active run",
+      "terminal_at_utc": "2026-11-01T21:49:03.826Z",
+      "released_utc": "2026-11-01T21:53:23.257295+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED_BLOCKERS",
+      "owner": "root",
+      "purpose": "ONE independent T0 whole-run binding source review",
+      "release_rule": "Actual terminal confirmation only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T22:06:43.459804+00:00",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3At0-whole-run-binding-v1-kimi-focused-review-20261101",
+      "threadId": "thread:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3At0-whole-run-binding-v1-kimi-focused-review-20261101",
+      "terminal_source": "Actual independent review completion delivered",
+      "report_sha256": "b7efdce11ab71a2813f05fba222adf0c0e72768affe36b8a7b502553810a8ece"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED_METADATA_BLOCKER",
+      "owner": "root",
+      "purpose": "ONE focused independent T0 v2 blocker closure recheck",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T22:26:09.420758+00:00",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3At0-whole-run-v2-kimi-focused-blocker-recheck-20261101",
+      "threadId": "thread:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3At0-whole-run-v2-kimi-focused-blocker-recheck-20261101",
+      "terminal_source": "Actual v2 review completion delivered"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED_PASS",
+      "owner": "root",
+      "purpose": "ONE metadata-only T0 stock relative-out recheck",
+      "release_rule": "Actual terminal only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T22:44:55.137178+00:00",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3At0-v3-stock-relative-out-kimi-metadata-recheck-20261101",
+      "threadId": "thread:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Adelegate-task%3At0-v3-stock-relative-out-kimi-metadata-recheck-20261101",
+      "terminal_source": "Actual v3 independent completion delivered",
+      "report": "dev/research/root_review_requests_20261101/t0_stock_job_v3_review_kimi_20261101/REPORT.md"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_FOUR_ATTEMPTED",
+      "owner": "root",
+      "purpose": "2238 once exclusive H200 price/start operational follow-up",
+      "release_rule": "Actual terminal confirmation only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-01T22:39:00.995321+00:00",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3Aconsume-2238-once-four-ready-real-tests-20261101",
+      "threadId": "thread:delegated-task:command%3Amcp%3A092e316b-f35c-4074-95bb-a9a028e349db%3Adelegate-task%3Aprefill-v2-attention-control-v2-ops-20261101T1612Z-v1",
+      "continuity_note": "Actual delivery was STEERED into the same consume-2238 operational task, not a new queued task. Same slot remains occupied until its actual terminal confirmation.",
+      "last_substantive_steer": "Complete freeze producer/consumer contract repair; current offline error consumed zero VM starts; proceed under standing controls.",
+      "terminal_source": "Actual completed operator result delivered and API STOPPED closure report",
+      "released_utc": "2026-11-01T23:37:41.901791+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "ONE primary QK0867 physical entry/staging closure review",
+      "entry_seal_sha256": "819a583cf9866a9c10c0b9f79105a78782b91ca8f744d15bf9d1ea88776e7a2c",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max",
+        "mode": "yolo"
+      },
+      "reserved_at_utc": "2026-11-02T00:07:39.045005+00:00",
+      "release_rule": "Actual terminal only; root slot1 operator unchanged",
+      "taskId": "node:delegated-task:command%3Amcp%3Afdb87290-4f80-4a32-947b-78961d220224%3Adelegate-task%3Adecode-qk-entry-closure-v1-kimi-primary-819a583c-20261102",
+      "launched_at_utc": "2026-11-02T00:09:07.545108+00:00",
+      "report": "decode/qk_entry_closure_v1_review_kimi.md",
+      "report_md5": "5eb03869083b5a0b46ed726b06d24904",
+      "verdict": "PASS_FOR_BOUNDED_FIRST_CONTACT",
+      "terminal_receipt": "actual completion plus task_status completed",
+      "released_utc": "2026-11-02T00:30:10.699594+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_T0_DATA_PASS",
+      "owner": "root",
+      "purpose": "Execute actual ROOT_READY T0-only startup-data contact",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "reserved_at_utc": "2026-11-02T00:02:36.796453+00:00",
+      "threadId": "thread:delegated-task:command%3Amcp%3A092e316b-f35c-4074-95bb-a9a028e349db%3Adelegate-task%3Aprefill-v2-attention-control-v2-ops-20261101T1612Z-v1",
+      "clientRequestId": "execute-t0-only-root-ready-20261102T0002Z",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3Aexecute-t0-only-root-ready-20261102T0002Z",
+      "launch_observed_at_utc": "2026-11-02T00:02:45.707283+00:00",
+      "terminal_source": "Actual delegated completion delivered to ROOT plus FINAL_OUTCOME APISTOPPED/HOLD",
+      "report": "h200/results/root_next_t0_v3_20261101T2330Z_control/FINAL_OUTCOME.json",
+      "report_sha256": "dc6cc0c755742d3b388abd9060e7560ab645694951569226204f5246b8242610",
+      "released_utc": "2026-11-02T00:36:45.846794+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED_T0_STARTUP_ANALYSIS",
+      "owner": "root",
+      "purpose": "Bounded actual0871 startup-data analysis and one causal next-edit handoff",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "t0-0871-startup-decision-analysis-kimi-20261102-v1",
+      "reserved_at_utc": "2026-11-02T00:38:47.439029+00:00",
+      "terminal_source": "Actual completed delegate result delivered to ROOT",
+      "result": "dev/research/root_review_requests_20261101/T0_0871_ANALYSIS_RESULT.json",
+      "released_utc": "2026-11-02T01:04:56.620689+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_0872_0875_I4_CONTACT_PASS",
+      "owner": "root",
+      "purpose": "Once-only01:15 operational execute actual QK TEAM I4 four-job release",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "threadId": "thread:delegated-task:command%3Amcp%3A092e316b-f35c-4074-95bb-a9a028e349db%3Adelegate-task%3Aprefill-v2-attention-control-v2-ops-20261101T1612Z-v1",
+      "clientRequestId": "execute-qk-team-i4-four-ready-20261102T0115Z",
+      "reserved_at_utc": "2026-11-02T01:17:32.617909+00:00",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3Aexecute-qk-team-i4-four-ready-20261102T0115Z",
+      "launch_observed_at_utc": "2026-11-02T01:17:46.014233+00:00",
+      "terminal_source": "Actual delegated completion delivered to ROOT; APISTOPPED/HOLD confirmed by finalscienceanalysis",
+      "result": "h200/results/root_qk_teamv2_i4_20261102T0048Z_control/FINAL_SCIENCE_ANALYSIS.json",
+      "released_utc": "2026-11-02T02:03:00.261197+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_TWO_BLOCKERS",
+      "owner": "root",
+      "purpose": "ONE combined source+packet review onebank firstcontact",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "onebank-firstcontact-combined-kimi-review-20261102-v1",
+      "reserved_at_utc": "2026-11-02T02:50:20.539234+00:00",
+      "terminal_source": "Actual delegated review result delivered toROOT",
+      "report": "dev/research/root_review_requests_20261101/onebank_firstcontact_combined_review_kimi_20261102/REPORT.md",
+      "released_utc": "2026-11-02T03:18:05.945770+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_HELD_BEFORE_HARDWARE_ROOT_CLEARANCE",
+      "owner": "root",
+      "purpose": "ExclusiveTEAMv3 reviewedgraph timingactualexecution",
+      "release_rule": "Actualterminalonlyrelease",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "execute-team-witness-v3-20261102",
+      "reserved_at_utc": "2026-11-02T03:18:05.945770+00:00",
+      "taskId": "node:delegated-task:command%3Amcp%3A0525436e-494a-4442-b6ff-62bb631102dc%3Athread-send%3Aexecute-team-witness-v3-20261102",
+      "threadId": "thread:delegated-task:command%3Amcp%3A092e316b-f35c-4074-95bb-a9a028e349db%3Adelegate-task%3Aprefill-v2-attention-control-v2-ops-20261101T1612Z-v1",
+      "terminal_source": "Actualoperatorcompletion:0start/fuse/queue/paidhardware",
+      "released_utc": "2026-11-02T03:19:29.897643+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "ONE primary baseline-A terminal discriminator exact6848987d review",
+      "release_rule": "Actual terminal receipt only; no polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "decode-qk-a-discriminator-kimi-primary-6848987d-20261102-v1",
+      "reserved_at_utc": "2026-11-02T03:02:18.749182+00:00",
+      "task_id": "node:delegated-task:command%3Amcp%3Afdb87290-4f80-4a32-947b-78961d220224%3Adelegate-task%3Adecode-qk-a-discriminator-kimi-primary-6848987d-20261102-v1",
+      "link": "<t3-thread://v2/e7d8d10c-3f81-4a42-9700-12b30e5d3299/thread:delegated-task:command%3Amcp%3Afdb87290-4f80-4a32-947b-78961d220224%3Adelegate-task%3Adecode-qk-a-discriminator-kimi-primary-6848987d-20261102-v1>",
+      "terminal_received_utc": "2026-11-02T03:34:48.312258+00:00",
+      "report": "dev/research/problem_owners_2026-10-31/decode/qk_baseline_a_discriminator_v1_review_kimi.md",
+      "verdict": "NEEDS_FIX"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_0876_SETUP_PATH_INVALID",
+      "owner": "root",
+      "purpose": "SameunattemptedTEAMv3executionafterverifiedROOTstatusclearance",
+      "release_rule": "Actualterminalonlyrelease",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "resume-team-v3-after-root-status-clearance-20261102",
+      "reserved_at_utc": "2026-11-02T03:19:29.897643+00:00",
+      "threadId": "thread:delegated-task:command%3Amcp%3A092e316b-f35c-4074-95bb-a9a028e349db%3Adelegate-task%3Aprefill-v2-attention-control-v2-ops-20261101T1612Z-v1",
+      "terminal_source": "Actualoperatorcompletion0876/APIstopHOLD",
+      "result": "h200/results/root_prefill_team_witness_v3_20261102_control/FINAL_OUTCOME.json",
+      "released_utc": "2026-11-02T03:47:00.874028+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED",
+      "owner": "decode",
+      "purpose": "ONE focused baseline-A v2 containment repair review11d18a53",
+      "release_rule": "Actualterminal only",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "decode-qk-a-v2-kimi-delta-11d18a53-20261102-v1",
+      "reserved_at_utc": "2026-11-02T03:40:55.813469+00:00",
+      "task_id": "node:delegated-task:command%3Amcp%3Afdb87290-4f80-4a32-947b-78961d220224%3Adelegate-task%3Adecode-qk-a-v2-kimi-delta-11d18a53-20261102-v1",
+      "link": "<t3-thread://v2/e7d8d10c-3f81-4a42-9700-12b30e5d3299/thread:delegated-task:command%3Amcp%3Afdb87290-4f80-4a32-947b-78961d220224%3Adelegate-task%3Adecode-qk-a-v2-kimi-delta-11d18a53-20261102-v1>",
+      "terminal_received_utc": "2026-11-02T03:55:27.590822+00:00",
+      "review": "dev/research/problem_owners_2026-10-31/decode/qk_baseline_a_discriminator_v2_review_kimi.md",
+      "review_md5": "4c95da552d0c14c5173e8dd036222af2",
+      "verdict": "PASS_FOR_BOUNDED_BASELINE_A_DIAGNOSTIC"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_PASS_FOR_SOURCE_ONLY_INTEGRATION",
+      "owner": "root",
+      "purpose": "ONE exactdecode15660HOSTadapterindependentreview",
+      "release_rule": "Actualterminalonlyrelease",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "decode15660-host-adapter-kimi-combined-review-20261102-v1",
+      "reserved_at_utc": "2026-11-02T03:55:25.127502+00:00",
+      "terminal_source": "Actual completed delegate result delivered to ROOT",
+      "report": "dev/research/root_review_requests_20261101/decode15660_host_adapter_v1_review_kimi/REVIEW.md",
+      "report_sha256": "f49f47c62d4bdc118a289ac13878a5113959cee4257f3c0c6d08f03c86213fd2",
+      "released_utc": "2026-11-02T04:30:42.461800+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED_0877_0878_CONTACT_PASS",
+      "owner": "root",
+      "purpose": "One-shot04:25 actualROOT_READY no-build BF16 operational window",
+      "release_rule": "Actual terminal only; slot1 HOST review unchanged",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "execute-0425-actual-root-ready-nobuild-window-20261102",
+      "reserved_at_utc": "2026-11-02T04:27:34.925610+00:00",
+      "terminal_source": "Actual completed operator result delivered to ROOT",
+      "result": "h200/results/root_bf16_untraced_m256_nobuild_20261102_control/FINAL_SCIENCE_ANALYSIS.json",
+      "result_sha256": "4452d4d55d41a72ff4d1ae29f77d46a0d7dc94a84251bdd35a6ff9e271aeb599",
+      "released_utc": "2026-11-02T04:54:19.058238+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_NO_BLOCKERS",
+      "owner": "root",
+      "purpose": "Onebankv2 focused B1/B2 source recheck",
+      "release_rule": "Actual terminal only; slot2 stays available for operations",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "onebank-firstcontact-v2-focused-recheck-kimi-20261102-v1",
+      "reserved_at_utc": "2026-11-02T04:54:19.058238+00:00",
+      "terminal_source": "Actual completed reviewer result delivered to ROOT",
+      "report": "dev/research/root_review_requests_20261101/onebank_firstcontact_v2_focused_recheck_kimi/REPORT.md",
+      "report_sha256": "720850a65b2f070549c616aba515e6f289d25b10b86dbaf372e0c045018b3a90",
+      "released_utc": "2026-11-02T05:09:58.865072+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED_PREQUEUE_VERSION_JSON_INVALID",
+      "owner": "root",
+      "purpose": "One-shot05:34 exact reviewed long decode timing operational window",
+      "release_rule": "Actual terminal only; no children/no model polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "execute-reviewed-decode15660-root-ready-20261102T0534Z",
+      "reserved_at_utc": "2026-11-02T05:36:19.844652+00:00",
+      "terminal_source": "Actual completed operator result delivered to ROOT",
+      "report": "h200/results/decode15660_host_v1_attempt1_prestart_host/FINAL_SCIENCE_ANALYSIS.json",
+      "report_sha256": "8431cd54ea7c2fdeaf17c6c428d28d639dd757046d8ce39832cfb5d864c45f5f",
+      "queue_attempts": 0,
+      "scientific_attempts": 0,
+      "released_utc": "2026-11-02T06:21:19.249329+00:00"
+    },
+    {
+      "slot": 1,
+      "state": "TERMINAL_COMPLETED_SOURCE_RUNTIME_DELTA_PASS",
+      "owner": "root",
+      "purpose": "Narrow decodev2 CUDA runtime binding delta review",
+      "release_rule": "Actual terminal only; slot2 preserved for TEAM operations",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "decode15660-runtime-v2-narrow-kimi-review-20261102-v1",
+      "reserved_at_utc": "2026-11-02T06:47:59.122712+00:00",
+      "terminal_source": "Actual completed independent reviewer result delivered to ROOT",
+      "report": "dev/research/root_review_requests_20261101/decode15660_runtime_v2_review_kimi/REVIEW.md",
+      "report_sha256": "d21e3c0891381959a2aa8c06c850d362c6b847a046b01d6f676e504929c76962",
+      "released_utc": "2026-11-02T07:04:42.424317+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED_0879_CLEAN_A_TIMEOUT_INVALID",
+      "owner": "root",
+      "purpose": "One-shot06:56 TEAMv4 timing price/start operations",
+      "release_rule": "Actual terminal only; decodev2 review slot1 unchanged",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "execute-team-v4-root-ready-20261102T0656Z",
+      "reserved_at_utc": "2026-11-02T06:58:26.290589+00:00",
+      "terminal_source": "Actual completed operator result delivered to ROOT",
+      "report": "h200/results/root_prefill_team_deployment_v4_future_20261102_control/FINAL_SCIENCE_ANALYSIS.json",
+      "report_sha256": "0619959a3c47e5ac2b48078c8102eb821ce714c921bf96aec9e99ddcb7bacbc5",
+      "released_utc": "2026-11-02T07:47:28.614169+00:00"
+    },
+    {
+      "slot": 2,
+      "state": "TERMINAL_COMPLETED_0880_INVALID_PARTIAL_FETCH",
+      "owner": "root",
+      "purpose": "One-shot08:12 reviewed decode15660v2 price/start operations",
+      "release_rule": "Actual terminal only; NO children/no model polling",
+      "provider": "acpRegistry_kimi_cli",
+      "model": "kimi-code/k3.1-pro",
+      "options": {
+        "thinking": "max"
+      },
+      "clientRequestId": "execute-decode15660-v2-root-ready-20261102T0812Z",
+      "reserved_at_utc": "2026-11-02T08:14:59.776623+00:00",
+      "terminal_source": "Actual completed operator result delivered to ROOT",
+      "report": "h200/results/decode15660_host_v2_attempt2_prestart_host/FINAL_SCIENCE_ANALYSIS.json",
+      "released_utc": "2026-11-02T09:14:52.658421+00:00"
     }
-  ]
+  ],
+  "reservation_owner_may_consume": false,
+  "allocation_receipt": "dev/research/root_review_requests_20261101/kimi_decode_allocation_20261101T0649Z.json"
 }

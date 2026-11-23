@@ -1,0 +1,23 @@
+# Actual H200 I0 v5 / I2 v2 / BSHORT v3 window
+
+MEASURED from fetched host and packet evidence. Written 2026-11-01T05:14:21.422776+00:00.
+
+One normal start, no force, one exclusive boot, no children. Initial reviewed two-job plan SHA256 5a24ba18eee4e1646a38165338017900000aae11581084c1cd6cb83cc2b0e9de. All 373 initial files/1103 pins matched locally and remotely. Fresh price $0.79/GPU-h at start and before every job. Original 3420s caps plus root-admitted BSHORT1260s =4680s cumulative, inside the independently armed/read-back7200s fuse. BSHORT exact14 regular files were staged and remotely rehashed before atomic jobs-only append; unchanged original prefix/top metadata. No paid model wait or idle keeper.
+
+All three stock jobs finished once. Every config hash, HOST absolute timer/full-container identity, certain queue state, inner exit, complete host/packet transfer and container teardown was joined separately from scientific acceptance. No retries, native I2/BSHORT builds, scored checks/submits, Git or ALLOWED promotion. Source/old failure packages preserved. Full machine facts: ACTUAL_RESULTS.json; source and binary proofs: BINARY_PROOFS.json and ARTIFACTS.sha256.
+
+API STOPPED confirmed 2026-11-01T05:13:01.543638+00:00; HOLD_START armed; local fuse timer/service disarmed only after confirmation. Active owner closed.
+
+- I0 / 0812-prefill-i0-bnd-v5: **C01_DIAGNOSTIC_PASS_ONLY**. Both fresh warm and diagnostic stages exit0, no surviving descendants; full C01 B1/ctx0/sliding/L300/page1, weights5353/input20261031. Original pristine whole-layer/new-KV checker passes. Fetched native files match both stages' recorded mapped binary hashes and recipes. Full warm/diagnostic logs, build_logs, generated recipes and cache/torch retained. This is one synced contact, without graph stress, timing, other-shape or serving qualification.
+- I2 / 0813-bf16-i2-graph-v2: **INVALID**. Original337888-byte binary SHA256 05a3d978cfe6f4cccb158202129a2ef4b24f2cfc24f328f57c12f25da18265f7; no rebuild, ABI fallback or claim reset. New ONCE preserved. No accepted full timing claim; exact failure retained below.
+- BSHORT / 0814-attention-b-short-v3: **INVALID**. Original0783 binary reused; no build or numeric-stress rerun. Whole compiled nt2/reps256 synthetic NB1 scope only. Failure.json, any nonzero inner/outer result and cleanup dominate any positive file. No max/rescale-only, full-attention, board or serving claim.
+
+Cached image11244d805109..., actual /opt/sglang/bin/python3, full64-hex CID/private PID namespace/init-only state, stock FIFO/runlock/exclusivity, durable writable repo bind, live no-GPU HOST containment canary and CUDA13.0 nvcc realpath/hash equivalence passed. Supported1830/3201 clock gate passed. Bootstrap requested1980 warning was retained and never accepted.
+
+I2 retained failure: {"error": "analysis_rc", "error_type": "RuntimeError", "verdict": "INVALID"}; analysis.invalid.json: {"error": "profile_target_count", "error_type": "RuntimeError", "verdict": "INVALID"}
+All18 clean and four profile workers completed, and all four exports exist. The raw SQLite has8192 v18s GEMV and8192 flush records per profile, but demangled template casts (int)/(bool) do not match the sealed literal symbol prefix. Original profile_target_count failure remains INVALID, without analyzer edit, threshold rescue or rerun. I2_RAW_PROFILE_DIAGNOSTIC.json retains exact raw names/counts. I2_INVALID_raw_trace/operations.csv and separate synchronization_overhead.csv are raw-only evidence exports, with measured durations, gaps, queue inference and explicitly claimed model-floor columns. Four measured stream lane HTML files retain every kernel event. This does not replace the failed analyzer or establish a clean timing verdict. Synchronization/overhead/host and device durations overlap; no cross-category sums. Physical HBM traffic unmeasured; 989TF/s BF16-dense model is not an FP32-SIMT floor; resident SASS unauthenticated.
+
+BSHORT retained failure: {"verdict": "INVALID", "error": "RuntimeError", "detail": "tool/worker failed (1): /opt/sglang/bin/python3", "stages": [{"stage": "preflight", "cap_s": 30, "elapsed_s": 0.15776000799996837}], "elapsed_s": 1.8772901829999569}
+Exact warm failure at worker.py:69: torch.sum(self.flush_buffer,dtype=torch.int64,out=self.flush_scalar) raises TypeError: sum() missing required positional argument dim. Preflight completed; warm did not complete. No clean/profile passes or accepted operation ledger. Full warm_worker stdout/stderr, command and failure/stages receipts retained. No source edit or GPU rerun.
+
+Full control folder: h200/results/testfirst_i0v5_i2v2_20261101T0505Z_control

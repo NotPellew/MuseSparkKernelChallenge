@@ -398,3 +398,135 @@ main build's source is unchanged after preprocessing.
 - p3_sow4b (C1 without L2, job 39e82c36): 2.1175. d1s 78.30, d1f 86.89, v1s 117.59, v1f 125.71, d16s 130.68,
   d16f 208.45. d32f moved 278 -> 308 us on identical T = 32 code (large draw noise).
 - Portable line: about 2.11-2.12 over three draws. C2 (p3_sow5, 4e4c9541) on p3_sow4b is the remaining lever.
+
+## C2 judge result and diagnosis (2026-11-02 ~16:05 UTC): STOP
+
+MEASURED (T3, judge 1cc20d77, p3_sow5): PASS, 2.0824x vs p3_sow4b 2.1175. Only the 4 C2 shapes moved: v1s 125.11
+(+7.5 us), v1f 131.92 (+6.2), d16s 136.44 (+5.8), d16f 215.15 (+6.7); d1 and T >= 32 level (d32 runs the same b4 binary
+with C2 inactive: 146.56 vs 154.77). Profile MoE spans vs 39e82c36: v1s 63.7 -> 69.9, v1f 64.5 -> 71.0, d16f 72.3 -> 75.5,
+d16s 64.8 -> 64.2 (single profiled replays). Run distributions: v1s p25 116.9 -> 124.8, v1f p25 126.1 -> 132.5, min
++0.9 / +4.7; SGLang baselines level.
+Diagnosis (desk, CLAIMED): the direct-x producer is synchronous per stage: wait for the slot, 4 LDG.32 per row (an L2
+round trip that now competes with the weight stream), 8 STS.128 with a 32-way bank conflict, fence, arrive, then the next
+stage. The old path issued one asynchronous TMA per stage and moved on (up to 3 in flight). A CTA consumes a phase-A
+stage about every 1.25 us at T = 8; a loaded L2 round trip plus the store / fence is about 1.3-1.5 us, so phase A becomes
+x-gated by about 0.1-0.25 us on each of its ~33 stages per CTA: +3..8 us, which matches. The early burst raises L2
+latency at exactly that time. Not the cause: the cold-i-cache plan (it can only delay the early issue, at most to the
+old time), the barrier split (nothing waits on the producer before the join), the +1,185 instructions (d32 runs the
+same binary and did not regress; the consumer HGMMA path is unchanged).
+Reduced variants: direct x only keeps the serialization and loses the upside (negative); early weights only keeps the
+gather / xready / TMA x path, whose start is already x-gated (stamps: x lands 0.7 us after the weights) and which EG / ES
+showed the burst delays (NOISE, first MMA later): expectation about 0. Verdict: STOP C2; p3_sow4b stays the portable
+decode candidate. The only variant with a mechanism behind it (early weights + a pipelined or cp.async-based direct x) is
+a new design with unverified latency / proxy behavior; low confidence it beats p3_sow4b by more than the noise.
+
+## Overnight decision note (2026-11-02 ~16:05 UTC) and PT = p3_sow6
+
+EV per lever on p3_sow4b (judge 39e82c36, 2.1175; board model on its table), CLAIMED:
+| lever | mechanism | gain | P(real) | risk / effort | EV |
+|---|---|---|---|---|---|
+| PT: producer-side launch_dependents in SOW (helper, after the last unit issue) and WGS b4 (weight producer, after the last stage issue) | the PDL sk2 unpooler is placed on SMs that MoE CTAs have left (phase-B end spread) and prefetches all of its weight stages (at T <= 8: P = 4 = every stage) before its wait | -0.5..-1.0 us at the 8 shapes with an sk2 successor (d1, v1, d16, d32): board 2.123-2.129 (+0.27..0.55 %) | ~0.6 | low (dependents read only immutable weights / ptab and own smem before the wait; at worst it reorders DRAM bytes); ~2 h | ~+0.2-0.3 % |
+| C2v2: early weights + staged / pipelined direct x | removes C2's per-stage x round trip | -2.5..-3.5 us at v1 / d16 (+0.6..0.9 %) | ~0.3 (the early-weight premise is unverified) | medium-high; 5-7 h | ~0 |
+| early weights only | start stays x-gated (stamps; EG / ES) | ~0 | | | ~0 |
+Chosen: PT. Its gain is below the 1 % decode noise band: one check cannot confirm it.
+
+`keell/cand_keell_p3_sow6.py` md5 68f7db0ff4729299fe171d0c05437820, 897,187 B. Generator `make_p3_sow6.py` (parent p3_sow4b
+e561aaf4, one exact-once patch PT). SOW: helper lane 0 executes griddepcontrol.launch_dependents right after the CTA's last
+issue_unit (or after the initial issues when N <= NS); the old tid-0 trigger after the unit loop stays (the first trigger
+of a CTA counts). WGS: OKC_WGSPT (b4 defines only; main build unchanged) makes the weight producer's lane 0 trigger after
+its last stage issue; the old trigger after phase B stays. sk2 pre-wait audit (source): tensormap prefetch (kernel
+parameter), own barrier inits, weight stage copies and the escape table (both written at prepare), own smem zeroing; x
+and every output only after griddepcontrol.wait.
+Builds (judge nvcc 13.0.88): b4 PT regs 96, spill 0, lda 32, war 2, instr 27,451 (+1); SOW PT regs 146, spill 0, lda 0,
+war 0, instr 2,537 (+4).
+Preflight vs p3_sow4b: PASS, device code IDENTICAL (88 kernels; the main WGS build unchanged).
+Local (MEASURED, sm_120, SOW NS = 1; `local_pt_test.py` -> `local/local_pt_test.json`): SOW of p3_sow4b (old trigger)
+and of p3_sow6 (PT) as the primary of a PDL dependent in CUDA graphs with changing inputs, M = 1..3, 150 replays each:
+dependent with griddepcontrol.wait 0 / 150 mismatches for every M and both files; control without the wait 120 / 150
+(the 30 matches are the empty-local case, all-zero output), so the dependent really overlaps SOW. Window the dependent
+is resident before SOW completes (globaltimer): old median 1.50 us (p10 0.29, p90 1.79), PT median 2.98 us (p10 0.48,
+p90 3.39): PT starts the dependent about 1.5 us earlier. Decode SOW suite on p3_sow6 (`local_decode_sow_test.py --files
+keell_sow6`): bank equal, dispatch, 40 cases (worst 4.77e-3 vs reference), 240 queued + 160 PDL replays bit-identical.
+The WGS b4 trigger is sm_90a-only: compile evidence only.
+
+## SOW at M = 4..8: design note (2026-11-02 ~16:50 UTC): STOP
+
+New evidence (MEASURED, judge per-run data): every judge job draws its own case seed, so runs are not paired across
+jobs and per-shape medians compare different routing draws (bs8 own times range 52-98 us inside one job). Inside a job
+our per-run time tracks the paired SGLang per-run time at r = 0.985-0.996, so regressing own on SGLang compares files at
+equal work (residual sd 1.1-2.4 us; sanity: at bs16, where cand_sow8_v1 and keell p run identical WGS code, the lines
+agree within 0.5 us). MoE board, own (raw runs_ns) = a + b * sglang:
+| file | bs8 slope b | bs8 at sglang 145 us | bs1 at sglang 75 us |
+|---|---|---|---|
+| WGS (keell p 1c51e51c) | 0.616 | 75.4 | 36.5 |
+| SOW v1 (d311b8ff) | 0.794 | 81.5 | 26.3 |
+| SOW NS5 (42d1c49b) | 0.786 | 82.9 | 25.2 |
+| tiny2, old skinny layout (c1b 484c9891) | 0.661 | 67.3 | 22.8 |
+Reading: SOW's fixed part is small (it wins bs1 by 10 us at equal work), but its cost per unit of work is 29 % above WGS
+and 20 % above tiny2. tiny2 streamed the same 16-row x full-K units from a contiguous per-unit layout; SOW gathers them
+from the WGS bank as 64 runs of 512 B (+ scale runs) spread over 16 stages 35 KB apart. NS5 changed nothing (slope
+0.786), so it is the access pattern, not the ring depth. Reaching bs8 <= 70 us (median) needs the slope at about 0.72
+(-9 %) with SOW's intercept; tiny2-like efficiency (0.661) would give about 61 us.
+Options considered:
+- 32-row units (wp pairs: 1 KB runs, 64 KB + scales per unit): NS must drop to 2 (smem), +16 accumulator registers on a
+  146-register kernel capped at 168; expected slope gain a few % (512 B -> 1 KB runs), bs8 likely 74-80 us. Not >= 9 %
+  with confidence.
+- 64-row units (whole 8 KB piece per stage, 9 KB contiguous runs): the full unit is 144 KB, so the current "warp = K
+  slice, whole unit resident" structure cannot double-buffer; it needs K streaming through a ring of stage segments with
+  warps owning row blocks and x re-read per stage from shared memory: a new kernel close to WGS's structure (multi-day).
+- CTA-to-unit ordering for sibling locality: already the case (a CTA's units are a contiguous r16 range, wp fastest).
+- Split a unit's 16 stages over 2 CTAs + merge: halves per-CTA runs but keeps 512 B runs and adds a cross-CTA merge.
+None is testable locally for the deciding quantity (HBM3 efficiency of the access pattern; the 5070 Ti is GDDR7).
+Verdict: no convincing overnight lever; stop.
+
+Decode files at equal work (same regression on the decode jobs, prediction at the pooled SGLang median; corr >= 0.92,
+residual sd 1.0-1.6 us at v1s): v1s sow2 121.5 / sow4b (C1) 120.2 / sow5 (C2) 127.9 / sow6 (PT) 118.7; v1f 132.4 / 131.9 /
+140.0 / 130.7. C2's +8 us is clear; PT about -1.1..-1.5 us vs C1 at v1 (consistent with its claim). d1 / d16 / d32
+differences are inside their residual noise (sd 2.4-8 us; d16f / d32f barely correlate with SGLang).
+
+## WGS Arm A (2026-11-02 ~23:05 UTC): built, ready for G3 review
+
+`cand_wgs_armA.py` (md5 feadf4d1) = MoE-board portable WGS `pubbase_20261102/keell/cand_keell_p.py` (4e48974e, judge
+1c51e51c 2.1337) + DAI (`make_wgs_armA.py`): a whole phase-A unit releases its doneA right after its xB stores instead of
+behind the next segment's commit group 4. Same release code and fences; split units and phase B unchanged.
+Preflight (MEASURED): OKC_WGSDAI=0 device code IDENTICAL to the parent; DAI=1 regs 96, spill 0, BAR +8, MEMBAR 179->177
+(site merging; every release RED still behind MEMBAR.ALL.GPU). CLAIMED effect ~0 to slightly slower (bs128 +0.5..+1.3,
+bs256 +0.7..+1.8 us): the deferred releases are not on phase B's critical path. Judge it with `equal_work_regress.py`
+against 1c51e51c. Full note: `WGS_ARMA_NOTE.md`.
+
+## Arm A judge result and the decode port v6 (2026-11-03 ~00:00 UTC)
+
+MEASURED: MoE judge fdd88134 (cand_wgs_armA.py) 2.1570, PASS. Equal-work regression (`equal_work_regress.py`) against
+all three judge draws that run the identical base WGS code at bs16-256 (1c51e51c, d311b8ff, 42d1c49b; bs1 / bs8 only
+1c51e51c, the others run SOW there), armA - base at the mean SGLang point, us:
+| bs | vs 1c51e51c | vs d311b8ff | vs 42d1c49b | A/A spread of the base draws |
+|---|---|---|---|---|
+| 1 | -0.46 | (SOW) | (SOW) | - |
+| 8 | -0.98 | (SOW) | (SOW) | - |
+| 16 | -1.87 | -1.52 | -0.64 | up to 1.20 |
+| 32 | -0.76 | -1.12 | -0.25 | up to 0.91 |
+| 128 | -2.91 | -2.86 | -2.01 | up to 0.87 |
+| 256 | -1.00 | -0.90 | -0.43 | up to 0.51 (fit band 1.6) |
+The fit's +-2 se band understates draw-to-draw variance (base vs base reaches -1.2 us at bs16). Beyond the A/A spread:
+bs128 only (-2.0..-2.9). Nothing slower. My prediction (neutral / slower) was wrong.
+Why (CLAIMED): the cost is the deferred flush's POSITION, not the publication time. In the base the kind-1 flush (bar.sync
+3+wg, then MEMBAR.ALL.CTA + MEMBAR.ALL.GPU + ERRBAR + CGAERRBAR + RED by thread 0) sits between commit groups 4 and 5 of
+the next unit's first stage: inside the wgmma pipeline and before that stage's W-empty arrive (lg 3), so the warpgroup
+stalls mid-stage and the weight producer's refill of that slot starts late. At the segment end (Arm A) wgmma is already
+drained and the slot was freed. Gain per moved release; moved releases per CTA ~ whole phase-A units - 1: ~0 at bs1-32,
+~1.5-2.5 at bs128, ~2.5-3.5 at bs256 (bs256 inside its wider noise). The upstream FCI sweep (3..7) never tried the
+segment end; I extrapolated its "earlier is slower" wrongly.
+
+Decode port `keell/cand_keell_p3_sow6_v6.py` (md5 1a515ea0, `make_p3_sow6_v6.py`): p3_sow6 + DAI in MOE_CUDA_SRC (both
+WGS builds, main T >= 33 and b4 4 <= T <= 32). Preflight (MEASURED, nvcc 13.0.88): OKC_WGSDAI=0 main and b4 device
+code IDENTICAL to p3_sow6; DAI=1 main and b4 regs 96, spill 0, war 2, lda 32, BAR +8, MEMBAR 179->177 (same site
+merging as the MoE file: 45 release REDs, every one behind MEMBAR.ALL.GPU); whole file vs p3_sow6: 86 of 88 kernels
+identical (attention 20, dense 66), only moe_fused<false/true> differ. Not runnable locally (sm_90a). Soak required
+before any submit (async publication protocol).
+
+## Arm B EV (2026-11-02 23:40 UTC): SKIP
+
+`ARMB_EV_NOTE.md`: the half-slot benefit needs late-activation W-slot holding, which Arm A's result does not support (its
+gain fits removing a mid-stage fence); Arm B adds a W-full wait + W-empty arrive per phase-B stage and 8 TMA issues
+(~+0.5..+1.5 us per CTA at bs128/256, CLAIMED). EV ~0 to negative, below one check's resolution: skip. Leftover
+"Arm A2" (phase-B MFIN kind-4 release at the segment end, same 10-line change): ~+0.2 % MoE board CLAIMED; not started.

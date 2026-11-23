@@ -1,0 +1,5 @@
+# M256 entry review and localhost API intake
+
+2026-11-01T21:49:33.942143+00:00 — PrimaryTerraentryreviewd44096e7 PASS forboundedTEST_FIRST;3reviewpayloads and14hostAPIartifactrows reasserted. HostloadLOCALSO68ce9dd9 works; bothfactoriesstatus-1 andsourceguardedlaunchraisesunprepared,0Hopperkernels. Compoundarch/SM/SMEMrefusal is notpositiveHopperadmission; exactORcauseunisolated. Reviewoutsidegpurunsmallreadonlystdlibdeviationpreserved.
+
+Criticalownerqualification: oldhostcollector keptonlycallback.__self__isinstance, dropping7otherCevents. It doesNOTestablish retainedrecordmatch usedbyfrozenentry, and functionreprisnotatypecheck. One NEW tinyrawlocalcapture willretainallCeventtypes/IDs andexecuteexactpybind_binding/Observe.bind_slot onrealunpreparedobjects; no helperrewrite/syntheticcallable/nativebuild/Hopperkernel. This resolves specificmissingdata peruserpolicy, no additionalreview/nitround ifcompatible. Entryownerfinal/ROOTREADY waitsactualfact; existingv5READYindependent.

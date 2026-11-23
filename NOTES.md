@@ -843,3 +843,8 @@ Yannic (23:25 local): "get something ready for a test … you can wait for the r
 - Attention: hard3 already has split-KV + atomic merge + exact fixed max + PDL. PDLKV in-layer was REAL LOSS (§16). Next is a cluster-DSMEM distributed finalize (ceiling 0.3–0.8 µs), gated on the window-B A1 stamps.
 - Glue (local 5070 Ti): one-pass dual norm is slower (+0.25–1.0 µs) and precomputed alpha/beta is slower (+0.12–0.16 µs): dead. Scripts are in dev/research/glue_onepass_2026-10-30/.
 - Serving: bs comes from the shape, for free. Branching on shapes is legal (TASK.md:97). SGLang's spec capture list is 1..8,10..32 step 2, so each bucket is its own static graph and padding is ≤1 request.
+
+## 2026-10-31 12:40 CET — stack10rnx3/rnx3w: Kimi F1–F6 fixes (KernelLab, mailbox 20261031-1217)
+- New: stack10r/cand_stack10rnx3w.py (d9f6ed5e, the candidate: one MoE layout wgs_only, one terminal backend per T, gluev2 hard-disabled, 270 s admission only plus a qualifying flag) and cand_stack10rnx3.py (e4a5e631, multi-layout, diagnostic only). Generator make_stack10r3.py; MD5SUMS_stack10r3.
+- Harness: portable_jobs_2026-10-31/j1b_v2/ (warm receipt gate, SGLang build hook, throwaway warmup) and j3_cold_v2/ (cold gate reworked).
+- test_stack10r3_cpu.py: 85/85 as expected on CPU (all F1–F6 checks fail on rnx2 and pass on rnx3; KEEP 18/18). Answer: dev/research/GROKBOT_answer_2026-10-31_1237_rnx3_kimi_fixes.md. READY FOR REVIEW. The VM stays stopped and any box run needs a fresh GO from Yannic.

@@ -1,3 +1,15 @@
+## Test-first active recovery — 2026-10-31 20:45:03 UTC
+
+LATEST userauthority TEST_FIRST_H200_20261031.md: CPU-clean +ONE clean independent review/no known blocker suffices for bounded diagnostics; diagnosedfix/rerun allowed, no acceptance rescue. D1/scored authority unchanged. No second-review/polish/fullsuite hold.
+
+VM started20:17:50UTC atlivequote1.7<2; ready20:23, supportedclock1830/3201 PASS20:28. Live HOST absolute-timer/container teardown canary PASS2.552s, independently rechecked guard source CLEAR. BF16 I1 exact real build/warm/contact executed20:30:00-20:30:13UTC, actualinner0/whole-container-stopped/hostrc0,13.655s. Actual final/stage result files NOT FETCHED: unexpectedVMSTOPPEDbeforeSSHfetch; causeunknown, no rootSTOP event. Preserve/recover ONLY, do not rerunBF16 or claim full numeric acceptance without receipts.
+
+Nextstart notbefore21:17:17UTC due standingone/hour. FirstrecoveroriginalBFfiles +previousbootidlejournal/cause. Then reviewedreadybatch: RNX6J1bwarmv6(63f090ec)/J3coldv6(84972801), Kimi6920bd7a clean62checks; KPIPv2_3e14642cba9409abd3c97194aca984289 bothsourceconditionalCLEAR; PREFILLI0C01v2(91fa4d74) oneSolclean+owner149pins. No time/speed/serving verdict. Freshprice<2/realclock/closure/unusedoutput and external HOST deadline/whole-container teardown still mandatory. No keeper/idle rental.
+
+Root queued-host guard small delta is being built: existingremote_dev actualFIFO jobs, HOST absolute killtimer, containercleanup, sourceoperatorpreconditions preserved. Do not use fake queue markers or NO_IDLE flag. Guest stopcause not assumed; genuine queued/runningmetadata ensuresactualworkvisible to stockidlechecks. Old directguard/source+livecanaryevidence preserved.
+
+BothKimi reviews nowterminal; global0/2occupied. BF16 redundantentryreviewparentcancelrequested after rootintakealreadyclearedandtested; no rerun/replacementreview forI1. Source-onlystd1GiB jobsdo NOTrequirecompiler10GiBfloor; localcompilecumulativecountsneverreset.
+
 ## Current release work — 2026-10-31 19:56:07 UTC
 
 Quiet reporting policy applied to five active owners, no routine progress/launch/receipt forwarding. Kimi decode review completed on actual terminal; historical root +BF16 cancellation still pending, conservative2/2, no new Kimi.

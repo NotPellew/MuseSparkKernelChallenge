@@ -1,0 +1,8 @@
+# H200 I4 control-path v3 and prefill I2 constexpr v3 actual results
+
+MEASURED, 2026-11-01 UTC. Two newly admitted jobs executed once during one normal start, under fresh$1.69/GPU-hour quotes. API STOPPED confirmed07:31:36UTC; HOLD armed; fuse disarmed afterward. No prior attempt rerun, Git/scored/localGPU action, source/seal change or claim reset.
+
+- I4 FIFO0831: GROSS_GRAPH_GAIN, restricted four-escape complete consume+finish vs physically bound actual SGLang only. A/B1.0657136475x,[1.0603355500,1.0711190232]; A/A1.0024171374x,[1.0011003686,1.0037356382]. All checker outcomes passed,18clean and4BOTH-arm nsys/P4 passes retained. No general-weight, feed-only, BOARD or serving claim; queued2000-vs-synced gate remains UNRUN. Old v2 INVALID unchanged. REVISIT generalization only through a separately admitted future experiment.
+- Prefill I2 constexpr v3 FIFO0832: C01_DIAGNOSTIC_PASS_ONLY, warm+independent synced diagnostic exit0, original whole-layer+newKV checker passed at batch1/q_len300/ctx0/sliding. FP32router[300,256]/stride[256,1], native recipe/hash and PID/closure join passed. No graph/stress/timing/serving qualification. Old warm INVALID unchanged.
+
+Do not retry either seal/output/claim. Full evidence, raw traces, operation CSVs, lanes, build logs/cache and exact artifact hashes: h200/results/i4_control_path_v3_20261101T0720Z_control/{RESULTS.md,ACTUAL_RESULTS.json,BATCH_DONE.json,ARTIFACTS.sha256}. Actual packets and HOST records: h200/results/i4_control_path_v3_20261101T0720Z_jobs/. The append preserved the original plan/top properties; a separate2100s cumulative ledger recorded the new900s contact and actual remaining3600s fuse budget.

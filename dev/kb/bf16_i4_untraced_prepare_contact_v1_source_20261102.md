@@ -1,0 +1,35 @@
+MEASURED Inputs: actual0874 was observer-limited (global trace/profile during import + prepare): 13 checker passes, 163.42556 s whole prepare, 0 new I4 builds, 0/30 adopted, a caught hybrid TypeError; physical counters and floor UNKNOWN. This packet adds NO measurement yet.
+Binding Bottleneck: natural-state evidence gap (what an UNTRACED prepare adopts, and which kernel actually consumes M128); physical bottleneck UNKNOWN.
+Causal Prediction: one hook-free prepare can establish natural adoption set, M128 table/prec_alt/lt/blob/layout and the actual consumer join; no gain estimate (CLAIMED nothing).
+marginal_k Transition-Shape & Dispatch Check: native I4 covers M128 only; every other route falls back; M8/16/32, M256, split-expert and c=16->32 boundaries not exercised here (UNKNOWN).
+Legality & Portability Check: original unforced default prepare, FP32 router, BF16 activations, TP8/EP8/60-layer and fallback untouched; BOARD denominator is the unchanged candidate prefix; nothing new is non-portable.
+Local preflight.py Receipt: native unchanged; full build, codec, local API inherited from the v6 pin table; zero compile/native/GPU/torch use in authoring.
+
+2026-11-02 02:45 UTC. Applies COMMON.md:37-79. Source-only, sealed, NOT READY; no review, ROOT admission, H200 run or result yet. Supersedes the incomplete `bf16_i4_untraced_prepare_source_probe_20261102.md` (left byte-identical) as the working note.
+
+## Packets (all under dev/research/problem_owners_2026-10-31/bf16/)
+- `i4_untraced_prepare_contact_v1/` manifest `516d878a87a66fe77d47fe834b334016dbb97fa1d38559ec1e74883a95cf5d74` (7 payloads + seal): contract.py, worker.py, entry.py, PINS.json, DELTA.json, POLICY_PROVENANCE.json, README.md.
+- `i4_untraced_prepare_contact_release_v1/` manifest `f2ea2d5ec6b1ad94f0106b51237f1ced03798808766beba7d59369aae29a0e43`: ROOT_COMMAND.sh, CONTACT_SPEC.json, STAGING_FILES.json (193 named files, 4,682,544 B, no wildcards), README.md. Output `h200/results/bf16_i4_untraced_prepare_contact_v1_516d878a_attempt1`, claim ledger `h200/results/bf16_i4_candidate_contact_v3_durable_claims` (one new O_EXCL claim, key `36dff2e7...`).
+- `i4_untraced_prepare_delta_v2/`: prove.py (packer/sealer), test_controls.py (26 CPU controls), run_cpu.sh (real dev/gpurun, 1G, NOLOCK, stale-cleanup opt-out, MAX_JOBS=1, private TMPDIR, bytecode off). Old `delta_v1` untouched.
+
+## What the worker does
+1. Records global `sys/threading` trace+profile at 6 untraced phases (before torch import, before/after candidate import, before prepare, after prepare, after sync); any non-None aborts, leak persisted first.
+2. ONE `candidate.prepare(weights)` (default, no kwargs), wrapped only by wall clock + `cuda.synchronize`; original prepare is never wrapped/counted/timed (`original_prepare_scope = SOURCE_CALLGRAPH_ONCE_RUNTIME_COUNT_UNOBSERVED`, backend and compiler count UNKNOWN).
+3. Only the appended I4 module is substituted: `torch.utils.cpp_extension.load_inline` is replaced for the duration of prepare by a shim whose FIRST statement forwards every other name unobserved; the I4 name must match the exact recipe/source or it raises (never forwards to the compiler). Restored by identity compare before any observer exists. DECLARED retained a26f9487 object; NOT fresh-compiler state.
+4. Persists natural state: original id, hybrid adoption set/count, M128 table/prec_alt/effective/lt_inc/blob/layout, admission/resources/codec, payload/E identities, storage, binding before/after. Candidate console `[hyb]`/`[hyb-sum]`/`[lt]` lines are lifted verbatim by the ENTRY from worker.log (evidence; count must equal the persisted adoption count).
+5. Two scoped post-prepare calls, `sys.setprofile` only inside `observe_post_prepare` (cleared in finally, before/after hook state recorded, `settrace` never): (A) public `kernel_fn` I4 warm: eligible return True, `stage.copy_` then exactly one `binding.launch` c_return, execute/dispatch/public returns join the slot output; (B) `_i4_original_kernel(d, state.original)` on the SAME prepared state: entry return identity == output, plus a pinned compute C callable (lt_gemm / F.linear / mm / matmul / addmm) c_return from a candidate frame or a direct-op return line. Hybrid-inner namespace use, record overflow, c_exception, or no consumer => ambiguity => UNKNOWN, exit nonzero. Original `check_implementation` + finite for both, persisted before assertions.
+
+## Source proofs enforced at every `verify()` (stdlib, AST)
+Adapter calls `original_prepare(weights)` once as its first statement and defaults `enable_i4=True`; the pinned candidate (outer AST + decompressed hybrid text) names no settrace/setprofile/gettrace/getprofile/monitoring/audit-hook entry point; worker has exactly one non-None profile enable (in `observe_post_prepare`), no settrace, no direct `candidate.prepare` call, and every observe call textually follows the single `untraced_prepare` call. These are point proofs of the pinned source only; external torch/triton/CUDA library behavior is NOT audited.
+
+## Inherited, not re-derived
+All 54 launch-critical pins, 38/4/72 manifests, retained-binary joins and the v5->v6 delta proof come from the pinned v6 `contract.verify_dependencies` (its contract/seal/pins sha256 checked before it is executed). AGENTS.md and COMMON.md stay provenance-only. Caps 300/480/600/120 unchanged.
+
+## CPU controls (26 tests, all pass; 6 need the sealed packet and ran after sealing)
+Hook order/leak (fake candidate, hooks present before import/prepare, leak during prepare, exception timing), real stdlib C-callable + return-identity join and scoped-profile lifecycle (including exception), ambiguity rules (stray callable, inner namespace, overflow, broken join), loader shim (forward-untouched, restore, wrong-recipe reject without forwarding), source-proof negatives (kwargs on original call, default flag, hidden hook name in inner text, 4 worker mutations + early observe), 58 critical schema mutations on a golden two-cell record, sealed-entry INSPECT_ONLY 0, wrong manifest 3 with no output/claim, tampered/extra-file packet copy, claim O_EXCL freshness, release command/staging closure (every hash, 54 pins staged, executable bit, depth).
+
+## NOT verified (honest limits)
+`native_body` and the real observer against torch/pybind/BOARD were never executed (no torch/GPU allowed): e.g. whether Python 3.14 delivers `c_return` for `lt_gemm` or the pybind `launch` exactly as in actual0866/0874, whether the OUTERr12 M128 return chain joins by object identity, and whether the H200 image carries an ambient profiler. Each failure mode is fail-closed (INVALID/UNKNOWN with raw records), none is silently accepted. Even a PASS proves only: untraced prepare path contact for ONE declared-prebuilt-I4 run; not observer transparency, not the all-30 shape/6-load denominator, not explicit-OFF/capacity-rejected prepares, not fresh-compiler state, not timing/SASS/serving.
+
+## Next (not started by this author)
+One independent focused entry review (give it the code, not this conclusion) and owner final; ROOT-only release afterwards.
