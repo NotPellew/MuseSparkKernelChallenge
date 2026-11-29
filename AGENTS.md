@@ -79,7 +79,7 @@ Everything above this line is the organizers' text, kept byte-identical. This se
   - Soak timing (Yannic 2026-11-02): judge checks may run BEFORE the 2,000-replay soak. The soak is required only before a submit. A check result of async code counts as speed plus basic correctness, never as race-free.
 - `okc withdraw` only with Yannic's explicit OK. There is no automatic withdraw path.
 - **Overall rank = the decode-step speedup** (`TASK.md:128`). A standalone win counts only once it is ported into the decode file. The current decode board file is `problems/decode_layer/stack/stack10/cand_stack10.py` (1c7a451e, judge 2.1347x).
-- **Quotas:** 10 `okc submit` + 20 `okc check` per problem per day, reset 00:00 UTC (`okc problems`); on 2026-11-02 `okc problems` showed 5 scored + 10 checks per problem per day. Prefer checks; a submit needs a passing okc check of the same md5 that showed the gain (Yannic 10-29), plus D1.
+- **Quotas:** 10 `okc submit` + 20 `okc check` per problem per day, reset 00:00 UTC (`okc problems`); on 2026-11-02 morning `okc problems` showed 5 scored + 10 checks, by 23:06 UTC again 10 scored + 20 checks (decode). Prefer checks; a submit needs a passing okc check of the same md5 that showed the gain (Yannic 10-29), plus D1.
 - **Deadlines:** the kernel problems close Nov 4, 11:59 pm PT (Nov 5, 08:59 CET). The serving track runs Nov 12-19 (opens 9 am PT; moved by the organizers on Nov 3 and again on Nov 9; was Nov 10-19) and is the only one with cash prizes. There is no official Q&A channel (only a legal-disputes contact and the unofficial Guild board), so the final manual review is a known risk: where a rule is ambiguous, take the conservative reading.
 
 ### Box (H200 dev VM)
